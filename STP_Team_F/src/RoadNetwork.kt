@@ -1,5 +1,5 @@
 class RoadNetwork(
-    val owner: Level
+    private val owner: Level
 ) {
     // Attributes
 

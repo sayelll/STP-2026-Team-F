@@ -2,12 +2,12 @@ open class Point(
     protected val x: Double,
     protected val y: Double,
     protected var hasVehicle: Boolean = false,
-    initGraph: Graph
+    graph: Graph
 ) {
     // Attributes
 
     // Sync relation with Graph
-    internal var graph: Graph = initGraph
+    internal var graph: Graph = graph
         set(value) {
             if (field === value) return
 
@@ -19,7 +19,7 @@ open class Point(
         }
 
     init {
-        initGraph.addPoint(this)
+        graph.addPoint(this)
     }
 
     // Sync relation with Vehicle
@@ -44,7 +44,7 @@ open class Point(
     }
 
     fun interpolateTo(other: Point, t: Double): Point {
-        return Point(0.0, 0.0, true, graph)
+        return Point(0.0, 0.0, true, this@Point.graph)
     }
 
     // Getter & Setter
@@ -56,8 +56,8 @@ open class Point(
     fun getHasVehicle(): Boolean = hasVehicle
     fun setHasVehicle(value: Boolean) { hasVehicle = value }
 
-    fun getGraph(): Graph = graph
-    fun setGraph(value: Graph) { graph = value }
+    fun getGraph(): Graph = this@Point.graph
+    fun setGraph(value: Graph) { this@Point.graph = value }
 
     fun getVehicle(): Vehicle? = vehicle
     fun setVehicle(value: Vehicle?) { vehicle = value }

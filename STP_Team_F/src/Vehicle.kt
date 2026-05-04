@@ -1,17 +1,15 @@
-import org.jgrapht.alg.drawing.model.Points
-
 class Vehicle(
     private val type: VehicleType,
     private var currentPoint: Point,
     private val color: String,
     private val id: Int,
-    initRoadNetwork: RoadNetwork
+    roadNetwork: RoadNetwork
 ) : VehicleType(0.0, "Type", 0.0) {
 
     // Attributes
 
     // Sync relation with RoadNetwork
-    internal var roadNetwork: RoadNetwork = initRoadNetwork
+    internal var roadNetwork: RoadNetwork = roadNetwork
         set(value) {
             if (field === value) return
 
@@ -23,7 +21,7 @@ class Vehicle(
         }
 
     init {
-        initRoadNetwork.addVehicle(this)
+        roadNetwork.addVehicle(this)
     }
 
     // Sync relation with Point
@@ -54,8 +52,8 @@ class Vehicle(
 
     fun getId(): Int = id
 
-    fun getRoadNetwork(): RoadNetwork = roadNetwork
-    fun setRoadNetwork(value: RoadNetwork) { roadNetwork = value }
+    fun getRoadNetwork(): RoadNetwork = this@Vehicle.roadNetwork
+    fun setRoadNetwork(value: RoadNetwork) { this@Vehicle.roadNetwork = value }
 
     fun getPoint(): Point? = point
     fun setPoint(value: Point?) { point = value }

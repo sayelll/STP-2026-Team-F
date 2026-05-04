@@ -1,10 +1,10 @@
 class Edge(
-    initStartPoint: Point,
-    initEndPoint: Point,
+    startPoint: Point,
+    endPoint: Point,
     private val weight: Double,
-    initGraph: Graph
+    graph: Graph
 ) {
-    private var graph: Graph = initGraph
+    private var graph: Graph = graph
         set(value) {
             if (field === value) return
             val old = field
@@ -14,10 +14,10 @@ class Edge(
         }
 
     init {
-        initGraph.addEdge(this)
+        graph.addEdge(this)
     }
 
-    private var startPoint: Point = initStartPoint
+    private var startPoint: Point = startPoint
         set(value) {
             if (field === value) return
             field.edge = null
@@ -25,7 +25,7 @@ class Edge(
             field.edge = this
         }
 
-    private var endPoint: Point = initEndPoint
+    private var endPoint: Point = endPoint
         set(value) {
             if (field === value) return
             field.edge = null
@@ -34,19 +34,19 @@ class Edge(
         }
 
     init {
-        initStartPoint.edge = this
-        initEndPoint.edge = this
+        startPoint.edge = this
+        endPoint.edge = this
     }
 
     // Getter & Setter
     fun getWeight(): Double = weight
 
-    fun getGraph(): Graph = graph
-    fun setGraph(value: Graph) { graph = value }
+    fun getGraph(): Graph = this@Edge.graph
+    fun setGraph(value: Graph) { this@Edge.graph = value }
 
-    fun getStartPoint(): Point = startPoint
-    fun setStartPoint(value: Point) { startPoint = value }
+    fun getStartPoint(): Point = this@Edge.startPoint
+    fun setStartPoint(value: Point) { this@Edge.startPoint = value }
 
-    fun getEndPoint(): Point = endPoint
-    fun setEndPoint(value: Point) { endPoint = value }
+    fun getEndPoint(): Point = this@Edge.endPoint
+    fun setEndPoint(value: Point) { this@Edge.endPoint = value }
 }
