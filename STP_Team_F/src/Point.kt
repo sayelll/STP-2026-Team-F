@@ -5,6 +5,7 @@ open class Point(
     initGraph: Graph
 ) {
     // Attributes
+
     // reciprocal relationship Graph
     var graph: Graph = initGraph
         set(value) {
@@ -19,6 +20,18 @@ open class Point(
     init {
         initGraph.addPoint(this)
     }
+
+    // reciprocal relationship Vehicle
+    var vehicle: Vehicle? = null
+        set(value) {
+            if (field === value) return
+
+            val old = field
+            field = value
+
+            old?.point = null
+            value?.point = this
+        }
 
     // Functions
     fun distanceTo(other: Point): Double {
