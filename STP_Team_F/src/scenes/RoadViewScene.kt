@@ -13,7 +13,6 @@ import korlibs.math.geom.*
 import kotlinx.coroutines.launch
 
 class RoadViewScene () : Scene() {
-
     override suspend fun SContainer.sceneMain() {
         var extended = false
         val xDist = 30 * UI.SCALE  // Distance from the edges of the screen on the x-Axis
@@ -30,14 +29,14 @@ class RoadViewScene () : Scene() {
                 TODO("Implement Simulation Logic")
             }
 
-            uiButton("Züruck zur Übersicht", Size(UI.BUTTON_WIDTH, UI.BUTTON_HEIGHT)) {
+            uiButton("Zurück zur Übersicht", Size(UI.BUTTON_WIDTH, UI.BUTTON_HEIGHT)) {
                 position((xDist+ UI.BUTTON_WIDTH + buttonDist) * UI.SCALE, UI.Y_POS * UI.SCALE)
             }.clicked {
                 launch {
-                    //TODO("Getter for saved levels")
-                    val savedLevelList = listOf(Level(0, "04.05.2026"), Level(1, "08.12.2021"))     // Temporary implementation
+                    //TODO("Getter for available levels")
 
-                    sceneContainer.changeTo { LevelOverviewScene(savedLevelList, "saved") }
+                    val stageList = listOf(Level(1, "First level"), Level(2, "Second level"), Level(3, "Third level"), Level(4, "Forth level"), Level(5, "Fifth level"))      // Temporary implementation
+                    sceneContainer.changeTo { LevelOverviewScene(stageList, true) }
                 }
             }
 

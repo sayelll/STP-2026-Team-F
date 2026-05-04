@@ -32,10 +32,10 @@ class LevelSavedNotificationScene () : Scene() {
             y = UI.Y_POS
         }.clicked {
             launch {
-                //TODO("Getter for list of available stages")
+                //TODO("Getter for list of available levels")
 
-                val stageList = listOf(Level(0, "First level"), Level(1, "Second level"))      // Temporary implementation
-                sceneContainer.changeTo { LevelOverviewScene(stageList, "stages") }
+                val stageList = listOf(Level(1, "First level"), Level(2, "Second level"), Level(3, "Third level"), Level(4, "Forth level"), Level(5, "Fifth level"))      // Temporary implementation
+                sceneContainer.changeTo { LevelOverviewScene(stageList, true) }
             }
         }
     }
