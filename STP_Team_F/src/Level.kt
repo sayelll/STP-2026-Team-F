@@ -3,4 +3,6 @@ class Level(
     private val name: String,
 
 ) {
+    // Attribute
+    val roadNetwork: RoadNetwork = RoadNetwork(owner = this)
 }

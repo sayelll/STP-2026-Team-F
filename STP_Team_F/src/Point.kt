@@ -5,6 +5,7 @@ open class Point(
     initGraph: Graph
 ) {
     // Attributes
+    // reciprocal relationship Graph
     var graph: Graph = initGraph
         set(value) {
             if (field === value) return

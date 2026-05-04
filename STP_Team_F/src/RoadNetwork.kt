@@ -1,6 +1,5 @@
 class RoadNetwork(
-    private val vehicles: MutableList<Vehicle> = mutableListOf(),
-    initGraph: Graph
+    val owner: Level
 ) {
     // Attribute
     // reciprocal relationship Graph
@@ -14,6 +13,25 @@ class RoadNetwork(
             old?.roadNetwork = null
             value?.roadNetwork = this
         }
+
+    // reciprocal relationship Vehicle
+    private val vehicles = mutableListOf<Vehicle>()
+
+    fun addVehicle(v: Vehicle) {
+        if(vehicles.contains(v)) return
+
+        vehicles.add(v)
+
+        if(v.roadNetwork !== this) {
+            v.roadNetwork = this
+        }
+    }
+
+    fun removeVehicle(v: Vehicle) {
+        if(!vehicles.contains(v)) return
+
+        vehicles.remove(v)
+    }
 
     //Funktionen
     fun addRoad(point: Point, edge: Edge) {
