@@ -3,4 +3,12 @@ open class VehicleType(
     private val name: String,
     private val acceleration: Double
 ) {
+
+    // Getter & Setter
+
+    fun getSpeed(): Double = speed
+
+    fun getName(): String = name
+
+    fun getAcceleration(): Double = acceleration
 }

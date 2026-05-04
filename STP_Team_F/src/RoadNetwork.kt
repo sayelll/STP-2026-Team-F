@@ -4,15 +4,15 @@ class RoadNetwork(
     // Attributes
 
     // Sync relation with Graph
-    var graph: Graph? = null
+    internal var graph: Graph? = null
         set(value) {
             if (field === value) return
 
             val old = field
             field = value
 
-            old?.roadNetwork = null
-            value?.roadNetwork = this
+            old?.setRoadNetwork(null)
+            value?.setRoadNetwork(this)
         }
 
     // Sync relation with Vehicle
@@ -40,5 +40,19 @@ class RoadNetwork(
     }
 
     fun removeRoad() {
+    }
+
+    // Getter & Setter
+
+    fun getOwner(): Level = owner
+
+    fun getVehicles(): List<Vehicle> = vehicles.toList()
+
+    fun setGraph(g: Graph) {
+        graph = g
+    }
+
+    fun getGraph(): Graph? {
+        return graph
     }
 }

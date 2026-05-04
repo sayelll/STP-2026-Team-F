@@ -7,7 +7,7 @@ open class Point(
     // Attributes
 
     // Sync relation with Graph
-    var graph: Graph = initGraph
+    internal var graph: Graph = initGraph
         set(value) {
             if (field === value) return
 
@@ -23,7 +23,7 @@ open class Point(
     }
 
     // Sync relation with Vehicle
-    var vehicle: Vehicle? = null
+    internal var vehicle: Vehicle? = null
         set(value) {
             if (field === value) return
 
@@ -35,8 +35,7 @@ open class Point(
         }
 
     // Sync relation with Edge
-    var edge: Edge? = null
-        internal set
+    internal var edge: Edge? = null
 
     // Functions
 
@@ -47,4 +46,22 @@ open class Point(
     fun interpolateTo(other: Point, t: Double): Point {
         return Point(0.0, 0.0, true, graph)
     }
+
+    // Getter & Setter
+
+    fun getX(): Double = x
+
+    fun getY(): Double = y
+
+    fun getHasVehicle(): Boolean = hasVehicle
+    fun setHasVehicle(value: Boolean) { hasVehicle = value }
+
+    fun getGraph(): Graph = graph
+    fun setGraph(value: Graph) { graph = value }
+
+    fun getVehicle(): Vehicle? = vehicle
+    fun setVehicle(value: Vehicle?) { vehicle = value }
+
+    fun getEdge(): Edge? = edge
+    fun setEdge(value: Edge?) { edge = value }
 }

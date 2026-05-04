@@ -6,5 +6,13 @@ class Level(
     // Attributes
 
     // Sync relation with Roadwork
-    val roadNetwork: RoadNetwork = RoadNetwork(owner = this)
+    private val roadNetwork: RoadNetwork = RoadNetwork(owner = this)
+
+    // Getter & Setter
+
+    fun getId(): String = id
+
+    fun getName(): String = name
+
+    fun getRoadNetwork(): RoadNetwork = roadNetwork
 }

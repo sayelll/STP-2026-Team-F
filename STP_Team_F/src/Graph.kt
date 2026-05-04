@@ -10,7 +10,7 @@ class Graph(
     private val jGraph = SimpleWeightedGraph<Point, DefaultWeightedEdge>(DefaultWeightedEdge::class.java)
 
     // Sync relation with RoadNetwork
-    var roadNetwork: RoadNetwork? = null
+    private var roadNetwork: RoadNetwork? = null
         set(value) {
             if (field === value) return
 
@@ -22,15 +22,15 @@ class Graph(
         }
 
     // Sync relation with Edge
-    fun addEdge(start: Point, end: Point, weight: Double = 1.0) {
-        addPoint(start)
-        addPoint(end)
-        val e = jGraph.addEdge(start, end)
-        if (e != null) jGraph.setEdgeWeight(e, weight)
+    fun addEdge(edge: Edge) {
+        addPoint(edge.getStartPoint())
+        addPoint(edge.getEndPoint())
+        val e = jGraph.addEdge(edge.getStartPoint(), edge.getEndPoint())
+        if (e != null) jGraph.setEdgeWeight(e, edge.getWeight())
     }
 
-    fun removeEdge(start: Point, end: Point) {
-        val e = jGraph.getEdge(start, end)
+    fun removeEdge(edge: Edge) {
+        val e = jGraph.getEdge(edge.getStartPoint(), edge.getEndPoint())
         if (e != null) jGraph.removeEdge(e)
     }
 
@@ -53,4 +53,9 @@ class Graph(
         val path = dijkstra.getPath(from, to) ?: return emptyList()
         return path.vertexList
     }
+
+    // Getter & Setter
+
+    fun getRoadNetwork(): RoadNetwork? = roadNetwork
+    fun setRoadNetwork(value: RoadNetwork?) { roadNetwork = value }
 }
