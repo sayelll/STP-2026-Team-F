@@ -1,6 +1,13 @@
+import org.jgrapht.graph.DefaultWeightedEdge
+import org.jgrapht.graph.SimpleWeightedGraph
+import org.jgrapht.alg.shortestpath.DijkstraShortestPath
+
 class Graph(
 ) {
     // Attributes
+
+    // Set JGraphT as DataStructure
+    private val jGraph = SimpleWeightedGraph<Point, DefaultWeightedEdge>(DefaultWeightedEdge::class.java)
 
     // Sync relation with RoadNetwork
     var roadNetwork: RoadNetwork? = null
@@ -15,46 +22,36 @@ class Graph(
         }
 
     // Sync relation with Edge
-    private val edges = mutableListOf<Edge>()
-
-    fun addEdge(e: Edge) {
-        if (edges.contains(e)) return
-
-        edges.add(e)
-
-        if (e.graph !== this) {
-            e.graph = this
-        }
+    fun addEdge(start: Point, end: Point, weight: Double = 1.0) {
+        // Nodes müssen zuerst im Graph sein
+        addPoint(start)
+        addPoint(end)
+        val e = jGraph.addEdge(start, end)
+        if (e != null) jGraph.setEdgeWeight(e, weight)
     }
 
-    fun removeEdge(e: Edge) {
-        if (!edges.contains(e)) return
-
-        edges.remove(e)
+    fun removeEdge(start: Point, end: Point) {
+        val e = jGraph.getEdge(start, end)
+        if (e != null) jGraph.removeEdge(e)
     }
 
     // Sync relation with Point
-    private val points = mutableListOf<Point>()
-
     fun addPoint(p: Point) {
-        if (points.contains(p)) return
-
-        points.add(p)
-
-        if (p.graph !== this) {
-            p.graph = this
+        if (!jGraph.containsVertex(p)) {
+            jGraph.addVertex(p)
+            if (p.graph !== this) p.graph = this
         }
     }
 
     fun removePoint(p: Point) {
-        if (!points.contains(p)) return
-
-        points.remove(p)
+        jGraph.removeVertex(p) // entfernt auch alle angehängten Edges
     }
 
     // Functions
 
-    fun getBestPath(): List<Point> {
-        return emptyList()
+    fun getBestPath(from: Point, to: Point): List<Point> {
+        val dijkstra = DijkstraShortestPath(jGraph)
+        val path = dijkstra.getPath(from, to) ?: return emptyList()
+        return path.vertexList
     }
 }
