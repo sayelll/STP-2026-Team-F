@@ -33,6 +33,10 @@ open class Point(
             value?.point = this
         }
 
+    // reciprocal relationship Edge
+    var edge: Edge? = null
+        internal set
+
     // Functions
     fun distanceTo(other: Point): Double {
         return 0.0
