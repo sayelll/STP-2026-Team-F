@@ -13,7 +13,7 @@ import korlibs.math.geom.RectCorners
 import korlibs.math.geom.Size
 import kotlinx.coroutines.launch
 
-class LevelSavedNotificationScene (val buttonWidth : Double, val buttonHeight : Double, val buttonYPos : Double) : Scene() {
+class LevelSavedNotificationScene () : Scene() {
     override suspend fun SContainer.sceneInit() {
         roundRect(Size(sceneWidth / 2 * scale, sceneHeight / 2), RectCorners(60, 60, 60, 60)) {
             centerXOnStage()
@@ -27,12 +27,15 @@ class LevelSavedNotificationScene (val buttonWidth : Double, val buttonHeight : 
         }
 
         uiButton("Zurück zur Übersicht") {
-            size = Size(buttonWidth, buttonHeight)
+            size = Size(UI.BUTTON_WIDTH, UI.BUTTON_HEIGHT)
             centerXOnStage()
-            y = buttonYPos
+            y = UI.Y_POS
         }.clicked {
             launch {
-                sceneContainer.changeTo { SavedLevelsScene() }
+                //TODO("Getter for list of available stages")
+
+                val stageList = listOf(Level(0, "First level"), Level(1, "Second level"))      // Temporary implementation
+                sceneContainer.changeTo { LevelOverviewScene(stageList, "stages") }
             }
         }
     }

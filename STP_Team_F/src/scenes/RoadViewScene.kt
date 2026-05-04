@@ -14,50 +14,55 @@ import kotlinx.coroutines.launch
 
 class RoadViewScene () : Scene() {
 
-    val xDist = 50 * UI.SCALE          // Distance from the edges of the screen on the x-Axis
-
     override suspend fun SContainer.sceneMain() {
         var extended = false
+        val xDist = 30 * UI.SCALE  // Distance from the edges of the screen on the x-Axis
 
+        // Extendable buttons via logic below
         val extension = uiContainer {
             alpha = 0.0
 
-            val buttonWidth = 200 * UI.SCALE
-            val buttonDist = 90 * UI.SCALE
+            val buttonDist = 65 * UI.SCALE
 
-            uiButton("Starte Simulation", Size(buttonWidth, UI.BUTTON_HEIGHT)) {
+            uiButton("Starte Simulation", Size(UI.BUTTON_WIDTH, UI.BUTTON_HEIGHT)) {
                 position(xDist * UI.SCALE, UI.Y_POS * UI.SCALE)
             }.clicked {
                 TODO("Implement Simulation Logic")
             }
 
-            uiButton("Züruck zur Übersicht", Size(buttonWidth, UI.BUTTON_HEIGHT)) {
-                position((xDist + buttonWidth + buttonDist) * UI.SCALE, UI.Y_POS * UI.SCALE)
+            uiButton("Züruck zur Übersicht", Size(UI.BUTTON_WIDTH, UI.BUTTON_HEIGHT)) {
+                position((xDist+ UI.BUTTON_WIDTH + buttonDist) * UI.SCALE, UI.Y_POS * UI.SCALE)
             }.clicked {
+                launch {
+                    //TODO("Getter for saved levels")
+                    val savedLevelList = listOf(Level(0, "04.05.2026"), Level(1, "08.12.2021"))     // Temporary implementation
 
+                    sceneContainer.changeTo { LevelOverviewScene(savedLevelList, "saved") }
+                }
             }
 
-            uiButton("Speichern", Size(buttonWidth, UI.BUTTON_HEIGHT)) {
-                position((xDist + 2 * buttonWidth + 2 * buttonDist) * UI.SCALE, UI.Y_POS * UI.SCALE)
+            uiButton("Speichern", Size(UI.BUTTON_WIDTH, UI.BUTTON_HEIGHT)) {
+                position((xDist + 2 * UI.BUTTON_WIDTH + 2 * buttonDist) * UI.SCALE, UI.Y_POS * UI.SCALE)
             }.clicked {
-                //TODO("Implement Save Logic")
                 launch {
-                    sceneContainer.changeTo { LevelSavedNotificationScene(buttonWidth, UI.BUTTON_HEIGHT, UI.Y_POS) }
+                    //TODO("Implement Save Logic")
+                    sceneContainer.changeTo { LevelSavedNotificationScene() }
                 }
             }
         }
 
+        // Button and logic for extending and retracting the additional buttons above
         uiContainer {
-            val buttonWidth = 120 * UI.SCALE
+            val buttonWidth = 90 * UI.SCALE
             val textSize = 40 * UI.SCALE
 
             val plus = text("+", textSize, Colors.WHITE) {
-                position((sceneWidth - (xDist + buttonWidth / 2 + textSize / 4)) * UI.SCALE, (UI.Y_POS + textSize / 5) * UI.SCALE)
+                position((sceneWidth - (xDist + buttonWidth / 2 + textSize / 4)) * UI.SCALE, (UI.Y_POS) * UI.SCALE)
                 alpha = 1.0
             }
 
             val minus = text("-", textSize, Colors.WHITE) {
-                position((sceneWidth - (xDist + buttonWidth / 2 + textSize / 4)) * UI.SCALE, (UI.Y_POS + textSize / 5) * UI.SCALE)
+                position((sceneWidth - (xDist + buttonWidth / 2 + textSize / 4)) * UI.SCALE, (UI.Y_POS ) * UI.SCALE)
                 alpha = 0.0
             }
 
