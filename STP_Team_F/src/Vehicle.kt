@@ -6,10 +6,10 @@ class Vehicle(
     private val id: Int,
     initRoadNetwork: RoadNetwork
 ) : VehicleType(0.0, "Type", 0.0) {
-    
-    // Attribute
 
-    // reciprocal relationship RoadNetwork
+    // Attributes
+
+    // Sync relation with RoadNetwork
     var roadNetwork: RoadNetwork = initRoadNetwork
         set(value) {
             if (field === value) return
@@ -25,7 +25,7 @@ class Vehicle(
         initRoadNetwork.addVehicle(this)
     }
 
-    // reciprocal relationship Point
+    // Sync relation with Point
     var point: Point? = null
         set(value) {
             if (field === value) return
@@ -38,6 +38,7 @@ class Vehicle(
         }
 
     // Functions
+
     fun update(dt: Double) {
     }
 }

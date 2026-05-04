@@ -2,9 +2,9 @@ class Level(
     private val id: String,
     private val name: String,
 
-) {
+    ) {
     // Attributes
 
-    // reciprocal relationship Roadwork
+    // Sync relation with Roadwork
     val roadNetwork: RoadNetwork = RoadNetwork(owner = this)
 }

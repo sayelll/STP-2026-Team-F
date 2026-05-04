@@ -6,7 +6,7 @@ open class Point(
 ) {
     // Attributes
 
-    // reciprocal relationship Graph
+    // Sync relation with Graph
     var graph: Graph = initGraph
         set(value) {
             if (field === value) return
@@ -17,11 +17,12 @@ open class Point(
             old.removePoint(this)
             value.addPoint(this)
         }
+
     init {
         initGraph.addPoint(this)
     }
 
-    // reciprocal relationship Vehicle
+    // Sync relation with Vehicle
     var vehicle: Vehicle? = null
         set(value) {
             if (field === value) return
@@ -33,11 +34,12 @@ open class Point(
             value?.point = this
         }
 
-    // reciprocal relationship Edge
+    // Sync relation with Edge
     var edge: Edge? = null
         internal set
 
     // Functions
+
     fun distanceTo(other: Point): Double {
         return 0.0
     }

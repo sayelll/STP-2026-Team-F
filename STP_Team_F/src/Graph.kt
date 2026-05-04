@@ -1,8 +1,8 @@
 class Graph(
-){
+) {
     // Attributes
 
-    // reciprocal relationship RoadNetwork
+    // Sync relation with RoadNetwork
     var roadNetwork: RoadNetwork? = null
         set(value) {
             if (field === value) return
@@ -14,7 +14,7 @@ class Graph(
             value?.graph = this
         }
 
-    // reciprocal relationship Edge
+    // Sync relation with Edge
     private val edges = mutableListOf<Edge>()
 
     fun addEdge(e: Edge) {
@@ -27,13 +27,13 @@ class Graph(
         }
     }
 
-    fun removeEdge(e: Edge){
+    fun removeEdge(e: Edge) {
         if (!edges.contains(e)) return
 
         edges.remove(e)
     }
 
-    // reciprocal relationship Point
+    // Sync relation with Point
     private val points = mutableListOf<Point>()
 
     fun addPoint(p: Point) {
@@ -46,13 +46,14 @@ class Graph(
         }
     }
 
-    fun removePoint(p: Point){
+    fun removePoint(p: Point) {
         if (!points.contains(p)) return
 
         points.remove(p)
     }
 
     // Functions
+
     fun getBestPath(): List<Point> {
         return emptyList()
     }

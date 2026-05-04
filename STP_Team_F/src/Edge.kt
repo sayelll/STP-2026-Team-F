@@ -4,9 +4,9 @@ class Edge(
     private val weight: Double,
     initGraph: Graph
 ) {
-    // Attribute
+    // Attributes
 
-    // reciprocal relationship Graph
+    // Sync relation with Graph
     var graph: Graph = initGraph
         set(value) {
             if (field === value) return
@@ -17,13 +17,12 @@ class Edge(
             old.removeEdge(this)
             value.addEdge(this)
         }
+
     init {
         initGraph.addEdge(this)
     }
 
-    // Attributes
-
-    // reciprocal relationship Point
+    // Sync relation with Point
     var startPoint: Point = initStartPoint
         set(value) {
             if (field === value) return
