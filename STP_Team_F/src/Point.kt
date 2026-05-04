@@ -1,8 +1,25 @@
 open class Point(
     protected val x: Double,
     protected val y: Double,
-    protected var hasVehicle: Boolean = false
+    protected var hasVehicle: Boolean = false,
+    initGraph: Graph
 ) {
+    // Attributes
+    var graph: Graph = initGraph
+        set(value) {
+            if (field === value) return
+
+            val old = field
+            field = value
+
+            old.removePoint(this)
+            value.addPoint(this)
+        }
+    init {
+        initGraph.addPoint(this)
+    }
+
+    // Functions
     fun distanceTo(other: Point): Double {
         return 0.0
     }
