@@ -21,6 +21,8 @@ class Edge(
         initGraph.addEdge(this)
     }
 
+    // Attributes
+
     // reciprocal relationship Point
     var startPoint: Point = initStartPoint
         set(value) {

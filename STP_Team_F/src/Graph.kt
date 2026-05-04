@@ -1,7 +1,8 @@
 class Graph(
     initRoadNetwork: RoadNetwork
 ){
-    // Attribute
+    // Attributes
+
     // reciprocal relationship RoadNetwork
     var roadNetwork: RoadNetwork? = null
         set(value) {

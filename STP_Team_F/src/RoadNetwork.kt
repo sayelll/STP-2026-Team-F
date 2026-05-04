@@ -2,6 +2,7 @@ class RoadNetwork(
     val owner: Level
 ) {
     // Attribute
+
     // reciprocal relationship Graph
     var graph: Graph? = null
         set(value) {

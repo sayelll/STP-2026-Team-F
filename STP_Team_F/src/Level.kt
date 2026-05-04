@@ -3,6 +3,8 @@ class Level(
     private val name: String,
 
 ) {
-    // Attribute
+    // Attributes
+
+    // reciprocal relationship Roadwork
     val roadNetwork: RoadNetwork = RoadNetwork(owner = this)
 }
