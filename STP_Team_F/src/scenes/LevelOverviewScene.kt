@@ -10,24 +10,28 @@ import korlibs.korge.view.position
 import korlibs.math.geom.Size
 import kotlinx.coroutines.launch
 
-data class Level(val levelNr : Int, val levelDesc : String, )
+// Temporary class for saving level data, will later be replaced
+data class Level(val levelNr : Int, val levelDesc : String)
 
+// This screen serves both as the level selector as well as the list of all saved constructions
 class LevelOverviewScene (val levelList : List<Level>, val isLevelView : Boolean = true) : Scene() {
     override suspend fun SContainer.sceneMain() {
-        val maxElements = 4
-        val levelAmount = levelList.size
-        val xDist = 100 * UI.SCALE  // Distance from the edges of the screen on the x-Axis
+        val maxElements = 4                 // Changeable variable for the maximum amount of displayed results per page
+        val levelAmount = levelList.size    // Total amount of all levels / saves
+        val xDist = 100 * UI.SCALE          // Distance from the edges of the screen on the x-Axis for buttons and list elements
         var currentPage = 0
 
-        // List
+        // List of levels / saved constructions
         val listContainer = uiContainer { }
 
+        // Refreshes the list after changing pages
         fun updateList() {
             listContainer.removeChildren()
             val currentResults = levelList.drop(currentPage * maxElements).take(maxElements)
             
             listContainer.apply {
                 currentResults.forEachIndexed { index, level ->
+                    // Creates clickable level selector
                     uiButton("Level ${level.levelNr}: ${level.levelDesc}", Size(sceneWidth * 0.5, UI.BUTTON_HEIGHT)) {
                         centerXOnStage()
                         y = (150 * UI.SCALE) + (index * (UI.BUTTON_HEIGHT + 20 * UI.SCALE))

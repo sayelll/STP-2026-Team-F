@@ -13,7 +13,8 @@ import korlibs.math.geom.RectCorners
 import korlibs.math.geom.Size
 import kotlinx.coroutines.launch
 
-class LevelSavedNotificationScene () : Scene() {
+// This screen comes up after saving a level successfully
+class LevelSavedNotificationScene : Scene() {
     override suspend fun SContainer.sceneInit() {
         roundRect(Size(sceneWidth / 2 * scale, sceneHeight / 2), RectCorners(60, 60, 60, 60)) {
             centerXOnStage()
@@ -26,16 +27,17 @@ class LevelSavedNotificationScene () : Scene() {
             centerYBetween(0, sceneHeight * 3/4)
         }
 
+        // Button to return to the saved levels view
         uiButton("Zurück zur Übersicht") {
             size = Size(UI.BUTTON_WIDTH, UI.BUTTON_HEIGHT)
             centerXOnStage()
             y = UI.Y_POS
         }.clicked {
             launch {
-                //TODO("Getter for list of available levels")
+                //TODO("Getter for saved levels")
 
-                val stageList = listOf(Level(1, "First level"), Level(2, "Second level"), Level(3, "Third level"), Level(4, "Forth level"), Level(5, "Fifth level"))      // Temporary implementation
-                sceneContainer.changeTo { LevelOverviewScene(stageList, true) }
+                val savedLevelList = listOf(Level(4, "Level begonnen am 04.05.2026"), Level(2, "Level begonnen am 08.12.2021"))     // Temporary implementation
+                sceneContainer.changeTo { LevelOverviewScene(savedLevelList, false) }
             }
         }
     }
