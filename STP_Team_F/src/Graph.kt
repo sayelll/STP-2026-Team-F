@@ -23,7 +23,6 @@ class Graph(
 
     // Sync relation with Edge
     fun addEdge(start: Point, end: Point, weight: Double = 1.0) {
-        // Nodes müssen zuerst im Graph sein
         addPoint(start)
         addPoint(end)
         val e = jGraph.addEdge(start, end)
@@ -44,7 +43,7 @@ class Graph(
     }
 
     fun removePoint(p: Point) {
-        jGraph.removeVertex(p) // entfernt auch alle angehängten Edges
+        jGraph.removeVertex(p)
     }
 
     // Functions
