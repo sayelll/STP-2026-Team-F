@@ -18,11 +18,13 @@ class LevelOverviewScene (val levelList : List<Level>, val isLevelView : Boolean
     override suspend fun SContainer.sceneMain() {
         val maxElements = 4                 // Changeable variable for the maximum amount of displayed results per page
         val levelAmount = levelList.size    // Total amount of all levels / saves
-        val xDist = 100 * UI.SCALE          // Distance from the edges of the screen on the x-Axis for buttons and list elements
+        val xDist = 100                     // Distance from the edges of the screen on the x-Axis for buttons and list elements
         var currentPage = 0
-
+        
         // List of levels / saved constructions
-        val listContainer = uiContainer { }
+        val listContainer = uiContainer { 
+            this.scale = UI.SCALE
+        }
 
         // Refreshes the list after changing pages
         fun updateList() {
@@ -32,9 +34,9 @@ class LevelOverviewScene (val levelList : List<Level>, val isLevelView : Boolean
             listContainer.apply {
                 currentResults.forEachIndexed { index, level ->
                     // Creates clickable level selector
-                    uiButton("Level ${level.levelNr}: ${level.levelDesc}", Size(sceneWidth * 0.5, UI.BUTTON_HEIGHT)) {
+                    uiButton("Level ${level.levelNr}: ${level.levelDesc}", Size(UI.WINDOW_WIDTH - 2 * xDist, 70)) {
                         centerXOnStage()
-                        y = (150 * UI.SCALE) + (index * (UI.BUTTON_HEIGHT + 20 * UI.SCALE))
+                        y = 70.0 + index * (UI.BUTTON_HEIGHT * 2 + 30)
                     }.clicked {
                         launch {
                             if(isLevelView) {
@@ -58,10 +60,11 @@ class LevelOverviewScene (val levelList : List<Level>, val isLevelView : Boolean
 
         // Buttons
         uiContainer {
+            this.scale = UI.SCALE
 
             // Previous page button
-            uiButton("Vorherige Seite", Size(UI.BUTTON_WIDTH, UI.BUTTON_HEIGHT)) {
-                position(xDist * UI.SCALE, UI.Y_POS * UI.SCALE)
+            uiButton("Vorherige Seite", UI.BUTTON_SIZE) {
+                position(xDist, UI.Y_POS)
 
             }.clicked {
                 if (currentPage > 0) {
@@ -71,8 +74,8 @@ class LevelOverviewScene (val levelList : List<Level>, val isLevelView : Boolean
             }
 
             // Next page button
-            uiButton("Nächste Seite", Size(UI.BUTTON_WIDTH, UI.BUTTON_HEIGHT)) {
-                position((sceneWidth - (xDist + UI.BUTTON_WIDTH)) * UI.SCALE, UI.Y_POS * UI.SCALE)
+            uiButton("Nächste Seite", UI.BUTTON_SIZE) {
+                position((UI.WINDOW_WIDTH - (xDist + UI.BUTTON_WIDTH)), UI.Y_POS)
 
             }.clicked {
                 if ((currentPage + 1) * maxElements < levelAmount) {
@@ -83,9 +86,9 @@ class LevelOverviewScene (val levelList : List<Level>, val isLevelView : Boolean
 
             // Button to switch between level overview and saved levels
             if (isLevelView) {
-                uiButton("Gespeicherte Level", Size(UI.BUTTON_WIDTH, UI.BUTTON_HEIGHT)) {
+                uiButton("Gespeicherte Level", UI.BUTTON_SIZE) {
                     centerXOnStage()
-                    y = UI.Y_POS * UI.SCALE
+                    y = UI.Y_POS
 
                 }.clicked {
                     launch {
@@ -98,9 +101,9 @@ class LevelOverviewScene (val levelList : List<Level>, val isLevelView : Boolean
                     }
                 }
             } else {
-                uiButton("Zurück zur Übersicht", Size(UI.BUTTON_WIDTH, UI.BUTTON_HEIGHT)) {
+                uiButton("Zurück zur Übersicht", UI.BUTTON_SIZE) {
                     centerXOnStage()
-                    y = UI.Y_POS * UI.SCALE
+                    y = UI.Y_POS
 
                 }.clicked {
                     launch {
@@ -115,9 +118,7 @@ class LevelOverviewScene (val levelList : List<Level>, val isLevelView : Boolean
                     }
                 }
             }
-
-
-
         }
     }
+
 }

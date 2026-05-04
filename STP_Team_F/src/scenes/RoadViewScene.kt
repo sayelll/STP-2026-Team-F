@@ -14,24 +14,25 @@ import kotlinx.coroutines.launch
 class RoadViewScene : Scene() {
     override suspend fun SContainer.sceneMain() {
         var extended = false
-        val xDist = 30 * UI.SCALE  // Distance from the edges of the screen on the x-Axis
+        val xDist = 30  // Distance from the edges of the screen on the x-Axis
 
         // Extendable buttons via logic below
         val extension = uiContainer {
+            this.scale = UI.SCALE
             alpha = 0.0
 
-            val buttonDist = 65 * UI.SCALE
+            val buttonDist = 65
 
             // Button to start the Simulation
-            uiButton("Starte Simulation", Size(UI.BUTTON_WIDTH, UI.BUTTON_HEIGHT)) {
-                position(xDist * UI.SCALE, UI.Y_POS * UI.SCALE)
+            uiButton("Starte Simulation", UI.BUTTON_SIZE) {
+                position(xDist, UI.Y_POS)
             }.clicked {
                 TODO("Implement Simulation Logic")
             }
 
             // Button to go to the level overview
-            uiButton("Zurück zur Übersicht", Size(UI.BUTTON_WIDTH, UI.BUTTON_HEIGHT)) {
-                position((xDist+ UI.BUTTON_WIDTH + buttonDist) * UI.SCALE, UI.Y_POS * UI.SCALE)
+            uiButton("Zurück zur Übersicht", UI.BUTTON_SIZE) {
+                position(xDist + UI.BUTTON_WIDTH + buttonDist, UI.Y_POS)
             }.clicked {
                 launch {
                     //TODO("Getter for available levels")
@@ -42,8 +43,8 @@ class RoadViewScene : Scene() {
             }
 
             // Button to save the current gamestate and switch to the save notice
-            uiButton("Speichern", Size(UI.BUTTON_WIDTH, UI.BUTTON_HEIGHT)) {
-                position((xDist + 2 * UI.BUTTON_WIDTH + 2 * buttonDist) * UI.SCALE, UI.Y_POS * UI.SCALE)
+            uiButton("Speichern", UI.BUTTON_SIZE) {
+                position(xDist + 2 * UI.BUTTON_WIDTH + 2 * buttonDist, UI.Y_POS)
             }.clicked {
                 launch {
                     //TODO("Implement Save Logic")
@@ -54,13 +55,14 @@ class RoadViewScene : Scene() {
 
         // Button and logic for extending and retracting the additional buttons above
         uiContainer {
-            val buttonWidth = 90 * UI.SCALE
+            this.scale = UI.SCALE
+            val buttonWidth = 90
 
             // Button logic
             uiButton("+", Size(buttonWidth, UI.BUTTON_HEIGHT)) {
-                position((sceneWidth - xDist - buttonWidth) * UI.SCALE , UI.Y_POS * UI.SCALE)
+                position(UI.WINDOW_WIDTH - xDist - buttonWidth , UI.Y_POS)
                 alpha = 0.5
-                textSize = 40 * UI.SCALE
+                textSize = 40.0
 
                 onClick {
                     if (extended) {
