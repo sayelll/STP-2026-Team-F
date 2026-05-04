@@ -5,8 +5,8 @@ class Vehicle(
     private val color: String,
     private val id: Int,
     initRoadNetwork: RoadNetwork
-) {
-    // Todo Implement all Types or inheritance from type with this class
+) : VehicleType(0.0, "Type", 0.0) {
+    
     // Attribute
 
     // reciprocal relationship RoadNetwork

@@ -27,9 +27,9 @@ class Edge(
     var startPoint: Point = initStartPoint
         set(value) {
             if (field === value) return
-            field.edge = null   // alten lösen
+            field.edge = null
             field = value
-            field.edge = this   // neuen verknüpfen
+            field.edge = this
         }
 
     var endPoint: Point = initEndPoint

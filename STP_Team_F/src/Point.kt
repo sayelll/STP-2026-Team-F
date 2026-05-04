@@ -43,6 +43,6 @@ open class Point(
     }
 
     fun interpolateTo(other: Point, t: Double): Point {
-        return Point(0.0, 0.0)
+        return Point(0.0, 0.0, true, graph)
     }
 }

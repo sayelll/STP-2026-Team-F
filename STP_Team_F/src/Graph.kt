@@ -1,5 +1,4 @@
 class Graph(
-    initRoadNetwork: RoadNetwork
 ){
     // Attributes
 
