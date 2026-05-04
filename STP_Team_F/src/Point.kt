@@ -1,7 +1,6 @@
 open class Point(
     protected val x: Double,
     protected val y: Double,
-    protected var hasVehicle: Boolean = false,
     graph: Graph
 ) {
     // Attributes
