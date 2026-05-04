@@ -6,7 +6,7 @@ class Source(
     private val color: String,
     private var spawnCount: Int,
     graph: Graph
-) : Point(x, y, false, graph) {
+) : Point(x, y, graph) {
 
     // Getter & Setter
 
