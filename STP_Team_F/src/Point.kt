@@ -54,9 +54,6 @@ open class Point(
 
     fun getY(): Double = y
 
-    fun getHasVehicle(): Boolean = hasVehicle
-    fun setHasVehicle(value: Boolean) { hasVehicle = value }
-
     fun getGraph(): Graph = this@Point.graph
     fun setGraph(value: Graph) { this@Point.graph = value }
 
