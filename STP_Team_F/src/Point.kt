@@ -40,13 +40,13 @@ open class Point(
     // Functions
 
     fun distanceTo(other: Point): Double {
-        //TODO
-        return 0.0
+
+        return TODO()
     }
 
     fun interpolateTo(other: Point, t: Double): Point {
-        //TODO
-        return Point(0.0, 0.0, true, this@Point.graph)
+
+        return TODO()
     }
 
     // Getter & Setter
