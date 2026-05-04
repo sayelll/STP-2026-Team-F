@@ -4,7 +4,7 @@ class Vehicle(
     private val color: String,
     private val id: Int,
     roadNetwork: RoadNetwork
-) : VehicleType(0.0, "Type", 0.0) {
+) {
 
     // Attributes
 
@@ -47,15 +47,21 @@ class Vehicle(
     fun getType(): VehicleType = type
 
     fun getCurrentPoint(): Point = currentPoint
-    fun setCurrentPoint(value: Point) { currentPoint = value }
+    fun setCurrentPoint(value: Point) {
+        currentPoint = value
+    }
 
     fun getColor(): String = color
 
     fun getId(): Int = id
 
     fun getRoadNetwork(): RoadNetwork = this@Vehicle.roadNetwork
-    fun setRoadNetwork(value: RoadNetwork) { this@Vehicle.roadNetwork = value }
+    fun setRoadNetwork(value: RoadNetwork) {
+        this@Vehicle.roadNetwork = value
+    }
 
     fun getPoint(): Point? = point
-    fun setPoint(value: Point?) { point = value }
+    fun setPoint(value: Point?) {
+        point = value
+    }
 }
