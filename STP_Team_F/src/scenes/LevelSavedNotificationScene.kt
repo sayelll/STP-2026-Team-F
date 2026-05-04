@@ -1,0 +1,39 @@
+package scenes
+
+import korlibs.image.color.Colors
+import korlibs.korge.scene.Scene
+import korlibs.korge.ui.clicked
+import korlibs.korge.ui.uiButton
+import korlibs.korge.view.SContainer
+import korlibs.korge.view.align.centerXOnStage
+import korlibs.korge.view.align.centerYBetween
+import korlibs.korge.view.roundRect
+import korlibs.korge.view.text
+import korlibs.math.geom.RectCorners
+import korlibs.math.geom.Size
+import kotlinx.coroutines.launch
+
+class LevelSavedNotificationScene (val buttonWidth : Double, val buttonHeight : Double, val buttonYPos : Double) : Scene() {
+    override suspend fun SContainer.sceneInit() {
+        roundRect(Size(sceneWidth / 2 * scale, sceneHeight / 2), RectCorners(60, 60, 60, 60)) {
+            centerXOnStage()
+            centerYBetween(0, sceneHeight * 3/4)
+
+        }
+
+        text("Der Spielzustand wurde erfolgreich gespeichert", 20, Colors.BLACK) {
+            centerXOnStage()
+            centerYBetween(0, sceneHeight * 3/4)
+        }
+
+        uiButton("Zurück zur Übersicht") {
+            size = Size(buttonWidth, buttonHeight)
+            centerXOnStage()
+            y = buttonYPos
+        }.clicked {
+            launch {
+                sceneContainer.changeTo { SavedLevelsScene() }
+            }
+        }
+    }
+}
