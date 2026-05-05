@@ -1,3 +1,7 @@
+package domain
+
+import domain.RoadNetwork
+
 class Level(
     private val id: String,
     private val name: String,

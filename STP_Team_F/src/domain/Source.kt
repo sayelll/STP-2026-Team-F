@@ -1,3 +1,5 @@
+package domain
+
 class Source(
     x: Double,
     y: Double,

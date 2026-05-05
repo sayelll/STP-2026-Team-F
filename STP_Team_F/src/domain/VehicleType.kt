@@ -1,3 +1,5 @@
+package domain
+
 class VehicleType(
     private val speed: Double,
     private val name: String,

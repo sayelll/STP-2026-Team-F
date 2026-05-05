@@ -1,21 +1,14 @@
+package domain
+
 class RoadNetwork(
     private val owner: Level
 ) {
     // Attributes
 
-    // Sync relation with Graph
+    // Sync relation with domain.Graph
     internal var graph: Graph? = null
-        set(value) {
-            if (field === value) return
 
-            val old = field
-            field = value
-
-            old?.setRoadNetwork(null)
-            value?.setRoadNetwork(this)
-        }
-
-    // Sync relation with Vehicle
+    // Sync relation with domain.Vehicle
     private val vehicles = mutableListOf<Vehicle>()
 
     fun addVehicle(v: Vehicle) {
@@ -50,8 +43,12 @@ class RoadNetwork(
 
     fun getVehicles(): List<Vehicle> = vehicles.toList()
 
-    fun setGraph(g: Graph) {
+    fun setGraph(g: Graph?) {
+        if (graph === g) return
+        val old = graph
         graph = g
+        old?.setRoadNetwork(null)
+        g?.setRoadNetwork(this)
     }
 
     fun getGraph(): Graph? {

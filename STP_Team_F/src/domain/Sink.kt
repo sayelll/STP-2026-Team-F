@@ -1,3 +1,5 @@
+package domain
+
 class Sink(
     x: Double,
     y: Double,
