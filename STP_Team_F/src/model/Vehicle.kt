@@ -5,7 +5,8 @@ class Vehicle(
     private var currentPoint: Point,
     private val color: String,
     private val id: Int,
-    private var roadNetwork: RoadNetwork
+    private var roadNetwork: RoadNetwork,
+    private val path: MutableList<Point> = mutableListOf()
 ) {
 
     // Attributes
@@ -55,4 +56,6 @@ class Vehicle(
         old?.vehicle = null
         value?.vehicle = this
     }
+
+    fun getPath(): List<Point> = path
 }
