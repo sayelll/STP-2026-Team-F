@@ -1,6 +1,8 @@
+package model
+
+import org.jgrapht.alg.shortestpath.DijkstraShortestPath
 import org.jgrapht.graph.DefaultWeightedEdge
 import org.jgrapht.graph.SimpleWeightedGraph
-import org.jgrapht.alg.shortestpath.DijkstraShortestPath
 
 class Graph(
 ) {
@@ -9,19 +11,10 @@ class Graph(
     // Set JGraphT as DataStructure
     private val jGraph = SimpleWeightedGraph<Point, DefaultWeightedEdge>(DefaultWeightedEdge::class.java)
 
-    // Sync relation with RoadNetwork
+    // Sync relation with domain.RoadNetwork
     private var roadNetwork: RoadNetwork? = null
-        set(value) {
-            if (field === value) return
 
-            val old = field
-            field = value
-
-            old?.graph = null
-            value?.graph = this
-        }
-
-    // Sync relation with Edge
+    // Sync relation with domain.Edge
     fun addEdge(edge: Edge) {
         addPoint(edge.getStartPoint())
         addPoint(edge.getEndPoint())
@@ -34,11 +27,11 @@ class Graph(
         if (e != null) jGraph.removeEdge(e)
     }
 
-    // Sync relation with Point
+    // Sync relation with domain.Point
     fun addPoint(p: Point) {
         if (!jGraph.containsVertex(p)) {
             jGraph.addVertex(p)
-            if (p.graph !== this) p.graph = this
+            if (p.getGraph() !== this) p.setGraph(this)
         }
     }
 
@@ -57,5 +50,11 @@ class Graph(
     // Getter & Setter
 
     fun getRoadNetwork(): RoadNetwork? = roadNetwork
-    fun setRoadNetwork(value: RoadNetwork?) { roadNetwork = value }
+    fun setRoadNetwork(value: RoadNetwork?) {
+        if (roadNetwork === value) return
+        val old = roadNetwork
+        roadNetwork = value
+        old?.graph = null
+        value?.graph = this
+    }
 }
