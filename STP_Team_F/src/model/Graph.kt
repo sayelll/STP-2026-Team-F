@@ -43,15 +43,34 @@ class Graph(
         jGraph.removeVertex(p)
     }
 
-    // Find best path from source to sink
+    /*
+    // Find best path from source
     fun getBestPath(from: Source, to: Sink): List<Point> {
         val dijkstra = DijkstraShortestPath(jGraph)
         val path = dijkstra.getPath(from, to) ?: return emptyList()
         return path.vertexList
     }
+     */
+
+    fun getBestPath(source: Source): MutableList<Point> {
+        val sinks = getSinks()
+        val dijkstra = DijkstraShortestPath(jGraph)
+        val allPaths = dijkstra.getPaths(source)
+
+        return sinks
+            .mapNotNull { sink -> allPaths.getPath(sink) }
+            .minByOrNull { it.weight }
+            ?.vertexList ?.toMutableList() ?: mutableListOf()
+    }
 
     // Getter & Setter
 
     fun getRoadNetwork(): RoadNetwork = roadNetwork
+
+    // Get sources out of graph
+    fun getSources(): List<Source> = jGraph.vertexSet().filterIsInstance<Source>()
+
+    // Get sources out of graph
+    fun getSinks(): List<Sink> = jGraph.vertexSet().filterIsInstance<Sink>()
 
 }
