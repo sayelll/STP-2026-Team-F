@@ -1,8 +1,9 @@
 package model
 
 class Level(
-    private val id: String,
-    private val name: String,
+    private val id: Int,
+    //private val name: String,
+    private val description: String,
 
     ) {
     // Attributes
@@ -13,9 +14,11 @@ class Level(
 
     // Getter & Setter
 
-    fun getId(): String = id
+    fun getId(): Int = id
 
-    fun getName(): String = name
+    //fun getName(): String = name
+
+    fun getDescription(): String = description
 
     fun getRoadNetwork(): RoadNetwork = roadNetwork
 }

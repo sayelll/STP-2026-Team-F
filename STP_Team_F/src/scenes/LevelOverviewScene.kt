@@ -9,10 +9,9 @@ import korlibs.korge.view.align.centerXOnStage
 import korlibs.korge.view.position
 import korlibs.math.geom.Size
 import kotlinx.coroutines.launch
+import model.Level
 import renderButton
 
-// Temporary class for saving level data, will later be replaced
-data class Level(val levelNr : Int, val levelDesc : String)
 
 // This screen serves both as the level selector as well as the list of all saved constructions
 class LevelOverviewScene (val levelList : List<Level>, val isLevelView : Boolean = true) : Scene() {
@@ -42,7 +41,7 @@ class LevelOverviewScene (val levelList : List<Level>, val isLevelView : Boolean
                         position(xDist.toDouble(), 70.0 + index * (UI.BUTTON_HEIGHT * 2 + 30))
 
                         // Button visual
-                        renderButton(selectorWidth, selectorHeight, "Level ${level.levelNr}: ${level.levelDesc}")
+                        renderButton(selectorWidth, selectorHeight, "Level ${level.getId()}: ${level.getDescription()}")
 
                         // Button logic
                         uiButton {

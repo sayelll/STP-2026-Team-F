@@ -13,6 +13,7 @@ import korlibs.korge.view.text
 import korlibs.math.geom.RectCorners
 import korlibs.math.geom.Size
 import kotlinx.coroutines.launch
+import model.Level
 import renderButton
 
 // This screen comes up after saving a level successfully

@@ -11,6 +11,7 @@ import korlibs.korge.view.position
 import korlibs.korge.view.text
 import korlibs.math.geom.*
 import kotlinx.coroutines.launch
+import model.Level
 import renderButton
 
 // This is the main screen where the building phase and simulation will take place
@@ -38,7 +39,9 @@ class RoadViewScene : Scene() {
                     size = parent?.size!!
                     if (UI.HIDE_BUTTONS) { this.alpha = 0.0 }
                 }.clicked {
-                    TODO("Implement Simulation Logic")
+                    //TODO("Implement Simulation Logic")
+
+                    print("Simulation logic not implemented yet")
                 }
             }
             // Button to go to the level overview
