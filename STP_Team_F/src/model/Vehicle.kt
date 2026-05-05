@@ -10,6 +10,8 @@ class Vehicle(
 
     // Attributes
 
+    private val path: MutableList<Point> = mutableListOf()
+
     // Sync relation with domain.RoadNetwork
 
     init {
@@ -55,4 +57,6 @@ class Vehicle(
         old?.vehicle = null
         value?.vehicle = this
     }
+
+    fun getPath(): List<Point> = path
 }
