@@ -1,0 +1,65 @@
+open class Point(
+    protected val x: Double,
+    protected val y: Double,
+    graph: Graph
+) {
+    // Attributes
+
+    // Sync relation with Graph
+    internal var graph: Graph = graph
+        set(value) {
+            if (field === value) return
+
+            val old = field
+            field = value
+
+            old.removePoint(this)
+            value.addPoint(this)
+        }
+
+    init {
+        graph.addPoint(this)
+    }
+
+    // Sync relation with Vehicle
+    internal var vehicle: Vehicle? = null
+        set(value) {
+            if (field === value) return
+
+            val old = field
+            field = value
+
+            old?.point = null
+            value?.point = this
+        }
+
+    // Sync relation with Edge
+    internal var edge: Edge? = null
+
+    // Functions
+
+    fun distanceTo(other: Point): Double {
+
+        return TODO()
+    }
+
+    fun interpolateTo(other: Point, t: Double): Point {
+
+        return TODO()
+    }
+
+    // Getter & Setter
+
+    fun getX(): Double = x
+
+    fun getY(): Double = y
+
+    fun getGraph(): Graph = this@Point.graph
+    fun setGraph(value: Graph) { this@Point.graph = value }
+
+    fun getVehicle(): Vehicle? = vehicle
+    fun setVehicle(value: Vehicle?) { vehicle = value }
+
+    fun getEdge(): Edge? = edge
+    fun setEdge(value: Edge?) { edge = value }
+}
