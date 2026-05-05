@@ -1,4 +1,4 @@
-package domain
+package model
 
 class Source(
     x: Double,

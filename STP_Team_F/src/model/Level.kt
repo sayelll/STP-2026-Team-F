@@ -1,6 +1,4 @@
-package domain
-
-import domain.RoadNetwork
+package model
 
 class Level(
     private val id: String,

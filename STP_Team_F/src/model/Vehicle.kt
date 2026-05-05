@@ -1,4 +1,4 @@
-package domain
+package model
 
 class Vehicle(
     private val type: VehicleType,

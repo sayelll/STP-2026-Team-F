@@ -1,4 +1,4 @@
-package domain
+package model
 
 class VehicleType(
     private val speed: Double,

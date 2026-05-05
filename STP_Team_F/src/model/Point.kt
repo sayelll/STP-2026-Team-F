@@ -1,4 +1,4 @@
-package domain
+package model
 
 open class Point(
     private val x: Double,

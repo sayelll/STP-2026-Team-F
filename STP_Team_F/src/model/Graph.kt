@@ -1,4 +1,4 @@
-package domain
+package model
 
 import org.jgrapht.alg.shortestpath.DijkstraShortestPath
 import org.jgrapht.graph.DefaultWeightedEdge

@@ -1,4 +1,4 @@
-package domain
+package model
 
 class Edge(
     private var startPoint: Point,

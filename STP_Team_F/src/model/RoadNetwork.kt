@@ -1,4 +1,4 @@
-package domain
+package model
 
 class RoadNetwork(
     private val owner: Level
