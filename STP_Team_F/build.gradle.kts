@@ -17,10 +17,10 @@ korge {
 // To selectively enable targets
 	
 	targetJvm()
-	targetJs()
-    targetWasm()
+	//targetJs()
+    //targetWasm()
 	targetDesktop()
-	targetIos()
+	//targetIos()
 	targetAndroid()
 
 	serializationJson()
@@ -30,5 +30,6 @@ korge {
 dependencies {
     add("commonMainApi", project(":deps"))
     //add("commonMainApi", project(":korge-dragonbones"))
+    add("jvmMainImplementation", "org.jgrapht:jgrapht-core:1.5.2")
 }
 

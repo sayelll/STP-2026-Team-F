@@ -146,7 +146,7 @@ class LevelOverviewScene (val levelList : List<Level>, val isLevelView : Boolean
                 } else {
 
                     // Button visual
-                    renderButton(text = "Zurück zur Übersicht")
+                    renderButton(text = "Zur Übersicht")
 
                     // Button logic
                     uiButton {

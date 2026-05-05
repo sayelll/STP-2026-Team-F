@@ -8,15 +8,15 @@ import korlibs.math.geom.RectCorners
 
 // A collection of static values, used all around the UI
 object UI {
-    const val SCALE = 1.0                                                                   // Changes the size of the entire window and fits the UI to it, keeping all of its ratios
-    const val HIDE_BUTTONS = true
+    const val SCALE = 1.0                                                                   // Changes the size of the entire window and fits the UI to it, keeping all of its ratios [default = 1.0]
+    const val HIDE_BUTTONS = true                                                           // Hides uiButtons to have fancier buttons [default = true]
 
-    const val WINDOW_WIDTH = 1080                                                           // Size of the entire window on the x-Axis
-    const val WINDOW_HEIGHT = 600                                                           // Size of the entire window on the y-Axis
+    const val WINDOW_WIDTH = 1080                                                           // Size of the entire window on the x-Axis [default = 1080]
+    const val WINDOW_HEIGHT = 600                                                           // Size of the entire window on the y-Axis [default = 600]
 
     const val BUTTON_HEIGHT = 40                                                            // Height of all buttons
     const val BUTTON_WIDTH = 240                                                            // Width of the standard buttons
-    val DEFAULT_BUTTON_SIZE = Size(BUTTON_WIDTH, BUTTON_HEIGHT)                                     // Size of the default buttons used in all scenes
+    val DEFAULT_BUTTON_SIZE = Size(BUTTON_WIDTH, BUTTON_HEIGHT)                             // Size of the default buttons used in all scenes
     const val BUTTON_TEXT_SIZE = 20
 
     const val Y_POS = 520.0                                                                 // Position of all buttons on the y-Axis
