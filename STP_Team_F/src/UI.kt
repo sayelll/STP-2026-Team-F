@@ -1,0 +1,35 @@
+import korlibs.image.color.Colors
+import korlibs.image.text.TextAlignment
+import korlibs.math.geom.Size
+import korlibs.korge.view.Container
+import korlibs.korge.view.roundRect
+import korlibs.korge.view.text
+import korlibs.math.geom.RectCorners
+
+// A collection of static values, used all around the UI
+object UI {
+    const val SCALE = 1.0                                                                   // Changes the size of the entire window and fits the UI to it, keeping all of its ratios
+    const val HIDE_BUTTONS = true
+
+    const val WINDOW_WIDTH = 1080                                                           // Size of the entire window on the x-Axis
+    const val WINDOW_HEIGHT = 600                                                           // Size of the entire window on the y-Axis
+
+    const val BUTTON_HEIGHT = 40                                                            // Height of all buttons
+    const val BUTTON_WIDTH = 240                                                            // Width of the standard buttons
+    val DEFAULT_BUTTON_SIZE = Size(BUTTON_WIDTH, BUTTON_HEIGHT)                                     // Size of the default buttons used in all scenes
+    const val BUTTON_TEXT_SIZE = 20
+
+    const val Y_POS = 520.0                                                                 // Position of all buttons on the y-Axis
+}
+
+fun Container.renderButton(width : Int = UI.BUTTON_WIDTH, height : Int = UI.BUTTON_HEIGHT, text : String = "") {
+
+    roundRect(Size(width, height), RectCorners(20), Colors.BLACK) {
+        alpha = 0.5
+    }
+
+    text(text, UI.BUTTON_TEXT_SIZE, Colors.WHITE, alignment = TextAlignment.MIDDLE_CENTER) {
+        x = width / 2.0
+        y = height / 2.0
+    }
+}
