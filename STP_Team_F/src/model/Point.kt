@@ -7,17 +7,13 @@ open class Point(
 ) {
     // Attributes
 
-    // Sync relation with domain.Graph
-
     init {
         graph.addPoint(this)
     }
 
-    // Sync relation with domain.Vehicle
-    internal var vehicle: Vehicle? = null
+    private var vehicle: Vehicle? = null
 
-    // Sync relation with domain.Edge
-    internal var edge: Edge? = null
+    private var edge: Edge? = null
 
     // Functions
 
@@ -37,6 +33,7 @@ open class Point(
 
     fun getY(): Double = y
 
+    // Sync relation with Graph
     fun getGraph(): Graph = graph
     fun setGraph(value: Graph) {
         if (graph === value) return
@@ -46,13 +43,14 @@ open class Point(
         value.addPoint(this)
     }
 
+    // Sync relation with Vehicle
     fun getVehicle(): Vehicle? = vehicle
     fun setVehicle(value: Vehicle?) {
         if (vehicle === value) return
         val old = vehicle
         vehicle = value
-        old?.point = null
-        value?.point = this
+        old?.setPoint(null)
+        value?.setPoint(this)
     }
 
     fun getEdge(): Edge? = edge

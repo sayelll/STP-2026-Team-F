@@ -11,14 +11,11 @@ class Vehicle(
 
     // Attributes
 
-    // Sync relation with domain.RoadNetwork
-
     init {
         roadNetwork.addVehicle(this)
     }
 
-    // Sync relation with domain.Point
-    internal var point: Point? = null
+    private var point: Point? = null
 
     // Functions
 
@@ -39,6 +36,7 @@ class Vehicle(
 
     fun getId(): Int = id
 
+    // Sync relation with RoadNetwork
     fun getRoadNetwork(): RoadNetwork = roadNetwork
     fun setRoadNetwork(value: RoadNetwork) {
         if (roadNetwork === value) return
@@ -48,13 +46,14 @@ class Vehicle(
         value.addVehicle(this)
     }
 
+    // Sync relation with Point
     fun getPoint(): Point? = point
     fun setPoint(value: Point?) {
         if (point === value) return
         val old = point
         point = value
-        old?.vehicle = null
-        value?.vehicle = this
+        old?.setVehicle(null)
+        value?.setVehicle(this)
     }
 
     fun getPath(): List<Point> = path

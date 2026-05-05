@@ -7,11 +7,12 @@ class Edge(
     private var graph: Graph
 ) {
 
-
     init {
-        startPoint.edge = this
-        endPoint.edge = this
+        startPoint.setEdge(this)
+        endPoint.setEdge(this)
     }
+
+    // Functions
 
     // Getter & Setter
     fun getWeight(): Double = weight
@@ -25,19 +26,20 @@ class Edge(
         value.addEdge(this)
     }
 
+    // Sync relation with Points
     fun getStartPoint(): Point = startPoint
     fun setStartPoint(value: Point) {
         if (startPoint === value) return
-        startPoint.edge = null
+        startPoint.setEdge(null)
         startPoint = value
-        startPoint.edge = this
+        startPoint.setEdge(this)
     }
 
     fun getEndPoint(): Point = endPoint
     fun setEndPoint(value: Point) {
         if (endPoint === value) return
-        endPoint.edge = null
+        endPoint.setEdge(null)
         endPoint = value
-        endPoint.edge = this
+        endPoint.setEdge(null)
     }
 }

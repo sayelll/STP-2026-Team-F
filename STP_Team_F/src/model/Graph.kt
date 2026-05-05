@@ -2,19 +2,21 @@ package model
 
 import org.jgrapht.alg.shortestpath.DijkstraShortestPath
 import org.jgrapht.graph.DefaultWeightedEdge
+import org.jgrapht.graph.SimpleDirectedGraph
+import org.jgrapht.graph.SimpleDirectedWeightedGraph
 import org.jgrapht.graph.SimpleWeightedGraph
 
 class Graph(
+    private val roadNetwork: RoadNetwork
 ) {
     // Attributes
 
     // Set JGraphT as DataStructure
-    private val jGraph = SimpleWeightedGraph<Point, DefaultWeightedEdge>(DefaultWeightedEdge::class.java)
+    private val jGraph = SimpleDirectedWeightedGraph<Point, DefaultWeightedEdge>(DefaultWeightedEdge::class.java)
 
-    // Sync relation with domain.RoadNetwork
-    private var roadNetwork: RoadNetwork? = null
+    // Functions
 
-    // Sync relation with domain.Edge
+    // Add start and end point of given edge in Graph
     fun addEdge(edge: Edge) {
         addPoint(edge.getStartPoint())
         addPoint(edge.getEndPoint())
@@ -22,12 +24,13 @@ class Graph(
         if (e != null) jGraph.setEdgeWeight(e, edge.getWeight())
     }
 
+    // Delete start and end point of given edge out of Graph
     fun removeEdge(edge: Edge) {
         val e = jGraph.getEdge(edge.getStartPoint(), edge.getEndPoint())
         if (e != null) jGraph.removeEdge(e)
     }
 
-    // Sync relation with domain.Point
+    // Add single point in Graph
     fun addPoint(p: Point) {
         if (!jGraph.containsVertex(p)) {
             jGraph.addVertex(p)
@@ -35,13 +38,13 @@ class Graph(
         }
     }
 
+    // Remove single point out of Graph
     fun removePoint(p: Point) {
         jGraph.removeVertex(p)
     }
 
-    // Functions
-
-    fun getBestPath(from: Point, to: Point): List<Point> {
+    // Find best path from source to sink
+    fun getBestPath(from: Source, to: Sink): List<Point> {
         val dijkstra = DijkstraShortestPath(jGraph)
         val path = dijkstra.getPath(from, to) ?: return emptyList()
         return path.vertexList
@@ -49,12 +52,6 @@ class Graph(
 
     // Getter & Setter
 
-    fun getRoadNetwork(): RoadNetwork? = roadNetwork
-    fun setRoadNetwork(value: RoadNetwork?) {
-        if (roadNetwork === value) return
-        val old = roadNetwork
-        roadNetwork = value
-        old?.graph = null
-        value?.graph = this
-    }
+    fun getRoadNetwork(): RoadNetwork = roadNetwork
+
 }
