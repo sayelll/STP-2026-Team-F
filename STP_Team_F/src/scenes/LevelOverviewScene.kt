@@ -9,6 +9,7 @@ import korlibs.korge.view.align.centerXOnStage
 import korlibs.korge.view.position
 import korlibs.math.geom.Size
 import kotlinx.coroutines.launch
+import renderButton
 
 // Temporary class for saving level data, will later be replaced
 data class Level(val levelNr : Int, val levelDesc : String)
@@ -20,9 +21,9 @@ class LevelOverviewScene (val levelList : List<Level>, val isLevelView : Boolean
         val levelAmount = levelList.size    // Total amount of all levels / saves
         val xDist = 100                     // Distance from the edges of the screen on the x-Axis for buttons and list elements
         var currentPage = 0
-        
+
         // List of levels / saved constructions
-        val listContainer = uiContainer { 
+        val listContainer = uiContainer {
             this.scale = UI.SCALE
         }
 
@@ -30,27 +31,39 @@ class LevelOverviewScene (val levelList : List<Level>, val isLevelView : Boolean
         fun updateList() {
             listContainer.removeChildren()
             val currentResults = levelList.drop(currentPage * maxElements).take(maxElements)
-            
+
             listContainer.apply {
                 currentResults.forEachIndexed { index, level ->
                     // Creates clickable level selector
-                    uiButton("Level ${level.levelNr}: ${level.levelDesc}", Size(UI.WINDOW_WIDTH - 2 * xDist, 70)) {
-                        centerXOnStage()
-                        y = 70.0 + index * (UI.BUTTON_HEIGHT * 2 + 30)
-                    }.clicked {
-                        launch {
-                            if(isLevelView) {
-                                //TODO("Getter for level with levelNr")
+                    uiContainer {
+                        val selectorWidth = UI.WINDOW_WIDTH - 2 * xDist
+                        val selectorHeight = 70
+                        size = Size(selectorWidth, selectorHeight)
+                        position(xDist.toDouble(), 70.0 + index * (UI.BUTTON_HEIGHT * 2 + 30))
 
-                                sceneContainer.changeTo { RoadViewScene() }
-                            } else {
-                                //TODO("Implement load logic")
+                        // Button visual
+                        renderButton(selectorWidth, selectorHeight, "Level ${level.levelNr}: ${level.levelDesc}")
 
-                                sceneContainer.changeTo { RoadViewScene() }
+                        // Button logic
+                        uiButton {
+                            size = parent?.size!!
+                            if (UI.HIDE_BUTTONS) { this.alpha = 0.0 }
+                        }.clicked {
+                            launch {
+                                // Decide which view to switch to, depending on which one we are on right now
+                                if(isLevelView) {
+                                    //TODO("Getter for level with levelNr")
+
+                                    sceneContainer.changeTo { RoadViewScene() }
+                                } else {
+                                    //TODO("Implement load logic")
+
+                                    sceneContainer.changeTo { RoadViewScene() }
+                                }
+
                             }
 
                         }
-
                     }
                 }
             }
@@ -63,61 +76,96 @@ class LevelOverviewScene (val levelList : List<Level>, val isLevelView : Boolean
             this.scale = UI.SCALE
 
             // Previous page button
-            uiButton("Vorherige Seite", UI.BUTTON_SIZE) {
+            uiContainer {
+                size = UI.DEFAULT_BUTTON_SIZE
                 position(xDist, UI.Y_POS)
 
-            }.clicked {
-                if (currentPage > 0) {
-                    currentPage--
-                    updateList()
+                // Button visual
+                renderButton(text = "Vorherige Seite")
+
+                // Button logic
+                uiButton {
+                    size = parent?.size!!
+                    if (UI.HIDE_BUTTONS) { this.alpha = 0.0 }
+                }.clicked {
+                    if (currentPage > 0) {
+                        currentPage--
+                        updateList()
+                    }
                 }
             }
 
             // Next page button
-            uiButton("Nächste Seite", UI.BUTTON_SIZE) {
+            uiContainer {
+                size = UI.DEFAULT_BUTTON_SIZE
                 position((UI.WINDOW_WIDTH - (xDist + UI.BUTTON_WIDTH)), UI.Y_POS)
 
-            }.clicked {
-                if ((currentPage + 1) * maxElements < levelAmount) {
-                    currentPage++
-                    updateList()
+                // Button visual
+                renderButton(text = "Nächste Seite")
+
+                // Button logic
+                uiButton {
+                    size = parent?.size!!
+                    if (UI.HIDE_BUTTONS) { this.alpha = 0.0 }
+                }.clicked {
+                    if ((currentPage + 1) * maxElements < levelAmount) {
+                        currentPage++
+                        updateList()
+                    }
                 }
             }
 
             // Button to switch between level overview and saved levels
-            if (isLevelView) {
-                uiButton("Gespeicherte Level", UI.BUTTON_SIZE) {
-                    centerXOnStage()
-                    y = UI.Y_POS
+            uiContainer {
+                size = UI.DEFAULT_BUTTON_SIZE
+                centerXOnStage()
+                y = UI.Y_POS
 
-                }.clicked {
-                    launch {
-                        currentPage = 0
+                // Switch to saved levels
+                if (isLevelView) {
 
-                        //TODO("Getter for saved levels")
+                    // Button visual
+                    renderButton(text = "Gespeicherte Level")
 
-                        val savedLevelList = listOf(Level(4, "Level begonnen am 04.05.2026"), Level(2, "Level begonnen am 08.12.2021"))     // Temporary implementation
-                        sceneContainer.changeTo { LevelOverviewScene(savedLevelList, false) }
+                    // Button logic
+                    uiButton {
+                        size = parent?.size!!
+                        if (UI.HIDE_BUTTONS) { this.alpha = 0.0 }
+                    }.clicked {
+                        launch {
+                            currentPage = 0
+
+                            //TODO("Getter for saved levels")
+
+                            val savedLevelList = listOf(Level(4, "Level begonnen am 04.05.2026"), Level(2, "Level begonnen am 08.12.2021"))     // Temporary implementation
+                            sceneContainer.changeTo { LevelOverviewScene(savedLevelList, false) }
+                        }
                     }
-                }
-            } else {
-                uiButton("Zurück zur Übersicht", UI.BUTTON_SIZE) {
-                    centerXOnStage()
-                    y = UI.Y_POS
 
-                }.clicked {
-                    launch {
-                        currentPage = 0
+                    // Switch to level overview
+                } else {
 
-                        //TODO("Getter for available levels")
+                    // Button visual
+                    renderButton(text = "Zurück zur Übersicht")
 
-                        val stageList = listOf(Level(1, "First level"), Level(2, "Second level"), Level(3, "Third level"), Level(4, "Forth level"), Level(5, "Fifth level"))      // Temporary implementation
+                    // Button logic
+                    uiButton {
+                        size = parent?.size!!
+                        if (UI.HIDE_BUTTONS) { this.alpha = 0.0 }
+                    }.clicked {
+                        launch {
+                            currentPage = 0
 
+                            //TODO("Getter for available levels")
 
-                        sceneContainer.changeTo { LevelOverviewScene(stageList, true) }
+                            val stageList = listOf(Level(1, "First level"), Level(2, "Second level"), Level(3, "Third level"), Level(4, "Forth level"), Level(5, "Fifth level"))      // Temporary implementation
+
+                            sceneContainer.changeTo { LevelOverviewScene(stageList, true) }
+                        }
                     }
                 }
             }
+
         }
     }
 

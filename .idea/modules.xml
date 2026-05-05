@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project version="4">
+  <component name="ProjectModuleManager">
+    <modules>
+      <module fileurl="file://$PROJECT_DIR$/.idea/modules/korge-hello-world.iml" filepath="$PROJECT_DIR$/.idea/modules/korge-hello-world.iml" />
+      <module fileurl="file://$PROJECT_DIR$/.idea/modules/korge-hello-world.commonMain.iml" filepath="$PROJECT_DIR$/.idea/modules/korge-hello-world.commonMain.iml" />
+      <module fileurl="file://$PROJECT_DIR$/.idea/modules/korge-hello-world.commonTest.iml" filepath="$PROJECT_DIR$/.idea/modules/korge-hello-world.commonTest.iml" />
+      <module fileurl="file://$PROJECT_DIR$/.idea/modules/korge-hello-world.concurrentMain.iml" filepath="$PROJECT_DIR$/.idea/modules/korge-hello-world.concurrentMain.iml" />
+      <module fileurl="file://$PROJECT_DIR$/.idea/modules/korge-hello-world.concurrentTest.iml" filepath="$PROJECT_DIR$/.idea/modules/korge-hello-world.concurrentTest.iml" />
+      <module fileurl="file://$PROJECT_DIR$/.idea/modules/korge-hello-world.darwinMain.iml" filepath="$PROJECT_DIR$/.idea/modules/korge-hello-world.darwinMain.iml" />
+      <module fileurl="file://$PROJECT_DIR$/.idea/modules/korge-hello-world.darwinMobileMain.iml" filepath="$PROJECT_DIR$/.idea/modules/korge-hello-world.darwinMobileMain.iml" />
+      <module fileurl="file://$PROJECT_DIR$/.idea/modules/korge-hello-world.darwinMobileTest.iml" filepath="$PROJECT_DIR$/.idea/modules/korge-hello-world.darwinMobileTest.iml" />
+      <module fileurl="file://$PROJECT_DIR$/.idea/modules/korge-hello-world.darwinTest.iml" filepath="$PROJECT_DIR$/.idea/modules/korge-hello-world.darwinTest.iml" />
+      <module fileurl="file://$PROJECT_DIR$/.idea/modules/deps/korge-hello-world.deps.iml" filepath="$PROJECT_DIR$/.idea/modules/deps/korge-hello-world.deps.iml" />
+      <module fileurl="file://$PROJECT_DIR$/.idea/modules/deps/korge-hello-world.deps.commonMain.iml" filepath="$PROJECT_DIR$/.idea/modules/deps/korge-hello-world.deps.commonMain.iml" />
+      <module fileurl="file://$PROJECT_DIR$/.idea/modules/deps/korge-hello-world.deps.commonTest.iml" filepath="$PROJECT_DIR$/.idea/modules/deps/korge-hello-world.deps.commonTest.iml" />
+      <module fileurl="file://$PROJECT_DIR$/.idea/modules/deps/korge-hello-world.deps.concurrentMain.iml" filepath="$PROJECT_DIR$/.idea/modules/deps/korge-hello-world.deps.concurrentMain.iml" />
+      <module fileurl="file://$PROJECT_DIR$/.idea/modules/deps/korge-hello-world.deps.concurrentTest.iml" filepath="$PROJECT_DIR$/.idea/modules/deps/korge-hello-world.deps.concurrentTest.iml" />
+      <module fileurl="file://$PROJECT_DIR$/.idea/modules/deps/korge-hello-world.deps.jsMain.iml" filepath="$PROJECT_DIR$/.idea/modules/deps/korge-hello-world.deps.jsMain.iml" />
+      <module fileurl="file://$PROJECT_DIR$/.idea/modules/deps/korge-hello-world.deps.jsTest.iml" filepath="$PROJECT_DIR$/.idea/modules/deps/korge-hello-world.deps.jsTest.iml" />
+      <module fileurl="file://$PROJECT_DIR$/.idea/modules/deps/korge-hello-world.deps.jvmAndroidMain.iml" filepath="$PROJECT_DIR$/.idea/modules/deps/korge-hello-world.deps.jvmAndroidMain.iml" />
+      <module fileurl="file://$PROJECT_DIR$/.idea/modules/deps/korge-hello-world.deps.jvmAndroidTest.iml" filepath="$PROJECT_DIR$/.idea/modules/deps/korge-hello-world.deps.jvmAndroidTest.iml" />
+      <module fileurl="file://$PROJECT_DIR$/.idea/modules/deps/korge-hello-world.deps.jvmMain.iml" filepath="$PROJECT_DIR$/.idea/modules/deps/korge-hello-world.deps.jvmMain.iml" />
+      <module fileurl="file://$PROJECT_DIR$/.idea/modules/deps/korge-hello-world.deps.jvmTest.iml" filepath="$PROJECT_DIR$/.idea/modules/deps/korge-hello-world.deps.jvmTest.iml" />
+      <module fileurl="file://$PROJECT_DIR$/.idea/modules/deps/korge-hello-world.deps.wasmJsMain.iml" filepath="$PROJECT_DIR$/.idea/modules/deps/korge-hello-world.deps.wasmJsMain.iml" />
+      <module fileurl="file://$PROJECT_DIR$/.idea/modules/deps/korge-hello-world.deps.wasmJsTest.iml" filepath="$PROJECT_DIR$/.idea/modules/deps/korge-hello-world.deps.wasmJsTest.iml" />
+      <module fileurl="file://$PROJECT_DIR$/.idea/modules/korge-hello-world.iosArm64Main.iml" filepath="$PROJECT_DIR$/.idea/modules/korge-hello-world.iosArm64Main.iml" />
+      <module fileurl="file://$PROJECT_DIR$/.idea/modules/korge-hello-world.iosArm64Test.iml" filepath="$PROJECT_DIR$/.idea/modules/korge-hello-world.iosArm64Test.iml" />
+      <module fileurl="file://$PROJECT_DIR$/.idea/modules/korge-hello-world.iosMain.iml" filepath="$PROJECT_DIR$/.idea/modules/korge-hello-world.iosMain.iml" />
+      <module fileurl="file://$PROJECT_DIR$/.idea/modules/korge-hello-world.iosSimulatorArm64Main.iml" filepath="$PROJECT_DIR$/.idea/modules/korge-hello-world.iosSimulatorArm64Main.iml" />
+      <module fileurl="file://$PROJECT_DIR$/.idea/modules/korge-hello-world.iosSimulatorArm64Test.iml" filepath="$PROJECT_DIR$/.idea/modules/korge-hello-world.iosSimulatorArm64Test.iml" />
+      <module fileurl="file://$PROJECT_DIR$/.idea/modules/korge-hello-world.iosTest.iml" filepath="$PROJECT_DIR$/.idea/modules/korge-hello-world.iosTest.iml" />
+      <module fileurl="file://$PROJECT_DIR$/.idea/modules/korge-hello-world.iosTvosMain.iml" filepath="$PROJECT_DIR$/.idea/modules/korge-hello-world.iosTvosMain.iml" />
+      <module fileurl="file://$PROJECT_DIR$/.idea/modules/korge-hello-world.iosTvosTest.iml" filepath="$PROJECT_DIR$/.idea/modules/korge-hello-world.iosTvosTest.iml" />
+      <module fileurl="file://$PROJECT_DIR$/.idea/modules/korge-hello-world.iosX64Main.iml" filepath="$PROJECT_DIR$/.idea/modules/korge-hello-world.iosX64Main.iml" />
+      <module fileurl="file://$PROJECT_DIR$/.idea/modules/korge-hello-world.iosX64Test.iml" filepath="$PROJECT_DIR$/.idea/modules/korge-hello-world.iosX64Test.iml" />
+      <module fileurl="file://$PROJECT_DIR$/.idea/modules/korge-hello-world.jsMain.iml" filepath="$PROJECT_DIR$/.idea/modules/korge-hello-world.jsMain.iml" />
+      <module fileurl="file://$PROJECT_DIR$/.idea/modules/korge-hello-world.jsTest.iml" filepath="$PROJECT_DIR$/.idea/modules/korge-hello-world.jsTest.iml" />
+      <module fileurl="file://$PROJECT_DIR$/.idea/modules/korge-hello-world.jvmMain.iml" filepath="$PROJECT_DIR$/.idea/modules/korge-hello-world.jvmMain.iml" />
+      <module fileurl="file://$PROJECT_DIR$/.idea/modules/korge-hello-world.jvmTest.iml" filepath="$PROJECT_DIR$/.idea/modules/korge-hello-world.jvmTest.iml" />
+      <module fileurl="file://$PROJECT_DIR$/.idea/modules/korge-hello-world.nativeMain.iml" filepath="$PROJECT_DIR$/.idea/modules/korge-hello-world.nativeMain.iml" />
+      <module fileurl="file://$PROJECT_DIR$/.idea/modules/korge-hello-world.nativeTest.iml" filepath="$PROJECT_DIR$/.idea/modules/korge-hello-world.nativeTest.iml" />
+      <module fileurl="file://$PROJECT_DIR$/.idea/modules/korge-hello-world.nonJsMain.iml" filepath="$PROJECT_DIR$/.idea/modules/korge-hello-world.nonJsMain.iml" />
+      <module fileurl="file://$PROJECT_DIR$/.idea/modules/korge-hello-world.nonJsTest.iml" filepath="$PROJECT_DIR$/.idea/modules/korge-hello-world.nonJsTest.iml" />
+      <module fileurl="file://$PROJECT_DIR$/.idea/modules/korge-hello-world.posixMain.iml" filepath="$PROJECT_DIR$/.idea/modules/korge-hello-world.posixMain.iml" />
+      <module fileurl="file://$PROJECT_DIR$/.idea/modules/korge-hello-world.posixTest.iml" filepath="$PROJECT_DIR$/.idea/modules/korge-hello-world.posixTest.iml" />
+      <module fileurl="file://$PROJECT_DIR$/.idea/modules/korge-hello-world.tvosArm64Main.iml" filepath="$PROJECT_DIR$/.idea/modules/korge-hello-world.tvosArm64Main.iml" />
+      <module fileurl="file://$PROJECT_DIR$/.idea/modules/korge-hello-world.tvosArm64Test.iml" filepath="$PROJECT_DIR$/.idea/modules/korge-hello-world.tvosArm64Test.iml" />
+      <module fileurl="file://$PROJECT_DIR$/.idea/modules/korge-hello-world.tvosMain.iml" filepath="$PROJECT_DIR$/.idea/modules/korge-hello-world.tvosMain.iml" />
+      <module fileurl="file://$PROJECT_DIR$/.idea/modules/korge-hello-world.tvosSimulatorArm64Main.iml" filepath="$PROJECT_DIR$/.idea/modules/korge-hello-world.tvosSimulatorArm64Main.iml" />
+      <module fileurl="file://$PROJECT_DIR$/.idea/modules/korge-hello-world.tvosSimulatorArm64Test.iml" filepath="$PROJECT_DIR$/.idea/modules/korge-hello-world.tvosSimulatorArm64Test.iml" />
+      <module fileurl="file://$PROJECT_DIR$/.idea/modules/korge-hello-world.tvosTest.iml" filepath="$PROJECT_DIR$/.idea/modules/korge-hello-world.tvosTest.iml" />
+      <module fileurl="file://$PROJECT_DIR$/.idea/modules/korge-hello-world.tvosX64Main.iml" filepath="$PROJECT_DIR$/.idea/modules/korge-hello-world.tvosX64Main.iml" />
+      <module fileurl="file://$PROJECT_DIR$/.idea/modules/korge-hello-world.tvosX64Test.iml" filepath="$PROJECT_DIR$/.idea/modules/korge-hello-world.tvosX64Test.iml" />
+      <module fileurl="file://$PROJECT_DIR$/.idea/modules/korge-hello-world.wasmJsMain.iml" filepath="$PROJECT_DIR$/.idea/modules/korge-hello-world.wasmJsMain.iml" />
+      <module fileurl="file://$PROJECT_DIR$/.idea/modules/korge-hello-world.wasmJsTest.iml" filepath="$PROJECT_DIR$/.idea/modules/korge-hello-world.wasmJsTest.iml" />
+    </modules>
+  </component>
+</project>

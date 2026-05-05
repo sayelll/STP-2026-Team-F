@@ -13,13 +13,14 @@ import korlibs.korge.view.text
 import korlibs.math.geom.RectCorners
 import korlibs.math.geom.Size
 import kotlinx.coroutines.launch
+import renderButton
 
 // This screen comes up after saving a level successfully
 class LevelSavedNotificationScene : Scene() {
     override suspend fun SContainer.sceneInit() {
         uiContainer {
             this.scale = UI.SCALE
-            
+
             roundRect(Size(UI.WINDOW_WIDTH / 2, UI.WINDOW_HEIGHT / 2), RectCorners(60, 60, 60, 60)) {
                 centerXOnStage()
                 centerYBetween(0, UI.WINDOW_HEIGHT * 3/4)
@@ -32,18 +33,30 @@ class LevelSavedNotificationScene : Scene() {
             }
 
             // Button to return to the saved levels view
-            uiButton("Zurück zur Übersicht") {
-                size = UI.BUTTON_SIZE
+            uiContainer {
+                size = UI.DEFAULT_BUTTON_SIZE
                 centerXOnStage()
                 y = UI.Y_POS
-            }.clicked {
-                launch {
-                    //TODO("Getter for saved levels")
 
-                    val savedLevelList = listOf(Level(4, "Level begonnen am 04.05.2026"), Level(2, "Level begonnen am 08.12.2021"))     // Temporary implementation
-                    sceneContainer.changeTo { LevelOverviewScene(savedLevelList, false) }
+                // Button visual
+                renderButton(text = "Zurück zur Übersicht")
+
+                // Button logic
+                uiButton {
+                    size = parent?.size!!
+                    if (UI.HIDE_BUTTONS) { this.alpha = 0.0 }
+                }.clicked {
+                    launch {
+                        //TODO("Getter for saved levels")
+
+                        val savedLevelList = listOf(Level(4, "Level begonnen am 04.05.2026"), Level(2, "Level begonnen am 08.12.2021"))     // Temporary implementation
+                        sceneContainer.changeTo { LevelOverviewScene(savedLevelList, false) }
+                    }
                 }
+
             }
+
+
         }
     }
 
