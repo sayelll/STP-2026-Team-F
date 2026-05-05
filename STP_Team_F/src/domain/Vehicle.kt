@@ -5,13 +5,12 @@ class Vehicle(
     private var currentPoint: Point,
     private val color: String,
     private val id: Int,
-    roadNetwork: RoadNetwork
+    private var roadNetwork: RoadNetwork
 ) {
 
     // Attributes
 
     // Sync relation with domain.RoadNetwork
-    internal var roadNetwork: RoadNetwork = roadNetwork
 
     init {
         roadNetwork.addVehicle(this)

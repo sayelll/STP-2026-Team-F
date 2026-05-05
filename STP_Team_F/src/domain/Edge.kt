@@ -1,19 +1,12 @@
 package domain
 
 class Edge(
-    startPoint: Point,
-    endPoint: Point,
+    private var startPoint: Point,
+    private var endPoint: Point,
     private val weight: Double,
-    graph: Graph
+    private var graph: Graph
 ) {
-    private var graph: Graph = graph
 
-    init {
-        graph.addEdge(this)
-    }
-
-    private var startPoint: Point = startPoint
-    private var endPoint: Point = endPoint
 
     init {
         startPoint.edge = this

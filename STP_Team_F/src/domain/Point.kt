@@ -3,12 +3,11 @@ package domain
 open class Point(
     private val x: Double,
     private val y: Double,
-    graph: Graph
+    private var graph: Graph
 ) {
     // Attributes
 
     // Sync relation with domain.Graph
-    internal var graph: Graph = graph
 
     init {
         graph.addPoint(this)

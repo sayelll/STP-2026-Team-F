@@ -31,7 +31,7 @@ class Graph(
     fun addPoint(p: Point) {
         if (!jGraph.containsVertex(p)) {
             jGraph.addVertex(p)
-            if (p.graph !== this) p.graph = this
+            if (p.getGraph() !== this) p.setGraph(this)
         }
     }
 

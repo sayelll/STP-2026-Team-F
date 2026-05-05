@@ -16,8 +16,8 @@ class RoadNetwork(
 
         vehicles.add(v)
 
-        if (v.roadNetwork !== this) {
-            v.roadNetwork = this
+        if (v.getRoadNetwork() !== this) {
+            v.setRoadNetwork(this)
         }
     }
 

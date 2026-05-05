@@ -7,7 +7,7 @@ class Source(
     private val spawnRate: Double,
     private val color: String,
     private var spawnCount: Int,
-    graph: Graph
+    private var graph: Graph
 ) : Point(x, y, graph) {
 
     // Getter & Setter
