@@ -2,9 +2,7 @@ package model
 
 import org.jgrapht.alg.shortestpath.DijkstraShortestPath
 import org.jgrapht.graph.DefaultWeightedEdge
-import org.jgrapht.graph.SimpleDirectedGraph
 import org.jgrapht.graph.SimpleDirectedWeightedGraph
-import org.jgrapht.graph.SimpleWeightedGraph
 
 class Graph(
     private val roadNetwork: RoadNetwork
@@ -43,24 +41,22 @@ class Graph(
         jGraph.removeVertex(p)
     }
 
-    /*
-    // Find best path from source
-    fun getBestPath(from: Source, to: Sink): List<Point> {
-        val dijkstra = DijkstraShortestPath(jGraph)
-        val path = dijkstra.getPath(from, to) ?: return emptyList()
-        return path.vertexList
-    }
-     */
-
     fun getBestPath(source: Source): MutableList<Point> {
         val sinks = getSinks()
+        if (sinks.isEmpty()) throw IllegalStateException(
+            "No sink found in graph – cannot compute path for vehicle at $source"
+        )
+
         val dijkstra = DijkstraShortestPath(jGraph)
         val allPaths = dijkstra.getPaths(source)
 
         return sinks
             .mapNotNull { sink -> allPaths.getPath(sink) }
             .minByOrNull { it.weight }
-            ?.vertexList ?.toMutableList() ?: mutableListOf()
+            ?.vertexList?.toMutableList()
+            ?: throw IllegalStateException(
+                "No reachable sink from $source – check graph connectivity"
+            )
     }
 
     // Getter & Setter
@@ -70,7 +66,6 @@ class Graph(
     // Get sources out of graph
     fun getSources(): List<Source> = jGraph.vertexSet().filterIsInstance<Source>()
 
-    // Get sources out of graph
+    // Get sinks out of graph
     fun getSinks(): List<Sink> = jGraph.vertexSet().filterIsInstance<Sink>()
-
 }

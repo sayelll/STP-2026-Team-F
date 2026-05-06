@@ -5,8 +5,7 @@ class Vehicle(
     private var currentPoint: Point,
     private val color: String,
     private val id: Int,
-    private var roadNetwork: RoadNetwork,
-    private var path: MutableList<Point> = mutableListOf()
+    private var roadNetwork: RoadNetwork
 ) {
 
     // Attributes
@@ -17,6 +16,7 @@ class Vehicle(
     }
 
     private var point: Point? = null
+    private var path: MutableList<Point> = mutableListOf()
 
     // Functions
 
@@ -25,10 +25,10 @@ class Vehicle(
     }
 
     private fun initPath(graph: Graph) {
-        val source = currentPoint as? Source ?: throw IllegalArgumentException("currentPoint from vehicle " + id +
-            " is not a Source")
-        val shortestPath = graph.getBestPath(source)
-        path = shortestPath
+        val source = currentPoint as? Source ?: throw IllegalArgumentException(
+            "currentPoint from vehicle $id is not a Source"
+        )
+        path = graph.getBestPath(source)
     }
 
     // Getter & Setter
