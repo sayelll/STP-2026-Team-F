@@ -40,6 +40,6 @@ class Edge(
         if (endPoint === value) return
         endPoint.setEdge(null)
         endPoint = value
-        endPoint.setEdge(null)
+        endPoint.setEdge(this)
     }
 }

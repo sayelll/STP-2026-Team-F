@@ -10,13 +10,13 @@ class Vehicle(
 
     // Attributes
 
+    private var point: Point? = null
+    private var path: MutableList<Point> = mutableListOf()
+
     init {
         roadNetwork.addVehicle(this)
         initPath(roadNetwork.getGraph())
     }
-
-    private var point: Point? = null
-    private var path: MutableList<Point> = mutableListOf()
 
     // Functions
 
