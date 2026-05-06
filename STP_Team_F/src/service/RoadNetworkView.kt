@@ -18,13 +18,13 @@ fun drawGraphToBitmap(graph: Graph, width: Int, height: Int): Bitmap {
         fillRect(0, 0, width, height)
 
         // Set the style of the lines that represent the streets.
-        lineWidth = 1.0
-        strokeStyle = Colors.DARKGREY.withAd(0.5)
+        lineWidth = 7.0
+        strokeStyle = Colors.BLACK
 
         // Create one big path.
         beginPath()
         // For every edge in the graph
-        for (edge in graph.getAllEdges()) {
+        for (edge in graph.getEdges()) {
             // get the coordinates of the start- and endpoint
             val startPoint = edge.getStartPoint()
             val target = edge.getEndPoint()
