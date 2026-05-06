@@ -50,6 +50,9 @@ class Graph(
         val dijkstra = DijkstraShortestPath(jGraph)
         val allPaths = dijkstra.getPaths(source)
 
+        // TODO:
+        //  Cars rigidly take the shortest route.
+        //  Replace minByOrNull { it.weight } to get dynamic path finding
         return sinks
             .mapNotNull { sink -> allPaths.getPath(sink) }
             .minByOrNull { it.weight }
