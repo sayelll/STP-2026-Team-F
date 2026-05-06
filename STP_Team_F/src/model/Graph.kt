@@ -1,44 +1,53 @@
 package model
 
-import org.jgrapht.alg.shortestpath.DijkstraShortestPath
-import org.jgrapht.graph.DefaultWeightedEdge
-import org.jgrapht.graph.SimpleDirectedWeightedGraph
+
 
 class Graph(
-    private val roadNetwork: RoadNetwork
 ) {
     // Attributes
+    private var edges = mutableListOf<Edge>()
+    private var points = mutableListOf<Point>()
 
-    // Set JGraphT as DataStructure
-    private val jGraph = SimpleDirectedWeightedGraph<Point, DefaultWeightedEdge>(DefaultWeightedEdge::class.java)
+    // Sync relation with domain.RoadNetwork
+    private var roadNetwork: RoadNetwork? = null
 
-    // Functions
-
-    // Add start and end point of given edge in Graph
+    // Adding a new Edge, thus we have to add the start and endpoints as well to points
     fun addEdge(edge: Edge) {
         addPoint(edge.getStartPoint())
         addPoint(edge.getEndPoint())
-        val e = jGraph.addEdge(edge.getStartPoint(), edge.getEndPoint())
-        if (e != null) jGraph.setEdgeWeight(e, edge.getWeight())
+        edges.add(edge)
+
     }
 
-    // Delete start and end point of given edge out of Graph
     fun removeEdge(edge: Edge) {
-        val e = jGraph.getEdge(edge.getStartPoint(), edge.getEndPoint())
-        if (e != null) jGraph.removeEdge(e)
-    }
-
-    // Add single point in Graph
-    fun addPoint(p: Point) {
-        if (!jGraph.containsVertex(p)) {
-            jGraph.addVertex(p)
-            if (p.getGraph() !== this) p.setGraph(this)
+        val startPoint = edge.getStartPoint()
+        val endPoint = edge.getEndPoint()
+        if (edges.all {it.getEndPoint() != startPoint}) {
+            // startpoint needs to be removed because it has no edge attached to it
+            points.remove(startPoint)
+            edges.remove(edge)
+        }
+        else if (edges.all {it.getStartPoint() != endPoint}) {
+            // endpoint needs to be removed because it has no edge attached to it
+            points.remove(endPoint)
+            edges.remove(edge)
+        }
+        else {
+            // edge is in the middle of two other points
+            edges.remove(edge)
         }
     }
 
-    // Remove single point out of Graph
+    // Add a point, if it is not contained in points yet
+    fun addPoint(p: Point) {
+        if (points.contains(p)) return
+        points.add(p)
+    }
+
     fun removePoint(p: Point) {
-        jGraph.removeVertex(p)
+        if (points.contains(p)) {
+            points.remove(p)
+        }
     }
 
     fun getBestPath(source: Source): MutableList<Point> {
@@ -64,11 +73,16 @@ class Graph(
 
     // Getter & Setter
 
-    fun getRoadNetwork(): RoadNetwork = roadNetwork
+    fun getRoadNetwork(): RoadNetwork? = roadNetwork
+    fun setRoadNetwork(value: RoadNetwork?) {
+        if (roadNetwork === value) return
+        val old = roadNetwork
+        roadNetwork = value
+        old?.graph = null
+        value?.graph = this
+    }
 
-    // Get sources out of graph
-    fun getSources(): List<Source> = jGraph.vertexSet().filterIsInstance<Source>()
+    fun getEdges(): List<Edge> = edges
 
-    // Get sinks out of graph
-    fun getSinks(): List<Sink> = jGraph.vertexSet().filterIsInstance<Sink>()
+    fun getPoints(): List<Point> = points
 }
