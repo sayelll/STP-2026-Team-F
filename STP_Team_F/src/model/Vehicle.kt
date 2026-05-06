@@ -12,7 +12,6 @@ class Vehicle(
 
     init {
         roadNetwork.addVehicle(this)
-        initPath(roadNetwork.getGraph())
     }
 
     private var point: Point? = null
@@ -21,6 +20,9 @@ class Vehicle(
     // Functions
 
     fun update(dt: Double) {
+        if (path.isEmpty()) {
+            initPath(roadNetwork.getGraph())
+        }
         //TODO
     }
 
