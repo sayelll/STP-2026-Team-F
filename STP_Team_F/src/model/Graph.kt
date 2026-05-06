@@ -127,4 +127,8 @@ class Graph(
     fun getEdges(): List<Edge> = edges
 
     fun getPoints(): List<Point> = points
+
+    fun getSinks(): List<Sink> = points.filterIsInstance<Sink>()
+
+    fun getSources(): List<Source> = points.filterIsInstance<Source>()
 }
