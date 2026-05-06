@@ -31,5 +31,10 @@ dependencies {
     add("commonMainApi", project(":deps"))
     //add("commonMainApi", project(":korge-dragonbones"))
     add("jvmMainImplementation", "org.jgrapht:jgrapht-core:1.5.2")
+
+    add("jvmMainImplementation", "org.bytedeco:opencv-platform:4.9.0-1.5.10")
 }
 
+repositories {
+    mavenCentral()
+}
