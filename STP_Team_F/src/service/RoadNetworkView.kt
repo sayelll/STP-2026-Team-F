@@ -1,9 +1,7 @@
-import korlibs.korge.view.*
+package service
+
 import korlibs.image.bitmap.*
 import korlibs.image.color.*
-import korlibs.image.paint.*
-import korlibs.image.vector.*
-import korlibs.math.geom.*
 import model.Graph
 
 // Function that creates a bitmap of all the edges from a Graph
