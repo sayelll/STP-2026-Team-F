@@ -1,11 +1,7 @@
 package model
 
-import kotlin.math.sqrt
-
 class Vehicle(
     private val type: VehicleType,
-    private var x: Double,
-    private var y: Double,
     private var currentPoint: Point,
     private val color: String,
     private val id: Int,
@@ -13,57 +9,51 @@ class Vehicle(
     private val path: MutableList<Point> = mutableListOf()
 ) {
 
+    // Attributes
+
+    // Sync relation with domain.RoadNetwork
+
     init {
         roadNetwork.addVehicle(this)
-        this.x = currentPoint.getX()
-        this.y = currentPoint.getY()
     }
 
+    // Sync relation with domain.Point
     internal var point: Point? = null
 
+    // Functions
+
     fun update(dt: Double) {
-        if (path.isEmpty()) {
-            roadNetwork.removeVehicle(this)
-            return
-        }
+        if (path.isEmpty()) return
 
-        val targetPoint = path.first()
-        val targetX = targetPoint.getX()
-        val targetY = targetPoint.getY()
+        val speed = type.getSpeed() / 3.6
+        var distanceToTravel = speed * dt
 
-        val dx = targetX - x
-        val dy = targetY - y
-        val distanceToTarget = sqrt(dx * dx + dy * dy)
+        while (distanceToTravel > 0 && path.isNotEmpty()) {
+            val nextWaypoint = path.first()
+            val distToNext = currentPoint.distanceTo(nextWaypoint)
 
-        val step = type.getSpeed() * dt
-
-        if (distanceToTarget <= step) {
-            x = targetX
-            y = targetY
-            currentPoint = targetPoint
-            path.removeAt(0)
-
-            if (currentPoint is Sink) {
-                val sink = currentPoint as Sink
-                sink.setReceivedCount(sink.getReceivedCount() + 1)
+            if (distanceToTravel >= distToNext) {
+                distanceToTravel -= distToNext
+                currentPoint = path.removeAt(0)
+            } else {
+                val t = distanceToTravel / distToNext
+                currentPoint = currentPoint.interpolateTo(nextWaypoint, t)
+                distanceToTravel = 0.0
             }
-        } else {
-            val dirX = dx / distanceToTarget
-            val dirY = dy / distanceToTarget
-
-            x += dirX * step
-            y += dirY * step
         }
+    }
+
+    // Getter & Setter
+
+    fun getType(): VehicleType = type
+
+    fun getCurrentPoint(): Point = currentPoint
+    fun setCurrentPoint(value: Point) {
+        currentPoint = value
     }
 
     fun getColor(): String = color
 
-    // Getter & Setter (wie bisher)
-    fun getX(): Double = x
-    fun getY(): Double = y
-
-    fun getType(): VehicleType = type
-    fun getCurrentPoint(): Point = currentPoint
     fun getId(): Int = id
 
     fun getRoadNetwork(): RoadNetwork = roadNetwork
@@ -84,5 +74,5 @@ class Vehicle(
         value?.vehicle = this
     }
 
-    fun getPath(): MutableList<Point> = path
+    fun getPath(): List<Point> = path
 }
