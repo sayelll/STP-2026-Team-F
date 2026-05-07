@@ -2,8 +2,10 @@ package model
 
 class Level(
     private val id: Int,
-    //private val name: String,
     private val description: String,
+    // Null possible for testing purposes
+    private val sink: Sink?,
+    private val source: Source?
 
     ) {
     // Attributes

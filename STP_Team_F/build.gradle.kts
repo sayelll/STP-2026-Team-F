@@ -21,7 +21,7 @@ korge {
     //targetWasm()
 	targetDesktop()
 	//targetIos()
-	targetAndroid()
+	//targetAndroid()
 
 	serializationJson()
 }
