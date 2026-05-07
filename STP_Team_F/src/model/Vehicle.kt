@@ -1,7 +1,11 @@
 package model
 
+import kotlin.math.sqrt
+
 class Vehicle(
     private val type: VehicleType,
+    private var x: Double,
+    private var y: Double,
     private var currentPoint: Point,
     private val color: String,
     private val id: Int,
@@ -9,34 +13,57 @@ class Vehicle(
     private val path: MutableList<Point> = mutableListOf()
 ) {
 
-    // Attributes
-
-    // Sync relation with domain.RoadNetwork
-
     init {
         roadNetwork.addVehicle(this)
+        this.x = currentPoint.getX()
+        this.y = currentPoint.getY()
     }
 
-    // Sync relation with domain.Point
     internal var point: Point? = null
 
-    // Functions
-
     fun update(dt: Double) {
-        //TODO
-    }
+        if (path.isEmpty()) {
+            roadNetwork.removeVehicle(this)
+            return
+        }
 
-    // Getter & Setter
+        val targetPoint = path.first()
+        val targetX = targetPoint.getX()
+        val targetY = targetPoint.getY()
 
-    fun getType(): VehicleType = type
+        val dx = targetX - x
+        val dy = targetY - y
+        val distanceToTarget = sqrt(dx * dx + dy * dy)
 
-    fun getCurrentPoint(): Point = currentPoint
-    fun setCurrentPoint(value: Point) {
-        currentPoint = value
+        val step = type.getSpeed() * dt
+
+        if (distanceToTarget <= step) {
+            x = targetX
+            y = targetY
+            currentPoint = targetPoint
+            path.removeAt(0)
+
+            if (currentPoint is Sink) {
+                val sink = currentPoint as Sink
+                sink.setReceivedCount(sink.getReceivedCount() + 1)
+            }
+        } else {
+            val dirX = dx / distanceToTarget
+            val dirY = dy / distanceToTarget
+
+            x += dirX * step
+            y += dirY * step
+        }
     }
 
     fun getColor(): String = color
 
+    // Getter & Setter (wie bisher)
+    fun getX(): Double = x
+    fun getY(): Double = y
+
+    fun getType(): VehicleType = type
+    fun getCurrentPoint(): Point = currentPoint
     fun getId(): Int = id
 
     fun getRoadNetwork(): RoadNetwork = roadNetwork
@@ -57,5 +84,5 @@ class Vehicle(
         value?.vehicle = this
     }
 
-    fun getPath(): List<Point> = path
+    fun getPath(): MutableList<Point> = path
 }
