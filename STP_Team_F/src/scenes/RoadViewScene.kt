@@ -22,6 +22,39 @@ class RoadViewScene : Scene() {
     override suspend fun SContainer.sceneMain() {
         val xDist = 30.0  // Distance from the edges of the screen on the x-Axis
 
+        fun SContainer.createArrow(posX: Double, posY: Double, direction: String) = uiContainer {
+
+            val isVertical = direction == "up" || direction == "down"
+            val rectWidth = if (isVertical) 35 else 58
+            val rectHeight = if (isVertical) 58 else 35
+
+            position(posX - rectWidth / 2.0, posY - rectHeight / 2.0)
+
+            solidRect(rectWidth, rectHeight, Colors["#494444"])
+            graphics {
+                val cx = rectWidth / 2.0
+                val cy = rectHeight / 2.0
+                val (start, end, h1, h2) = when (direction) {
+                    "right" -> listOf(
+                        Point(cx - 20, cy),
+                        Point(cx + 20, cy),
+                        Point(cx + 5, cy - 12),
+                        Point(cx + 5, cy + 12)
+                    )
+
+                    "left" -> listOf(Point(cx + 20, cy), Point(cx - 20, cy), Point(cx - 5, cy - 12), Point(cx - 5, cy + 12))
+                    "up" -> listOf(Point(cx, cy + 20), Point(cx, cy - 20), Point(cx - 12, cy - 5), Point(cx + 12, cy - 5))
+                    "down" -> listOf(Point(cx, cy - 20), Point(cx, cy + 20), Point(cx - 12, cy + 5), Point(cx + 12, cy + 5))
+                    else -> throw IllegalArgumentException("Unknown direction: $direction")
+                }
+                val strokeInfo = StrokeInfo(thickness = 2.5)
+                stroke(Colors.SKYBLUE, strokeInfo) { moveTo(start.x, start.y); lineTo(end.x, end.y) }
+                stroke(Colors.SKYBLUE, strokeInfo) { moveTo(end.x, end.y); lineTo(h1.x, h1.y) }
+                stroke(Colors.SKYBLUE, strokeInfo) { moveTo(end.x, end.y); lineTo(h2.x, h2.y) }
+            }
+        }
+        createArrow(0.0, 0.0, "down")
+
         // Extendable buttons via logic below
         val extension = uiContainer {
             this.visible = false
@@ -158,36 +191,5 @@ class RoadViewScene : Scene() {
         var posX = 200
         var posY = 0
 
-    }
-
-    private fun SContainer.createArrow(posX: Double, posY: Double, direction: String) = uiContainer {
-        position(posX, posY)
-
-        val isVertical = direction == "up" || direction == "down"
-        val rectWidth = if (isVertical) 35 else 58
-        val rectHeight = if (isVertical) 58 else 35
-
-        solidRect(rectWidth, rectHeight, Colors["#494444"])
-        graphics {
-            val cx = rectWidth / 2.0
-            val cy = rectHeight / 2.0
-            val (start, end, h1, h2) = when (direction) {
-                "right" -> listOf(
-                    Point(cx - 20, cy),
-                    Point(cx + 20, cy),
-                    Point(cx + 5, cy - 12),
-                    Point(cx + 5, cy + 12)
-                )
-
-                "left" -> listOf(Point(cx + 20, cy), Point(cx - 20, cy), Point(cx - 5, cy - 12), Point(cx - 5, cy + 12))
-                "up" -> listOf(Point(cx, cy + 20), Point(cx, cy - 20), Point(cx - 12, cy - 5), Point(cx + 12, cy - 5))
-                "down" -> listOf(Point(cx, cy - 20), Point(cx, cy + 20), Point(cx - 12, cy + 5), Point(cx + 12, cy + 5))
-                else -> throw IllegalArgumentException("Unknown direction: $direction")
-            }
-            val strokeInfo = StrokeInfo(thickness = 2.5)
-            stroke(Colors.SKYBLUE, strokeInfo) { moveTo(start.x, start.y); lineTo(end.x, end.y) }
-            stroke(Colors.SKYBLUE, strokeInfo) { moveTo(end.x, end.y); lineTo(h1.x, h1.y) }
-            stroke(Colors.SKYBLUE, strokeInfo) { moveTo(end.x, end.y); lineTo(h2.x, h2.y) }
-        }
     }
 }
