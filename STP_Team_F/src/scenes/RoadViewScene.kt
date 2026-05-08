@@ -48,7 +48,6 @@ class RoadViewScene : Scene() {
                     }
                 }.clicked {
                     //TODO("Implement Simulation Logic")
-                    // Suited place for drawLevel()
                     print("Simulation logic not implemented yet")
                 }
             }
@@ -141,59 +140,59 @@ class RoadViewScene : Scene() {
     }
 
     private fun SContainer.drawLevel(level: Level) {
-        val source = level.getSource()
-        val sink = level.getSink()
-
-        drawSourceOrSink(source)
-        drawSourceOrSink(sink)
-
-
+        // Draw source and sink from level
+        level.getSource()?.let { drawSourceOrSink(it) }
+        level.getSink()?.let { drawSourceOrSink(it) }
     }
+
+    // Depending on the type and screen position, choose the right visual for the source or sink
     private fun SContainer.drawSourceOrSink(point: Point) {
-        // TODO Eckdarstellung nicht möglich
         val x = point.getX()
         val y = point.getY()
         val screenWidth = UI.WINDOW_WIDTH * UI.SCALE
         val screenHeight = UI.WINDOW_HEIGHT * UI.SCALE
 
         // Exception if point is a corner
-        // TODO Could be made this possible
+        // TODO (Maybe this could be fixed)
         val isCorner = (x == 0.0 || x == screenWidth) && (y == 0.0 || y == screenHeight)
-        if (isCorner) throw IllegalArgumentException(
-            "Point is a corner"
-        )
+        if (isCorner) throw IllegalArgumentException("Point is a corner")
 
+        // Depending on type choose right visualisation
         when (point) {
             is Source -> {
                 if (x == 0.0) { // Left Screen
-                    createArrow(x ,y , "right")
+                    createSourceOrSink(x, y, "right")
                 } else if (x == UI.WINDOW_WIDTH * UI.SCALE) { // Right Screen
-                    createArrow(x ,y , "left")
+                    createSourceOrSink(x, y, "left")
                 } else if (y == 0.0) { // Top Screen
-                    createArrow(x ,y , "down")
+                    createSourceOrSink(x, y, "down")
                 } else { // Bot Screen
-                    createArrow(x ,y , "up")
+                    createSourceOrSink(x, y, "up")
                 }
             }
 
             is Sink -> {
                 if (x == 0.0) { // Left Screen
-                    createArrow(x ,y , "left")
+                    createSourceOrSink(x, y, "left")
                 } else if (x == UI.WINDOW_WIDTH * UI.SCALE) { // Right Screen
-                    createArrow(x ,y , "right")
+                    createSourceOrSink(x, y, "right")
                 } else if (y == 0.0) { // Top Screen
-                    createArrow(x ,y , "up")
+                    createSourceOrSink(x, y, "up")
                 } else { // Bot Screen
-                    createArrow(x ,y , "down")
+                    createSourceOrSink(x, y, "down")
                 }
             }
+            // In case the type is not source or sink
             else -> throw IllegalArgumentException("Point is not a source or sink")
         }
     }
-    private fun SContainer.createArrow(posX: Double, posY: Double, direction: String) = uiContainer {
+
+    // Create a source or sink with the arrow pointing in a direction
+    private fun SContainer.createSourceOrSink(posX: Double, posY: Double, direction: String) = uiContainer {
 
         val screenWidth = UI.WINDOW_WIDTH * UI.SCALE
         val screenHeight = UI.WINDOW_HEIGHT * UI.SCALE
+        // set street depending on direction parameter
         val isVertical = direction == "up" || direction == "down"
         val rectWidth = if (isVertical) 35.0 else 58.0
         val rectHeight = if (isVertical) 58.0 else 35.0
@@ -202,10 +201,10 @@ class RoadViewScene : Scene() {
         val onEdge = posX == 0.0 || posX == screenWidth
             || posY == 0.0 || posY == screenHeight
         if (!onEdge) throw IllegalArgumentException(
-            "Position ($posX, $posY) liegt nicht am Bildschirmrand (${screenWidth}x${screenHeight})"
+            "Position ($posX, $posY) is not on screen Edge"
         )
 
-        // Ankerpunkt bleibt, Rect wird vom Rand weggeschoben
+        // Anchor for the visual to stay on screen
         val clampedX = (posX - rectWidth / 2).coerceIn(0.0, screenWidth - rectWidth)
         val clampedY = (posY - rectHeight / 2).coerceIn(0.0, screenHeight - rectHeight)
 
@@ -213,8 +212,11 @@ class RoadViewScene : Scene() {
 
         solidRect(rectWidth, rectHeight, Colors["#494444"])
         graphics {
+            // Draw arrow depending on direction parameter
+            // Get center point
             val cx = rectWidth / 2.0
             val cy = rectHeight / 2.0
+            // Hand over coordinates depending on file direction
             val (start, end, h1, h2) = when (direction) {
                 "right" -> listOf(
                     Point(cx - 20, cy),
@@ -229,6 +231,7 @@ class RoadViewScene : Scene() {
                 else -> throw IllegalArgumentException("Unknown direction: $direction")
             }
             val strokeInfo = StrokeInfo(thickness = 2.5)
+            // draw arrow
             stroke(Colors.SKYBLUE, strokeInfo) { moveTo(start.x, start.y); lineTo(end.x, end.y) }
             stroke(Colors.SKYBLUE, strokeInfo) { moveTo(end.x, end.y); lineTo(h1.x, h1.y) }
             stroke(Colors.SKYBLUE, strokeInfo) { moveTo(end.x, end.y); lineTo(h2.x, h2.y) }
