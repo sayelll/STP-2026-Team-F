@@ -16,13 +16,15 @@ import korlibs.korge.view.text
 import korlibs.math.geom.*
 import kotlinx.coroutines.launch
 import model.Level
+import model.Sink
+import model.Source
 import renderButton
 
 // This is the main screen where the building phase and simulation will take place
 class RoadViewScene : Scene() {
     override suspend fun SContainer.sceneMain() {
         val xDist = 30.0  // Distance from the edges of the screen on the x-Axis
-        
+
         // Extendable buttons via logic below
         val extension = uiContainer {
             this.visible = false
@@ -143,29 +145,47 @@ class RoadViewScene : Scene() {
         // getSink() und getSource() in Level implementieren
         // RoadViewScene empfägnt kein Level Objekt
 
-        // Finde heraus, um welches Level es sich handelt
-        val currentLevel = level.getId()
+        val source = level.getSource()
+        val sink = level.getSink()
 
-        // Abhängig davon müssen die quellen und senken erstellt werden
-        // Finde Position im Graph
-        //todo übergebe dynamisch x und y Wert für Position
-        // Dummy:
-        val x_source = 0
-        val y_source = 0 // -rectHeight (35) / 2
-
-        val x_sink = 0 //  - rectWidth (58)
-        val y_sink = 0 // -rectHeight (35) / 2
-        // Render an den Positionen die Quellen/Senken
-        var posX = 200
-        var posY = 0
 
     }
+
+    private fun drawSourceAndSink(point: Point) {
+        // TODO Eckdarstellung nicht möglich
+        when (point) {
+            is Source -> {
+                if (point.getX() == 0.0) { // Left Screen
+
+                } else if (point.getX() == UI.WINDOW_WIDTH * UI.SCALE) { // Right Screen
+
+                } else if (point.getY() == 0.0) { // Top Screen
+
+                } else { // Bot Screen
+
+                }
+            }
+
+            is Sink -> {
+                if (point.getX() == 0.0) { // Left Screen
+
+                } else if (point.getX() == UI.WINDOW_WIDTH * UI.SCALE) { // Right Screen
+
+                } else if (point.getY() == 0.0) { // Top Screen
+
+                } else { // Bot Screen
+
+                }
+            }
+        }
+    }
+
     private fun SContainer.createArrow(posX: Double, posY: Double, direction: String) = uiContainer {
 
         val screenWidth = UI.WINDOW_WIDTH * UI.SCALE
         val screenHeight = UI.WINDOW_HEIGHT * UI.SCALE
         val isVertical = direction == "up" || direction == "down"
-        val rectWidth  = if (isVertical) 35.0 else 58.0
+        val rectWidth = if (isVertical) 35.0 else 58.0
         val rectHeight = if (isVertical) 58.0 else 35.0
 
         // Throw Exception if position is not on screen edge
@@ -186,10 +206,16 @@ class RoadViewScene : Scene() {
             val cx = rectWidth / 2.0
             val cy = rectHeight / 2.0
             val (start, end, h1, h2) = when (direction) {
-                "right" -> listOf(Point(cx-20, cy), Point(cx+20, cy), Point(cx+5, cy-12), Point(cx+5, cy+12))
-                "left"  -> listOf(Point(cx+20, cy), Point(cx-20, cy), Point(cx-5, cy-12), Point(cx-5, cy+12))
-                "up"    -> listOf(Point(cx, cy+20), Point(cx, cy-20), Point(cx-12, cy-5), Point(cx+12, cy-5))
-                "down"  -> listOf(Point(cx, cy-20), Point(cx, cy+20), Point(cx-12, cy+5), Point(cx+12, cy+5))
+                "right" -> listOf(
+                    Point(cx - 20, cy),
+                    Point(cx + 20, cy),
+                    Point(cx + 5, cy - 12),
+                    Point(cx + 5, cy + 12)
+                )
+
+                "left" -> listOf(Point(cx + 20, cy), Point(cx - 20, cy), Point(cx - 5, cy - 12), Point(cx - 5, cy + 12))
+                "up" -> listOf(Point(cx, cy + 20), Point(cx, cy - 20), Point(cx - 12, cy - 5), Point(cx + 12, cy - 5))
+                "down" -> listOf(Point(cx, cy - 20), Point(cx, cy + 20), Point(cx - 12, cy + 5), Point(cx + 12, cy + 5))
                 else -> throw IllegalArgumentException("Unknown direction: $direction")
             }
             val strokeInfo = StrokeInfo(thickness = 2.5)
