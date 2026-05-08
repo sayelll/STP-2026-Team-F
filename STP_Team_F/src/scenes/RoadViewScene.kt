@@ -22,7 +22,7 @@ import renderButton
 class RoadViewScene : Scene() {
     override suspend fun SContainer.sceneMain() {
         val xDist = 30.0  // Distance from the edges of the screen on the x-Axis
-
+        
         // Extendable buttons via logic below
         val extension = uiContainer {
             this.visible = false
@@ -167,6 +167,13 @@ class RoadViewScene : Scene() {
         val isVertical = direction == "up" || direction == "down"
         val rectWidth  = if (isVertical) 35.0 else 58.0
         val rectHeight = if (isVertical) 58.0 else 35.0
+
+        // Throw Exception if position is not on screen edge
+        val onEdge = posX == 0.0 || posX == screenWidth
+            || posY == 0.0 || posY == screenHeight
+        if (!onEdge) throw IllegalArgumentException(
+            "Position ($posX, $posY) liegt nicht am Bildschirmrand (${screenWidth}x${screenHeight})"
+        )
 
         // Ankerpunkt bleibt, Rect wird vom Rand weggeschoben
         val clampedX = (posX - rectWidth / 2).coerceIn(0.0, screenWidth - rectWidth)
