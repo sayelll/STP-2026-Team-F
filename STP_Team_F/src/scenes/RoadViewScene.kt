@@ -3,6 +3,7 @@ package scenes
 import korlibs.image.color.Colors
 import korlibs.image.text.TextAlignment
 import korlibs.korge.scene.Scene
+import korlibs.korge.ui.UIContainer
 import korlibs.korge.ui.clicked
 import korlibs.korge.ui.uiButton
 import korlibs.korge.ui.uiContainer
@@ -21,39 +22,6 @@ import renderButton
 class RoadViewScene : Scene() {
     override suspend fun SContainer.sceneMain() {
         val xDist = 30.0  // Distance from the edges of the screen on the x-Axis
-
-        fun SContainer.createArrow(posX: Double, posY: Double, direction: String) = uiContainer {
-
-            val isVertical = direction == "up" || direction == "down"
-            val rectWidth = if (isVertical) 35 else 58
-            val rectHeight = if (isVertical) 58 else 35
-
-            position(posX - rectWidth / 2.0, posY - rectHeight / 2.0)
-
-            solidRect(rectWidth, rectHeight, Colors["#494444"])
-            graphics {
-                val cx = rectWidth / 2.0
-                val cy = rectHeight / 2.0
-                val (start, end, h1, h2) = when (direction) {
-                    "right" -> listOf(
-                        Point(cx - 20, cy),
-                        Point(cx + 20, cy),
-                        Point(cx + 5, cy - 12),
-                        Point(cx + 5, cy + 12)
-                    )
-
-                    "left" -> listOf(Point(cx + 20, cy), Point(cx - 20, cy), Point(cx - 5, cy - 12), Point(cx - 5, cy + 12))
-                    "up" -> listOf(Point(cx, cy + 20), Point(cx, cy - 20), Point(cx - 12, cy - 5), Point(cx + 12, cy - 5))
-                    "down" -> listOf(Point(cx, cy - 20), Point(cx, cy + 20), Point(cx - 12, cy + 5), Point(cx + 12, cy + 5))
-                    else -> throw IllegalArgumentException("Unknown direction: $direction")
-                }
-                val strokeInfo = StrokeInfo(thickness = 2.5)
-                stroke(Colors.SKYBLUE, strokeInfo) { moveTo(start.x, start.y); lineTo(end.x, end.y) }
-                stroke(Colors.SKYBLUE, strokeInfo) { moveTo(end.x, end.y); lineTo(h1.x, h1.y) }
-                stroke(Colors.SKYBLUE, strokeInfo) { moveTo(end.x, end.y); lineTo(h2.x, h2.y) }
-            }
-        }
-        createArrow(0.0, 0.0, "down")
 
         // Extendable buttons via logic below
         val extension = uiContainer {
@@ -191,5 +159,36 @@ class RoadViewScene : Scene() {
         var posX = 200
         var posY = 0
 
+    }
+    private fun SContainer.createArrow(posX: Double, posY: Double, direction: String) = uiContainer {
+
+        val screenWidth = UI.WINDOW_WIDTH * UI.SCALE
+        val screenHeight = UI.WINDOW_HEIGHT * UI.SCALE
+        val isVertical = direction == "up" || direction == "down"
+        val rectWidth  = if (isVertical) 35.0 else 58.0
+        val rectHeight = if (isVertical) 58.0 else 35.0
+
+        // Ankerpunkt bleibt, Rect wird vom Rand weggeschoben
+        val clampedX = (posX - rectWidth / 2).coerceIn(0.0, screenWidth - rectWidth)
+        val clampedY = (posY - rectHeight / 2).coerceIn(0.0, screenHeight - rectHeight)
+
+        position(clampedX, clampedY)
+
+        solidRect(rectWidth, rectHeight, Colors["#494444"])
+        graphics {
+            val cx = rectWidth / 2.0
+            val cy = rectHeight / 2.0
+            val (start, end, h1, h2) = when (direction) {
+                "right" -> listOf(Point(cx-20, cy), Point(cx+20, cy), Point(cx+5, cy-12), Point(cx+5, cy+12))
+                "left"  -> listOf(Point(cx+20, cy), Point(cx-20, cy), Point(cx-5, cy-12), Point(cx-5, cy+12))
+                "up"    -> listOf(Point(cx, cy+20), Point(cx, cy-20), Point(cx-12, cy-5), Point(cx+12, cy-5))
+                "down"  -> listOf(Point(cx, cy-20), Point(cx, cy+20), Point(cx-12, cy+5), Point(cx+12, cy+5))
+                else -> throw IllegalArgumentException("Unknown direction: $direction")
+            }
+            val strokeInfo = StrokeInfo(thickness = 2.5)
+            stroke(Colors.SKYBLUE, strokeInfo) { moveTo(start.x, start.y); lineTo(end.x, end.y) }
+            stroke(Colors.SKYBLUE, strokeInfo) { moveTo(end.x, end.y); lineTo(h1.x, h1.y) }
+            stroke(Colors.SKYBLUE, strokeInfo) { moveTo(end.x, end.y); lineTo(h2.x, h2.y) }
+        }
     }
 }
