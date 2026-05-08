@@ -26,14 +26,13 @@ class LevelSavedNotificationScene : Scene() {
             uiContainer {
                 val width = 700.0
                 val height = 400.0
-                val cornerRadius = 20
 
-                roundRect(Size(width, height), RectCorners(cornerRadius), Colors.BLACK) {
+                roundRect(Size(width, height), RectCorners(20), Colors.BLACK) {
                     centerXOnStage()
                     centerYOnStage()
                 }
 
-                roundRect(Size(width - 4, height - 4), RectCorners(cornerRadius - 2), Colors.WHITE) {
+                roundRect(Size(width - 4, height - 4), RectCorners(18), Colors.WHITE) {
                     centerXOnStage()
                     centerYOnStage()
                 }

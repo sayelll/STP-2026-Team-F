@@ -13,6 +13,7 @@ object UI {
 
     const val WINDOW_WIDTH = 1080                                                           // Size of the entire window on the x-Axis [default = 1080]
     const val WINDOW_HEIGHT = 600                                                           // Size of the entire window on the y-Axis [default = 600]
+    val BACKGROUND_COLOR = Colors["#a2a2a2"]
 
     const val BUTTON_HEIGHT = 30                                                            // Height of all buttons
     const val BUTTON_WIDTH = 240                                                            // Width of the standard buttons
