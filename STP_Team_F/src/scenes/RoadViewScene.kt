@@ -3,7 +3,6 @@ package scenes
 import korlibs.image.color.Colors
 import korlibs.image.text.TextAlignment
 import korlibs.korge.scene.Scene
-import korlibs.korge.ui.UIContainer
 import korlibs.korge.ui.clicked
 import korlibs.korge.ui.uiButton
 import korlibs.korge.ui.uiContainer
@@ -142,19 +141,27 @@ class RoadViewScene : Scene() {
     }
 
     private fun SContainer.drawLevel(level: Level) {
-        //TODO
-        // getSink() und getSource() in Level implementieren
-        // RoadViewScene empfägnt kein Level Objekt
-
         val source = level.getSource()
         val sink = level.getSink()
 
+        drawSourceOrSink(source)
+        drawSourceOrSink(sink)
+
 
     }
-    private fun SContainer.drawSourceAndSink(point: Point) {
+    private fun SContainer.drawSourceOrSink(point: Point) {
         // TODO Eckdarstellung nicht möglich
         val x = point.getX()
         val y = point.getY()
+        val screenWidth = UI.WINDOW_WIDTH * UI.SCALE
+        val screenHeight = UI.WINDOW_HEIGHT * UI.SCALE
+
+        // Exception if point is a corner
+        // TODO Could be made this possible
+        val isCorner = (x == 0.0 || x == screenWidth) && (y == 0.0 || y == screenHeight)
+        if (isCorner) throw IllegalArgumentException(
+            "Point is a corner"
+        )
 
         when (point) {
             is Source -> {
