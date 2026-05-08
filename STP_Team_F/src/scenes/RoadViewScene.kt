@@ -141,10 +141,10 @@ class RoadViewScene : Scene() {
                 //todo übergebe dynamisch x und y Wert für Position
                 // Dummy:
             val x_source = 0
-            val y_source = 0
+            val y_source = 0 // -rectHeight (35) / 2
 
-            val x_sink = 0 // Value = UI.WINDOW_WIDTH * UI.SCALE - "Sink_Length
-            val y_sink = 0
+            val x_sink = 0 //  - rectWidth (58)
+            val y_sink = 0 // -rectHeight (35) / 2
                 // Render an den Positionen die Quellen/Senken
             var posX = 200
             var posY = 0
