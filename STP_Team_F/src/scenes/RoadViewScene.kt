@@ -16,6 +16,7 @@ import korlibs.korge.view.text
 import korlibs.math.geom.*
 import kotlinx.coroutines.launch
 import model.Level
+import model.Point
 import model.Sink
 import model.Source
 import renderButton
@@ -150,36 +151,38 @@ class RoadViewScene : Scene() {
 
 
     }
-
-    private fun drawSourceAndSink(point: Point) {
+    private fun SContainer.drawSourceAndSink(point: Point) {
         // TODO Eckdarstellung nicht möglich
+        val x = point.getX()
+        val y = point.getY()
+
         when (point) {
             is Source -> {
-                if (point.getX() == 0.0) { // Left Screen
-
-                } else if (point.getX() == UI.WINDOW_WIDTH * UI.SCALE) { // Right Screen
-
-                } else if (point.getY() == 0.0) { // Top Screen
-
+                if (x == 0.0) { // Left Screen
+                    createArrow(x ,y , "right")
+                } else if (x == UI.WINDOW_WIDTH * UI.SCALE) { // Right Screen
+                    createArrow(x ,y , "left")
+                } else if (y == 0.0) { // Top Screen
+                    createArrow(x ,y , "down")
                 } else { // Bot Screen
-
+                    createArrow(x ,y , "up")
                 }
             }
 
             is Sink -> {
-                if (point.getX() == 0.0) { // Left Screen
-
-                } else if (point.getX() == UI.WINDOW_WIDTH * UI.SCALE) { // Right Screen
-
-                } else if (point.getY() == 0.0) { // Top Screen
-
+                if (x == 0.0) { // Left Screen
+                    createArrow(x ,y , "left")
+                } else if (x == UI.WINDOW_WIDTH * UI.SCALE) { // Right Screen
+                    createArrow(x ,y , "right")
+                } else if (y == 0.0) { // Top Screen
+                    createArrow(x ,y , "up")
                 } else { // Bot Screen
-
+                    createArrow(x ,y , "down")
                 }
             }
+            else -> throw IllegalArgumentException("Point is not a source or sink")
         }
     }
-
     private fun SContainer.createArrow(posX: Double, posY: Double, direction: String) = uiContainer {
 
         val screenWidth = UI.WINDOW_WIDTH * UI.SCALE
