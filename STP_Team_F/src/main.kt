@@ -9,7 +9,8 @@ import scenes.RoadViewScene
 
 
 
-suspend fun main() = Korge(windowSize = Size(UI.WINDOW_WIDTH * UI.SCALE, UI.WINDOW_HEIGHT * UI.SCALE), backgroundColor = Colors["#a2a2a2"], title="STP") {
+suspend fun main() = Korge(windowSize = Size(UI.WINDOW_WIDTH * UI.SCALE, UI.WINDOW_HEIGHT * UI.SCALE),
+    backgroundColor = Colors["#a2a2a2"], title="STP") {
     val sceneContainer = sceneContainer()
     sceneContainer.changeTo { RoadViewScene() }
 }

@@ -8,6 +8,9 @@ import korlibs.korge.ui.uiButton
 import korlibs.korge.ui.uiContainer
 import korlibs.korge.view.SContainer
 import korlibs.korge.view.position
+import korlibs.korge.view.graphics
+import korlibs.math.geom.vector.StrokeInfo
+import korlibs.korge.view.solidRect
 import korlibs.korge.view.text
 import korlibs.math.geom.*
 import kotlinx.coroutines.launch
@@ -125,29 +128,51 @@ class RoadViewScene : Scene() {
             }
         }
     }
-/*
-    private fun SContainer.drawLevel(level: Level) {
-        //TODO
-        // getSink() und getSource() in Level implementieren
-        // RoadViewScene empfägnt kein Level Objekt
+        private fun SContainer.drawLevel(level: Level) {
+            //TODO
+            // getSink() und getSource() in Level implementieren
+            // RoadViewScene empfägnt kein Level Objekt
 
-        // Finde heraus, um welches Level es sich handelt
-        val currentLevel = level.getId()
+            // Finde heraus, um welches Level es sich handelt
+            val currentLevel = level.getId()
 
-        // Abhängig davon müssen die quellen und senken erstellt werden
-            // Finde Position im Graph
-            //todo übergebe dynamisch x und y Wert für Position
-            // Dummy:
-        val x_source = 0
-        val y_source = 0
+            // Abhängig davon müssen die quellen und senken erstellt werden
+                // Finde Position im Graph
+                //todo übergebe dynamisch x und y Wert für Position
+                // Dummy:
+            val x_source = 0
+            val y_source = 0
 
-        val x_sink = 0
-        val y_sink = 0
-            // Render an den Positionen die Quellen/Senken
+            val x_sink = 0 // Value = UI.WINDOW_WIDTH * UI.SCALE - "Sink_Length
+            val y_sink = 0
+                // Render an den Positionen die Quellen/Senken
+            var posX = 200
+            var posY = 0
+            val sourceSink = uiContainer {
+                position(posX, posY)
 
+                val rectWidth = 58
+                val rectHeight = 35
 
-    }
+                solidRect(rectWidth, rectHeight, Colors["#494444"])
 
- */
-
+                // Pfeil als Geschwister-Element des Rechtecks, Koordinaten relativ zum container
+                graphics {
+                    val centerX = rectWidth / 2.0
+                    val centerY = rectHeight / 2.0
+                    stroke(Colors.SKYBLUE, StrokeInfo(thickness = 2.5)) {
+                        moveTo(centerX - 20, centerY)
+                        lineTo(centerX + 20, centerY)
+                    }
+                    stroke(Colors.SKYBLUE, StrokeInfo(thickness = 2.5)) {
+                        moveTo(centerX + 20, centerY)
+                        lineTo(centerX + 5, centerY - 12)
+                    }
+                    stroke(Colors.SKYBLUE, StrokeInfo(thickness = 2.5)) {
+                        moveTo(centerX + 20, centerY)
+                        lineTo(centerX + 5, centerY + 12)
+                    }
+                }
+            }
+        }
 }
