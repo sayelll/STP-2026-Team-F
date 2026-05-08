@@ -40,7 +40,9 @@ class RoadViewScene : Scene() {
                 // Button logic
                 uiButton {
                     size = parent?.size!!
-                    if (UI.HIDE_BUTTONS) { this.alpha = 0.0 }
+                    if (UI.HIDE_BUTTONS) {
+                        this.alpha = 0.0
+                    }
                 }.clicked {
                     //TODO("Implement Simulation Logic")
                     // Suited place for drawLevel()
@@ -58,7 +60,9 @@ class RoadViewScene : Scene() {
                 // Button logic
                 uiButton {
                     size = parent?.size!!
-                    if (UI.HIDE_BUTTONS) { this.alpha = 0.0 }
+                    if (UI.HIDE_BUTTONS) {
+                        this.alpha = 0.0
+                    }
                 }.clicked {
                     launch {
                         //TODO("Getter for available levels")
@@ -80,7 +84,9 @@ class RoadViewScene : Scene() {
                 // Button logic
                 uiButton {
                     size = parent?.size!!
-                    if (UI.HIDE_BUTTONS) { this.alpha = 0.0 }
+                    if (UI.HIDE_BUTTONS) {
+                        this.alpha = 0.0
+                    }
                 }.clicked {
                     launch {
                         //TODO("Implement Save Logic")
@@ -109,7 +115,9 @@ class RoadViewScene : Scene() {
             // Button logic
             uiButton {
                 size = parent?.size!!
-                if (UI.HIDE_BUTTONS) { this.alpha = 0.0 }
+                if (UI.HIDE_BUTTONS) {
+                    this.alpha = 0.0
+                }
             }.clicked {
                 // Extend
                 if (extension.visible) {
@@ -128,51 +136,58 @@ class RoadViewScene : Scene() {
             }
         }
     }
-        private fun SContainer.drawLevel(level: Level) {
-            //TODO
-            // getSink() und getSource() in Level implementieren
-            // RoadViewScene empfägnt kein Level Objekt
 
-            // Finde heraus, um welches Level es sich handelt
-            val currentLevel = level.getId()
+    private fun SContainer.drawLevel(level: Level) {
+        //TODO
+        // getSink() und getSource() in Level implementieren
+        // RoadViewScene empfägnt kein Level Objekt
 
-            // Abhängig davon müssen die quellen und senken erstellt werden
-                // Finde Position im Graph
-                //todo übergebe dynamisch x und y Wert für Position
-                // Dummy:
-            val x_source = 0
-            val y_source = 0 // -rectHeight (35) / 2
+        // Finde heraus, um welches Level es sich handelt
+        val currentLevel = level.getId()
 
-            val x_sink = 0 //  - rectWidth (58)
-            val y_sink = 0 // -rectHeight (35) / 2
-                // Render an den Positionen die Quellen/Senken
-            var posX = 200
-            var posY = 0
-            val sourceSink = uiContainer {
-                position(posX, posY)
+        // Abhängig davon müssen die quellen und senken erstellt werden
+        // Finde Position im Graph
+        //todo übergebe dynamisch x und y Wert für Position
+        // Dummy:
+        val x_source = 0
+        val y_source = 0 // -rectHeight (35) / 2
 
-                val rectWidth = 58
-                val rectHeight = 35
+        val x_sink = 0 //  - rectWidth (58)
+        val y_sink = 0 // -rectHeight (35) / 2
+        // Render an den Positionen die Quellen/Senken
+        var posX = 200
+        var posY = 0
 
-                solidRect(rectWidth, rectHeight, Colors["#494444"])
+    }
 
-                // Pfeil als Geschwister-Element des Rechtecks, Koordinaten relativ zum container
-                graphics {
-                    val centerX = rectWidth / 2.0
-                    val centerY = rectHeight / 2.0
-                    stroke(Colors.SKYBLUE, StrokeInfo(thickness = 2.5)) {
-                        moveTo(centerX - 20, centerY)
-                        lineTo(centerX + 20, centerY)
-                    }
-                    stroke(Colors.SKYBLUE, StrokeInfo(thickness = 2.5)) {
-                        moveTo(centerX + 20, centerY)
-                        lineTo(centerX + 5, centerY - 12)
-                    }
-                    stroke(Colors.SKYBLUE, StrokeInfo(thickness = 2.5)) {
-                        moveTo(centerX + 20, centerY)
-                        lineTo(centerX + 5, centerY + 12)
-                    }
-                }
+    private fun SContainer.createArrow(posX: Double, posY: Double, direction: String) = uiContainer {
+        position(posX, posY)
+
+        val isVertical = direction == "up" || direction == "down"
+        val rectWidth = if (isVertical) 35 else 58
+        val rectHeight = if (isVertical) 58 else 35
+
+        solidRect(rectWidth, rectHeight, Colors["#494444"])
+        graphics {
+            val cx = rectWidth / 2.0
+            val cy = rectHeight / 2.0
+            val (start, end, h1, h2) = when (direction) {
+                "right" -> listOf(
+                    Point(cx - 20, cy),
+                    Point(cx + 20, cy),
+                    Point(cx + 5, cy - 12),
+                    Point(cx + 5, cy + 12)
+                )
+
+                "left" -> listOf(Point(cx + 20, cy), Point(cx - 20, cy), Point(cx - 5, cy - 12), Point(cx - 5, cy + 12))
+                "up" -> listOf(Point(cx, cy + 20), Point(cx, cy - 20), Point(cx - 12, cy - 5), Point(cx + 12, cy - 5))
+                "down" -> listOf(Point(cx, cy - 20), Point(cx, cy + 20), Point(cx - 12, cy + 5), Point(cx + 12, cy + 5))
+                else -> throw IllegalArgumentException("Unknown direction: $direction")
             }
+            val strokeInfo = StrokeInfo(thickness = 2.5)
+            stroke(Colors.SKYBLUE, strokeInfo) { moveTo(start.x, start.y); lineTo(end.x, end.y) }
+            stroke(Colors.SKYBLUE, strokeInfo) { moveTo(end.x, end.y); lineTo(h1.x, h1.y) }
+            stroke(Colors.SKYBLUE, strokeInfo) { moveTo(end.x, end.y); lineTo(h2.x, h2.y) }
         }
+    }
 }
