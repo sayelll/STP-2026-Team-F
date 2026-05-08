@@ -40,7 +40,7 @@ class RoadViewScene : Scene() {
                     if (UI.HIDE_BUTTONS) { this.alpha = 0.0 }
                 }.clicked {
                     //TODO("Implement Simulation Logic")
-
+                    // Suited place for drawLevel()
                     print("Simulation logic not implemented yet")
                 }
             }
@@ -60,8 +60,8 @@ class RoadViewScene : Scene() {
                     launch {
                         //TODO("Getter for available levels")
 
-                        val stageList = listOf(Level(1, "First level"), Level(2, "Second level"), Level(3, "Third level"), Level(4, "Forth level"), Level(5, "Fifth level"))      // Temporary implementation
-                        sceneContainer.changeTo { LevelOverviewScene(stageList, true) }
+                        //val stageList = listOf(Level(1, "First level"), Level(2, "Second level"), Level(3, "Third level"), Level(4, "Forth level"), Level(5, "Fifth level"))      // Temporary implementation
+                        //sceneContainer.changeTo { LevelOverviewScene(stageList, true) }
                     }
                 }
             }
@@ -125,5 +125,29 @@ class RoadViewScene : Scene() {
             }
         }
     }
+/*
+    private fun SContainer.drawLevel(level: Level) {
+        //TODO
+        // getSink() und getSource() in Level implementieren
+        // RoadViewScene empfägnt kein Level Objekt
+
+        // Finde heraus, um welches Level es sich handelt
+        val currentLevel = level.getId()
+
+        // Abhängig davon müssen die quellen und senken erstellt werden
+            // Finde Position im Graph
+            //todo übergebe dynamisch x und y Wert für Position
+            // Dummy:
+        val x_source = 0
+        val y_source = 0
+
+        val x_sink = 0
+        val y_sink = 0
+            // Render an den Positionen die Quellen/Senken
+
+
+    }
+
+ */
 
 }
