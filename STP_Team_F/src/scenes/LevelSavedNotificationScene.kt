@@ -50,8 +50,8 @@ class LevelSavedNotificationScene : Scene() {
                     launch {
                         //TODO("Getter for saved levels")
 
-                        //val savedLevelList = listOf(Level(4, "Level begonnen am 04.05.2026"), Level(2, "Level begonnen am 08.12.2021"))     // Temporary implementation
-                        //sceneContainer.changeTo { LevelOverviewScene(savedLevelList, false) }
+                        val savedLevelList = listOf(Level(4, "Level begonnen am 04.05.2026"), Level(2, "Level begonnen am 08.12.2021"))     // Temporary implementation
+                        sceneContainer.changeTo { LevelOverviewScene(savedLevelList, false) }
                     }
                 }
 

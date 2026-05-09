@@ -136,8 +136,8 @@ class LevelOverviewScene (val levelList : List<Level>, val isLevelView : Boolean
 
                             //TODO("Getter for saved levels")
 
-                            //val savedLevelList = listOf(Level(4, "Level begonnen am 04.05.2026"), Level(2, "Level begonnen am 08.12.2021"))     // Temporary implementation
-                            //sceneContainer.changeTo { LevelOverviewScene(savedLevelList, false) }
+                            val savedLevelList = listOf(Level(4, "Level begonnen am 04.05.2026"), Level(2, "Level begonnen am 08.12.2021"))     // Temporary implementation
+                            sceneContainer.changeTo { LevelOverviewScene(savedLevelList, false) }
                         }
                     }
 
@@ -157,9 +157,9 @@ class LevelOverviewScene (val levelList : List<Level>, val isLevelView : Boolean
 
                             //TODO("Getter for available levels")
 
-                            //val stageList = listOf(Level(1, "First level"), Level(2, "Second level"), Level(3, "Third level"), Level(4, "Forth level"), Level(5, "Fifth level"))      // Temporary implementation
+                            val stageList = listOf(Level(1, "First level"), Level(2, "Second level"), Level(3, "Third level"), Level(4, "Forth level"), Level(5, "Fifth level"))      // Temporary implementation
 
-                            //sceneContainer.changeTo { LevelOverviewScene(stageList, true) }
+                            sceneContainer.changeTo { LevelOverviewScene(stageList, true) }
                         }
                     }
                 }

@@ -69,8 +69,8 @@ class RoadViewScene : Scene() {
                     launch {
                         //TODO("Getter for available levels")
 
-                        //val stageList = listOf(Level(1, "First level"), Level(2, "Second level"), Level(3, "Third level"), Level(4, "Forth level"), Level(5, "Fifth level"))      // Temporary implementation
-                        //sceneContainer.changeTo { LevelOverviewScene(stageList, true) }
+                        val stageList = listOf(Level(1, "First level"), Level(2, "Second level"), Level(3, "Third level"), Level(4, "Forth level"), Level(5, "Fifth level"))      // Temporary implementation
+                        sceneContainer.changeTo { LevelOverviewScene(stageList, true) }
                     }
                 }
             }
