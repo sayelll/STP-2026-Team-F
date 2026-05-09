@@ -1,38 +1,162 @@
-import korlibs.math.geom.*
-import kotlin.test.*
+package model
 
-class VehicleMovementTest {
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 
+class VehicleTest {
 
-    // checks conversion of real meters to pixels
     @Test
-    fun `test scale conversion`() {
-        val px = ScaleMapper.toPixels(1.0)
-        assertEquals(20.0, px, 0.001)
+    fun vehicleMovesTowardsTarget() {
+
+        val graph = Graph()
+
+        val start = Point(0.0, 0.0, graph)
+        val target = Point(10.0, 10.0, graph)
+
+        val level = Level(
+            id = 1,
+            description = "Test"
+        )
+
+        val vehicle = Vehicle(
+            type = VehicleType(
+                speed = 10.0,
+                name = "Car",
+                acceleration = 1.0
+            ),
+            currentPoint = start,
+            color = "red",
+            id = 1,
+            roadNetwork = level.getRoadNetwork(),
+            path = mutableListOf(target)
+        )
+
+        vehicle.update(0.5)
+
+        val current = vehicle.getCurrentPoint()
+
+        assertTrue(current.getX() > 0.0)
+        assertTrue(current.getY() > 0.0)
+
+        assertTrue(current.getX() < 10.0)
+        assertTrue(current.getY() < 10.0)
     }
 
-    // verifies, if spawn method is initializing the vehicle correct
     @Test
-    fun `test vehicle spawn initialization`() {
-        val controller = VehicleMovementController()
-        val path = listOf(Point(0, 0), Point(100, 0))
-        val vehicle = controller.spawnVehicle(1, Point(0, 0), path, 2.0)
+    fun vehicleReachesWaypoint() {
 
-        assertEquals(1, vehicle.id)
-        assertEquals(Point(0, 0), vehicle.currentPoint)
-        assertEquals(path, vehicle.path)
+        val graph = Graph()
+
+        val start = Point(0.0, 0.0, graph)
+        val target = Point(10.0, 0.0, graph)
+
+        val level = Level(
+            id = 1,
+            description = "Test Level"
+        )
+
+        val vehicle = Vehicle(
+            type = VehicleType(
+                speed = 36.0,
+                name = "Car",
+                acceleration = 1.0
+            ),
+            currentPoint = start,
+            color = "blue",
+            id = 2,
+            roadNetwork = level.getRoadNetwork(),
+            path = mutableListOf(target)
+        )
+
+        vehicle.update(2.0)
+
+        assertEquals(
+            target,
+            vehicle.getCurrentPoint()
+        )
     }
 
-
     @Test
-    fun `test simple linear movement`() {
-        val controller = VehicleMovementController()
-        val path = listOf(Point(0, 0), Point(100, 0))
-        val vehicle = controller.spawnVehicle(1, Point(0, 0), path, 1.0) // 1.0 m/s = 20 px/s
+    fun vehicleFollowsMultipleWaypoints() {
 
-        controller.update(vehicle, 1.0)
+        val graph = Graph()
 
-        assertEquals(20.0, vehicle.currentPoint.x, 0.001)
-        assertEquals(0.0, vehicle.currentPoint.y, 0.001)
+        val start = Point(0.0, 0.0, graph)
+
+        val middle = Point(
+            10.0,
+            0.0,
+            graph
+        )
+
+        val end = Point(
+            20.0,
+            0.0,
+            graph
+        )
+
+        val level = Level(
+            id = 1,
+            description = "Test Level"
+        )
+
+        val vehicle = Vehicle(
+            type = VehicleType(
+                speed = 36.0,
+                name = "Truck",
+                acceleration = 1.0
+            ),
+            currentPoint = start,
+            color = "green",
+            id = 3,
+            roadNetwork = level.getRoadNetwork(),
+            path = mutableListOf(
+                middle,
+                end
+            )
+        )
+
+        vehicle.update(3.0)
+
+        assertEquals(
+            end,
+            vehicle.getCurrentPoint()
+        )
+    }
+    @Test
+    fun vehicleDoesNotMoveWithoutPath() {
+
+        val graph = Graph()
+
+        val start = Point(
+            0.0,
+            0.0,
+            graph
+        )
+
+        val level = Level(
+            id = 1,
+            description = "Test Level"
+        )
+
+        val vehicle = Vehicle(
+            type = VehicleType(
+                speed = 50.0,
+                name = "Car",
+                acceleration = 1.0
+            ),
+            currentPoint = start,
+            color = "yellow",
+            id = 4,
+            roadNetwork = level.getRoadNetwork()
+        )
+
+        vehicle.update(1.0)
+
+        assertEquals(
+            start,
+            vehicle.getCurrentPoint()
+        )
     }
 }
