@@ -17,14 +17,14 @@ import renderButton
 // This is the main screen where the building phase and simulation will take place
 class RoadViewScene : Scene() {
     override suspend fun SContainer.sceneMain() {
-        val xDist = 30.0  // Distance from the edges of the screen on the x-Axis
+        val xDist = 20.0  // Distance from the edges of the screen on the x-Axis
 
         // Extendable buttons via logic below
         val extension = uiContainer {
             this.visible = false
             this.mouseEnabled = false
             this.scale = UI.SCALE
-            val buttonDist = 65
+            val buttonDist = 75
 
             // Button to start the Simulation
             uiContainer {
@@ -60,7 +60,7 @@ class RoadViewScene : Scene() {
                     launch {
                         //TODO("Getter for available levels")
 
-                        val stageList = listOf(Level(1, "First level"), Level(2, "Second level"), Level(3, "Third level"), Level(4, "Forth level"), Level(5, "Fifth level"))      // Temporary implementation
+                        val stageList = listOf(Level(1, "First level", null, null), Level(2, "Second level", null, null), Level(3, "Third level", null, null), Level(4, "Forth level", null, null), Level(5, "Fifth level", null, null))      // Temporary implementation
                         sceneContainer.changeTo { LevelOverviewScene(stageList, true) }
                     }
                 }
@@ -92,13 +92,13 @@ class RoadViewScene : Scene() {
         uiContainer {
             this.scale = UI.SCALE
             this.mouseEnabled = true
-            val buttonWidth = 90
+            val buttonWidth = 80
             size = Size(buttonWidth, UI.BUTTON_HEIGHT)
             position(UI.WINDOW_WIDTH - (xDist + buttonWidth), UI.Y_POS)
 
             // Button visuals
             renderButton(buttonWidth)
-            val symbol = text("+", 50, Colors.WHITE, alignment = TextAlignment.MIDDLE_CENTER) {
+            val symbol = text("+", 45, Colors.WHITE, alignment = TextAlignment.MIDDLE_CENTER) {
                 x = buttonWidth / 2.0
                 y = UI.BUTTON_HEIGHT / 2.0 + 5
             }
@@ -113,14 +113,14 @@ class RoadViewScene : Scene() {
                     extension.visible = false
                     extension.mouseEnabled = false
                     symbol.text = "+"
-                    symbol.textSize = 50.0
+                    symbol.textSize = 40.0
 
                     // Retract
                 } else {
                     extension.visible = true
                     extension.mouseEnabled = true
                     symbol.text = "-"
-                    symbol.textSize = 65.0
+                    symbol.textSize = 52.0
                 }
             }
         }
