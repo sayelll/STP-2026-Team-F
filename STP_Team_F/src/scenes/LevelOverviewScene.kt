@@ -1,5 +1,7 @@
 package scenes
 
+import korlibs.image.color.Colors
+import korlibs.image.text.TextAlignment
 import korlibs.korge.scene.Scene
 import korlibs.korge.ui.clicked
 import korlibs.korge.ui.uiButton
@@ -7,27 +9,47 @@ import korlibs.korge.ui.uiContainer
 import korlibs.korge.view.SContainer
 import korlibs.korge.view.align.centerXOnStage
 import korlibs.korge.view.position
+import korlibs.korge.view.roundRect
+import korlibs.korge.view.text
+import korlibs.math.geom.RectCorners
 import korlibs.math.geom.Size
 import kotlinx.coroutines.launch
-import model.Graph
 import model.Level
-import model.Sink
-import model.Source
 import renderButton
 
 
 // This screen serves both as the level selector as well as the list of all saved constructions
 class LevelOverviewScene (val levelList : List<Level>, val isLevelView : Boolean = true) : Scene() {
     override suspend fun SContainer.sceneMain() {
-        val maxElements = 4                 // Changeable variable for the maximum amount of displayed results per page
-        val levelAmount = levelList.size    // Total amount of all levels / saves
-        val xDist = 100                     // Distance from the edges of the screen on the x-Axis for buttons and list elements
+        val maxElements = 4                // Changeable variable for the maximum amount of displayed results per page
+        val levelAmount = levelList.size   // Total amount of all levels / saves
+        val xDist = 70.0                   // Distance from the edges of the screen on the x-Axis for buttons and list elements
+        val innerBorder = 20               // Distance from rectangle to selectors on both x- and y-Axis
+        val upperOuterBorder = 10
+        val borderThickness = 6
+
         var currentPage = 0
 
-        // List of levels / saved constructions
-        val listContainer = uiContainer {
+        val selectorWidth = UI.WINDOW_WIDTH - (2 * xDist + 2 * innerBorder)
+        val selectorHeight = 100
+        val selectorDistY = 32
+
+
+        uiContainer {
             this.scale = UI.SCALE
+            val width = selectorWidth + (2 * innerBorder)
+            val height = (selectorHeight * maxElements) + (selectorDistY * (maxElements - 1)) + (2 * innerBorder)
+            position(xDist, upperOuterBorder)
+
+            roundRect(Size(width, height), RectCorners(20), Colors.BLACK)
+
+            roundRect(Size(width - borderThickness, height - borderThickness), RectCorners(15), UI.BACKGROUND_COLOR) {
+                position(borderThickness / 2, borderThickness / 2)
+            }
         }
+
+        // List of levels / saved constructions
+        val listContainer = uiContainer { this.scale = UI.SCALE }
 
         // Refreshes the list after changing pages
         fun updateList() {
@@ -38,13 +60,20 @@ class LevelOverviewScene (val levelList : List<Level>, val isLevelView : Boolean
                 currentResults.forEachIndexed { index, level ->
                     // Creates clickable level selector
                     uiContainer {
-                        val selectorWidth = UI.WINDOW_WIDTH - 2 * xDist
-                        val selectorHeight = 70
                         size = Size(selectorWidth, selectorHeight)
-                        position(xDist.toDouble(), 70.0 + index * (UI.BUTTON_HEIGHT * 2 + 30))
+                        position(xDist + innerBorder, upperOuterBorder + innerBorder + index * (selectorHeight + selectorDistY))
 
                         // Button visual
-                        renderButton(selectorWidth, selectorHeight, "Level ${level.getId()}: ${level.getDescription()}")
+                        roundRect(Size(selectorWidth, selectorHeight), RectCorners(20), Colors.BLACK) { }
+                        roundRect(Size(selectorWidth - borderThickness, selectorHeight - borderThickness), RectCorners(15), Colors.WHITE) {
+                            position(borderThickness / 2, borderThickness / 2)
+                        }
+                        text("Level $index", 26, Colors.BLACK, alignment = TextAlignment.MIDDLE_LEFT) {
+                            position(40, selectorHeight / 2)
+                        }
+                        text(level.getDescription(), 18, Colors.BLACK, alignment = TextAlignment.MIDDLE_LEFT) {
+                            position(150, selectorHeight / 2)
+                        }
 
                         // Button logic
                         uiButton {
@@ -139,10 +168,7 @@ class LevelOverviewScene (val levelList : List<Level>, val isLevelView : Boolean
 
                             //TODO("Getter for saved levels")
 
-                            val savedLevelList = listOf(
-                                createExampleLevel(4, "Level begonnen am 04.05.2026", 70.0, 260.0, 730.0, 260.0, "yellow"),
-                                createExampleLevel(2, "Level begonnen am 08.12.2021", 90.0, 180.0, 700.0, 300.0, "blue")
-                            )     // Temporary implementation
+                            val savedLevelList = listOf(Level(4, "Level begonnen am 04.05.2026", null, null), Level(2, "Level begonnen am 08.12.2021", null, null))     // Temporary implementation
                             sceneContainer.changeTo { LevelOverviewScene(savedLevelList, false) }
                         }
                     }
@@ -163,13 +189,7 @@ class LevelOverviewScene (val levelList : List<Level>, val isLevelView : Boolean
 
                             //TODO("Getter for available levels")
 
-                            val stageList = listOf(
-                                createExampleLevel(1, "First level", 80.0, 120.0, 720.0, 120.0, "red"),
-                                createExampleLevel(2, "Second level", 90.0, 180.0, 700.0, 300.0, "blue"),
-                                createExampleLevel(3, "Third level", 120.0, 330.0, 680.0, 130.0, "green"),
-                                createExampleLevel(4, "Forth level", 70.0, 260.0, 730.0, 260.0, "yellow"),
-                                createExampleLevel(5, "Fifth level", 140.0, 110.0, 660.0, 340.0, "purple")
-                            )      // Temporary implementation
+                            val stageList = listOf(Level(1, "First level", null, null), Level(2, "Second level", null, null), Level(3, "Third level", null, null), Level(4, "Forth level", null, null), Level(5, "Fifth level", null, null))      // Temporary implementation
 
                             sceneContainer.changeTo { LevelOverviewScene(stageList, true) }
                         }
@@ -180,19 +200,4 @@ class LevelOverviewScene (val levelList : List<Level>, val isLevelView : Boolean
         }
     }
 
-}
-
-private fun createExampleLevel(
-    id: Int,
-    description: String,
-    sourceX: Double,
-    sourceY: Double,
-    sinkX: Double,
-    sinkY: Double,
-    color: String
-): Level {
-    val graph = Graph()
-    val source = Source(sourceX, sourceY, 0.0, 1.0, color, 0, graph)
-    val sink = Sink(sinkX, sinkY, color, 0, graph)
-    return Level(id, description, sink, source)
 }
