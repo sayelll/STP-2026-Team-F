@@ -13,23 +13,24 @@ object UI {
 
     const val WINDOW_WIDTH = 1080                                                           // Size of the entire window on the x-Axis [default = 1080]
     const val WINDOW_HEIGHT = 600                                                           // Size of the entire window on the y-Axis [default = 600]
+    val BACKGROUND_COLOR = Colors["#a2a2a2"]
 
-    const val BUTTON_HEIGHT = 40                                                            // Height of all buttons
+    const val BUTTON_HEIGHT = 30                                                            // Height of all buttons
     const val BUTTON_WIDTH = 240                                                            // Width of the standard buttons
     val DEFAULT_BUTTON_SIZE = Size(BUTTON_WIDTH, BUTTON_HEIGHT)                             // Size of the default buttons used in all scenes
-    const val BUTTON_TEXT_SIZE = 20
+    const val BUTTON_TEXT_SIZE = 18
 
-    const val Y_POS = 520.0                                                                 // Position of all buttons on the y-Axis
+    const val Y_POS = 560.0                                                                 // Position of all buttons on the y-Axis
 }
 
 fun Container.renderButton(width : Int = UI.BUTTON_WIDTH, height : Int = UI.BUTTON_HEIGHT, text : String = "") {
 
-    roundRect(Size(width, height), RectCorners(20), Colors.BLACK) {
-        alpha = 0.5
+    roundRect(Size(width, height), RectCorners(15), Colors.BLACK) {
+        alpha = 0.4
     }
 
     text(text, UI.BUTTON_TEXT_SIZE, Colors.WHITE, alignment = TextAlignment.MIDDLE_CENTER) {
         x = width / 2.0
-        y = height / 2.0
+        y = height / 2.0 + 2
     }
 }
