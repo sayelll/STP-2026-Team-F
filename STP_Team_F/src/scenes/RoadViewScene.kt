@@ -11,7 +11,10 @@ import korlibs.korge.view.position
 import korlibs.korge.view.text
 import korlibs.math.geom.*
 import kotlinx.coroutines.launch
+import model.Graph
 import model.Level
+import model.Sink
+import model.Source
 import renderButton
 
 // This is the main screen where the building phase and simulation will take place
@@ -60,7 +63,13 @@ class RoadViewScene : Scene() {
                     launch {
                         //TODO("Getter for available levels")
 
-                        val stageList = listOf(Level(1, "First level"), Level(2, "Second level"), Level(3, "Third level"), Level(4, "Forth level"), Level(5, "Fifth level"))      // Temporary implementation
+                        val stageList = listOf(
+                            createTemporaryLevel(1, "First level"),
+                            createTemporaryLevel(2, "Second level"),
+                            createTemporaryLevel(3, "Third level"),
+                            createTemporaryLevel(4, "Forth level"),
+                            createTemporaryLevel(5, "Fifth level")
+                        )      // Temporary implementation
                         sceneContainer.changeTo { LevelOverviewScene(stageList, true) }
                     }
                 }
@@ -126,4 +135,12 @@ class RoadViewScene : Scene() {
         }
     }
 
+}
+
+// Creates a dummy Graph, Source and Sink to initialize a temporary Level object.
+private fun createTemporaryLevel(id: Int, description: String): Level {
+    val graph = Graph()
+    val source = Source(80.0, 120.0, 0.0, 1.0, "red", 0, graph)
+    val sink = Sink(720.0, 120.0, "red", 0, graph)
+    return Level(id, description, sink, source)
 }

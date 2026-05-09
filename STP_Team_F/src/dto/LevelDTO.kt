@@ -3,13 +3,15 @@ package dto
 import kotlinx.serialization.Serializable
 import model.Graph
 import model.Level
+import model.Sink
+import model.Source
 
 @Serializable
 data class LevelDTO(
     val id: Int,
     val description: String,
-    val sink: SinkDTO?,
-    val source: SourceDTO?,
+    val sink: SinkDTO,
+    val source: SourceDTO,
     val roadNetwork: RoadNetworkDTO
 )
 
@@ -18,8 +20,8 @@ fun Level.toDTO(): LevelDTO {
     return LevelDTO(
         id = getId(),
         description = getDescription(),
-        sink = getSink()?.toDTO(),
-        source = getSource()?.toDTO(),
+        sink = getSink().toDTO(),
+        source = getSource().toDTO(),
         roadNetwork = getRoadNetwork().toDTO()
     )
 }
@@ -27,10 +29,13 @@ fun Level.toDTO(): LevelDTO {
 // Converts a Level DTO to a Level object.
 fun LevelDTO.toDomain(): Level {
     // A temporary Level is needed because RoadNetwork needs an owner before it can be reconstructed.
-    // The level is initialized with both sink and source set to null.
+    // It is initialized with placeholder endpoints because Level requires both a Sink and a Source.
+    val placeholderGraph = Graph()
     val tempLevel = Level(
         id = id,
-        description = description
+        description = description,
+        sink = Sink(0.0, 0.0, "placeholder", 0, placeholderGraph),
+        source = Source(0.0, 0.0, 0.0, 0.0, "placeholder", 0, placeholderGraph)
     )
 
     // Creates a temporary RoadNetwork object from a RoadNetwork DTO.
@@ -45,8 +50,8 @@ fun LevelDTO.toDomain(): Level {
     val level = Level(
         id = id,
         description = description,
-        sink = sink?.toDomain(reconstructedGraph),
-        source = source?.toDomain(reconstructedGraph)
+        sink = sink.toDomain(reconstructedGraph),
+        source = source.toDomain(reconstructedGraph)
     )
 
     // Copies the reconstructed Graph and Vehicles from the temporary RoadNetwork to the real Level's RoadNetwork.

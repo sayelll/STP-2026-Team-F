@@ -13,7 +13,10 @@ import korlibs.korge.view.text
 import korlibs.math.geom.RectCorners
 import korlibs.math.geom.Size
 import kotlinx.coroutines.launch
+import model.Graph
 import model.Level
+import model.Sink
+import model.Source
 import renderButton
 
 // This screen comes up after saving a level successfully
@@ -50,7 +53,10 @@ class LevelSavedNotificationScene : Scene() {
                     launch {
                         //TODO("Getter for saved levels")
 
-                        val savedLevelList = listOf(Level(4, "Level begonnen am 04.05.2026"), Level(2, "Level begonnen am 08.12.2021"))     // Temporary implementation
+                        val savedLevelList = listOf(
+                            createTemporaryLevel(4, "Level begonnen am 04.05.2026"),
+                            createTemporaryLevel(2, "Level begonnen am 08.12.2021")
+                        )     // Temporary implementation
                         sceneContainer.changeTo { LevelOverviewScene(savedLevelList, false) }
                     }
                 }
@@ -61,4 +67,12 @@ class LevelSavedNotificationScene : Scene() {
         }
     }
 
+}
+
+// Creates a dummy Graph, Source and Sink to initialize a temporary Level object.
+private fun createTemporaryLevel(id: Int, description: String): Level {
+    val graph = Graph()
+    val source = Source(80.0, 120.0, 0.0, 1.0, "red", 0, graph)
+    val sink = Sink(720.0, 120.0, "red", 0, graph)
+    return Level(id, description, sink, source)
 }
