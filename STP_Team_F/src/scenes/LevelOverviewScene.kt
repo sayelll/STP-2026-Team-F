@@ -9,7 +9,10 @@ import korlibs.korge.view.align.centerXOnStage
 import korlibs.korge.view.position
 import korlibs.math.geom.Size
 import kotlinx.coroutines.launch
+import model.Graph
 import model.Level
+import model.Sink
+import model.Source
 import renderButton
 
 
@@ -136,7 +139,10 @@ class LevelOverviewScene (val levelList : List<Level>, val isLevelView : Boolean
 
                             //TODO("Getter for saved levels")
 
-                            val savedLevelList = listOf(Level(4, "Level begonnen am 04.05.2026"), Level(2, "Level begonnen am 08.12.2021"))     // Temporary implementation
+                            val savedLevelList = listOf(
+                                createExampleLevel(4, "Level begonnen am 04.05.2026", 70.0, 260.0, 730.0, 260.0, "yellow"),
+                                createExampleLevel(2, "Level begonnen am 08.12.2021", 90.0, 180.0, 700.0, 300.0, "blue")
+                            )     // Temporary implementation
                             sceneContainer.changeTo { LevelOverviewScene(savedLevelList, false) }
                         }
                     }
@@ -157,7 +163,13 @@ class LevelOverviewScene (val levelList : List<Level>, val isLevelView : Boolean
 
                             //TODO("Getter for available levels")
 
-                            val stageList = listOf(Level(1, "First level"), Level(2, "Second level"), Level(3, "Third level"), Level(4, "Forth level"), Level(5, "Fifth level"))      // Temporary implementation
+                            val stageList = listOf(
+                                createExampleLevel(1, "First level", 80.0, 120.0, 720.0, 120.0, "red"),
+                                createExampleLevel(2, "Second level", 90.0, 180.0, 700.0, 300.0, "blue"),
+                                createExampleLevel(3, "Third level", 120.0, 330.0, 680.0, 130.0, "green"),
+                                createExampleLevel(4, "Forth level", 70.0, 260.0, 730.0, 260.0, "yellow"),
+                                createExampleLevel(5, "Fifth level", 140.0, 110.0, 660.0, 340.0, "purple")
+                            )      // Temporary implementation
 
                             sceneContainer.changeTo { LevelOverviewScene(stageList, true) }
                         }
@@ -168,4 +180,19 @@ class LevelOverviewScene (val levelList : List<Level>, val isLevelView : Boolean
         }
     }
 
+}
+
+private fun createExampleLevel(
+    id: Int,
+    description: String,
+    sourceX: Double,
+    sourceY: Double,
+    sinkX: Double,
+    sinkY: Double,
+    color: String
+): Level {
+    val graph = Graph()
+    val source = Source(sourceX, sourceY, 0.0, 1.0, color, 0, graph)
+    val sink = Sink(sinkX, sinkY, color, 0, graph)
+    return Level(id, description, sink, source)
 }

@@ -148,8 +148,8 @@ class RoadDetection {
         val redMask = Mat(hsvImage.rows(), hsvImage.cols(), CV_8UC1)
         add(lowerRedMask, upperRedMask, redMask)
 
-        //Used to bridge small gaps in the red road mask.
-        val roadKernel = getStructuringElement(MORPH_RECT, Size(3, 3))
+        // Used to bridge gaps caused by highlights, shadows, and white chain links in real camera images.
+        val roadKernel = getStructuringElement(MORPH_RECT, Size(11, 11))
         morphologyEx(redMask, redMask, MORPH_CLOSE, roadKernel)
 
         return redMask
@@ -164,14 +164,14 @@ class RoadDetection {
         val contours = MatVector()
         findContours(skel.clone(), contours, RETR_EXTERNAL, CHAIN_APPROX_NONE)
 
-        // Filter: keep only contours with many points (the long road)
+        // Filter: keep meaningful contour fragments. Real camera images can split a road into several shorter
+        // contours, so the threshold must not be fixed to only very long synthetic lines.
         val roadContours = MatVector()
 
         for (i in 0 until contours.size().toInt()) {
             val c = contours[i.toLong()]
 
-            // Only keep contours with many points (e.g. > 200)
-            if (c.rows() > 200) {
+            if (c.rows() > 20) {
                 roadContours.push_back(c)
             }
         }
@@ -230,7 +230,7 @@ class RoadDetection {
         // 9.
         // Polyline approximation
         val polyline = Mat()
-        approxPolyDP(mergedAllRoad, polyline, 5.0, false)
+        approxPolyDP(mergedAllRoad, polyline, 0.5, false)
 
         //10.
         // Convert polyline points to real-world coordinates and output
