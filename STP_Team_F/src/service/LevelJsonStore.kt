@@ -19,6 +19,11 @@ class LevelJsonStore(
         ignoreUnknownKeys = true
     }
 
+    /**
+     * Input: A Level object to save.
+     * Output: None.
+     * Saves the level by replacing any existing saved level with the same ID and writing the full list to JSON.
+     */
     fun saveLevel(level: Level) {
         // Loads all saved levels, removes any old entry with the same ID,
         // and adds the current level as the updated version.
@@ -29,6 +34,11 @@ class LevelJsonStore(
         writeLevels(savedLevels)
     }
 
+    /**
+     * Input: None.
+     * Output: A list of saved Level objects.
+     * Reads all saved levels from the JSON file and converts them from DTOs to domain objects.
+     */
     fun loadLevels(): List<Level> {
         // If there is no file containing the levels or the file is blank, returns an emptyList.
         if (!file.exists() || file.readText().isBlank()) {
@@ -41,12 +51,20 @@ class LevelJsonStore(
             .map { levelDTO -> levelDTO.toDomain() }
     }
 
-    // Loads the first saved Level with the given ID, or null if none exists.
+    /**
+     * Input: A level ID.
+     * Output: The matching Level object, or null if no saved level with that ID exists.
+     * Searches the saved levels for the first level with the given ID.
+     */
     fun loadLevelById(id: Int): Level? {
         return loadLevels().firstOrNull { level -> level.getId() == id }
     }
 
-    // Writes the complete level list to the JSON file.
+    /**
+     * Input: The complete list of Level objects that should be stored.
+     * Output: None.
+     * Converts the levels to DTOs and writes them to the JSON file.
+     */
     private fun writeLevels(levels: List<Level>) {
         // Creates the parent folder from filePath, such as "saves", if it does not exist.
         file.parentFile?.mkdirs()
