@@ -141,8 +141,18 @@ class RoadViewScene : Scene() {
 
     private fun SContainer.drawLevel(level: Level) {
         // Draw source and sink from level
+        val source = level.getSource()
+        val sink = level.getSink()
+
+        // TODO Level.sink and Level.source is set (for testing purpose) nullable.
+        drawSourceOrSink(source)
+        drawSourceOrSink(sink)
+
+        // Alternative method call in case Level.sink an Level.source is nullable
+        /*
         level.getSource()?.let { drawSourceOrSink(it) }
         level.getSink()?.let { drawSourceOrSink(it) }
+         */
     }
 
     // Depending on the type and screen position, choose the right visual for the source or sink
