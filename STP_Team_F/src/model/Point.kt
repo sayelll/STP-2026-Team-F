@@ -19,16 +19,18 @@ open class Point(
     // Sync relation with domain.Edge
     internal var edge: Edge? = null
 
-    // Functions
-
+    // calculates distance (euklid) between two points
     fun distanceTo(other: Point): Double {
-
-        return TODO()
+        val dx = other.getX() - this.getX()
+        val dy = other.getY() - this.getY()
+        return kotlin.math.sqrt(dx * dx + dy * dy)
     }
 
-    fun interpolateTo(other: Point, t: Double): Point {
-
-        return TODO()
+    // generates new point on road between this and target, and t is current position of vehicle between both points
+    fun interpolateTo(target: Point, t: Double): Point {
+        val newX = this.getX() + (target.getX() - this.getX()) * t
+        val newY = this.getY() + (target.getY() - this.getY()) * t
+        return Point(newX, newY, this.getGraph())
     }
 
     // Getter & Setter
