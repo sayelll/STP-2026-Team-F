@@ -28,6 +28,8 @@ class RoadViewScene : Scene() {
     override suspend fun SContainer.sceneMain() {
         val xDist = 30.0  // Distance from the edges of the screen on the x-Axis
 
+        createSource(100.0, 200.0)
+
         // Extendable buttons via logic below
         val extension = uiContainer {
             this.visible = false
@@ -174,10 +176,13 @@ class RoadViewScene : Scene() {
         val rectWidth = 58.0
         val rectHeight = 35.0
 
-        solidRect(rectWidth, rectHeight, Colors["#494444"])
+        solidRect(rectWidth, rectHeight, Colors["#494444"]){
+            x = posX
+            y = posY
+        }
         graphics {
-            val cx = rectWidth / 2.0
-            val cy = rectHeight / 2.0
+            val cx = posX + rectWidth / 2.0
+            val cy = posY + rectHeight / 2.0
             val (start, end, h1, h2) = listOf(
                 Point(cx - 20, cy),
                 Point(cx + 20, cy),
