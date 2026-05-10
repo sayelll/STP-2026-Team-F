@@ -7,6 +7,7 @@ import korlibs.korge.ui.clicked
 import korlibs.korge.ui.uiButton
 import korlibs.korge.ui.uiContainer
 import korlibs.korge.view.SContainer
+import korlibs.korge.view.SolidRect
 import korlibs.korge.view.position
 import korlibs.korge.view.graphics
 import korlibs.math.geom.vector.StrokeInfo
@@ -38,10 +39,9 @@ class RoadViewScene : Scene() {
         val yS = 100.0
         val source: Source = Source(xS, yS, 0.0, 0.0, "black", 0, testGraph)
 
-        val xP = xS + 58 + 15
-        val yP = yS + 17.5
+        val xP = xS + 100
+        val yP = yS + 50
         val point: Point = Point(xP, yP, testGraph)
-
 
         drawSource(source)
 
@@ -188,7 +188,7 @@ class RoadViewScene : Scene() {
         val posY = source.getY()
         val directionDeg = source.getDirection()
         val directionRad = directionDeg * PI / 180.0
-        val searchRadius: Double = 20.0
+        val searchRadius: Double = 300.0 //30
 
         val rectWidth = 58.0
         val rectHeight = 35.0
@@ -218,7 +218,7 @@ class RoadViewScene : Scene() {
             y = posY
             rotation = Angle.fromDegrees(directionDeg)
 
-            // Draw road rectangle to nearest point before source rect (so rect renders on top)
+            // Draw road to nearest point before source rect (so rect renders on top)
             if (nearestPoint != null) {
                 // Convert world point to local container coordinates
                 val dx = nearestPoint.getX() - posX
@@ -226,17 +226,17 @@ class RoadViewScene : Scene() {
                 val localX = dx * cos(directionRad) + dy * sin(directionRad)
                 val localY = -dx * sin(directionRad) + dy * cos(directionRad)
 
-                val roadDx = localX - startPos
-                val roadDy = localY
-                val roadLength = sqrt(roadDx * roadDx + roadDy * roadDy)
-                val roadAngle = atan2(roadDy, roadDx)
+                // Tension controls how long the curve stays in the source direction before bending
+                val tension = sqrt((localX - startPos) * (localX - startPos) + localY * localY) / 2.0
 
-                container {
-                    x = startPos
-                    y = 0.0
-                    rotation = Angle.fromRadians(roadAngle)
-                    solidRect(roadLength, streetWidth, Colors["#494444"]) {
-                        y = -streetWidth / 2.0
+                graphics {
+                    stroke(Colors["#494444"], StrokeInfo(thickness = streetWidth)) {
+                        moveTo(startPos - 1, 0.0)
+                        cubicTo(
+                            startPos + tension, 0.0,   // P1: extends in source direction
+                            localX - tension, localY,  // P2: arrives parallel to source direction
+                            localX, localY
+                        )
                     }
                 }
             }
