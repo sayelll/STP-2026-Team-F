@@ -33,6 +33,18 @@ class RoadViewScene : Scene() {
     override suspend fun SContainer.sceneMain() {
         val xDist = 30.0  // Distance from the edges of the screen on the x-Axis
 
+        val testGraph: Graph = Graph()
+
+        val xS = 100.0
+        val yS = 100.0
+        val source: Source = Source(xS, yS, 0.0, 0.0, "black", 0, testGraph)
+
+        val xP = xS + 100
+        val yP = yS + 50
+        val point: Point = Point(xP, yP, testGraph)
+
+        drawSource(source)
+
         // Extendable buttons via logic below
         val extension = uiContainer {
             this.visible = false
@@ -176,7 +188,7 @@ class RoadViewScene : Scene() {
         val posY = source.getY()
         val directionDeg = source.getDirection()
         val directionRad = directionDeg * PI / 180.0
-        val searchRadius: Double = 30.0
+        val searchRadius: Double = 300.0
 
         val rectWidth = 58.0
         val rectHeight = 35.0
