@@ -1,5 +1,7 @@
 package scenes
 
+import RoadDetection.JavaCV.RoadDetection
+import RoadDetection.JavaCV.RoadPoint
 import korlibs.image.color.Colors
 import korlibs.image.text.TextAlignment
 import korlibs.korge.scene.Scene
@@ -7,27 +9,46 @@ import korlibs.korge.ui.clicked
 import korlibs.korge.ui.uiButton
 import korlibs.korge.ui.uiContainer
 import korlibs.korge.view.SContainer
+import korlibs.korge.view.image
 import korlibs.korge.view.position
 import korlibs.korge.view.text
 import korlibs.math.geom.*
 import kotlinx.coroutines.launch
+import model.Edge
 import model.Graph
 import model.Level
+import model.Point
 import model.Sink
 import model.Source
+import org.bytedeco.opencv.global.opencv_imgcodecs.imread
 import renderButton
+import service.drawGraphToBitmap
+import kotlin.math.sqrt
+
+private const val TEST_IMG_PATH = "src/RoadDetection/resources/Test_Road.jpg"
 
 // This is the main screen where the building phase and simulation will take place
-class RoadViewScene : Scene() {
+class RoadViewScene(
+    private val level: Level = createRoadDetectionMainLevel()
+) : Scene() {
     override suspend fun SContainer.sceneMain() {
         val xDist = 30.0  // Distance from the edges of the screen on the x-Axis
+        val graph = level.getRoadNetwork().getGraph()
+
+        println(
+            "Loaded level ${level.getId()} with ${graph?.getPoints()?.size ?: 0} points and ${graph?.getEdges()?.size ?: 0} edges"
+        )
+
+        graph?.let {
+            image(drawGraphToBitmap(it, UI.WINDOW_WIDTH, UI.WINDOW_HEIGHT))
+        }
 
         // Extendable buttons via logic below
         val extension = uiContainer {
             this.visible = false
             this.mouseEnabled = false
             this.scale = UI.SCALE
-            val buttonDist = 65
+            val buttonDist = 75
 
             // Button to start the Simulation
             uiContainer {
@@ -101,13 +122,13 @@ class RoadViewScene : Scene() {
         uiContainer {
             this.scale = UI.SCALE
             this.mouseEnabled = true
-            val buttonWidth = 90
+            val buttonWidth = 80
             size = Size(buttonWidth, UI.BUTTON_HEIGHT)
             position(UI.WINDOW_WIDTH - (xDist + buttonWidth), UI.Y_POS)
 
             // Button visuals
             renderButton(buttonWidth)
-            val symbol = text("+", 50, Colors.WHITE, alignment = TextAlignment.MIDDLE_CENTER) {
+            val symbol = text("+", 45, Colors.WHITE, alignment = TextAlignment.MIDDLE_CENTER) {
                 x = buttonWidth / 2.0
                 y = UI.BUTTON_HEIGHT / 2.0 + 5
             }
@@ -122,14 +143,14 @@ class RoadViewScene : Scene() {
                     extension.visible = false
                     extension.mouseEnabled = false
                     symbol.text = "+"
-                    symbol.textSize = 50.0
+                    symbol.textSize = 40.0
 
                     // Retract
                 } else {
                     extension.visible = true
                     extension.mouseEnabled = true
                     symbol.text = "-"
-                    symbol.textSize = 65.0
+                    symbol.textSize = 52.0
                 }
             }
         }
