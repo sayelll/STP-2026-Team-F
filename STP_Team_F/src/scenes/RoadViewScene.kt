@@ -33,18 +33,6 @@ class RoadViewScene : Scene() {
     override suspend fun SContainer.sceneMain() {
         val xDist = 30.0  // Distance from the edges of the screen on the x-Axis
 
-        val testGraph: Graph = Graph()
-
-        val xS = 100.0
-        val yS = 100.0
-        val source: Source = Source(xS, yS, 0.0, 0.0, "black", 0, testGraph)
-
-        val xP = xS + 100
-        val yP = yS + 50
-        val point: Point = Point(xP, yP, testGraph)
-
-        drawSource(source)
-
         // Extendable buttons via logic below
         val extension = uiContainer {
             this.visible = false
@@ -188,7 +176,7 @@ class RoadViewScene : Scene() {
         val posY = source.getY()
         val directionDeg = source.getDirection()
         val directionRad = directionDeg * PI / 180.0
-        val searchRadius: Double = 300.0 //30
+        val searchRadius: Double = 30.0
 
         val rectWidth = 58.0
         val rectHeight = 35.0
@@ -231,7 +219,7 @@ class RoadViewScene : Scene() {
 
                 graphics {
                     stroke(Colors["#494444"], StrokeInfo(thickness = streetWidth)) {
-                        moveTo(startPos - 1, 0.0)
+                        moveTo(startPos - 4, 0.0)
                         cubicTo(
                             startPos + tension, 0.0,   // P1: extends in source direction
                             localX - tension, localY,  // P2: arrives parallel to source direction
@@ -241,9 +229,10 @@ class RoadViewScene : Scene() {
                 }
             }
 
-            solidRect(rectWidth, rectHeight, Colors["#494444"]) {
-                x = -rectWidth / 2.0
-                y = -rectHeight / 2.0
+            graphics {
+                fill(Colors["#494444"]) {
+                    roundRect(-rectWidth / 2.0, -rectHeight / 2.0, rectWidth, rectHeight, 6.0)
+                }
             }
             graphics {
                 val strokeInfo = StrokeInfo(thickness = 2.5)
@@ -301,7 +290,11 @@ class RoadViewScene : Scene() {
 
         position(clampedX, clampedY)
 
-        solidRect(rectWidth, rectHeight, Colors["#494444"])
+        graphics {
+            fill(Colors["#494444"]) {
+                roundRect(0.0, 0.0, rectWidth, rectHeight, 6.0)
+            }
+        }
         graphics {
             // Draw arrow depending on direction parameter
             // Get center point
@@ -329,6 +322,5 @@ class RoadViewScene : Scene() {
         }
     }
 
-//todo connect with street
 }
 
