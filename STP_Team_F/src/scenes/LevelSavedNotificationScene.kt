@@ -15,7 +15,8 @@ import korlibs.math.geom.RectCorners
 import korlibs.math.geom.Size
 import kotlinx.coroutines.launch
 import model.Level
-import renderButton
+import utils.UI
+import utils.renderButton
 
 // This screen comes up after saving a level successfully
 class LevelSavedNotificationScene : Scene() {

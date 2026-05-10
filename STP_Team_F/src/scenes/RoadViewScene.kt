@@ -12,7 +12,8 @@ import korlibs.korge.view.text
 import korlibs.math.geom.*
 import kotlinx.coroutines.launch
 import model.Level
-import renderButton
+import utils.UI
+import utils.renderButton
 
 // This is the main screen where the building phase and simulation will take place
 class RoadViewScene : Scene() {
