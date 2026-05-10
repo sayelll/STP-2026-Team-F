@@ -10,10 +10,12 @@ import korlibs.korge.view.SContainer
 import korlibs.korge.view.position
 import korlibs.korge.view.graphics
 import korlibs.math.geom.vector.StrokeInfo
+import korlibs.korge.view.container
 import korlibs.korge.view.solidRect
 import korlibs.korge.view.text
 import korlibs.math.geom.*
 import kotlinx.coroutines.launch
+import model.Graph
 import model.Level
 import model.Sink
 import model.Source
@@ -27,8 +29,9 @@ import kotlin.collections.component4
 class RoadViewScene : Scene() {
     override suspend fun SContainer.sceneMain() {
         val xDist = 30.0  // Distance from the edges of the screen on the x-Axis
+        val source: Source = Source(0.0, 0.0, 90.0, 0.0,"black", 0, Graph())
 
-        createSource(100.0, 200.0)
+        drawSource(source)
 
         // Extendable buttons via logic below
         val extension = uiContainer {
@@ -169,31 +172,28 @@ class RoadViewScene : Scene() {
     }
 
     private fun SContainer.drawSource(source: Source) {
+        val posX = source.getX()
+        val posY = source.getY()
+        val directionDeg = source.getDirection()
 
-    }
-
-    private fun SContainer.createSource(posX: Double, posY: Double) {
         val rectWidth = 58.0
         val rectHeight = 35.0
 
-        solidRect(rectWidth, rectHeight, Colors["#494444"]){
+        container {
             x = posX
             y = posY
-        }
-        graphics {
-            val cx = posX + rectWidth / 2.0
-            val cy = posY + rectHeight / 2.0
-            val (start, end, h1, h2) = listOf(
-                Point(cx - 20, cy),
-                Point(cx + 20, cy),
-                Point(cx + 5, cy - 12),
-                Point(cx + 5, cy + 12)
-            )
-            val strokeInfo = StrokeInfo(thickness = 2.5)
-            // draw arrow
-            stroke(Colors.SKYBLUE, strokeInfo) { moveTo(start.x, start.y); lineTo(end.x, end.y) }
-            stroke(Colors.SKYBLUE, strokeInfo) { moveTo(end.x, end.y); lineTo(h1.x, h1.y) }
-            stroke(Colors.SKYBLUE, strokeInfo) { moveTo(end.x, end.y); lineTo(h2.x, h2.y) }
+            rotation = Angle.fromDegrees(directionDeg)
+
+            solidRect(rectWidth, rectHeight, Colors["#494444"]) {
+                x = -rectWidth / 2.0
+                y = -rectHeight / 2.0
+            }
+            graphics {
+                val strokeInfo = StrokeInfo(thickness = 2.5)
+                stroke(Colors.SKYBLUE, strokeInfo) { moveTo(-20.0, 0.0); lineTo(20.0, 0.0) }
+                stroke(Colors.SKYBLUE, strokeInfo) { moveTo(20.0, 0.0); lineTo(5.0, -12.0) }
+                stroke(Colors.SKYBLUE, strokeInfo) { moveTo(20.0, 0.0); lineTo(5.0, 12.0) }
+            }
         }
     }
 
