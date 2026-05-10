@@ -15,10 +15,13 @@ import korlibs.korge.view.text
 import korlibs.math.geom.*
 import kotlinx.coroutines.launch
 import model.Level
-import model.Point
 import model.Sink
 import model.Source
 import renderButton
+import kotlin.collections.component1
+import kotlin.collections.component2
+import kotlin.collections.component3
+import kotlin.collections.component4
 
 // This is the main screen where the building phase and simulation will take place
 class RoadViewScene : Scene() {
@@ -69,7 +72,13 @@ class RoadViewScene : Scene() {
                     launch {
                         //TODO("Getter for available levels")
 
-                        val stageList = listOf(Level(1, "First level"), Level(2, "Second level"), Level(3, "Third level"), Level(4, "Forth level"), Level(5, "Fifth level"))      // Temporary implementation
+                        val stageList = listOf(
+                            Level(1, "First level"),
+                            Level(2, "Second level"),
+                            Level(3, "Third level"),
+                            Level(4, "Forth level"),
+                            Level(5, "Fifth level")
+                        )      // Temporary implementation
                         sceneContainer.changeTo { LevelOverviewScene(stageList, true) }
                     }
                 }
@@ -145,8 +154,8 @@ class RoadViewScene : Scene() {
         val sink = level.getSink()
 
         // TODO Level.sink and Level.source is set (for testing purpose) nullable.
-        drawSourceOrSink(source)
-        drawSourceOrSink(sink)
+        drawSource(source)
+        drawSink(sink)
 
         // Alternative method call in case Level.sink an Level.source is nullable
         /*
@@ -155,10 +164,36 @@ class RoadViewScene : Scene() {
          */
     }
 
+    private fun SContainer.drawSource(source: Source) {
+
+    }
+
+    private fun SContainer.createSource(posX: Double, posY: Double) {
+        val rectWidth = 58.0
+        val rectHeight = 35.0
+
+        solidRect(rectWidth, rectHeight, Colors["#494444"])
+        graphics {
+            val cx = rectWidth / 2.0
+            val cy = rectHeight / 2.0
+            val (start, end, h1, h2) = listOf(
+                Point(cx - 20, cy),
+                Point(cx + 20, cy),
+                Point(cx + 5, cy - 12),
+                Point(cx + 5, cy + 12)
+            )
+            val strokeInfo = StrokeInfo(thickness = 2.5)
+            // draw arrow
+            stroke(Colors.SKYBLUE, strokeInfo) { moveTo(start.x, start.y); lineTo(end.x, end.y) }
+            stroke(Colors.SKYBLUE, strokeInfo) { moveTo(end.x, end.y); lineTo(h1.x, h1.y) }
+            stroke(Colors.SKYBLUE, strokeInfo) { moveTo(end.x, end.y); lineTo(h2.x, h2.y) }
+        }
+    }
+
     // Depending on the type and screen position, choose the right visual for the source or sink
-    private fun SContainer.drawSourceOrSink(point: Point) {
-        val x = point.getX()
-        val y = point.getY()
+    private fun SContainer.drawSink(sink: Sink) {
+        val x = sink.getX()
+        val y = sink.getY()
         val screenWidth = UI.WINDOW_WIDTH * UI.SCALE
         val screenHeight = UI.WINDOW_HEIGHT * UI.SCALE
 
@@ -167,38 +202,20 @@ class RoadViewScene : Scene() {
         val isCorner = (x == 0.0 || x == screenWidth) && (y == 0.0 || y == screenHeight)
         if (isCorner) throw IllegalArgumentException("Point is a corner")
 
-        // Depending on type choose right visualisation
-        when (point) {
-            is Source -> {
-                if (x == 0.0) { // Left Screen
-                    createSourceOrSink(x, y, "right")
-                } else if (x == UI.WINDOW_WIDTH * UI.SCALE) { // Right Screen
-                    createSourceOrSink(x, y, "left")
-                } else if (y == 0.0) { // Top Screen
-                    createSourceOrSink(x, y, "down")
-                } else { // Bot Screen
-                    createSourceOrSink(x, y, "up")
-                }
-            }
-
-            is Sink -> {
-                if (x == 0.0) { // Left Screen
-                    createSourceOrSink(x, y, "left")
-                } else if (x == UI.WINDOW_WIDTH * UI.SCALE) { // Right Screen
-                    createSourceOrSink(x, y, "right")
-                } else if (y == 0.0) { // Top Screen
-                    createSourceOrSink(x, y, "up")
-                } else { // Bot Screen
-                    createSourceOrSink(x, y, "down")
-                }
-            }
-            // In case the type is not source or sink
-            else -> throw IllegalArgumentException("Point is not a source or sink")
+        // Depending on screen side choose right visualisation
+        if (x == 0.0) { // Left Screen
+            createSink(x, y, "left")
+        } else if (x == UI.WINDOW_WIDTH * UI.SCALE) { // Right Screen
+            createSink(x, y, "right")
+        } else if (y == 0.0) { // Top Screen
+            createSink(x, y, "up")
+        } else { // Bot Screen
+            createSink(x, y, "down")
         }
     }
 
     // Create a source or sink with the arrow pointing in a direction
-    private fun SContainer.createSourceOrSink(posX: Double, posY: Double, direction: String) = uiContainer {
+    private fun SContainer.createSink(posX: Double, posY: Double, direction: String) {
 
         val screenWidth = UI.WINDOW_WIDTH * UI.SCALE
         val screenHeight = UI.WINDOW_HEIGHT * UI.SCALE
@@ -247,4 +264,12 @@ class RoadViewScene : Scene() {
             stroke(Colors.SKYBLUE, strokeInfo) { moveTo(end.x, end.y); lineTo(h2.x, h2.y) }
         }
     }
+
+//todo make source rotateable
+// - Schreib eine weitere Methode, explizit für die source erstellung
+// - rotationns = spawnpunkt ist mittig
+// - Straße soll ab der pfeilspitze erstellt werden
+
+//todo connect with street
 }
+
