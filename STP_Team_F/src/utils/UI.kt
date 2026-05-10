@@ -1,3 +1,5 @@
+package utils
+
 import korlibs.image.color.Colors
 import korlibs.image.text.TextAlignment
 import korlibs.math.geom.Size
@@ -6,9 +8,9 @@ import korlibs.korge.view.roundRect
 import korlibs.korge.view.text
 import korlibs.math.geom.RectCorners
 
-// A collection of static values, used all around the UI
+// A collection of static values, used all around the utils.UI
 object UI {
-    const val SCALE = 1.0                                                                   // Changes the size of the entire window and fits the UI to it, keeping all of its ratios [default = 1.0]
+    const val SCALE = 1.0                                                                   // Changes the size of the entire window and fits the utils.UI to it, keeping all of its ratios [default = 1.0]
     const val HIDE_BUTTONS = true                                                           // Hides uiButtons to have fancier buttons [default = true]
 
     const val WINDOW_WIDTH = 1080                                                           // Size of the entire window on the x-Axis [default = 1080]
