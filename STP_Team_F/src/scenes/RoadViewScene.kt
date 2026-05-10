@@ -19,7 +19,9 @@ import model.Graph
 import model.Level
 import model.Sink
 import model.Source
+import model.Point
 import renderButton
+import kotlin.math.*
 import kotlin.collections.component1
 import kotlin.collections.component2
 import kotlin.collections.component3
@@ -29,7 +31,17 @@ import kotlin.collections.component4
 class RoadViewScene : Scene() {
     override suspend fun SContainer.sceneMain() {
         val xDist = 30.0  // Distance from the edges of the screen on the x-Axis
-        val source: Source = Source(0.0, 0.0, 90.0, 0.0,"black", 0, Graph())
+
+        val testGraph: Graph = Graph()
+
+        val xS = 100.0
+        val yS = 100.0
+        val source: Source = Source(xS, yS, 0.0, 0.0, "black", 0, testGraph)
+
+        val xP = xS + 58 + 15
+        val yP = yS + 17.5
+        val point: Point = Point(xP, yP, testGraph)
+
 
         drawSource(source)
 
@@ -76,17 +88,17 @@ class RoadViewScene : Scene() {
                 }.clicked {
                     launch {
                         //TODO("Getter for available levels")
-/*
-                        val stageList = listOf(
-                            Level(1, "First level"),
-                            Level(2, "Second level"),
-                            Level(3, "Third level"),
-                            Level(4, "Forth level"),
-                            Level(5, "Fifth level")
-                        )      // Temporary implementation
-                        sceneContainer.changeTo { LevelOverviewScene(stageList, true) }
+                        /*
+                                                val stageList = listOf(
+                                                    Level(1, "First level"),
+                                                    Level(2, "Second level"),
+                                                    Level(3, "Third level"),
+                                                    Level(4, "Forth level"),
+                                                    Level(5, "Fifth level")
+                                                )      // Temporary implementation
+                                                sceneContainer.changeTo { LevelOverviewScene(stageList, true) }
 
- */
+                         */
                     }
                 }
             }
@@ -160,7 +172,7 @@ class RoadViewScene : Scene() {
         val source = level.getSource()
         val sink = level.getSink()
 
-        // TODO Level.sink and Level.source is set (for testing purpose) nullable.
+        // TODO Level.sink and Level.source is set nullable. (for testing purpose)
         //drawSource(source)
         //drawSink(sink)
 
@@ -175,14 +187,59 @@ class RoadViewScene : Scene() {
         val posX = source.getX()
         val posY = source.getY()
         val directionDeg = source.getDirection()
+        val directionRad = directionDeg * PI / 180.0
+        val searchRadius: Double = 20.0
 
         val rectWidth = 58.0
         val rectHeight = 35.0
+        val streetWidth = 35.0
+        val startPos = rectWidth / 2.0
+
+        // World coordinates of the road start (arrow tip)
+        val startWorldX = posX + startPos * cos(directionRad)
+        val startWorldY = posY + startPos * sin(directionRad)
+
+        // Nearest graph point within searchRadius, excluding the source itself
+        val nearestPoint = source.getGraph().getPoints()
+            .filter { it !== source }
+            .filter { p ->
+                val dx = p.getX() - startWorldX
+                val dy = p.getY() - startWorldY
+                sqrt(dx * dx + dy * dy) <= searchRadius
+            }
+            .minByOrNull { p ->
+                val dx = p.getX() - startWorldX
+                val dy = p.getY() - startWorldY
+                sqrt(dx * dx + dy * dy)
+            }
 
         container {
             x = posX
             y = posY
             rotation = Angle.fromDegrees(directionDeg)
+
+            // Draw road rectangle to nearest point before source rect (so rect renders on top)
+            if (nearestPoint != null) {
+                // Convert world point to local container coordinates
+                val dx = nearestPoint.getX() - posX
+                val dy = nearestPoint.getY() - posY
+                val localX = dx * cos(directionRad) + dy * sin(directionRad)
+                val localY = -dx * sin(directionRad) + dy * cos(directionRad)
+
+                val roadDx = localX - startPos
+                val roadDy = localY
+                val roadLength = sqrt(roadDx * roadDx + roadDy * roadDy)
+                val roadAngle = atan2(roadDy, roadDx)
+
+                container {
+                    x = startPos
+                    y = 0.0
+                    rotation = Angle.fromRadians(roadAngle)
+                    solidRect(roadLength, streetWidth, Colors["#494444"]) {
+                        y = -streetWidth / 2.0
+                    }
+                }
+            }
 
             solidRect(rectWidth, rectHeight, Colors["#494444"]) {
                 x = -rectWidth / 2.0
@@ -271,11 +328,6 @@ class RoadViewScene : Scene() {
             stroke(Colors.SKYBLUE, strokeInfo) { moveTo(end.x, end.y); lineTo(h2.x, h2.y) }
         }
     }
-
-//todo make source rotateable
-// - Schreib eine weitere Methode, explizit für die source erstellung
-// - rotationns = spawnpunkt ist mittig
-// - Straße soll ab der pfeilspitze erstellt werden
 
 //todo connect with street
 }
