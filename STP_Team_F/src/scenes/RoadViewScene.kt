@@ -71,7 +71,7 @@ class RoadViewScene : Scene() {
                 }.clicked {
                     launch {
                         //TODO("Getter for available levels")
-
+/*
                         val stageList = listOf(
                             Level(1, "First level"),
                             Level(2, "Second level"),
@@ -80,6 +80,8 @@ class RoadViewScene : Scene() {
                             Level(5, "Fifth level")
                         )      // Temporary implementation
                         sceneContainer.changeTo { LevelOverviewScene(stageList, true) }
+
+ */
                     }
                 }
             }
@@ -154,8 +156,8 @@ class RoadViewScene : Scene() {
         val sink = level.getSink()
 
         // TODO Level.sink and Level.source is set (for testing purpose) nullable.
-        drawSource(source)
-        drawSink(sink)
+        //drawSource(source)
+        //drawSink(sink)
 
         // Alternative method call in case Level.sink an Level.source is nullable
         /*
