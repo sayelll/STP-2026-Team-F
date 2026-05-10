@@ -198,7 +198,7 @@ private fun distanceBetween(startPoint: Point, endPoint: Point): Double {
     return sqrt(dx * dx + dy * dy)
 }
 
-// Creates a dummy Graph, Source and Sink to initialize a temporary Level object.
+// Creates a dummy Source and Sink as well as a Graph object to initialize a temporary Level object.
 private fun createTemporaryLevel(id: Int, description: String): Level {
     val graph = Graph()
     val source = Source(80.0, 120.0, 0.0, 1.0, "red", 0, graph)
