@@ -14,7 +14,7 @@ import korlibs.korge.view.text
 import korlibs.math.geom.RectCorners
 import korlibs.math.geom.Size
 import kotlinx.coroutines.launch
-import model.Level
+import utils.Constants
 import utils.UI
 import utils.renderButton
 
@@ -63,16 +63,10 @@ class LevelSavedNotificationScene : Scene() {
                     if (UI.HIDE_BUTTONS) { this.alpha = 0.0 }
                 }.clicked {
                     launch {
-                        //TODO("Getter for saved levels")
-
-                        val savedLevelList = listOf(Level(4, "Level begonnen am 04.05.2026", null, null), Level(2, "Level begonnen am 08.12.2021", null, null))     // Temporary implementation
-                        sceneContainer.changeTo { LevelOverviewScene(savedLevelList, false) }
+                        sceneContainer.changeTo { LevelOverviewScene(Constants.savedLevels.loadLevels(), false) }
                     }
                 }
-
             }
-
-
         }
     }
 

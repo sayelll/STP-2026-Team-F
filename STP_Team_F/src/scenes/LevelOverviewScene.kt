@@ -15,6 +15,7 @@ import korlibs.math.geom.RectCorners
 import korlibs.math.geom.Size
 import kotlinx.coroutines.launch
 import model.Level
+import utils.Constants
 import utils.UI
 import utils.renderButton
 
@@ -34,7 +35,6 @@ class LevelOverviewScene (val levelList : List<Level>, val isLevelView : Boolean
         val selectorWidth = UI.WINDOW_WIDTH - (2 * xDist + 2 * innerBorder)
         val selectorHeight = 100
         val selectorDistY = 32
-
 
         uiContainer {
             this.scale = UI.SCALE
@@ -83,18 +83,9 @@ class LevelOverviewScene (val levelList : List<Level>, val isLevelView : Boolean
                         }.clicked {
                             launch {
                                 // Decide which view to switch to, depending on which one we are on right now
-                                if(isLevelView) {
-                                    //TODO("Getter for level with levelNr")
-
-                                    sceneContainer.changeTo { RoadViewScene() }
-                                } else {
-                                    //TODO("Implement load logic")
-
-                                    sceneContainer.changeTo { RoadViewScene() }
-                                }
-
+                                val level = if(isLevelView) Constants.playableLevels.loadLevelById(index) else Constants.savedLevels.loadLevelById(index)
+                                sceneContainer.changeTo { RoadViewScene(level) }
                             }
-
                         }
                     }
                 }
@@ -166,11 +157,7 @@ class LevelOverviewScene (val levelList : List<Level>, val isLevelView : Boolean
                     }.clicked {
                         launch {
                             currentPage = 0
-
-                            //TODO("Getter for saved levels")
-
-                            val savedLevelList = listOf(Level(4, "Level begonnen am 04.05.2026", null, null), Level(2, "Level begonnen am 08.12.2021", null, null))     // Temporary implementation
-                            sceneContainer.changeTo { LevelOverviewScene(savedLevelList, false) }
+                            sceneContainer.changeTo { LevelOverviewScene(Constants.savedLevels.loadLevels(), false) }
                         }
                     }
 
@@ -187,12 +174,7 @@ class LevelOverviewScene (val levelList : List<Level>, val isLevelView : Boolean
                     }.clicked {
                         launch {
                             currentPage = 0
-
-                            //TODO("Getter for available levels")
-
-                            val stageList = listOf(Level(1, "First level", null, null), Level(2, "Second level", null, null), Level(3, "Third level", null, null), Level(4, "Forth level", null, null), Level(5, "Fifth level", null, null))      // Temporary implementation
-
-                            sceneContainer.changeTo { LevelOverviewScene(stageList, true) }
+                            sceneContainer.changeTo { LevelOverviewScene(Constants.playableLevels.loadLevels(), true) }
                         }
                     }
                 }

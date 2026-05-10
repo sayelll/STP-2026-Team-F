@@ -24,6 +24,7 @@ import model.Sink
 import model.Source
 import org.bytedeco.opencv.global.opencv_imgcodecs.imread
 import service.drawGraphToBitmap
+import utils.Constants
 import kotlin.math.sqrt
 
 private const val TEST_IMG_PATH = "src/RoadDetection/resources/Test_Road.jpg"
@@ -83,10 +84,7 @@ class RoadViewScene(
                     if (UI.HIDE_BUTTONS) { this.alpha = 0.0 }
                 }.clicked {
                     launch {
-                        //TODO("Getter for available levels")
-
-                        val stageList = listOf(Level(1, "First level", null, null), Level(2, "Second level", null, null), Level(3, "Third level", null, null), Level(4, "Forth level", null, null), Level(5, "Fifth level", null, null))      // Temporary implementation
-                        sceneContainer.changeTo { LevelOverviewScene(stageList, true) }
+                        sceneContainer.changeTo { LevelOverviewScene(Constants.playableLevels.loadLevels(), true) }
                     }
                 }
             }
@@ -105,7 +103,7 @@ class RoadViewScene(
                     if (UI.HIDE_BUTTONS) { this.alpha = 0.0 }
                 }.clicked {
                     launch {
-                        //TODO("Implement Save Logic")
+                        Constants.savedLevels.saveLevel(level)
                         sceneContainer.changeTo { LevelSavedNotificationScene() }
                     }
                 }
