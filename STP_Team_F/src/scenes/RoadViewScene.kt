@@ -37,7 +37,7 @@ class RoadViewScene : Scene() {
 
         val xS = 100.0
         val yS = 100.0
-        val source: Source = Source(xS, yS, 0.0, 0.0, "black", 0, testGraph)
+        val source: Source = Source(xS, yS, 90.0, 0.0, "black", 0, testGraph)
 
         val xP = xS + 100
         val yP = yS + 50
@@ -187,11 +187,37 @@ class RoadViewScene : Scene() {
         val posX = source.getX()
         val posY = source.getY()
         val directionDeg = source.getDirection()
-        val directionRad = directionDeg * PI / 180.0
-        val searchRadius: Double = 300.0
+
 
         val rectWidth = 58.0
         val rectHeight = 35.0
+
+        container {
+            x = posX
+            y = posY
+            rotation = Angle.fromDegrees(directionDeg)
+
+            graphics {
+                fill(Colors["#494444"]) {
+                    roundRect(-rectWidth / 2.0, -rectHeight / 2.0, rectWidth, rectHeight, 6.0)
+                }
+            }
+            graphics {
+                val strokeInfo = StrokeInfo(thickness = 2.5)
+                stroke(Colors.SKYBLUE, strokeInfo) { moveTo(-20.0, 0.0); lineTo(20.0, 0.0) }
+                stroke(Colors.SKYBLUE, strokeInfo) { moveTo(20.0, 0.0); lineTo(5.0, -12.0) }
+                stroke(Colors.SKYBLUE, strokeInfo) { moveTo(20.0, 0.0); lineTo(5.0, 12.0) }
+            }
+        }
+
+        connectSourceWithStreet(source, posX, posY)
+    }
+
+    private fun SContainer.connectSourceWithStreet(source: Source, posX: Double, posY: Double) {
+        val rectWidth = 58.0
+        val directionDeg = source.getDirection()
+        val directionRad = directionDeg * PI / 180.0
+        val searchRadius: Double = 300.0
         val streetWidth = 35.0
         val startPos = rectWidth / 2.0
 
@@ -240,19 +266,9 @@ class RoadViewScene : Scene() {
                     }
                 }
             }
-
-            graphics {
-                fill(Colors["#494444"]) {
-                    roundRect(-rectWidth / 2.0, -rectHeight / 2.0, rectWidth, rectHeight, 6.0)
-                }
-            }
-            graphics {
-                val strokeInfo = StrokeInfo(thickness = 2.5)
-                stroke(Colors.SKYBLUE, strokeInfo) { moveTo(-20.0, 0.0); lineTo(20.0, 0.0) }
-                stroke(Colors.SKYBLUE, strokeInfo) { moveTo(20.0, 0.0); lineTo(5.0, -12.0) }
-                stroke(Colors.SKYBLUE, strokeInfo) { moveTo(20.0, 0.0); lineTo(5.0, 12.0) }
-            }
         }
+
+
     }
 
     // Depending on the type and screen position, choose the right visual for the source or sink
