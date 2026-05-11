@@ -4,6 +4,33 @@ import kotlin.test.*
 
 class DomainModelTest {
 
+    private fun createTestLevel(
+        id: Int,
+        description: String,
+        graph: Graph = Graph()
+    ): Level {
+        return Level(
+            id = id,
+            description = description,
+            sink = Sink(
+                x = 100.0,
+                y = 100.0,
+                color = "red",
+                receivedCount = 0,
+                graph = graph
+            ),
+            source = Source(
+                x = 0.0,
+                y = 0.0,
+                direction = 0.0,
+                spawnRate = 1.0,
+                color = "red",
+                spawnCount = 0,
+                graph = graph
+            )
+        )
+    }
+
     @Test
     fun levelTest() {
         // Create a source with its own graph so the level can adopt that graph.
@@ -24,12 +51,12 @@ class DomainModelTest {
             0,
             graph)
 
-        // Create one level without endpoints
-        val levelWithoutEndpoints = Level(
+        // Create one level with endpoints.
+        val levelWithEndpoints = Level(
             id = 1,
             description = "A test level",
-            sink = null,
-            source = null
+            sink = sink,
+            source = source
         )
         // Create a level with sink and source
         val levelWithSourceAndSink = Level(
@@ -40,11 +67,11 @@ class DomainModelTest {
         )
 
         // Check the simple level values and its ownership relation to RoadNetwork.
-        assertEquals(1, levelWithoutEndpoints.getId())
-        assertEquals("A test level", levelWithoutEndpoints.getDescription())
-        assertNull(levelWithoutEndpoints.getSink())
-        assertNull(levelWithoutEndpoints.getSource())
-        assertSame(levelWithoutEndpoints, levelWithoutEndpoints.getRoadNetwork().getOwner())
+        assertEquals(1, levelWithEndpoints.getId())
+        assertEquals("A test level", levelWithEndpoints.getDescription())
+        assertSame(sink, levelWithEndpoints.getSink())
+        assertSame(source, levelWithEndpoints.getSource())
+        assertSame(levelWithEndpoints, levelWithEndpoints.getRoadNetwork().getOwner())
 
         // Check that a level with a source and a sink connects its RoadNetwork to the source graph.
         assertSame(source, levelWithSourceAndSink.getSource())
@@ -56,19 +83,15 @@ class DomainModelTest {
     @Test
     fun roadNetworkTest() {
         // Create two levels and two graphs to test graph reassignment.
-        val firstLevel = Level(
-            id = 3,
-            description = "First level",
-            sink = null,
-            source = null
-        )
         val graph = Graph()
         val secondGraph = Graph()
-        val secondLevel = Level(
+        val firstLevel = createTestLevel(
+            id = 3,
+            description = "First level"
+        )
+        val secondLevel = createTestLevel(
             id = 5,
-            description = "Second level",
-            sink = null,
-            source = null
+            description = "Second level"
         )
 
         // Assign the same graph to a second RoadNetwork.
@@ -112,17 +135,13 @@ class DomainModelTest {
     fun graphTest() {
         // Create a graph with two points and one edge.
         val graph = Graph()
-        val level = Level(
+        val level = createTestLevel(
             id = 6,
-            description = "Level with graph",
-            sink = null,
-            source = null
+            description = "Level with graph"
         )
-        val otherLevel = Level(
+        val otherLevel = createTestLevel(
             id = 7,
-            description = "Other level with graph",
-            sink = null,
-            source = null
+            description = "Other level with graph"
         )
         val start = Point(0.0, 0.0, graph)
         val end = Point(10.0, 0.0, graph)
@@ -186,17 +205,13 @@ class DomainModelTest {
     @Test
     fun vehicleTest() {
         // Create two RoadNetworks and one vehicle that starts in the first RoadNetwork.
-        val level = Level(
+        val level = createTestLevel(
             id = 8,
-            description = "Level with vehicle",
-            sink = null,
-            source = null
+            description = "Level with vehicle"
         )
-        val secondLevel = Level(
+        val secondLevel = createTestLevel(
             id = 9,
-            description = "Second level with vehicle",
-            sink = null,
-            source = null
+            description = "Second level with vehicle"
         )
         val graph = Graph()
         val vehicleType = VehicleType(
@@ -274,11 +289,9 @@ class DomainModelTest {
         val newGraph = Graph()
         val point = Point(5.0, 5.0, oldGraph)
         val target = Point(8.0, 9.0, oldGraph)
-        val level = Level(
+        val level = createTestLevel(
             id = 10,
-            description = "Level for point",
-            sink = null,
-            source = null
+            description = "Level for point"
         )
         val vehicle = Vehicle(
             type = VehicleType(

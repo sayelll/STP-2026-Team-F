@@ -6,6 +6,29 @@ import kotlin.test.assertTrue
 
 class VehicleTest {
 
+    private fun createTestLevel(graph: Graph): Level {
+        return Level(
+            id = 1,
+            description = "Test Level",
+            sink = Sink(
+                x = 100.0,
+                y = 100.0,
+                color = "red",
+                receivedCount = 0,
+                graph = graph
+            ),
+            source = Source(
+                x = 0.0,
+                y = 0.0,
+                direction = 0.0,
+                spawnRate = 1.0,
+                color = "red",
+                spawnCount = 0,
+                graph = graph
+            )
+        )
+    }
+
     @Test
     fun vehicleMovesTowardsTarget() {
 
@@ -14,12 +37,7 @@ class VehicleTest {
         val start = Point(0.0, 0.0, graph)
         val target = Point(10.0, 10.0, graph)
 
-        val level = Level(
-            id = 1,
-            description = "Test",
-            null,
-            null
-        )
+        val level = createTestLevel(graph)
 
         val vehicle = Vehicle(
             type = VehicleType(
@@ -53,12 +71,7 @@ class VehicleTest {
         val start = Point(0.0, 0.0, graph)
         val target = Point(10.0, 0.0, graph)
 
-        val level = Level(
-            id = 1,
-            description = "Test Level",
-            null,
-            null
-        )
+        val level = createTestLevel(graph)
 
         val vehicle = Vehicle(
             type = VehicleType(
@@ -100,12 +113,7 @@ class VehicleTest {
             graph
         )
 
-        val level = Level(
-            id = 1,
-            description = "Test Level",
-            null,
-            null
-        )
+        val level = createTestLevel(graph)
 
         val vehicle = Vehicle(
             type = VehicleType(
@@ -141,12 +149,7 @@ class VehicleTest {
             graph
         )
 
-        val level = Level(
-            id = 1,
-            description = "Test Level",
-            null,
-            null
-        )
+        val level = createTestLevel(graph)
 
         val vehicle = Vehicle(
             type = VehicleType(
