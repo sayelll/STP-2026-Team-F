@@ -30,20 +30,28 @@ class Vehicle(
     // Functions
 
     fun update(dt: Double) {
-        if (path.isEmpty()) return
+        if (path.isEmpty()) {
+            currentSpeed = 0.0
+            return
+        }
 
+        updateSpeed(dt)
+        moveAlongPath(dt)
+        checkArrivalAtDestination()
+    }
+
+    private fun updateSpeed(dt: Double) {
         val maxSpeedMs = type.getSpeed() / 3.6
         val acceleration = type.getAcceleration()
-
         currentSpeed = min(maxSpeedMs, currentSpeed + acceleration * dt)
+    }
 
+    private fun moveAlongPath(dt: Double) {
         var distanceToTravel = currentSpeed * dt
 
         while (distanceToTravel > 0 && path.isNotEmpty()) {
             val nextWaypoint = path.first()
-
             currentAngle = calculateAngleTo(nextWaypoint)
-
             val distToNext = currentPoint.distanceTo(nextWaypoint)
 
             if (distanceToTravel >= distToNext) {
@@ -53,6 +61,16 @@ class Vehicle(
                 val t = distanceToTravel / distToNext
                 currentPoint = currentPoint.interpolateTo(nextWaypoint, t)
                 distanceToTravel = 0.0
+            }
+        }
+    }
+
+    private fun checkArrivalAtDestination() {
+        if (path.isEmpty()) {
+            val finalPoint = currentPoint
+            if (finalPoint is Sink) {
+                finalPoint.setReceivedCount(finalPoint.getReceivedCount() + 1)
+                roadNetwork.removeVehicle(this)
             }
         }
     }

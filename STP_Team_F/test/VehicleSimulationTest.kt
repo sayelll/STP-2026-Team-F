@@ -22,7 +22,6 @@ class VehicleSimulationTest {
         val type = VehicleType("Vehicle1", 50.0, 2.0, 4.0)
 
 
-
         val vehicle = Vehicle(
             type = type,
             currentPoint = start,
@@ -85,15 +84,7 @@ class VehicleSimulationTest {
         assertEquals(5.0, vehicle.getCurrentSpeed(), 0.001)
     }
 
-
-    // test, if correct speed
-
-
-    // test, if correct position
-
-    // test, if correct length
-
-
+    // test, if vehicle reaches max speed
     @Test
     fun vehicleMaxSpeedTest() {
         val graph = Graph()
@@ -124,7 +115,7 @@ class VehicleSimulationTest {
         assertTrue(vehicle.getCurrentSpeed() < 0.0)
     }
 
-    // // Test, ob der Winkel bei einer 180-Grad-Wende (U-Turn) korrekt auf PI springt
+    // test, if vehicle turns correctly in 190 degrees
     @Test
     fun vehicleUTurnTest() {
         val graph = Graph()
@@ -140,7 +131,7 @@ class VehicleSimulationTest {
         assertEquals(PI, vehicle.getCurrentAngle(), 0.001)
     }
 
-    // // Test, ob das Fahrzeug am Ziel ankommt (Pfad-Ende)
+    // test, if vehicle reaches path end
     @Test
     fun vehicleReachesPathEnd() {
         val graph = Graph()
@@ -157,7 +148,7 @@ class VehicleSimulationTest {
         assertTrue(vehicle.getPath().isEmpty())
     }
 
-    // // Test, ob die Skalierung (z.B. 8m LKW-Länge) im Vergleich zur Fahrstrecke mathematisch plausibel bleibt
+    // // test, if vehicle length is correct
     @Test
     fun vehicleLengthConsistencyTest() {
         val type = VehicleType("Lastwagen", 30.0, 1.0, 8.0)
@@ -165,7 +156,7 @@ class VehicleSimulationTest {
         assertEquals(8.0, type.getLength(), 0.001)
     }
 
-    // // Test, ob die Simulation erkennt, dass sie beendet ist, wenn spawnCount gleich receivedCount ist
+    // test, ig simulation finished
     @Test
     fun simulationFinishedCountTest() {
         val graph = Graph()
