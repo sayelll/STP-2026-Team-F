@@ -16,7 +16,9 @@ class VehicleTest {
 
         val level = Level(
             id = 1,
-            description = "Test"
+            description = "Test",
+            null,
+            null
         )
 
         val vehicle = Vehicle(
@@ -53,7 +55,9 @@ class VehicleTest {
 
         val level = Level(
             id = 1,
-            description = "Test Level"
+            description = "Test Level",
+            null,
+            null
         )
 
         val vehicle = Vehicle(
@@ -98,7 +102,9 @@ class VehicleTest {
 
         val level = Level(
             id = 1,
-            description = "Test Level"
+            description = "Test Level",
+            null,
+            null
         )
 
         val vehicle = Vehicle(
@@ -137,7 +143,9 @@ class VehicleTest {
 
         val level = Level(
             id = 1,
-            description = "Test Level"
+            description = "Test Level",
+            null,
+            null
         )
 
         val vehicle = Vehicle(

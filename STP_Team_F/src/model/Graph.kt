@@ -22,20 +22,17 @@ class Graph(
     fun removeEdge(edge: Edge) {
         val startPoint = edge.getStartPoint()
         val endPoint = edge.getEndPoint()
+        // if edge is in the middle of two other points, none of the points should be removed
         if (edges.all {it.getEndPoint() != startPoint}) {
             // startpoint needs to be removed because it has no edge attached to it
             points.remove(startPoint)
-            edges.remove(edge)
         }
-        else if (edges.all {it.getStartPoint() != endPoint}) {
+        if (edges.all {it.getStartPoint() != endPoint}) {
             // endpoint needs to be removed because it has no edge attached to it
             points.remove(endPoint)
-            edges.remove(edge)
         }
-        else {
-            // edge is in the middle of two other points
-            edges.remove(edge)
-        }
+        edges.remove(edge)
+
     }
 
     // Add a point, if it is not contained in points yet
