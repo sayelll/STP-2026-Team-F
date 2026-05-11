@@ -28,18 +28,6 @@ class RoadViewScene : Scene() {
     override suspend fun SContainer.sceneMain() {
         val xDist = 30.0  // Distance from the edges of the screen on the x-Axis
 
-        val testGraph: Graph = Graph()
-
-        val xS = 100.0
-        val yS = UI.WINDOW_HEIGHT * UI.SCALE
-        val sink = Sink(xS, yS, "black", 0, testGraph)
-
-        val xP = xS - 0
-        val yP = yS - 100
-        val point: Point = Point(xP, yP, testGraph)
-
-        drawSink(sink)
-
         // Extendable buttons via logic below
         val extension = uiContainer {
             this.visible = false
@@ -168,14 +156,9 @@ class RoadViewScene : Scene() {
         val sink = level.getSink()
 
         // TODO Level.sink and Level.source is set nullable. (for testing purpose)
-        //drawSource(source)
-        //drawSink(sink)
+        drawSource(source)
+        drawSink(sink)
 
-        // Alternative method call in case Level.sink an Level.source is nullable
-        /*
-        level.getSource()?.let { drawSourceOrSink(it) }
-        level.getSink()?.let { drawSourceOrSink(it) }
-         */
     }
 
     private fun SContainer.drawSource(source: Source) {
@@ -281,7 +264,6 @@ class RoadViewScene : Scene() {
             "Position ($posX, $posY) is not on screen Edge"
         )
 
-        // todo abhängig der Pos im screen wähle die direction
         // init the angle depending on sccreenside
         if (posX == 0.0) { // Left Screen
             directionDeg = 180.0
@@ -325,7 +307,7 @@ class RoadViewScene : Scene() {
     private fun SContainer.connectSinkWithStreet(sink: Sink, posX: Double, posY: Double, directionDeg: Double) {
         val rectWidth = 58.0
         val directionRad = directionDeg * PI / 180.0
-        val searchRadius: Double = 300.0 // todo ändern auf 30
+        val searchRadius: Double = 30.0
         val streetWidth = 35.0
         val linkPos = rectWidth / 2.0
 
