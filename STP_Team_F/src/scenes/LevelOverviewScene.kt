@@ -14,9 +14,12 @@ import korlibs.korge.view.text
 import korlibs.math.geom.RectCorners
 import korlibs.math.geom.Size
 import kotlinx.coroutines.launch
+import model.Graph
 import model.Level
 import utils.UI
 import utils.renderButton
+import model.Sink
+import model.Source
 
 
 // This screen serves both as the level selector as well as the list of all saved constructions
@@ -169,7 +172,10 @@ class LevelOverviewScene (val levelList : List<Level>, val isLevelView : Boolean
 
                             //TODO("Getter for saved levels")
 
-                            val savedLevelList = listOf(Level(4, "Level begonnen am 04.05.2026", null, null), Level(2, "Level begonnen am 08.12.2021", null, null))     // Temporary implementation
+                            val savedLevelList = listOf(
+                                createTemporaryLevel(4, "Level begonnen am 04.05.2026"),
+                                createTemporaryLevel(2, "Level begonnen am 08.12.2021")
+                            )     // Temporary implementation
                             sceneContainer.changeTo { LevelOverviewScene(savedLevelList, false) }
                         }
                     }
@@ -190,7 +196,13 @@ class LevelOverviewScene (val levelList : List<Level>, val isLevelView : Boolean
 
                             //TODO("Getter for available levels")
 
-                            val stageList = listOf(Level(1, "First level", null, null), Level(2, "Second level", null, null), Level(3, "Third level", null, null), Level(4, "Forth level", null, null), Level(5, "Fifth level", null, null))      // Temporary implementation
+                            val stageList = listOf(
+                                createTemporaryLevel(1, "First level"),
+                                createTemporaryLevel(2, "Second level"),
+                                createTemporaryLevel(3, "Third level"),
+                                createTemporaryLevel(4, "Forth level"),
+                                createTemporaryLevel(5, "Fifth level")
+                            )      // Temporary implementation
 
                             sceneContainer.changeTo { LevelOverviewScene(stageList, true) }
                         }
@@ -201,4 +213,12 @@ class LevelOverviewScene (val levelList : List<Level>, val isLevelView : Boolean
         }
     }
 
+}
+
+// Creates a dummy Source and Sink as well as a Graph object to initialize a temporary Level object.
+private fun createTemporaryLevel(id: Int, description: String): Level {
+    val graph = Graph()
+    val source = Source(80.0, 120.0, 0.0, 1.0, "red", 0, graph)
+    val sink = Sink(720.0, 120.0, "red", 0, graph)
+    return Level(id, description, sink, source)
 }
