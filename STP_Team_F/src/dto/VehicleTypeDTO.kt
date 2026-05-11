@@ -7,7 +7,8 @@ import model.VehicleType
 data class VehicleTypeDTO(
     val speed: Double,
     val name: String,
-    val acceleration: Double
+    val acceleration: Double,
+    val length: Double
 )
 
 // Converts a VehicleType object to a VehicleType DTO.
@@ -15,7 +16,8 @@ fun VehicleType.toDTO(): VehicleTypeDTO {
     return VehicleTypeDTO(
         speed = getSpeed(),
         name = getName(),
-        acceleration = getAcceleration()
+        acceleration = getAcceleration(),
+        length = getLength()
     )
 }
 
@@ -24,6 +26,7 @@ fun VehicleTypeDTO.toDomain(): VehicleType {
     return VehicleType(
         speed = speed,
         name = name,
-        acceleration = acceleration
+        acceleration = acceleration,
+        length = length
     )
 }
