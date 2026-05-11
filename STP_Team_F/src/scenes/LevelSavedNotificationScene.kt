@@ -1,6 +1,7 @@
 package scenes
 
 import korlibs.image.color.Colors
+import korlibs.image.text.TextAlignment
 import korlibs.korge.scene.Scene
 import korlibs.korge.ui.clicked
 import korlibs.korge.ui.uiButton
@@ -14,7 +15,8 @@ import korlibs.math.geom.RectCorners
 import korlibs.math.geom.Size
 import kotlinx.coroutines.launch
 import model.Level
-import renderButton
+import utils.UI
+import utils.renderButton
 
 // This screen comes up after saving a level successfully
 class LevelSavedNotificationScene : Scene() {
@@ -50,8 +52,8 @@ class LevelSavedNotificationScene : Scene() {
                     launch {
                         //TODO("Getter for saved levels")
 
-                        //val savedLevelList = listOf(Level(4, "Level begonnen am 04.05.2026"), Level(2, "Level begonnen am 08.12.2021"))     // Temporary implementation
-                        //sceneContainer.changeTo { LevelOverviewScene(savedLevelList, false) }
+                        val savedLevelList = listOf(Level(4, "Level begonnen am 04.05.2026", null, null), Level(2, "Level begonnen am 08.12.2021", null, null))     // Temporary implementation
+                        sceneContainer.changeTo { LevelOverviewScene(savedLevelList, false) }
                     }
                 }
 

@@ -1,5 +1,7 @@
 package scenes
 
+import RoadDetection.JavaCV.RoadDetection
+import RoadDetection.JavaCV.RoadPoint
 import korlibs.image.color.Colors
 import korlibs.image.text.TextAlignment
 import korlibs.korge.scene.Scene
@@ -7,6 +9,7 @@ import korlibs.korge.ui.clicked
 import korlibs.korge.ui.uiButton
 import korlibs.korge.ui.uiContainer
 import korlibs.korge.view.SContainer
+import korlibs.korge.view.image
 import korlibs.korge.view.position
 import korlibs.korge.view.graphics
 import korlibs.math.geom.vector.StrokeInfo
@@ -14,14 +17,19 @@ import korlibs.korge.view.container
 import korlibs.korge.view.text
 import korlibs.math.geom.*
 import kotlinx.coroutines.launch
+import model.Edge
 import model.Graph
 import model.Level
+import utils.UI
+import utils.renderButton
+import model.Point
 import model.Sink
 import model.Source
-import model.Point
-import renderButton
-import kotlin.math.*
+import org.bytedeco.opencv.global.opencv_imgcodecs.imread
+import service.drawGraphToBitmap
+import kotlin.math.sqrt
 
+private const val TEST_IMG_PATH = "src/RoadDetection/resources/Test_Road.jpg"
 
 // This is the main screen where the building phase and simulation will take place
 class RoadViewScene : Scene() {
@@ -46,11 +54,10 @@ class RoadViewScene : Scene() {
                 // Button logic
                 uiButton {
                     size = parent?.size!!
-                    if (UI.HIDE_BUTTONS) {
-                        this.alpha = 0.0
-                    }
+                    if (UI.HIDE_BUTTONS) { this.alpha = 0.0 }
                 }.clicked {
                     //TODO("Implement Simulation Logic")
+
                     print("Simulation logic not implemented yet")
                 }
             }
@@ -65,23 +72,13 @@ class RoadViewScene : Scene() {
                 // Button logic
                 uiButton {
                     size = parent?.size!!
-                    if (UI.HIDE_BUTTONS) {
-                        this.alpha = 0.0
-                    }
+                    if (UI.HIDE_BUTTONS) { this.alpha = 0.0 }
                 }.clicked {
                     launch {
                         //TODO("Getter for available levels")
-                        /*
-                                                val stageList = listOf(
-                                                    Level(1, "First level"),
-                                                    Level(2, "Second level"),
-                                                    Level(3, "Third level"),
-                                                    Level(4, "Forth level"),
-                                                    Level(5, "Fifth level")
-                                                )      // Temporary implementation
-                                                sceneContainer.changeTo { LevelOverviewScene(stageList, true) }
 
-                         */
+                        val stageList = listOf(Level(1, "First level", null, null), Level(2, "Second level", null, null), Level(3, "Third level", null, null), Level(4, "Forth level", null, null), Level(5, "Fifth level", null, null))      // Temporary implementation
+                        sceneContainer.changeTo { LevelOverviewScene(stageList, true) }
                     }
                 }
             }
@@ -97,9 +94,7 @@ class RoadViewScene : Scene() {
                 // Button logic
                 uiButton {
                     size = parent?.size!!
-                    if (UI.HIDE_BUTTONS) {
-                        this.alpha = 0.0
-                    }
+                    if (UI.HIDE_BUTTONS) { this.alpha = 0.0 }
                 }.clicked {
                     launch {
                         //TODO("Implement Save Logic")
@@ -128,9 +123,7 @@ class RoadViewScene : Scene() {
             // Button logic
             uiButton {
                 size = parent?.size!!
-                if (UI.HIDE_BUTTONS) {
-                    this.alpha = 0.0
-                }
+                if (UI.HIDE_BUTTONS) { this.alpha = 0.0 }
             }.clicked {
                 // Extend
                 if (extension.visible) {
@@ -149,6 +142,40 @@ class RoadViewScene : Scene() {
             }
         }
     }
+
+}
+
+fun createRoadDetectionMainLevel(): Level {
+    return createRoadDetectionLevelFromImage(TEST_IMG_PATH)
+}
+
+fun createRoadDetectionLevelFromImage(imagePath: String): Level {
+    val graph = Graph()
+    val roadPoints = detectRoadPointsFromImage(imagePath)
+    addPolylineToGraph(roadPoints, graph)
+
+    val firstRoadPoint = roadPoints.firstOrNull() ?: RoadPoint(80.0, 120.0)
+    val lastRoadPoint = roadPoints.lastOrNull() ?: RoadPoint(720.0, 120.0)
+    val source = Source(firstRoadPoint.x, firstRoadPoint.y, 0.0, 1.0, "red", 0, graph)
+    val sink = Sink(lastRoadPoint.x, lastRoadPoint.y, "red", 0, graph)
+
+    return Level(1, "Detected road", sink, source)
+}
+
+private fun detectRoadPointsFromImage(imagePath: String): List<RoadPoint> {
+    val image = imread(imagePath)
+    return RoadDetection().detectRoadPolylineRed(image)
+}
+
+private fun addPolylineToGraph(polyline: List<RoadPoint>, graph: Graph) {
+    if (polyline.isEmpty()) return
+
+    val graphPoints = polyline.map { Point(it.x, it.y, graph) }
+    graphPoints.zipWithNext { startPoint, endPoint ->
+        val weight = distanceBetween(startPoint, endPoint)
+        graph.addEdge(Edge(startPoint, endPoint, weight, graph))
+    }
+}
 
     private fun SContainer.drawLevel(level: Level) {
         // Draw source and sink from level
@@ -359,3 +386,8 @@ class RoadViewScene : Scene() {
 
 }
 
+private fun distanceBetween(startPoint: Point, endPoint: Point): Double {
+    val dx = endPoint.getX() - startPoint.getX()
+    val dy = endPoint.getY() - startPoint.getY()
+    return sqrt(dx * dx + dy * dy)
+}

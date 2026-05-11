@@ -23,7 +23,24 @@ class Vehicle(
     // Functions
 
     fun update(dt: Double) {
-        //TODO
+        if (path.isEmpty()) return
+
+        val speed = type.getSpeed() / 3.6
+        var distanceToTravel = speed * dt
+
+        while (distanceToTravel > 0 && path.isNotEmpty()) {
+            val nextWaypoint = path.first()
+            val distToNext = currentPoint.distanceTo(nextWaypoint)
+
+            if (distanceToTravel >= distToNext) {
+                distanceToTravel -= distToNext
+                currentPoint = path.removeAt(0)
+            } else {
+                val t = distanceToTravel / distToNext
+                currentPoint = currentPoint.interpolateTo(nextWaypoint, t)
+                distanceToTravel = 0.0
+            }
+        }
     }
 
     // Getter & Setter

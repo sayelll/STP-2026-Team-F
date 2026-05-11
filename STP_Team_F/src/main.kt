@@ -5,12 +5,10 @@ import korlibs.korge.view.image
 import korlibs.math.geom.*
 import model.*
 import scenes.RoadViewScene
+import utils.UI
 
 
-
-
-suspend fun main() = Korge(windowSize = Size(UI.WINDOW_WIDTH * UI.SCALE, UI.WINDOW_HEIGHT * UI.SCALE),
-    backgroundColor = Colors["#a2a2a2"], title="STP") {
+suspend fun main() = Korge(windowSize = Size(UI.WINDOW_WIDTH * UI.SCALE, UI.WINDOW_HEIGHT * UI.SCALE), backgroundColor = UI.BACKGROUND_COLOR, title="STP") {
     val sceneContainer = sceneContainer()
     sceneContainer.changeTo { RoadViewScene() }
 }
