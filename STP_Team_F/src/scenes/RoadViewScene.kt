@@ -21,10 +21,7 @@ import model.Source
 import model.Point
 import renderButton
 import kotlin.math.*
-import kotlin.collections.component1
-import kotlin.collections.component2
-import kotlin.collections.component3
-import kotlin.collections.component4
+
 
 // This is the main screen where the building phase and simulation will take place
 class RoadViewScene : Scene() {
@@ -33,12 +30,12 @@ class RoadViewScene : Scene() {
 
         val testGraph: Graph = Graph()
 
-        val xS = 200.0
-        val yS = 0.0
+        val xS = 100.0
+        val yS = UI.WINDOW_HEIGHT * UI.SCALE
         val sink = Sink(xS, yS, "black", 0, testGraph)
 
-        val xP = xS + 100
-        val yP = yS + 50
+        val xP = xS - 0
+        val yP = yS - 100
         val point: Point = Point(xP, yP, testGraph)
 
         drawSink(sink)
@@ -181,7 +178,6 @@ class RoadViewScene : Scene() {
          */
     }
 
-
     private fun SContainer.drawSource(source: Source) {
         val posX = source.getX()
         val posY = source.getY()
@@ -215,7 +211,7 @@ class RoadViewScene : Scene() {
         val rectWidth = 58.0
         val directionDeg = source.getDirection()
         val directionRad = directionDeg * PI / 180.0
-        val searchRadius: Double = 300.0
+        val searchRadius: Double = 30.0
         val streetWidth = 35.0
         val linkPos = rectWidth / 2.0
 
@@ -265,8 +261,6 @@ class RoadViewScene : Scene() {
                 }
             }
         }
-
-
     }
 
     // Depending on the type and screen position, choose the right visual for the source or sink
@@ -290,13 +284,13 @@ class RoadViewScene : Scene() {
         // todo abhängig der Pos im screen wähle die direction
         // init the angle depending on sccreenside
         if (posX == 0.0) { // Left Screen
-
-        } else if (posX == UI.WINDOW_WIDTH * UI.SCALE) { // Right Screen
             directionDeg = 180.0
+        } else if (posX == UI.WINDOW_WIDTH * UI.SCALE) { // Right Screen
+
         } else if (posY == 0.0) { // Top Screen
-            directionDeg = 90.0
-        } else { // Bot Screen
             directionDeg = 270.0
+        } else { // Bot Screen
+            directionDeg = 90.0
         }
 
         // For rotated containers (top/bottom edges), width and height swap in world space
@@ -324,10 +318,61 @@ class RoadViewScene : Scene() {
                 stroke(Colors.SKYBLUE, strokeInfo) { moveTo(20.0, 0.0); lineTo(5.0, 12.0) }
             }
         }
+
+        connectSinkWithStreet(sink, clampedX, clampedY, directionDeg)
     }
 
-    private fun SContainer.connectSinkWithStreet(sink: Sink, posX: Double, posY: Double) {
+    private fun SContainer.connectSinkWithStreet(sink: Sink, posX: Double, posY: Double, directionDeg: Double) {
+        val rectWidth = 58.0
+        val directionRad = directionDeg * PI / 180.0
+        val searchRadius: Double = 300.0 // todo ändern auf 30
+        val streetWidth = 35.0
+        val linkPos = rectWidth / 2.0
 
+        // World coordinates of the road start (opposite side of rect, away from screen edge)
+        val startWorldX = posX - linkPos * cos(directionRad)
+        val startWorldY = posY - linkPos * sin(directionRad)
+
+        // Nearest graph point within searchRadius, excluding the sink itself
+        val nearestPoint = sink.getGraph().getPoints()
+            .filter { it !== sink }
+            .filter { p ->
+                val dx = p.getX() - startWorldX
+                val dy = p.getY() - startWorldY
+                sqrt(dx * dx + dy * dy) <= searchRadius
+            }
+            .minByOrNull { p ->
+                val dx = p.getX() - startWorldX
+                val dy = p.getY() - startWorldY
+                sqrt(dx * dx + dy * dy)
+            }
+
+        container {
+            x = posX
+            y = posY
+            rotation = Angle.fromDegrees(directionDeg)
+
+            if (nearestPoint != null) {
+                // Convert world point to local container coordinates
+                val dx = nearestPoint.getX() - posX
+                val dy = nearestPoint.getY() - posY
+                val localX = dx * cos(directionRad) + dy * sin(directionRad)
+                val localY = -dx * sin(directionRad) + dy * cos(directionRad)
+
+                val tension = sqrt((localX + linkPos) * (localX + linkPos) + localY * localY) / 2.0
+
+                graphics {
+                    stroke(Colors["#494444"], StrokeInfo(thickness = streetWidth)) {
+                        moveTo(-linkPos + 4, 0.0)
+                        cubicTo(
+                            -linkPos - tension, 0.0,
+                            localX + tension, localY,
+                            localX, localY
+                        )
+                    }
+                }
+            }
+        }
     }
 
 }
