@@ -28,6 +28,7 @@ import kotlin.math.sqrt
 
 private const val TEST_IMG_PATH = "src/RoadDetection/resources/Test_Road.jpg"
 
+
 // This is the main screen where the building phase and simulation will take place
 class RoadViewScene(
     private val level: Level = createRoadDetectionMainLevel()
@@ -85,7 +86,13 @@ class RoadViewScene(
                     launch {
                         //TODO("Getter for available levels")
 
-                        val stageList = listOf(Level(1, "First level", null, null), Level(2, "Second level", null, null), Level(3, "Third level", null, null), Level(4, "Forth level", null, null), Level(5, "Fifth level", null, null))      // Temporary implementation
+                        val stageList = listOf(
+                            createTemporaryLevel(1, "First level"),
+                            createTemporaryLevel(2, "Second level"),
+                            createTemporaryLevel(3, "Third level"),
+                            createTemporaryLevel(4, "Forth level"),
+                            createTemporaryLevel(5, "Fifth level")
+                        )      // Temporary implementation
                         sceneContainer.changeTo { LevelOverviewScene(stageList, true) }
                     }
                 }
@@ -190,3 +197,12 @@ private fun distanceBetween(startPoint: Point, endPoint: Point): Double {
     val dy = endPoint.getY() - startPoint.getY()
     return sqrt(dx * dx + dy * dy)
 }
+
+// Creates a dummy Source and Sink as well as a Graph object to initialize a temporary Level object.
+private fun createTemporaryLevel(id: Int, description: String): Level {
+    val graph = Graph()
+    val source = Source(80.0, 120.0, 0.0, 1.0, "red", 0, graph)
+    val sink = Sink(720.0, 120.0, "red", 0, graph)
+    return Level(id, description, sink, source)
+}
+
