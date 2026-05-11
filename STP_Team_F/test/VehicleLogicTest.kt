@@ -38,8 +38,8 @@ class VehicleTest {
         vehicle.update(0.5)
 
         val current = vehicle.getCurrentPoint()
-        assertTrue(current.getX() > 0.0, "X sollte sich erhöht haben")
-        assertTrue(current.getY() > 0.0, "Y sollte sich erhöht haben")
+        assertTrue(current.getX() > 0.0, "X should be increasing")
+        assertTrue(current.getY() > 0.0, "Y should be increasing")
     }
 
     @Test

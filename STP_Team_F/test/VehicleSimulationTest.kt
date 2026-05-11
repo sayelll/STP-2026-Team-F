@@ -1,8 +1,6 @@
 package model
 
-import korlibs.korge.view.SContainer
-import view.VehicleRenderer
-import java.awt.Container
+
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.math.PI
@@ -35,7 +33,7 @@ class VehicleSimulationTest {
         )
 
         vehicle.update(0.1)
-        assertEquals(0.0, vehicle.getCurrentAngle(), 0.001, "Das Fahrzeug sollte nach Osten (Winkel 0.0) schauen.")
+        assertEquals(0.0, vehicle.getCurrentAngle(), 0.001)
     }
 
     @Test
@@ -57,7 +55,7 @@ class VehicleSimulationTest {
         )
 
         vehicle.update(0.1)
-        assertEquals(PI / 2, vehicle.getCurrentAngle(), 0.001, "Das Fahrzeug sollte nach Süden (Winkel PI/2) schauen.")
+        assertEquals(PI / 2, vehicle.getCurrentAngle(), 0.001)
     }
 
     // test, if correct acceleration
@@ -87,7 +85,6 @@ class VehicleSimulationTest {
         assertEquals(5.0, vehicle.getCurrentSpeed(), 0.001)
     }
 
-    // test, if vehicle reaches max speed
     @Test
     fun vehicleMaxSpeedTest() {
         val graph = Graph()
@@ -123,7 +120,7 @@ class VehicleSimulationTest {
     fun vehicleUTurnTest() {
         val graph = Graph()
         val start = Point(10.0, 0.0, graph)
-        val targetWest = Point(0.0, 0.0, graph) // Fahrt nach links (Westen)
+        val targetWest = Point(0.0, 0.0, graph)
 
         val level = testLevel(graph)
         val type = VehicleType("Vehicle1", 50.0, 2.0, 4.0)
@@ -142,7 +139,7 @@ class VehicleSimulationTest {
         val target = Point(10.0, 0.0, graph)
 
         val level = testLevel(graph)
-        val type = VehicleType("Vehicle1", 100.0, 50.0, 4.0) // Sehr schnell
+        val type = VehicleType("Vehicle1", 100.0, 50.0, 4.0)
         val vehicle = Vehicle(type, start, "red", 1, level.getRoadNetwork(), mutableListOf(target))
 
         vehicle.update(1.0)
@@ -151,15 +148,15 @@ class VehicleSimulationTest {
         assertTrue(vehicle.getPath().isEmpty())
     }
 
-    // // test, if vehicle length is correct
+    // test, if vehicle length is correct
     @Test
     fun vehicleLengthConsistencyTest() {
-        val type = VehicleType("Lastwagen", 30.0, 1.0, 8.0)
+        val type = VehicleType("Truck", 30.0, 1.0, 8.0)
 
         assertEquals(8.0, type.getLength(), 0.001)
     }
 
-    // test, ig simulation finished
+    // Tests whether the vehicle reaches maximum speed
     @Test
     fun simulationFinishedCountTest() {
         val graph = Graph()
@@ -171,6 +168,6 @@ class VehicleSimulationTest {
 
         val isFinished = source.getSpawnCount() == sink.getReceivedCount()
 
-        assertTrue(isFinished, "Simulation sollte beendet sein, wenn alle Fahrzeuge die Senke erreicht haben.")
+        assertTrue(isFinished)
     }
 }
