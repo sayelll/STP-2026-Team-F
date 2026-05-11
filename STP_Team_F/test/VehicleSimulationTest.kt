@@ -1,5 +1,8 @@
 package model
 
+import korlibs.korge.view.SContainer
+import view.VehicleRenderer
+import java.awt.Container
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.math.PI
