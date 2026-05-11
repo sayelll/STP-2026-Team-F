@@ -4,8 +4,8 @@ class Level(
     private val id: Int,
     private val description: String,
     // Null possible for testing purposes
-    private val sink: Sink?,
-    private val source: Source?
+    private val sink: Sink? = null,
+    private val source: Source? = null
 
     ) {
     // Attributes

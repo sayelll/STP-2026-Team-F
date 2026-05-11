@@ -161,7 +161,7 @@ class LevelOverviewScene (val levelList : List<Level>, val isLevelView : Boolean
                         }
                     }
 
-                    // Switch to level overview
+                // Switch to level overview
                 } else {
 
                     // Button visual
