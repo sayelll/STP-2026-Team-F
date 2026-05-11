@@ -84,7 +84,10 @@ class LevelOverviewScene (val levelList : List<Level>, val isLevelView : Boolean
                             launch {
                                 // Decide which view to switch to, depending on which one we are on right now
                                 val level = if(isLevelView) Constants.playableLevels.loadLevelById(index) else Constants.savedLevels.loadLevelById(index)
-                                sceneContainer.changeTo { RoadViewScene(level) }
+                                if(level != null){
+                                    sceneContainer.changeTo { RoadViewScene(level) }
+                                }
+                                print("Level $index could not be loaded")
                             }
                         }
                     }

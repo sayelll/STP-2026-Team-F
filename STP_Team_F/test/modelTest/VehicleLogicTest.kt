@@ -1,5 +1,12 @@
-package model
+package modelTest
 
+import model.Graph
+import model.Level
+import model.Point
+import model.Sink
+import model.Source
+import model.Vehicle
+import model.VehicleType
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -16,7 +23,10 @@ class VehicleTest {
 
         val level = Level(
             id = 1,
-            description = "Test"
+            description = "Test",
+            Sink(10.0, 10.0, "red", 5, Graph()),
+            Source(100.0, 100.0, 0.0, 10.0, "red", 10, Graph())
+
         )
 
         val vehicle = Vehicle(
@@ -53,7 +63,9 @@ class VehicleTest {
 
         val level = Level(
             id = 1,
-            description = "Test Level"
+            description = "Test Level",
+            Sink(10.0, 10.0, "red", 5, Graph()),
+            Source(100.0, 100.0, 0.0, 10.0, "red", 10, Graph())
         )
 
         val vehicle = Vehicle(
@@ -98,7 +110,9 @@ class VehicleTest {
 
         val level = Level(
             id = 1,
-            description = "Test Level"
+            description = "Test Level",
+            Sink(10.0, 10.0, "red", 5, Graph()),
+            Source(100.0, 100.0, 0.0, 10.0, "red", 10, Graph())
         )
 
         val vehicle = Vehicle(
@@ -137,7 +151,9 @@ class VehicleTest {
 
         val level = Level(
             id = 1,
-            description = "Test Level"
+            description = "Test Level",
+            Sink(10.0, 10.0, "red", 5, Graph()),
+            Source(100.0, 100.0, 0.0, 10.0, "red", 10, Graph())
         )
 
         val vehicle = Vehicle(
