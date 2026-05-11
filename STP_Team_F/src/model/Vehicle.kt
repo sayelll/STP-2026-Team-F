@@ -1,5 +1,8 @@
 package model
 
+import kotlin.math.atan2
+import kotlin.math.min
+
 class Vehicle(
     private val type: VehicleType,
     private var currentPoint: Point,
@@ -20,16 +23,27 @@ class Vehicle(
     // Sync relation with domain.Point
     internal var point: Point? = null
 
+
+    private var currentAngle: Double = 0.0
+    private var currentSpeed: Double = 0.0
+
     // Functions
 
     fun update(dt: Double) {
         if (path.isEmpty()) return
 
-        val speed = type.getSpeed() / 3.6
-        var distanceToTravel = speed * dt
+        val maxSpeedMs = type.getSpeed() / 3.6
+        val acceleration = type.getAcceleration()
+
+        currentSpeed = min(maxSpeedMs, currentSpeed + acceleration * dt)
+
+        var distanceToTravel = currentSpeed * dt
 
         while (distanceToTravel > 0 && path.isNotEmpty()) {
             val nextWaypoint = path.first()
+
+            currentAngle = calculateAngleTo(nextWaypoint)
+
             val distToNext = currentPoint.distanceTo(nextWaypoint)
 
             if (distanceToTravel >= distToNext) {
@@ -43,6 +57,11 @@ class Vehicle(
         }
     }
 
+    private fun calculateAngleTo(target: Point): Double {
+        val dx = target.getX() - currentPoint.getX()
+        val dy = target.getY() - currentPoint.getY()
+        return atan2(dy, dx)
+    }
     // Getter & Setter
 
     fun getType(): VehicleType = type
@@ -75,4 +94,8 @@ class Vehicle(
     }
 
     fun getPath(): List<Point> = path
+
+    fun getCurrentAngle(): Double = currentAngle
+
+    fun getCurrentSpeed(): Double = currentSpeed
 }

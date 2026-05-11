@@ -95,7 +95,7 @@ class LevelJsonStoreTest {
         graph.addEdge(Edge(source, sink, 15.0, graph))
 
         Vehicle(
-            type = VehicleType(50.0, "Car", 2.0),
+            type = VehicleType("Car",50.0, 2.0,10.0),
             currentPoint = source,
             color = "blue",
             id = 1,
