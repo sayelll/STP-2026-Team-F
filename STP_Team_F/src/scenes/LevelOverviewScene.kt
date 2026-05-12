@@ -25,35 +25,15 @@ import model.Source
 // This screen serves both as the level selector as well as the list of all saved constructions
 class LevelOverviewScene (val levelList : List<Level>, val isLevelView : Boolean = true) : Scene() {
     override suspend fun SContainer.sceneMain() {
-        val maxElements = 4                // Changeable variable for the maximum amount of displayed results per page
-        val levelAmount = levelList.size   // Total amount of all levels / saves
-        val xDist = 70.0                   // Distance from the edges of the screen on the x-Axis for buttons and list elements
-        val innerBorder = 20               // Distance from rectangle to selectors on both x- and y-Axis
-        val upperOuterBorder = 10
-        val borderThickness = 6
-
+        val maxElements = 4                 // Changeable variable for the maximum amount of displayed results per page
+        val levelAmount = levelList.size    // Total amount of all levels / saves
+        val xDist = 100                     // Distance from the edges of the screen on the x-Axis for buttons and list elements
         var currentPage = 0
 
-        val selectorWidth = UI.WINDOW_WIDTH - (2 * xDist + 2 * innerBorder)
-        val selectorHeight = 100
-        val selectorDistY = 32
-
-
-        uiContainer {
-            this.scale = UI.SCALE
-            val width = selectorWidth + (2 * innerBorder)
-            val height = (selectorHeight * maxElements) + (selectorDistY * (maxElements - 1)) + (2 * innerBorder)
-            position(xDist, upperOuterBorder)
-
-            roundRect(Size(width, height), RectCorners(20), Colors.BLACK)
-
-            roundRect(Size(width - borderThickness, height - borderThickness), RectCorners(15), UI.BACKGROUND_COLOR) {
-                position(borderThickness / 2, borderThickness / 2)
-            }
-        }
-
         // List of levels / saved constructions
-        val listContainer = uiContainer { this.scale = UI.SCALE }
+        val listContainer = uiContainer {
+            this.scale = UI.SCALE
+        }
 
         // Refreshes the list after changing pages
         fun updateList() {
@@ -64,20 +44,13 @@ class LevelOverviewScene (val levelList : List<Level>, val isLevelView : Boolean
                 currentResults.forEachIndexed { index, level ->
                     // Creates clickable level selector
                     uiContainer {
+                        val selectorWidth = UI.WINDOW_WIDTH - 2 * xDist
+                        val selectorHeight = 70
                         size = Size(selectorWidth, selectorHeight)
-                        position(xDist + innerBorder, upperOuterBorder + innerBorder + index * (selectorHeight + selectorDistY))
+                        position(xDist.toDouble(), 70.0 + index * (UI.BUTTON_HEIGHT * 2 + 30))
 
                         // Button visual
-                        roundRect(Size(selectorWidth, selectorHeight), RectCorners(20), Colors.BLACK) { }
-                        roundRect(Size(selectorWidth - borderThickness, selectorHeight - borderThickness), RectCorners(15), Colors.WHITE) {
-                            position(borderThickness / 2, borderThickness / 2)
-                        }
-                        text("Level $index", 26, Colors.BLACK, alignment = TextAlignment.MIDDLE_LEFT) {
-                            position(40, selectorHeight / 2)
-                        }
-                        text(level.getDescription(), 18, Colors.BLACK, alignment = TextAlignment.MIDDLE_LEFT) {
-                            position(150, selectorHeight / 2)
-                        }
+                        renderButton(selectorWidth, selectorHeight, "Level ${level.getId()}: ${level.getDescription()}")
 
                         // Button logic
                         uiButton {
