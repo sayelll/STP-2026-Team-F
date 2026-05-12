@@ -5,7 +5,7 @@ class RoadNetwork(
 ) {
 
     // Attributes
-    private val graph: Graph = Graph()
+    private var graph: Graph? = null
 
     init {
         setGraph(graph)
@@ -45,6 +45,10 @@ class RoadNetwork(
 
     fun getVehicles(): List<Vehicle> = vehicles.toList()
 
+    fun getGraph(): Graph? {
+        return graph
+    }
+
     fun setGraph(g: Graph?) {
         if (graph === g) return
         val old = graph
@@ -55,9 +59,5 @@ class RoadNetwork(
         if (g?.roadNetwork !== this) {
             g?.setRoadNetwork(this)
         }
-    }
-
-    fun getGraph(): Graph? {
-        return graph
     }
 }

@@ -12,7 +12,7 @@ import utils.Constants.TRUCK_SPEED
 
 class VehicleType(
     private val name: String,
-    private val speed: Double,
+    private var speed: Double,
     private val acceleration: Double,
     private val length: Double
 ) {
