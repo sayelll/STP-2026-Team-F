@@ -3,9 +3,8 @@ package model
 class Level(
     private val id: Int,
     private val description: String,
-    // Null possible for testing purposes
-    private val sink: Sink?,
-    private val source: Source?
+    private val sink: Sink,
+    private val source: Source
 
     ) {
     // Attributes
@@ -14,6 +13,10 @@ class Level(
     private val roadNetwork: RoadNetwork = RoadNetwork(owner = this)
         // Will be extended when Saving is implemented
 
+    init {
+        roadNetwork.setGraph(source.getGraph())
+    }
+
     // Getter & Setter
 
     fun getId(): Int = id
@@ -21,6 +24,10 @@ class Level(
     //fun getName(): String = name
 
     fun getDescription(): String = description
+
+    fun getSink(): Sink = sink
+
+    fun getSource(): Source = source
 
     fun getRoadNetwork(): RoadNetwork = roadNetwork
 }

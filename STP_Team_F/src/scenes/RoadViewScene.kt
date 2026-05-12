@@ -1,5 +1,7 @@
 package scenes
 
+import RoadDetection.JavaCV.RoadDetection
+import RoadDetection.JavaCV.RoadPoint
 import korlibs.image.color.Colors
 import korlibs.image.text.TextAlignment
 import korlibs.korge.scene.Scene
@@ -7,24 +9,48 @@ import korlibs.korge.ui.clicked
 import korlibs.korge.ui.uiButton
 import korlibs.korge.ui.uiContainer
 import korlibs.korge.view.SContainer
+import korlibs.korge.view.image
 import korlibs.korge.view.position
 import korlibs.korge.view.text
 import korlibs.math.geom.*
 import kotlinx.coroutines.launch
+import model.Edge
+import model.Graph
 import model.Level
-import renderButton
+import utils.UI
+import utils.renderButton
+import model.Point
+import model.Sink
+import model.Source
+import org.bytedeco.opencv.global.opencv_imgcodecs.imread
+import service.drawGraphToBitmap
+import kotlin.math.sqrt
+
+private const val TEST_IMG_PATH = "src/RoadDetection/resources/Test_Road.jpg"
+
 
 // This is the main screen where the building phase and simulation will take place
-class RoadViewScene : Scene() {
+class RoadViewScene(
+    private val level: Level = createRoadDetectionMainLevel()
+) : Scene() {
     override suspend fun SContainer.sceneMain() {
         val xDist = 30.0  // Distance from the edges of the screen on the x-Axis
+        val graph = level.getRoadNetwork().getGraph()
+
+        println(
+            "Loaded level ${level.getId()} with ${graph?.getPoints()?.size ?: 0} points and ${graph?.getEdges()?.size ?: 0} edges"
+        )
+
+        graph?.let {
+            image(drawGraphToBitmap(it, UI.WINDOW_WIDTH, UI.WINDOW_HEIGHT))
+        }
 
         // Extendable buttons via logic below
         val extension = uiContainer {
             this.visible = false
             this.mouseEnabled = false
             this.scale = UI.SCALE
-            val buttonDist = 65
+            val buttonDist = 75
 
             // Button to start the Simulation
             uiContainer {
@@ -60,7 +86,13 @@ class RoadViewScene : Scene() {
                     launch {
                         //TODO("Getter for available levels")
 
-                        val stageList = listOf(Level(1, "First level"), Level(2, "Second level"), Level(3, "Third level"), Level(4, "Forth level"), Level(5, "Fifth level"))      // Temporary implementation
+                        val stageList = listOf(
+                            createTemporaryLevel(1, "First level"),
+                            createTemporaryLevel(2, "Second level"),
+                            createTemporaryLevel(3, "Third level"),
+                            createTemporaryLevel(4, "Forth level"),
+                            createTemporaryLevel(5, "Fifth level")
+                        )      // Temporary implementation
                         sceneContainer.changeTo { LevelOverviewScene(stageList, true) }
                     }
                 }
@@ -92,13 +124,13 @@ class RoadViewScene : Scene() {
         uiContainer {
             this.scale = UI.SCALE
             this.mouseEnabled = true
-            val buttonWidth = 90
+            val buttonWidth = 80
             size = Size(buttonWidth, UI.BUTTON_HEIGHT)
             position(UI.WINDOW_WIDTH - (xDist + buttonWidth), UI.Y_POS)
 
             // Button visuals
             renderButton(buttonWidth)
-            val symbol = text("+", 50, Colors.WHITE, alignment = TextAlignment.MIDDLE_CENTER) {
+            val symbol = text("+", 45, Colors.WHITE, alignment = TextAlignment.MIDDLE_CENTER) {
                 x = buttonWidth / 2.0
                 y = UI.BUTTON_HEIGHT / 2.0 + 5
             }
@@ -113,17 +145,64 @@ class RoadViewScene : Scene() {
                     extension.visible = false
                     extension.mouseEnabled = false
                     symbol.text = "+"
-                    symbol.textSize = 50.0
+                    symbol.textSize = 40.0
 
                     // Retract
                 } else {
                     extension.visible = true
                     extension.mouseEnabled = true
                     symbol.text = "-"
-                    symbol.textSize = 65.0
+                    symbol.textSize = 52.0
                 }
             }
         }
     }
 
 }
+
+fun createRoadDetectionMainLevel(): Level {
+    return createRoadDetectionLevelFromImage(TEST_IMG_PATH)
+}
+
+fun createRoadDetectionLevelFromImage(imagePath: String): Level {
+    val graph = Graph()
+    val roadPoints = detectRoadPointsFromImage(imagePath)
+    addPolylineToGraph(roadPoints, graph)
+
+    val firstRoadPoint = roadPoints.firstOrNull() ?: RoadPoint(80.0, 120.0)
+    val lastRoadPoint = roadPoints.lastOrNull() ?: RoadPoint(720.0, 120.0)
+    val source = Source(firstRoadPoint.x, firstRoadPoint.y, 0.0, 1.0, "red", 0, graph)
+    val sink = Sink(lastRoadPoint.x, lastRoadPoint.y, "red", 0, graph)
+
+    return Level(1, "Detected road", sink, source)
+}
+
+private fun detectRoadPointsFromImage(imagePath: String): List<RoadPoint> {
+    val image = imread(imagePath)
+    return RoadDetection().detectRoadPolylineRed(image)
+}
+
+private fun addPolylineToGraph(polyline: List<RoadPoint>, graph: Graph) {
+    if (polyline.isEmpty()) return
+
+    val graphPoints = polyline.map { Point(it.x, it.y, graph) }
+    graphPoints.zipWithNext { startPoint, endPoint ->
+        val weight = distanceBetween(startPoint, endPoint)
+        graph.addEdge(Edge(startPoint, endPoint, weight, graph))
+    }
+}
+
+private fun distanceBetween(startPoint: Point, endPoint: Point): Double {
+    val dx = endPoint.getX() - startPoint.getX()
+    val dy = endPoint.getY() - startPoint.getY()
+    return sqrt(dx * dx + dy * dy)
+}
+
+// Creates a dummy Source and Sink as well as a Graph object to initialize a temporary Level object.
+private fun createTemporaryLevel(id: Int, description: String): Level {
+    val graph = Graph()
+    val source = Source(80.0, 120.0, 0.0, 1.0, "red", 0, graph)
+    val sink = Sink(720.0, 120.0, "red", 0, graph)
+    return Level(id, description, sink, source)
+}
+
