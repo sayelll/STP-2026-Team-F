@@ -1,5 +1,7 @@
 package utils
 
+import service.LevelJsonStore
+
 object Constants {
 
     // car details
@@ -19,8 +21,8 @@ object Constants {
     const val TRUCK_ACCELERATION = 10.0
     const val TRUCK_LENGTH = 8.0
 
-
-
-
+    // level storage locations
+    val playableLevels: LevelJsonStore = LevelJsonStore("src/levels/playableLevels.json")
+    val savedLevels: LevelJsonStore = LevelJsonStore("src/levels/savedLevels.json")
 
 }

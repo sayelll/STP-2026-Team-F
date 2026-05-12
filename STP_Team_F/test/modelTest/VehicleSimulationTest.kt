@@ -1,9 +1,15 @@
-package model
+package modelTest
 
-
+import model.Graph
+import model.Level
+import model.Point
+import model.Sink
+import model.Source
+import model.Vehicle
+import model.VehicleType
+import kotlin.math.PI
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.math.PI
 import kotlin.test.assertTrue
 
 class VehicleSimulationTest {

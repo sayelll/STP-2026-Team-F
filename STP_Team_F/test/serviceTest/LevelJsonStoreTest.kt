@@ -1,9 +1,5 @@
-package service
+package serviceTest
 
-import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertNotNull
-import kotlin.test.assertTrue
 import model.Edge
 import model.Graph
 import model.Level
@@ -12,7 +8,12 @@ import model.Sink
 import model.Source
 import model.Vehicle
 import model.VehicleType
+import service.LevelJsonStore
 import java.io.File
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
+import kotlin.test.assertTrue
 
 class LevelJsonStoreTest {
     // Tests saving and loading of an entire Level object, including all nested classes.
@@ -95,7 +96,7 @@ class LevelJsonStoreTest {
         graph.addEdge(Edge(source, sink, 15.0, graph))
 
         Vehicle(
-            type = VehicleType("Car",50.0, 2.0,10.0),
+            type = VehicleType("Carl", 50.0, 4.0, 2.0),
             currentPoint = source,
             color = "blue",
             id = 1,
@@ -123,10 +124,10 @@ class LevelJsonStoreTest {
         assertTrue(
             graph.getEdges().any { edge ->
                 edge.getStartPoint().getX() == startX &&
-                edge.getStartPoint().getY() == startY &&
-                edge.getEndPoint().getX() == endX &&
-                edge.getEndPoint().getY() == endY &&
-                edge.getWeight() == weight
+                        edge.getStartPoint().getY() == startY &&
+                        edge.getEndPoint().getX() == endX &&
+                        edge.getEndPoint().getY() == endY &&
+                        edge.getWeight() == weight
             }
         )
     }

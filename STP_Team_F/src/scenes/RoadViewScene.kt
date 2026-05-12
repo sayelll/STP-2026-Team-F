@@ -19,8 +19,6 @@ import utils.renderButton
 import model.Point
 import model.Sink
 import model.Source
-import model.Vehicle
-import model.VehicleType
 import org.bytedeco.opencv.global.opencv_imgcodecs.imread
 import service.createGraphScreenTransform
 import service.drawGraphToBitmap
@@ -28,24 +26,31 @@ import korlibs.korge.view.graphics
 import korlibs.math.geom.vector.StrokeInfo
 import korlibs.korge.view.container
 import model.*
+import utils.Constants
 import kotlin.math.*
 
 private const val TEST_IMG_PATH = "src/RoadDetection/resources/Road.png"
+private const val ROAD_STROKE_WIDTH = 7.0
+private const val ENDPOINT_LENGTH = 40.0
 
 // This is the main screen where the building phase and simulation will take place
 class RoadViewScene(
-    private val graph: Graph = createRoadDetectionMainLevel()
+    private val graph: Graph = createRoadDetectionMainLevel(),
+    private val level: Level
 ) : Scene() {
     override suspend fun SContainer.sceneMain() {
         val xDist = 30.0  // Distance from the edges of the screen on the x-Axis
         val roadNetwork = graph.getRoadNetwork()
         val transform = createGraphScreenTransform(graph, UI.WINDOW_WIDTH, UI.WINDOW_HEIGHT)
 
-        //println( "Loaded level ${graph.getId()} with ${graph.getPoints().size ?: 0} points and ${graph.getEdges().size ?: 0} edges" )
-
         graph.let {
             image(drawGraphToBitmap(it, UI.WINDOW_WIDTH, UI.WINDOW_HEIGHT))
         }
+
+        // Draw sink and source of the level
+        drawLevel(level)
+        // save container for later use in
+        val simulationLayer = container()
 
         // Extendable buttons via logic below
         val extension = uiContainer {
@@ -67,9 +72,12 @@ class RoadViewScene(
                     size = parent?.size!!
                     if (UI.HIDE_BUTTONS) { this.alpha = 0.0 }
                 }.clicked {
-                    //TODO("Implement Simulation Logic")
-
-                    print("Simulation logic not implemented yet")
+                    // TODO: temporary implementation until spawn-configuration of Source is implemented
+                    val path = graph.getPoints()
+                    val vehicleType = VehicleType("car", 70.0, 4.0, 4.0)
+                    val vehicle = Vehicle(vehicleType, path[0], "yellow", 0, roadNetwork, path.drop(1).toMutableList())
+                    // simulate vehicle on the simulation layer
+                    vehicle.drive(simulationLayer, 4.8, transform)
                 }
             }
             // Button to go to the level overview
@@ -86,16 +94,7 @@ class RoadViewScene(
                     if (UI.HIDE_BUTTONS) { this.alpha = 0.0 }
                 }.clicked {
                     launch {
-                        //TODO("Getter for available levels")
-
-                        val stageList = listOf(
-                            createTemporaryLevel(1, "First level"),
-                            createTemporaryLevel(2, "Second level"),
-                            createTemporaryLevel(3, "Third level"),
-                            createTemporaryLevel(4, "Forth level"),
-                            createTemporaryLevel(5, "Fifth level")
-                        )      // Temporary implementation
-                        sceneContainer.changeTo { LevelOverviewScene(stageList, true) }
+                        sceneContainer.changeTo { LevelOverviewScene(Constants.playableLevels.loadLevels(), true) }
                     }
                 }
             }
@@ -114,7 +113,7 @@ class RoadViewScene(
                     if (UI.HIDE_BUTTONS) { this.alpha = 0.0 }
                 }.clicked {
                     launch {
-                        //TODO("Implement Save Logic")
+                        Constants.savedLevels.saveLevel(level)
                         sceneContainer.changeTo { LevelSavedNotificationScene() }
                     }
                 }
@@ -177,8 +176,8 @@ private fun SContainer.drawSource(source: Source) {
     val posY = source.getY()
     val directionDeg = source.getDirection()
 
-    val rectWidth = 58.0
-    val rectHeight = 35.0
+    val rectWidth = ENDPOINT_LENGTH
+    val rectHeight = ROAD_STROKE_WIDTH
 
     container {
         x = posX
@@ -187,16 +186,16 @@ private fun SContainer.drawSource(source: Source) {
 
         graphics {
             // Draw Rectangle
-            fill(Colors["#494444"]) {
+            fill(Colors.BLACK) {
                 roundRect(-rectWidth / 2.0, -rectHeight / 2.0, rectWidth, rectHeight, 6.0)
             }
         }
         // Draw blue arrow
         graphics {
-            val strokeInfo = StrokeInfo(thickness = 2.5)
-            stroke(Colors.SKYBLUE, strokeInfo) { moveTo(-20.0, 0.0); lineTo(20.0, 0.0) }
-            stroke(Colors.SKYBLUE, strokeInfo) { moveTo(20.0, 0.0); lineTo(5.0, -12.0) }
-            stroke(Colors.SKYBLUE, strokeInfo) { moveTo(20.0, 0.0); lineTo(5.0, 12.0) }
+            val strokeInfo = StrokeInfo(thickness = 3.0)
+            stroke(Colors.SKYBLUE, strokeInfo) { moveTo(-12.0, 0.0); lineTo(12.0, 0.0) }
+            stroke(Colors.SKYBLUE, strokeInfo) { moveTo(12.0, 0.0); lineTo(4.0, -3.0) }
+            stroke(Colors.SKYBLUE, strokeInfo) { moveTo(12.0, 0.0); lineTo(4.0, 3.0) }
         }
     }
 
@@ -204,11 +203,11 @@ private fun SContainer.drawSource(source: Source) {
 }
 
 private fun SContainer.connectSourceWithStreet(source: Source, posX: Double, posY: Double) {
-    val rectWidth = 58.0
+    val rectWidth = ENDPOINT_LENGTH
     val directionDeg = source.getDirection()
     val directionRad = directionDeg * PI / 180.0
-    val searchRadius: Double = 30.0
-    val streetWidth = 35.0
+    val searchRadius = 30.0
+    val streetWidth = ROAD_STROKE_WIDTH
     val linkPos = rectWidth / 2.0
 
     // World coordinates of the road start (arrow tip)
@@ -246,7 +245,7 @@ private fun SContainer.connectSourceWithStreet(source: Source, posX: Double, pos
             val tension = sqrt((localX - linkPos) * (localX - linkPos) + localY * localY) / 2.0
 
             graphics {
-                stroke(Colors["#494444"], StrokeInfo(thickness = streetWidth)) {
+                stroke(Colors.BLACK, StrokeInfo(thickness = streetWidth)) {
                     moveTo(linkPos - 4, 0.0)
                     cubicTo(
                         linkPos + tension, 0.0,   // P1: extends in source direction
@@ -266,17 +265,18 @@ private fun SContainer.drawSink(sink: Sink) {
     val screenWidth = UI.WINDOW_WIDTH * UI.SCALE
     val screenHeight = UI.WINDOW_HEIGHT * UI.SCALE
     // set street depending on direction parameter
-    val rectWidth = 58.0
-    val rectHeight = 35.0
+    val rectWidth = ENDPOINT_LENGTH
+    val rectHeight = ROAD_STROKE_WIDTH
     var directionDeg = 0.0
 
     // Throw Exception if position is not on screen edge
     val onEdge = posX == 0.0 || posX == screenWidth
         || posY == 0.0 || posY == screenHeight
+
     if (!onEdge) throw IllegalArgumentException(
         "Position ($posX, $posY) is not on screen Edge"
     )
-
+    
     // init the angle depending on sccreenside
     if (posX == 0.0) { // Left Screen
         directionDeg = 180.0
@@ -303,16 +303,16 @@ private fun SContainer.drawSink(sink: Sink) {
 
         graphics {
             // Draw rectangle
-            fill(Colors["#494444"]) {
+            fill(Colors.BLACK) {
                 roundRect(-rectWidth / 2.0, -rectHeight / 2.0, rectWidth, rectHeight, 6.0)
             }
         }
         // Draw blue arrow
         graphics {
-            val strokeInfo = StrokeInfo(thickness = 2.5)
-            stroke(Colors.SKYBLUE, strokeInfo) { moveTo(-20.0, 0.0); lineTo(20.0, 0.0) }
-            stroke(Colors.SKYBLUE, strokeInfo) { moveTo(20.0, 0.0); lineTo(5.0, -12.0) }
-            stroke(Colors.SKYBLUE, strokeInfo) { moveTo(20.0, 0.0); lineTo(5.0, 12.0) }
+            val strokeInfo = StrokeInfo(thickness = 3.0)
+            stroke(Colors.SKYBLUE, strokeInfo) { moveTo(-12.0, 0.0); lineTo(12.0, 0.0) }
+            stroke(Colors.SKYBLUE, strokeInfo) { moveTo(12.0, 0.0); lineTo(4.0, -3.0) }
+            stroke(Colors.SKYBLUE, strokeInfo) { moveTo(12.0, 0.0); lineTo(4.0, 3.0) }
         }
     }
 
@@ -320,10 +320,10 @@ private fun SContainer.drawSink(sink: Sink) {
 }
 
 private fun SContainer.connectSinkWithStreet(sink: Sink, posX: Double, posY: Double, directionDeg: Double) {
-    val rectWidth = 58.0
+    val rectWidth = ENDPOINT_LENGTH
     val directionRad = directionDeg * PI / 180.0
-    val searchRadius: Double = 30.0
-    val streetWidth = 35.0
+    val searchRadius = 30.0
+    val streetWidth = ROAD_STROKE_WIDTH
     val linkPos = rectWidth / 2.0
 
     // World coordinates of the road start (opposite side of rect, away from screen edge)
@@ -359,7 +359,7 @@ private fun SContainer.connectSinkWithStreet(sink: Sink, posX: Double, posY: Dou
             val tension = sqrt((localX + linkPos) * (localX + linkPos) + localY * localY) / 2.0
 
             graphics {
-                stroke(Colors["#494444"], StrokeInfo(thickness = streetWidth)) {
+                stroke(Colors.BLACK, StrokeInfo(thickness = streetWidth)) {
                     moveTo(-linkPos + 4, 0.0)
                     cubicTo(
                         -linkPos - tension, 0.0,
