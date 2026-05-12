@@ -5,7 +5,7 @@ class Sink(
     y: Double,
     private val color: String,
     private var receivedCount: Int,
-    private var graph: Graph
+    graph: Graph
 ) : Point(x, y, graph) {
 
     // Getter & Setter
