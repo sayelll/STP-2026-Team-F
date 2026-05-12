@@ -30,8 +30,4 @@ class Level(
     fun getSource(): Source = source
 
     fun getRoadNetwork(): RoadNetwork = roadNetwork
-
-    fun getSink(): Sink? = sink
-
-    fun getSource(): Source? = source
 }
