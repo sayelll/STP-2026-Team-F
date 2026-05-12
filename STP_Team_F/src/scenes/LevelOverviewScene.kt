@@ -69,7 +69,7 @@ class LevelOverviewScene (val levelList : List<Level>, val isLevelView : Boolean
                         roundRect(Size(selectorWidth - borderThickness, selectorHeight - borderThickness), RectCorners(15), Colors.WHITE) {
                             position(borderThickness / 2, borderThickness / 2)
                         }
-                        text("Level $index", 26, Colors.BLACK, alignment = TextAlignment.MIDDLE_LEFT) {
+                        text("Level ${level.getId() + 1}", 26, Colors.BLACK, alignment = TextAlignment.MIDDLE_LEFT) {
                             position(40, selectorHeight / 2)
                         }
                         text(level.getDescription(), 18, Colors.BLACK, alignment = TextAlignment.MIDDLE_LEFT) {
@@ -83,11 +83,12 @@ class LevelOverviewScene (val levelList : List<Level>, val isLevelView : Boolean
                         }.clicked {
                             launch {
                                 // Decide which view to switch to, depending on which one we are on right now
-                                val level = if(isLevelView) Constants.playableLevels.loadLevelById(index) else Constants.savedLevels.loadLevelById(index)
+                                val level = if(isLevelView) Constants.playableLevels.loadLevelById(index) else Constants.savedLevels.loadLevelById(level.getId())
                                 if(level != null){
                                     sceneContainer.changeTo { RoadViewScene(level) }
+                                } else {
+                                    print("Level $index could not be loaded, level overview: $isLevelView, index: $index\n")
                                 }
-                                print("Level $index could not be loaded")
                             }
                         }
                     }

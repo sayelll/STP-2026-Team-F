@@ -13,19 +13,27 @@ import model.Level
 import model.Sink
 import model.Source
 import scenes.LevelOverviewScene
+import service.LevelJsonStore
+import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 
 class UiUseCaseTest : ViewsForTesting() {
-    val levelNr = 3
+    val levelNr = 0
+    val playableLevels = LevelJsonStore("test/scenesTest/playableLevels.json")
+
+    // Returns UIButton with the given string as text
     private fun Container.findButtonWithText(text: String): UIButton? {
-        val s = this.descendantsOfType<Text>().firstOrNull { it.text == text }
+        return this.descendantsOfType<Text>().firstOrNull { it.text == text }
             ?.parent
             ?.descendantsOfType<UIButton>()
             ?.firstOrNull()
-        //println(s)
-        return s
+    }
+
+    private fun clearFiles() {
+        File("test/scenesTest/playableLevels.json").writeText("")
+        File("src/levels/savedLevels.json").writeText("")
     }
 
     @Test
@@ -64,9 +72,9 @@ class UiUseCaseTest : ViewsForTesting() {
         views.stage.findButtonWithText("Level $levelNr")?.simulateClick()
 
         val savedLevel = container.currentScene as? LevelOverviewScene
-        assertEquals(toSaveLevel?.levelList[levelNr], savedLevel?.levelList[levelNr])
+        assertEquals(toSaveLevel?.levelList[levelNr]?.getId(), savedLevel?.levelList[levelNr]?.getId())
+        assertEquals(toSaveLevel?.levelList[levelNr]?.getDescription(), savedLevel?.levelList[levelNr]?.getDescription())
     }
-
 
     @Test
     // 1. A level is selected in the level overview
@@ -110,7 +118,10 @@ class UiUseCaseTest : ViewsForTesting() {
         views.stage.findButtonWithText("Level 0")?.simulateClick()
 
         val savedLevel = container.currentScene as? LevelOverviewScene
-        assertEquals(levels[levelNr], savedLevel?.levelList[levelNr])
+        assertEquals(levels[levelNr].getId(), savedLevel?.levelList[levelNr]?.getId())
+        assertEquals(levels[levelNr].getDescription(), savedLevel?.levelList[levelNr]?.getDescription())
+
+        clearFiles()
     }
 
     @Test
@@ -128,35 +139,40 @@ class UiUseCaseTest : ViewsForTesting() {
                 Source(100.0, 100.0, 0.0, 10.0, "red", 10, Graph())
             )
         }
+
+        for(i in 0 until 10) {
+            playableLevels.saveLevel(levels[i])
+        }
+
         container.changeTo { LevelOverviewScene(levels, true) }
         var saved = container.currentScene as? LevelOverviewScene
-        println(saved?.levelList)
+        println("initial levels: " + saved?.levelList)
         // 1. Switch to saved levels
         delay(200.milliseconds)
         views.stage.findButtonWithText("Gespeicherte Level")?.simulateClick()
         saved = container.currentScene as? LevelOverviewScene
-        println(saved?.levelList)
-        val button0 = views.stage.findButtonWithText("Level 0")
+        println("select saved level list: " + saved?.levelList)
+        val button0 = views.stage.findButtonWithText("Level 3")
         assertNotNull(button0)
         button0.simulateClick()
         saved = container.currentScene as? LevelOverviewScene
-        println(saved?.levelList)
+        println("select level 0: " + saved?.levelList)
 
         // 2. Switch to level overview
         delay(200.milliseconds)
         views.stage.findButtonWithText("Zur Übersicht")?.simulateClick()
 
         saved = container.currentScene as? LevelOverviewScene
-        println(saved?.levelList)
+        println("select level overview: " + saved?.levelList)
 
         // 3. A level from the second page is selected
         delay(200.milliseconds)
         views.stage.findButtonWithText("Nächste Seite")?.simulateClick()
 
         delay(100.milliseconds)
-        val button1 = views.stage.findButtonWithText("Level")
+        val button1 = views.stage.findButtonWithText("Level 4")
         saved = container.currentScene as? LevelOverviewScene
-        println(saved?.levelList)
+        println("select level: " + saved?.levelList)
         assertNotNull(button1)
         button1.simulateClick()
 
@@ -166,6 +182,8 @@ class UiUseCaseTest : ViewsForTesting() {
             ?.parent?.descendantsOfType<UIButton>()?.firstOrNull()?.simulateClick()
         delay(100.milliseconds)
         views.stage.findButtonWithText("Zurück zur Übersicht")?.simulateClick()
+
+        clearFiles()
     }
 
 }

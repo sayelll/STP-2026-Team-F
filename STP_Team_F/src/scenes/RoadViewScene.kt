@@ -38,7 +38,7 @@ class RoadViewScene(
         val graph = level.getRoadNetwork().getGraph()
 
         println(
-            "Loaded level ${level.getId()} with ${graph?.getPoints()?.size ?: 0} points and ${graph?.getEdges()?.size ?: 0} edges"
+            "Loaded level ${level.getId()} with ${graph?.getPoints()?.size ?: 0} points and ${graph?.getEdges()?.size ?: 0} edges\n"
         )
 
         graph?.let {
