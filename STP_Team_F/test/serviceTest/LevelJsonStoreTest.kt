@@ -73,6 +73,7 @@ class LevelJsonStoreTest {
         assertEquals("Car", loadedVehicle.getType().getName())
         assertEquals(50.0, loadedVehicle.getType().getSpeed())
         assertEquals(2.0, loadedVehicle.getType().getAcceleration())
+        assertEquals(4.0, loadedVehicle.getType().getLength())
         assertEquals(10.0, loadedVehicle.getCurrentPoint().getX())
         assertEquals(20.0, loadedVehicle.getCurrentPoint().getY())
         // Compares variables from the loaded Vehicle path to those set in createTestLevel().
@@ -96,7 +97,7 @@ class LevelJsonStoreTest {
         graph.addEdge(Edge(source, sink, 15.0, graph))
 
         Vehicle(
-            type = VehicleType("Carl", 50.0, 4.0, 2.0),
+            type = VehicleType("Car", 50.0, 2.0, 4.0),
             currentPoint = source,
             color = "blue",
             id = 1,
