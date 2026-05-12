@@ -4,10 +4,10 @@ class Source(
     x: Double,
     y: Double,
     private val direction: Double,
-    private val spawnRate: Double,
+    private var spawnRate: Double,
     private val color: String,
     private var spawnCount: Int,
-    private var graph: Graph
+    graph: Graph
 ) : Point(x, y, graph) {
 
     // Getter & Setter
@@ -15,6 +15,7 @@ class Source(
     fun getDirection(): Double = direction
 
     fun getSpawnRate(): Double = spawnRate
+    fun setSpawnRate(value: Double) { spawnRate = value }
 
     fun getColor(): String = color
 

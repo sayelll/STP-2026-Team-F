@@ -1,6 +1,6 @@
 package model
 
-
+import java.util.PriorityQueue
 
 class Graph(
 ) {
@@ -9,7 +9,7 @@ class Graph(
     private var points = mutableListOf<Point>()
 
     // Sync relation with domain.RoadNetwork
-    private var roadNetwork: RoadNetwork? = null
+    internal var roadNetwork: RoadNetwork? = null
 
     // Adding a new Edge, thus we have to add the start and endpoints as well to points
     fun addEdge(edge: Edge) {
@@ -47,24 +47,94 @@ class Graph(
         }
     }
 
-    // Functions
+    fun getBestPath(source: Source): MutableList<Point> {
+        val sinks = getSinks()
+        if (sinks.isEmpty()) throw IllegalStateException(
+            "No sink found in graph – cannot compute path for vehicle at $source"
+        )
 
-    fun getBestPath(from: Point, to: Point): List<Point> {
-        return emptyList()
+        val (dist, prev) = runDijkstra(source)
+
+        // TODO:
+        //  Cars rigidly take the shortest route.
+        //  Replace minByOrNull to get dynamic path finding
+        val targetSink = sinks
+            .filter { dist[it] != Double.MAX_VALUE }
+            .minByOrNull { dist[it]!! }
+            ?: throw IllegalStateException(
+                "No reachable sink from $source – check graph connectivity"
+            )
+
+        return reconstructPath(prev, targetSink)
+    }
+
+    private fun runDijkstra(source: Source): Pair<Map<Point, Double>, Map<Point, Point?>> {
+        val dist = mutableMapOf<Point, Double>()
+        val prev = mutableMapOf<Point, Point?>()
+        val visited = mutableSetOf<Point>()
+        val queue = PriorityQueue<Pair<Double, Point>>(compareBy { it.first })
+
+        points.forEach { dist[it] = Double.MAX_VALUE }
+        dist[source] = 0.0
+        prev[source] = null
+        queue.add(Pair(0.0, source))
+
+        while (queue.isNotEmpty()) {
+            val (currentDist, current) = queue.poll()
+            if (!visited.add(current)) continue
+
+            edges
+                .filter { it.getStartPoint() == current }
+                .forEach { edge ->
+                    val neighbor = edge.getEndPoint()
+                    val newDist = currentDist + edge.getWeight()
+                    if (newDist < (dist[neighbor] ?: Double.MAX_VALUE)) {
+                        dist[neighbor] = newDist
+                        prev[neighbor] = current
+                        queue.add(Pair(newDist, neighbor))
+                    }
+                }
+        }
+
+        return Pair(dist, prev)
+    }
+
+    private fun reconstructPath(prev: Map<Point, Point?>, target: Point): MutableList<Point> {
+        val path = mutableListOf<Point>()
+        var current: Point? = target
+        while (current != null) {
+            path.add(0, current)
+            current = prev[current]
+        }
+        return path
     }
 
     // Getter & Setter
 
-    fun getRoadNetwork(): RoadNetwork? = roadNetwork
+    fun getRoadNetwork(): RoadNetwork {
+        val existingRoadNetwork = roadNetwork
+        if (existingRoadNetwork != null) return existingRoadNetwork
+
+        return RoadNetwork(this)
+    }
+
     fun setRoadNetwork(value: RoadNetwork?) {
         if (roadNetwork === value) return
         val old = roadNetwork
         roadNetwork = value
-        old?.graph = null
-        value?.graph = this
+        if (old?.getGraph() === this) {
+            old.setGraph(null)
+        }
+        if (value?.getGraph() !== this) {
+            value?.setGraph(this)
+        }
     }
 
     fun getEdges(): List<Edge> = edges
 
     fun getPoints(): List<Point> = points
+
+    fun getSinks(): List<Sink> = points.filterIsInstance<Sink>()
+
+    fun getSources(): List<Source> = points.filterIsInstance<Source>()
 }
