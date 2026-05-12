@@ -21,14 +21,12 @@ class Vehicle(
 
     // Attributes
 
-    private var point: Point? = null
-
     init {
         roadNetwork.addVehicle(this)
     }
 
     // Sync relation with domain.Point
-    internal var point: Point? = null
+    private var point: Point? = null
 
 
     private var currentAngle: Double = 0.0

@@ -125,10 +125,10 @@ class Graph(
         if (roadNetwork === value) return
         val old = roadNetwork
         roadNetwork = value
-        if (old?.graph === this) {
-            old.graph = null
+        if (old?.getGraph() === this) {
+            old.setGraph(null)
         }
-        if (value?.graph !== this) {
+        if (value?.getGraph() !== this) {
             value?.setGraph(this)
         }
     }

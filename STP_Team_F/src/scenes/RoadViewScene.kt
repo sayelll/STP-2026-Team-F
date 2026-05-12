@@ -47,12 +47,6 @@ class RoadViewScene(
             image(drawGraphToBitmap(it, UI.WINDOW_WIDTH, UI.WINDOW_HEIGHT))
         }
 
-        val path = graph.getPoints().orEmpty()
-        for (point in path) {
-            println("point_x: " + point.getX())
-        }
-
-
         // Extendable buttons via logic below
         val extension = uiContainer {
             this.visible = false
