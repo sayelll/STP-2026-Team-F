@@ -8,7 +8,6 @@ class Graph(
     private var edges = mutableListOf<Edge>()
     private var points = mutableListOf<Point>()
 
-    // TODO this variable Should be a class parameter to sync with RoadNetwork Class
     private var roadNetwork: RoadNetwork? = null
 
     // Adding a new Edge, thus we have to add the start and endpoints as well to points
@@ -115,15 +114,7 @@ class Graph(
     // Getter & Setter
 
     fun getRoadNetwork(): RoadNetwork? = roadNetwork
-    /*
-    fun setRoadNetwork(value: RoadNetwork?) {
-        if (roadNetwork === value) return
-        val old = roadNetwork
-        roadNetwork = value
-        old?.graph = null
-        value?.graph = this
-    }
-     */
+    fun setRoadNetwork(r: RoadNetwork) = r
 
     fun getEdges(): List<Edge> = edges
 

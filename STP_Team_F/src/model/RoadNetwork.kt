@@ -5,8 +5,7 @@ class RoadNetwork(
 ) {
 
     // Attributes
-    // TODO Comment in Graph Class
-    private val graph: Graph = Graph(roadNetwork = this)
+    private val graph: Graph = Graph()
 
     private val vehicles = mutableListOf<Vehicle>()
 
