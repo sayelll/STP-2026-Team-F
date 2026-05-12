@@ -19,8 +19,6 @@ import utils.renderButton
 import model.Point
 import model.Sink
 import model.Source
-import model.Vehicle
-import model.VehicleType
 import org.bytedeco.opencv.global.opencv_imgcodecs.imread
 import service.createGraphScreenTransform
 import service.drawGraphToBitmap
@@ -28,24 +26,26 @@ import korlibs.korge.view.graphics
 import korlibs.math.geom.vector.StrokeInfo
 import korlibs.korge.view.container
 import model.*
+import utils.Constants
 import kotlin.math.*
 
 private const val TEST_IMG_PATH = "src/RoadDetection/resources/Road.png"
 
 // This is the main screen where the building phase and simulation will take place
 class RoadViewScene(
-    private val graph: Graph = createRoadDetectionMainLevel()
+    private val graph: Graph = createRoadDetectionMainLevel(),
+    private val level: Level
 ) : Scene() {
     override suspend fun SContainer.sceneMain() {
         val xDist = 30.0  // Distance from the edges of the screen on the x-Axis
         val roadNetwork = graph.getRoadNetwork()
         val transform = createGraphScreenTransform(graph, UI.WINDOW_WIDTH, UI.WINDOW_HEIGHT)
 
-        //println( "Loaded level ${graph.getId()} with ${graph.getPoints().size ?: 0} points and ${graph.getEdges().size ?: 0} edges" )
-
         graph.let {
             image(drawGraphToBitmap(it, UI.WINDOW_WIDTH, UI.WINDOW_HEIGHT))
         }
+
+        val simulationLayer = container()
 
         // Extendable buttons via logic below
         val extension = uiContainer {
@@ -67,9 +67,11 @@ class RoadViewScene(
                     size = parent?.size!!
                     if (UI.HIDE_BUTTONS) { this.alpha = 0.0 }
                 }.clicked {
-                    //TODO("Implement Simulation Logic")
-
-                    print("Simulation logic not implemented yet")
+                    val path = graph.getPoints()    // TODO: Temporäre Implementierung
+                    println(path)
+                    val vehicleType = VehicleType("car", 70.0, 4.0, 4.0)
+                    val vehicle = Vehicle(vehicleType, path[0], "yellow", 0, roadNetwork, path.drop(1).toMutableList())
+                    vehicle.drive(simulationLayer, 4.8, transform)
                 }
             }
             // Button to go to the level overview
@@ -86,16 +88,7 @@ class RoadViewScene(
                     if (UI.HIDE_BUTTONS) { this.alpha = 0.0 }
                 }.clicked {
                     launch {
-                        //TODO("Getter for available levels")
-
-                        val stageList = listOf(
-                            createTemporaryLevel(1, "First level"),
-                            createTemporaryLevel(2, "Second level"),
-                            createTemporaryLevel(3, "Third level"),
-                            createTemporaryLevel(4, "Forth level"),
-                            createTemporaryLevel(5, "Fifth level")
-                        )      // Temporary implementation
-                        sceneContainer.changeTo { LevelOverviewScene(stageList, true) }
+                        sceneContainer.changeTo { LevelOverviewScene(Constants.playableLevels.loadLevels(), true) }
                     }
                 }
             }
@@ -114,7 +107,7 @@ class RoadViewScene(
                     if (UI.HIDE_BUTTONS) { this.alpha = 0.0 }
                 }.clicked {
                     launch {
-                        //TODO("Implement Save Logic")
+                        Constants.savedLevels.saveLevel(level)
                         sceneContainer.changeTo { LevelSavedNotificationScene() }
                     }
                 }
@@ -207,7 +200,7 @@ private fun SContainer.connectSourceWithStreet(source: Source, posX: Double, pos
     val rectWidth = 58.0
     val directionDeg = source.getDirection()
     val directionRad = directionDeg * PI / 180.0
-    val searchRadius: Double = 30.0
+    val searchRadius = 30.0
     val streetWidth = 35.0
     val linkPos = rectWidth / 2.0
 
@@ -322,7 +315,7 @@ private fun SContainer.drawSink(sink: Sink) {
 private fun SContainer.connectSinkWithStreet(sink: Sink, posX: Double, posY: Double, directionDeg: Double) {
     val rectWidth = 58.0
     val directionRad = directionDeg * PI / 180.0
-    val searchRadius: Double = 30.0
+    val searchRadius = 30.0
     val streetWidth = 35.0
     val linkPos = rectWidth / 2.0
 
