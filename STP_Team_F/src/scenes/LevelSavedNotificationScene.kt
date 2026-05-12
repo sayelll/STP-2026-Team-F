@@ -14,12 +14,9 @@ import korlibs.korge.view.text
 import korlibs.math.geom.RectCorners
 import korlibs.math.geom.Size
 import kotlinx.coroutines.launch
-import model.Graph
-import model.Level
+import utils.Constants
 import utils.UI
 import utils.renderButton
-import model.Sink
-import model.Source
 
 // This screen comes up after saving a level successfully
 class LevelSavedNotificationScene : Scene() {
@@ -41,7 +38,6 @@ class LevelSavedNotificationScene : Scene() {
                     centerYOnStage()
                 }
             }
-
 
             text("Der Spielzustand wurde erfolgreich gespeichert. Du kannst jederzeit\n" +
                 " unter 'Gespeicherte Level' den Spielstand wiederherstellen und das\n" +
@@ -66,28 +62,11 @@ class LevelSavedNotificationScene : Scene() {
                     if (UI.HIDE_BUTTONS) { this.alpha = 0.0 }
                 }.clicked {
                     launch {
-                        //TODO("Getter for saved levels")
-
-                        val savedLevelList = listOf(
-                            createTemporaryLevel(4, "Level begonnen am 04.05.2026"),
-                            createTemporaryLevel(2, "Level begonnen am 08.12.2021")
-                        )     // Temporary implementation
-                        sceneContainer.changeTo { LevelOverviewScene(savedLevelList, false) }
+                        sceneContainer.changeTo { LevelOverviewScene(Constants.savedLevels.loadLevels(), false) }
                     }
                 }
-
             }
-
-
         }
     }
 
-}
-
-// Creates a dummy Source and Sink as well as a Graph object to initialize a temporary Level object.
-private fun createTemporaryLevel(id: Int, description: String): Level {
-    val graph = Graph()
-    val source = Source(80.0, 120.0, 0.0, 1.0, "red", 0, graph)
-    val sink = Sink(720.0, 120.0, "red", 0, graph)
-    return Level(id, description, sink, source)
 }

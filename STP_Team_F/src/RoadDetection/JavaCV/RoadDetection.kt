@@ -230,7 +230,7 @@ class RoadDetection {
         // 9.
         // Polyline approximation
         val polyline = Mat()
-        approxPolyDP(mergedAllRoad, polyline, 0.5, false)
+        approxPolyDP(mergedAllRoad, polyline, 7.0, false)
 
         //10.
         // Convert polyline points to real-world coordinates and output

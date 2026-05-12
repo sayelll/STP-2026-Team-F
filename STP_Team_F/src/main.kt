@@ -1,11 +1,11 @@
 import korlibs.korge.*
 import korlibs.korge.scene.sceneContainer
 import korlibs.math.geom.*
-import scenes.RoadViewScene
+import scenes.LevelOverviewScene
+import utils.Constants
 import utils.UI
 
 
 suspend fun main() = Korge(windowSize = Size(UI.WINDOW_WIDTH * UI.SCALE, UI.WINDOW_HEIGHT * UI.SCALE), backgroundColor = UI.BACKGROUND_COLOR, title="STP") {
-    val sceneContainer = sceneContainer()
-    sceneContainer.changeTo { RoadViewScene() }
+    sceneContainer().changeTo { LevelOverviewScene(Constants.playableLevels.loadLevels(), true) }
 }
