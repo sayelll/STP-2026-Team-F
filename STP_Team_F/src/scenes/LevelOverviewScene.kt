@@ -42,8 +42,8 @@ class LevelOverviewScene (val levelList : List<Level>, val isLevelView : Boolean
             val height = (selectorHeight * maxElements) + (selectorDistY * (maxElements - 1)) + (2 * innerBorder)
             position(xDist, upperOuterBorder)
 
+            // Border
             roundRect(Size(width, height), RectCorners(20), Colors.BLACK)
-
             roundRect(Size(width - borderThickness, height - borderThickness), RectCorners(15), UI.BACKGROUND_COLOR) {
                 position(borderThickness / 2, borderThickness / 2)
             }
@@ -83,7 +83,7 @@ class LevelOverviewScene (val levelList : List<Level>, val isLevelView : Boolean
                         }.clicked {
                             launch {
                                 // Decide which view to switch to, depending on which one we are on right now
-                                val level = if(isLevelView) Constants.playableLevels.loadLevelById(index) else Constants.savedLevels.loadLevelById(level.getId())
+                                val level = if(isLevelView) Constants.playableLevels.loadLevelById(level.getId()) else Constants.savedLevels.loadLevelById(level.getId())
                                 if(level != null){
                                     sceneContainer.changeTo { RoadViewScene(level) }
                                 } else {

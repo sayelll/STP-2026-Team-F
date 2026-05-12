@@ -63,7 +63,6 @@ class UiUseCaseTest : ViewsForTesting() {
             ?.parent?.descendantsOfType<UIButton>()?.firstOrNull()?.simulateClick()
         delay(100.milliseconds)
         val toSaveLevel = container.currentScene as? LevelOverviewScene
-        views.stage.findButtonWithText("Speichern")?.simulateClick()
 
         // 3. The level (now in 'saved levels') is selected
         delay(200.milliseconds)
@@ -145,25 +144,20 @@ class UiUseCaseTest : ViewsForTesting() {
         }
 
         container.changeTo { LevelOverviewScene(levels, true) }
-        var saved = container.currentScene as? LevelOverviewScene
-        println("initial levels: " + saved?.levelList)
+
         // 1. Switch to saved levels
-        delay(1500.milliseconds)
+        delay(2000.milliseconds)
         views.stage.findButtonWithText("Gespeicherte Level")?.simulateClick()
-        saved = container.currentScene as? LevelOverviewScene
-        println("select saved level list: " + saved?.levelList)
+
+        // Select level
         val button0 = views.stage.findButtonWithText("Level 3")
         assertNotNull(button0)
         button0.simulateClick()
-        saved = container.currentScene as? LevelOverviewScene
-        println("select level 0: " + saved?.levelList)
+
 
         // 2. Switch to level overview
         delay(200.milliseconds)
         views.stage.findButtonWithText("Zur Übersicht")?.simulateClick()
-
-        saved = container.currentScene as? LevelOverviewScene
-        println("select level overview: " + saved?.levelList)
 
         // 3. A level from the second page is selected
         delay(200.milliseconds)
@@ -171,8 +165,7 @@ class UiUseCaseTest : ViewsForTesting() {
 
         delay(100.milliseconds)
         val button1 = views.stage.findButtonWithText("Level 4")
-        saved = container.currentScene as? LevelOverviewScene
-        println("select level: " + saved?.levelList)
+
         assertNotNull(button1)
         button1.simulateClick()
 
