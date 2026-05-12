@@ -148,7 +148,7 @@ class UiUseCaseTest : ViewsForTesting() {
         var saved = container.currentScene as? LevelOverviewScene
         println("initial levels: " + saved?.levelList)
         // 1. Switch to saved levels
-        delay(200.milliseconds)
+        delay(1500.milliseconds)
         views.stage.findButtonWithText("Gespeicherte Level")?.simulateClick()
         saved = container.currentScene as? LevelOverviewScene
         println("select saved level list: " + saved?.levelList)
