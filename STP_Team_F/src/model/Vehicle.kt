@@ -1,33 +1,57 @@
 package model
 
+import kotlin.math.atan2
+import kotlin.math.min
+
 class Vehicle(
     private val type: VehicleType,
     private var currentPoint: Point,
     private val color: String,
     private val id: Int,
-    private var roadNetwork: RoadNetwork
+    private var roadNetwork: RoadNetwork,
+    private val path: MutableList<Point> = mutableListOf()
 ) {
 
     // Attributes
 
     private var point: Point? = null
-    private var path: MutableList<Point> = mutableListOf()
 
     init {
         roadNetwork.addVehicle(this)
-        initPath(roadNetwork.getGraph())
     }
+
+    // Sync relation with domain.Point
+    internal var point: Point? = null
+
+
+    private var currentAngle: Double = 0.0
+    private var currentSpeed: Double = 0.0
 
     // Functions
 
     fun update(dt: Double) {
-        if (path.isEmpty()) return
+        if (path.isEmpty()) {
+            currentSpeed = 0.0
+            return
+        }
 
-        val speed = type.getSpeed() / 3.6
-        var distanceToTravel = speed * dt
+        updateSpeed(dt)
+        moveAlongPath(dt)
+        checkArrivalAtDestination()
+    }
+
+    private fun updateSpeed(dt: Double) {
+        val maxSpeedMs = type.getSpeed() / 3.6
+        val acceleration = type.getAcceleration()
+        currentSpeed = min(maxSpeedMs, currentSpeed + acceleration * dt)
+    }
+
+    private fun moveAlongPath(dt: Double) {
+        var distanceToTravel = currentSpeed * dt
 
         while (distanceToTravel > 0 && path.isNotEmpty()) {
             val nextWaypoint = path.first()
+            currentAngle = calculateAngleTo(nextWaypoint)
             val distToNext = currentPoint.distanceTo(nextWaypoint)
 
             if (distanceToTravel >= distToNext) {
@@ -41,13 +65,21 @@ class Vehicle(
         }
     }
 
-    private fun initPath(graph: Graph) {
-        val source = currentPoint as? Source ?: throw IllegalArgumentException(
-            "currentPoint from vehicle $id is not a Source"
-        )
-        path = graph.getBestPath(source)
+    private fun checkArrivalAtDestination() {
+        if (path.isEmpty()) {
+            val finalPoint = currentPoint
+            if (finalPoint is Sink) {
+                finalPoint.setReceivedCount(finalPoint.getReceivedCount() + 1)
+                roadNetwork.removeVehicle(this)
+            }
+        }
     }
 
+    private fun calculateAngleTo(target: Point): Double {
+        val dx = target.getX() - currentPoint.getX()
+        val dy = target.getY() - currentPoint.getY()
+        return atan2(dy, dx)
+    }
     // Getter & Setter
 
     fun getType(): VehicleType = type
@@ -82,4 +114,8 @@ class Vehicle(
     }
 
     fun getPath(): List<Point> = path
+
+    fun getCurrentAngle(): Double = currentAngle
+
+    fun getCurrentSpeed(): Double = currentSpeed
 }
