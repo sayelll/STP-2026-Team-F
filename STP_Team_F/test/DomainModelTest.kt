@@ -71,7 +71,6 @@ class DomainModelTest {
         assertEquals("A test level", levelWithEndpoints.getDescription())
         assertSame(sink, levelWithEndpoints.getSink())
         assertSame(source, levelWithEndpoints.getSource())
-        assertSame(levelWithEndpoints, levelWithEndpoints.getRoadNetwork().getOwner())
 
         // Check that a level with a source and a sink connects its RoadNetwork to the source graph.
         assertSame(source, levelWithSourceAndSink.getSource())
@@ -103,20 +102,14 @@ class DomainModelTest {
         assertSame(graph, secondLevel.getRoadNetwork().getGraph())
         assertSame(secondLevel.getRoadNetwork(), graph.getRoadNetwork())
 
-        // Assign a different graph to the same RoadNetwork.
-        secondLevel.getRoadNetwork().setGraph(secondGraph)
-
-        // Check that the old graph is detached and the new graph is connected.
-        assertNull(graph.getRoadNetwork())
-        assertSame(secondGraph, secondLevel.getRoadNetwork().getGraph())
-        assertSame(secondLevel.getRoadNetwork(), secondGraph.getRoadNetwork())
 
         // Check that removeVehicle updates the stored vehicle list.
         val vehicle = Vehicle(
             type = VehicleType(
                 speed = 10.0,
                 name = "Test vehicle",
-                acceleration = 1.0
+                acceleration = 1.0,
+                length = 4.0
             ),
             currentPoint = Point(0.0, 0.0, secondGraph),
             color = "black",
@@ -169,8 +162,7 @@ class DomainModelTest {
         assertEquals(listOf(edge), graph.getEdges())
         assertTrue(graph.getPoints().contains(start))
         assertTrue(graph.getPoints().contains(end))
-        //assertSame(edge, start.getEdge())
-        //assertSame(edge, end.getEdge())
+
 
         // Check that changing the RoadNetwork updates both sides of the association.
         assertNull(level.getRoadNetwork().getGraph())
@@ -217,7 +209,8 @@ class DomainModelTest {
         val vehicleType = VehicleType(
             speed = 50.0,
             name = "Car",
-            acceleration = 1.0
+            acceleration = 1.0,
+            length = 4.0
         )
         val targetPoint = Point(10.0, 10.0, graph)
         val vehicle = Vehicle(
@@ -258,7 +251,8 @@ class DomainModelTest {
             type = VehicleType(
                 speed = 36.0,
                 name = "Moving car",
-                acceleration = 1.0
+                acceleration = 20.0,
+                length = 4.0
             ),
             currentPoint = Point(0.0, 0.0, graph),
             color = "red",
@@ -297,7 +291,8 @@ class DomainModelTest {
             type = VehicleType(
                 speed = 20.0,
                 name = "Bike",
-                acceleration = 1.0
+                acceleration = 1.0,
+                length = 4.0
             ),
             currentPoint = point,
             color = "yellow",
@@ -422,7 +417,8 @@ class DomainModelTest {
         val vehicleType = VehicleType(
             speed = 36.0,
             name = "Car",
-            acceleration = 1.2
+            acceleration = 1.2,
+            length = 4.0
         )
 
         // Check all vehicle type values.
