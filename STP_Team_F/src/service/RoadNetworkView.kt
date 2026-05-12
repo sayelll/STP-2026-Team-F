@@ -5,15 +5,22 @@ import korlibs.image.color.*
 import model.Graph
 import kotlin.math.max
 
-// Function that creates a bitmap of all the edges from a Graph
-fun drawGraphToBitmap(graph: Graph, width: Int, height: Int): Bitmap {
-    // Use NativeImage to store the bitmap in order to increase performance
-    val bitmap_img = NativeImage(width, height)
+data class GraphScreenTransform(
+    private val minX: Double,
+    private val minY: Double,
+    private val scale: Double,
+    private val offsetX: Double,
+    private val offsetY: Double
+) {
+    fun screenX(worldX: Double): Double = offsetX + (worldX - minX) * scale
+    fun screenY(worldY: Double): Double = offsetY + (worldY - minY) * scale
+}
+
+fun createGraphScreenTransform(graph: Graph, width: Int, height: Int, padding: Double = 10.0): GraphScreenTransform {
     val points = graph.getPoints()
+    // TODO: NEW DOMAIN MODEL
+    //if (points!!.isEmpty()) return null
 
-    if (points.isEmpty()) return bitmap_img
-
-    val padding = 10.0
     val minX = points.minOf { it.getX() }
     val maxX = points.maxOf { it.getX() }
     val minY = points.minOf { it.getY() }
@@ -24,8 +31,14 @@ fun drawGraphToBitmap(graph: Graph, width: Int, height: Int): Bitmap {
     val offsetX = (width - graphWidth * scale) / 2.0
     val offsetY = (height - graphHeight * scale) / 2.0
 
-    fun screenX(worldX: Double): Double = offsetX + (worldX - minX) * scale
-    fun screenY(worldY: Double): Double = offsetY + (worldY - minY) * scale
+    return GraphScreenTransform(minX, minY, scale, offsetX, offsetY)
+}
+
+// Function that creates a bitmap of all the edges from a Graph
+fun drawGraphToBitmap(graph: Graph, width: Int, height: Int): Bitmap {
+    // Use NativeImage to store the bitmap in order to increase performance
+    val bitmap_img = NativeImage(width, height)
+    val transform = createGraphScreenTransform(graph, width, height) ?: return bitmap_img
 
     // Open a separate drawing context in order to use vector graphics.
     bitmap_img.context2d {
@@ -46,8 +59,8 @@ fun drawGraphToBitmap(graph: Graph, width: Int, height: Int): Bitmap {
             val target = edge.getEndPoint()
 
             // and add a line between them to the path.
-            moveTo(screenX(startPoint.getX()), screenY(startPoint.getY()))
-            lineTo(screenX(target.getX()), screenY(target.getY()))
+            moveTo(transform.screenX(startPoint.getX()), transform.screenY(startPoint.getY()))
+            lineTo(transform.screenX(target.getX()), transform.screenY(target.getY()))
         }
         // Finally draw the path that contains all edges.
         stroke()

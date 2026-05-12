@@ -6,8 +6,12 @@ import korlibs.korge.view.*
 import korlibs.math.geom.*
 import model.Vehicle
 import model.VehicleType
+import service.GraphScreenTransform
 
-class VehicleRenderer(private val pixelsPerMeter: Double) {
+class VehicleRenderer(
+    private val pixelsPerMeter: Double,
+    private val transform: GraphScreenTransform)
+{
 
     fun Container.createVehicleView(vehicle: Vehicle): Container {
         val type = vehicle.getType()
@@ -39,7 +43,7 @@ class VehicleRenderer(private val pixelsPerMeter: Double) {
     }
 
     fun updateView(view: Container, vehicle: Vehicle) {
-        view.position(vehicle.getCurrentPoint().getX(), vehicle.getCurrentPoint().getY())
+        view.position(transform.screenX(vehicle.getCurrentPoint().getX()), transform.screenY(vehicle.getCurrentPoint().getY()))
         view.rotation = Angle.fromRadians(vehicle.getCurrentAngle())
     }
 }

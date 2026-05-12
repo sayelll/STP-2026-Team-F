@@ -1,12 +1,17 @@
 package model
 
 class RoadNetwork(
-    private val owner: Level
+    graph: Graph? = null
 ) {
 
     // Attributes
     private val graph: Graph = Graph()
 
+    init {
+        setGraph(graph)
+    }
+
+    // Sync relation with domain.Vehicle
     private val vehicles = mutableListOf<Vehicle>()
 
     // Functions
@@ -38,11 +43,21 @@ class RoadNetwork(
 
     // Getter & Setter
 
-    fun getOwner(): Level = owner
-
     fun getVehicles(): List<Vehicle> = vehicles.toList()
 
-    fun getGraph(): Graph {
+    fun setGraph(g: Graph?) {
+        if (graph === g) return
+        val old = graph
+        graph = g
+        if (old?.roadNetwork === this) {
+            old.roadNetwork = null
+        }
+        if (g?.roadNetwork !== this) {
+            g?.setRoadNetwork(this)
+        }
+    }
+
+    fun getGraph(): Graph? {
         return graph
     }
 }

@@ -10,7 +10,7 @@ class Level(
     // Attributes
 
     // Sync relation with Roadwork
-    private val roadNetwork: RoadNetwork = RoadNetwork(owner = this)
+    private val roadNetwork: RoadNetwork = RoadNetwork()
         // Will be extended when Saving is implemented
 
     init {

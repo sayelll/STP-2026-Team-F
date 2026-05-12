@@ -8,7 +8,8 @@ class Graph(
     private var edges = mutableListOf<Edge>()
     private var points = mutableListOf<Point>()
 
-    private var roadNetwork: RoadNetwork? = null
+    // Sync relation with domain.RoadNetwork
+    internal var roadNetwork: RoadNetwork? = null
 
     // Adding a new Edge, thus we have to add the start and endpoints as well to points
     fun addEdge(edge: Edge) {
@@ -113,8 +114,24 @@ class Graph(
 
     // Getter & Setter
 
-    fun getRoadNetwork(): RoadNetwork? = roadNetwork
-    fun setRoadNetwork(r: RoadNetwork) = r
+    fun getRoadNetwork(): RoadNetwork {
+        val existingRoadNetwork = roadNetwork
+        if (existingRoadNetwork != null) return existingRoadNetwork
+
+        return RoadNetwork(this)
+    }
+
+    fun setRoadNetwork(value: RoadNetwork?) {
+        if (roadNetwork === value) return
+        val old = roadNetwork
+        roadNetwork = value
+        if (old?.graph === this) {
+            old.graph = null
+        }
+        if (value?.graph !== this) {
+            value?.setGraph(this)
+        }
+    }
 
     fun getEdges(): List<Edge> = edges
 

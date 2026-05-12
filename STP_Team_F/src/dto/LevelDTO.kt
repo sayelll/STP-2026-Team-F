@@ -28,18 +28,7 @@ fun Level.toDTO(): LevelDTO {
 
 // Converts a Level DTO to a Level object.
 fun LevelDTO.toDomain(): Level {
-    // A temporary Level is needed because RoadNetwork needs an owner before it can be reconstructed.
-    // It is initialized with placeholder endpoints because Level requires both a Sink and a Source.
-    val placeholderGraph = Graph()
-    val tempLevel = Level(
-        id = id,
-        description = description,
-        sink = Sink(0.0, 0.0, "placeholder", 0, placeholderGraph),
-        source = Source(0.0, 0.0, 0.0, 0.0, "placeholder", 0, placeholderGraph)
-    )
-
-    // Creates a temporary RoadNetwork object from a RoadNetwork DTO.
-    val tempRoadNetwork = roadNetwork.toDomain(tempLevel)
+    val tempRoadNetwork = roadNetwork.toDomain()
     // If the temporary RoadNetwork has no Graph, create one and assign it.
     // "also" returns the newly created Graph after assigning it to the RoadNetwork.
     val reconstructedGraph = tempRoadNetwork.getGraph() ?: Graph().also { graph ->

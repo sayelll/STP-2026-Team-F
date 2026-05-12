@@ -19,7 +19,10 @@ import utils.renderButton
 import model.Point
 import model.Sink
 import model.Source
+import model.Vehicle
+import model.VehicleType
 import org.bytedeco.opencv.global.opencv_imgcodecs.imread
+import service.createGraphScreenTransform
 import service.drawGraphToBitmap
 import korlibs.korge.view.graphics
 import korlibs.math.geom.vector.StrokeInfo
@@ -27,23 +30,28 @@ import korlibs.korge.view.container
 import model.*
 import kotlin.math.*
 
-private const val TEST_IMG_PATH = "src/RoadDetection/resources/Test_Road.jpg"
+private const val TEST_IMG_PATH = "src/RoadDetection/resources/Road.png"
 
 // This is the main screen where the building phase and simulation will take place
 class RoadViewScene(
-    private val level: Level = createRoadDetectionMainLevel()
+    private val graph: Graph = createRoadDetectionMainLevel()
 ) : Scene() {
     override suspend fun SContainer.sceneMain() {
         val xDist = 30.0  // Distance from the edges of the screen on the x-Axis
-        val graph = level.getRoadNetwork().getGraph()
+        val roadNetwork = graph.getRoadNetwork()
+        val transform = createGraphScreenTransform(graph, UI.WINDOW_WIDTH, UI.WINDOW_HEIGHT)
 
-        println(
-            "Loaded level ${level.getId()} with ${graph?.getPoints()?.size ?: 0} points and ${graph?.getEdges()?.size ?: 0} edges"
-        )
+        //println( "Loaded level ${graph.getId()} with ${graph.getPoints().size ?: 0} points and ${graph.getEdges().size ?: 0} edges" )
 
-        graph?.let {
+        graph.let {
             image(drawGraphToBitmap(it, UI.WINDOW_WIDTH, UI.WINDOW_HEIGHT))
         }
+
+        val path = graph.getPoints().orEmpty()
+        for (point in path) {
+            println("point_x: " + point.getX())
+        }
+
 
         // Extendable buttons via logic below
         val extension = uiContainer {
@@ -370,21 +378,21 @@ private fun SContainer.connectSinkWithStreet(sink: Sink, posX: Double, posY: Dou
     }
 }
 
-fun createRoadDetectionMainLevel(): Level {
+fun createRoadDetectionMainLevel(): Graph {
     return createRoadDetectionLevelFromImage(TEST_IMG_PATH)
 }
 
-fun createRoadDetectionLevelFromImage(imagePath: String): Level {
+fun createRoadDetectionLevelFromImage(imagePath: String): Graph {
     val graph = Graph()
     val roadPoints = detectRoadPointsFromImage(imagePath)
     addPolylineToGraph(roadPoints, graph)
 
-    val firstRoadPoint = roadPoints.firstOrNull() ?: RoadPoint(80.0, 120.0)
-    val lastRoadPoint = roadPoints.lastOrNull() ?: RoadPoint(720.0, 120.0)
-    val source = Source(firstRoadPoint.x, firstRoadPoint.y, 0.0, 1.0, "red", 0, graph)
-    val sink = Sink(lastRoadPoint.x, lastRoadPoint.y, "red", 0, graph)
-
-    return Level(1, "Detected road", sink, source)
+    //val firstRoadPoint = roadPoints.firstOrNull() ?: RoadPoint(80.0, 120.0)
+    //val lastRoadPoint = roadPoints.lastOrNull() ?: RoadPoint(720.0, 120.0)
+    //val source = Source(firstRoadPoint.x, firstRoadPoint.y, 0.0, 1.0, "red", 0, graph)
+    //val sink = Sink(lastRoadPoint.x, lastRoadPoint.y, "red", 0, graph)
+    return graph
+    //return Level(1, "Detected road", sink, source)
 }
 
 private fun detectRoadPointsFromImage(imagePath: String): List<RoadPoint> {
