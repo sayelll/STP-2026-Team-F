@@ -5,20 +5,18 @@ class Vehicle(
     private var currentPoint: Point,
     private val color: String,
     private val id: Int,
-    private var roadNetwork: RoadNetwork,
-    private val path: MutableList<Point> = mutableListOf()
+    private var roadNetwork: RoadNetwork
 ) {
 
     // Attributes
 
-    // Sync relation with domain.RoadNetwork
+    private var point: Point? = null
+    private var path: MutableList<Point> = mutableListOf()
 
     init {
         roadNetwork.addVehicle(this)
+        initPath(roadNetwork.getGraph())
     }
-
-    // Sync relation with domain.Point
-    internal var point: Point? = null
 
     // Functions
 
@@ -43,6 +41,13 @@ class Vehicle(
         }
     }
 
+    private fun initPath(graph: Graph) {
+        val source = currentPoint as? Source ?: throw IllegalArgumentException(
+            "currentPoint from vehicle $id is not a Source"
+        )
+        path = graph.getBestPath(source)
+    }
+
     // Getter & Setter
 
     fun getType(): VehicleType = type
@@ -56,6 +61,7 @@ class Vehicle(
 
     fun getId(): Int = id
 
+    // Sync relation with RoadNetwork
     fun getRoadNetwork(): RoadNetwork = roadNetwork
     fun setRoadNetwork(value: RoadNetwork) {
         if (roadNetwork === value) return
@@ -65,13 +71,14 @@ class Vehicle(
         value.addVehicle(this)
     }
 
+    // Sync relation with Point
     fun getPoint(): Point? = point
     fun setPoint(value: Point?) {
         if (point === value) return
         val old = point
         point = value
-        old?.vehicle = null
-        value?.vehicle = this
+        old?.setVehicle(null)
+        value?.setVehicle(this)
     }
 
     fun getPath(): List<Point> = path

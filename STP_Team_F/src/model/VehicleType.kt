@@ -1,16 +1,18 @@
 package model
 
 class VehicleType(
-    private val speed: Double,
     private val name: String,
-    private val acceleration: Double
+    private var speed: Double,
+    private var acceleration: Double
 ) {
 
     // Getter & Setter
 
-    fun getSpeed(): Double = speed
-
     fun getName(): String = name
 
+    fun getSpeed(): Double = speed
+    fun setSpeed(value: Double) { speed = value }
+
     fun getAcceleration(): Double = acceleration
+    fun setAcceleration(value: Double) { acceleration = value }
 }
