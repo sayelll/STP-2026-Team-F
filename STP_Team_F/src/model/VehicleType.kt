@@ -25,9 +25,10 @@ class VehicleType(
 
     // Getter & Setter
 
-    fun getSpeed(): Double = speed
-
     fun getName(): String = name
+
+    fun getSpeed(): Double = speed
+    fun setSpeed(value: Double) { speed = value }
 
     fun getAcceleration(): Double = acceleration
 
