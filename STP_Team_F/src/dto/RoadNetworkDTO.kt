@@ -29,9 +29,8 @@ fun RoadNetwork.toDTO(): RoadNetworkDTO {
 }
 
 // Converts a RoadNetwork DTO to a RoadNetwork object.
-fun RoadNetworkDTO.toDomain(owner: model.Level): RoadNetwork {
-    // Creates a new RoadNetwork object and assigns the given Level as the owner.
-    val roadNetwork = RoadNetwork(owner)
+fun RoadNetworkDTO.toDomain(): RoadNetwork {
+    val roadNetwork = RoadNetwork()
     // Declares a lookup map for Point objects.
     val pointsById: Map<Int, Point>
 

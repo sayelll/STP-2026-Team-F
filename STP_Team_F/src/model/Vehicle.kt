@@ -1,7 +1,14 @@
 package model
 
+import korlibs.korge.view.Container
+import korlibs.korge.view.addUpdater
+import korlibs.io.lang.CloseableCancellable
+import service.GraphScreenTransform
+import view.VehicleRenderer
 import kotlin.math.atan2
 import kotlin.math.min
+import kotlin.time.Duration
+import kotlin.time.DurationUnit
 
 class Vehicle(
     private val type: VehicleType,
@@ -38,6 +45,26 @@ class Vehicle(
         updateSpeed(dt)
         moveAlongPath(dt)
         checkArrivalAtDestination()
+    }
+    fun drive(parent: Container, pixelsPerMeter: Double = 1.0, transform: GraphScreenTransform): Container {
+        val vehicleRenderer = VehicleRenderer(pixelsPerMeter, transform)
+        val vehicleView = with(vehicleRenderer) {
+            parent.createVehicleView(this@Vehicle)
+        }
+
+        vehicleRenderer.updateView(vehicleView, this)
+        var updater: CloseableCancellable? = null
+        updater = vehicleView.addUpdater { dt: Duration ->
+            update(dt.toDouble(DurationUnit.SECONDS))
+            vehicleRenderer.updateView(vehicleView, this@Vehicle)
+
+            if (path.isEmpty()) {
+                updater?.close()
+                vehicleView.removeFromParent()
+            }
+        }
+
+        return vehicleView
     }
 
     private fun updateSpeed(dt: Double) {
