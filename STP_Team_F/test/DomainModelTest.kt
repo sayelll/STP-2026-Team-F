@@ -1,0 +1,429 @@
+package model
+
+import kotlin.test.*
+
+class DomainModelTest {
+
+    private fun createTestLevel(
+        id: Int,
+        description: String,
+        graph: Graph = Graph()
+    ): Level {
+        return Level(
+            id = id,
+            description = description,
+            sink = Sink(
+                x = 100.0,
+                y = 100.0,
+                color = "red",
+                receivedCount = 0,
+                graph = graph
+            ),
+            source = Source(
+                x = 0.0,
+                y = 0.0,
+                direction = 0.0,
+                spawnRate = 1.0,
+                color = "red",
+                spawnCount = 0,
+                graph = graph
+            )
+        )
+    }
+
+    @Test
+    fun levelTest() {
+        // Create a source with its own graph so the level can adopt that graph.
+        val graph = Graph()
+        val source = Source(
+            x = 0.0,
+            y = 0.0,
+            direction = 90.0,
+            spawnRate = 1.0,
+            color = "red",
+            spawnCount = 0,
+            graph = graph
+        )
+        // Create sink
+        val sink = Sink(1.0,
+            2.0,
+            "green",
+            0,
+            graph)
+
+        // Create one level with endpoints.
+        val levelWithEndpoints = Level(
+            id = 1,
+            description = "A test level",
+            sink = sink,
+            source = source
+        )
+        // Create a level with sink and source
+        val levelWithSourceAndSink = Level(
+            id = 2,
+            description = "Level with source",
+            sink = sink,
+            source = source
+        )
+
+        // Check the simple level values and its ownership relation to RoadNetwork.
+        assertEquals(1, levelWithEndpoints.getId())
+        assertEquals("A test level", levelWithEndpoints.getDescription())
+        assertSame(sink, levelWithEndpoints.getSink())
+        assertSame(source, levelWithEndpoints.getSource())
+
+        // Check that a level with a source and a sink connects its RoadNetwork to the source graph.
+        assertSame(source, levelWithSourceAndSink.getSource())
+        assertSame(sink, levelWithSourceAndSink.getSink())
+        assertSame(graph, levelWithSourceAndSink.getRoadNetwork().getGraph())
+        assertSame(levelWithSourceAndSink.getRoadNetwork(), graph.getRoadNetwork())
+    }
+
+    @Test
+    fun roadNetworkTest() {
+        // Create two levels and two graphs to test graph reassignment.
+        val graph = Graph()
+        val secondGraph = Graph()
+        val firstLevel = createTestLevel(
+            id = 3,
+            description = "First level"
+        )
+        val secondLevel = createTestLevel(
+            id = 5,
+            description = "Second level"
+        )
+
+        // Assign the same graph to a second RoadNetwork.
+        firstLevel.getRoadNetwork().setGraph(graph)
+        secondLevel.getRoadNetwork().setGraph(graph)
+
+        // Check that the graph is moved from the old RoadNetwork to the new RoadNetwork.
+        assertNull(firstLevel.getRoadNetwork().getGraph())
+        assertSame(graph, secondLevel.getRoadNetwork().getGraph())
+        assertSame(secondLevel.getRoadNetwork(), graph.getRoadNetwork())
+
+
+        // Check that removeVehicle updates the stored vehicle list.
+        val vehicle = Vehicle(
+            type = VehicleType(
+                speed = 10.0,
+                name = "Test vehicle",
+                acceleration = 1.0,
+                length = 4.0
+            ),
+            currentPoint = Point(0.0, 0.0, secondGraph),
+            color = "black",
+            id = 99,
+            roadNetwork = secondLevel.getRoadNetwork()
+        )
+
+        assertEquals(listOf(vehicle), secondLevel.getRoadNetwork().getVehicles())
+
+        secondLevel.getRoadNetwork().removeVehicle(vehicle)
+
+        assertEquals(emptyList(), secondLevel.getRoadNetwork().getVehicles())
+    }
+
+    @Test
+    fun graphTest() {
+        // Create a graph with two points and one edge.
+        val graph = Graph()
+        val level = createTestLevel(
+            id = 6,
+            description = "Level with graph"
+        )
+        val otherLevel = createTestLevel(
+            id = 7,
+            description = "Other level with graph"
+        )
+        val start = Point(0.0, 0.0, graph)
+        val end = Point(10.0, 0.0, graph)
+        val edge = Edge(
+            startPoint = start,
+            endPoint = end,
+            weight = 10.0,
+            graph = graph
+        )
+        val secondEnd = Point(0.0, 0.0, graph)
+        val secondEdge = Edge(
+            startPoint = end,
+            endPoint = secondEnd,
+            weight = 10.0,
+            graph = graph
+        )
+
+        // Add the point and edge, then move the graph between two RoadNetworks.
+        graph.addPoint(start)
+        graph.addEdge(edge)
+        graph.setRoadNetwork(level.getRoadNetwork())
+        graph.setRoadNetwork(otherLevel.getRoadNetwork())
+
+        // Check that the graph stores the edge and both edge endpoints.
+        assertEquals(listOf(edge), graph.getEdges())
+        assertTrue(graph.getPoints().contains(start))
+        assertTrue(graph.getPoints().contains(end))
+
+
+        // Check that changing the RoadNetwork updates both sides of the association.
+        assertNull(level.getRoadNetwork().getGraph())
+        assertSame(graph, otherLevel.getRoadNetwork().getGraph())
+        assertSame(otherLevel.getRoadNetwork(), graph.getRoadNetwork())
+
+        // Check that removing an edge updates the graph edge list. No other edges so points should be empty.
+        graph.removeEdge(edge)
+        assertFalse(graph.getEdges().contains(edge))
+        assertFalse(graph.getPoints().contains(start))
+        assertFalse(graph.getPoints().contains(end))
+
+        // One edge remains, so only the secondEnd Point should be removed.
+        graph.addEdge(edge)
+        graph.addEdge(secondEdge)
+        graph.removeEdge(secondEdge)
+        assertTrue(graph.getPoints().contains(start))
+        assertTrue(graph.getPoints().contains(end))
+        assertFalse(graph.getPoints().contains(secondEnd))
+
+        // One edge remains, so only the start Point should be removed.
+        graph.addEdge(secondEdge)
+        graph.removeEdge(edge)
+        assertFalse(graph.getEdges().contains(edge))
+        assertFalse(graph.getPoints().contains(start))
+        assertTrue(graph.getPoints().contains(end))
+        assertTrue(graph.getPoints().contains(secondEnd))
+        assertTrue(graph.getEdges().contains(secondEdge))
+
+    }
+
+    @Test
+    fun vehicleTest() {
+        // Create two RoadNetworks and one vehicle that starts in the first RoadNetwork.
+        val level = createTestLevel(
+            id = 8,
+            description = "Level with vehicle"
+        )
+        val secondLevel = createTestLevel(
+            id = 9,
+            description = "Second level with vehicle"
+        )
+        val graph = Graph()
+        val vehicleType = VehicleType(
+            speed = 50.0,
+            name = "Car",
+            acceleration = 1.0,
+            length = 4.0
+        )
+        val targetPoint = Point(10.0, 10.0, graph)
+        val vehicle = Vehicle(
+            type = vehicleType,
+            currentPoint = Point(0.0, 0.0, graph),
+            color = "blue",
+            id = 1,
+            roadNetwork = level.getRoadNetwork(),
+            path = mutableListOf(targetPoint)
+        )
+        val currentPoint = vehicle.getCurrentPoint()
+        val newPoint = Point(5.0, 5.0, graph)
+        val newCurrentPoint = Point(2.0, 2.0, graph)
+
+        // Move the vehicle from one point to another and into another RoadNetwork.
+        vehicle.setPoint(currentPoint)
+        vehicle.setPoint(newPoint)
+        vehicle.setCurrentPoint(newCurrentPoint)
+        vehicle.setRoadNetwork(secondLevel.getRoadNetwork())
+
+        // Check the vehicle values and the point association.
+        assertSame(vehicleType, vehicle.getType())
+        assertSame(newCurrentPoint, vehicle.getCurrentPoint())
+        assertEquals("blue", vehicle.getColor())
+        assertEquals(1, vehicle.getId())
+        assertEquals(listOf(targetPoint), vehicle.getPath())
+        assertSame(newPoint, vehicle.getPoint())
+        assertNull(currentPoint.getVehicle())
+        assertSame(vehicle, newPoint.getVehicle())
+
+        // Check that the RoadNetwork association is updated on both sides.
+        assertTrue(!level.getRoadNetwork().getVehicles().contains(vehicle))
+        assertEquals(listOf(vehicle), secondLevel.getRoadNetwork().getVehicles())
+        assertSame(secondLevel.getRoadNetwork(), vehicle.getRoadNetwork())
+
+        // Create another vehicle with a path to test movement with update.
+        val movingVehicle = Vehicle(
+            type = VehicleType(
+                speed = 36.0,
+                name = "Moving car",
+                acceleration = 20.0,
+                length = 4.0
+            ),
+            currentPoint = Point(0.0, 0.0, graph),
+            color = "red",
+            id = 2,
+            roadNetwork = secondLevel.getRoadNetwork(),
+            path = mutableListOf(Point(10.0, 0.0, graph))
+        )
+
+        movingVehicle.update(0.5)
+
+        // Check that update moves the vehicle along its path without reaching the target.
+        assertEquals(5.0, movingVehicle.getCurrentPoint().getX())
+        assertEquals(0.0, movingVehicle.getCurrentPoint().getY())
+        assertEquals(1, movingVehicle.getPath().size)
+
+        movingVehicle.update(0.5)
+
+        // Check that update reaches the target and consumes the waypoint.
+        assertEquals(10.0, movingVehicle.getCurrentPoint().getX())
+        assertEquals(0.0, movingVehicle.getCurrentPoint().getY())
+        assertEquals(emptyList(), movingVehicle.getPath())
+    }
+
+    @Test
+    fun pointTest() {
+        // Create a point in one graph and a vehicle that can be assigned to that point.
+        val oldGraph = Graph()
+        val newGraph = Graph()
+        val point = Point(5.0, 5.0, oldGraph)
+        val target = Point(8.0, 9.0, oldGraph)
+        val level = createTestLevel(
+            id = 10,
+            description = "Level for point"
+        )
+        val vehicle = Vehicle(
+            type = VehicleType(
+                speed = 20.0,
+                name = "Bike",
+                acceleration = 1.0,
+                length = 4.0
+            ),
+            currentPoint = point,
+            color = "yellow",
+            id = 3,
+            roadNetwork = level.getRoadNetwork()
+        )
+
+        // Move the point to another graph and attach/detach a vehicle.
+        oldGraph.addPoint(point)
+        point.setGraph(newGraph)
+        point.setVehicle(vehicle)
+        point.setVehicle(null)
+        point.setEdge(null)
+        val interpolatedPoint = point.interpolateTo(target, 0.5)
+
+        // Check the point values and the graph association.
+        assertEquals(5.0, point.getX())
+        assertEquals(5.0, point.getY())
+        assertSame(newGraph, point.getGraph())
+        assertTrue(!oldGraph.getPoints().contains(point))
+        assertTrue(newGraph.getPoints().contains(point))
+
+        // Check simple point functions and setters.
+        assertEquals(5.0, point.distanceTo(target))
+        assertEquals(6.5, interpolatedPoint.getX())
+        assertEquals(7.0, interpolatedPoint.getY())
+        assertNull(point.getEdge())
+
+        // Check that detaching the vehicle clears both sides of the association.
+        assertNull(point.getVehicle())
+        assertNull(vehicle.getPoint())
+    }
+
+    @Test
+    fun edgeTest() {
+        // Create an edge with initial endpoints in one graph.
+        val oldGraph = Graph()
+        val newGraph = Graph()
+        val start = Point(0.0, 0.0, oldGraph)
+        val end = Point(10.0, 0.0, oldGraph)
+        val newStart = Point(1.0, 1.0, oldGraph)
+        val newEnd = Point(11.0, 1.0, oldGraph)
+        val edge = Edge(
+            startPoint = start,
+            endPoint = end,
+            weight = 10.0,
+            graph = oldGraph
+        )
+
+        // Move the edge to new endpoints and another graph.
+        oldGraph.addEdge(edge)
+        edge.setStartPoint(newStart)
+        edge.setEndPoint(newEnd)
+        edge.setGraph(newGraph)
+
+        // Check the edge values and the endpoint associations.
+        assertSame(newStart, edge.getStartPoint())
+        assertSame(newEnd, edge.getEndPoint())
+        assertEquals(10.0, edge.getWeight())
+        assertSame(newGraph, edge.getGraph())
+        assertNull(start.getEdge())
+        assertNull(end.getEdge())
+        assertSame(edge, newStart.getEdge())
+        assertSame(edge, newEnd.getEdge())
+
+        // Check that moving the edge to another graph updates both graph edge lists.
+        assertTrue(!oldGraph.getEdges().contains(edge))
+        assertTrue(newGraph.getEdges().contains(edge))
+    }
+
+    @Test
+    fun sourceTest() {
+        // Create a source and change its spawn count.
+        val graph = Graph()
+        val source = Source(
+            x = 1.0,
+            y = 2.0,
+            direction = 180.0,
+            spawnRate = 0.5,
+            color = "red",
+            spawnCount = 3,
+            graph = graph
+        )
+
+        source.setSpawnCount(5)
+
+        // Check all source-specific values and the inherited graph association.
+        assertEquals(1.0, source.getX())
+        assertEquals(2.0, source.getY())
+        assertEquals(180.0, source.getDirection())
+        assertEquals(0.5, source.getSpawnRate())
+        assertEquals("red", source.getColor())
+        assertEquals(5, source.getSpawnCount())
+        assertSame(graph, source.getGraph())
+    }
+
+    @Test
+    fun sinkTest() {
+        // Create a sink and change its received count.
+        val graph = Graph()
+        val sink = Sink(
+            x = 10.0,
+            y = 20.0,
+            color = "red",
+            receivedCount = 4,
+            graph = graph
+        )
+
+        sink.setReceivedCount(6)
+
+        // Check all sink-specific values and the inherited graph association.
+        assertEquals(10.0, sink.getX())
+        assertEquals(20.0, sink.getY())
+        assertEquals("red", sink.getColor())
+        assertEquals(6, sink.getReceivedCount())
+        assertSame(graph, sink.getGraph())
+    }
+
+    @Test
+    fun vehicleTypeTest() {
+        // Create a vehicle type with speed, name, and acceleration.
+        val vehicleType = VehicleType(
+            speed = 36.0,
+            name = "Car",
+            acceleration = 1.2,
+            length = 4.0
+        )
+
+        // Check all vehicle type values.
+        assertEquals(36.0, vehicleType.getSpeed())
+        assertEquals("Car", vehicleType.getName())
+        assertEquals(1.2, vehicleType.getAcceleration())
+    }
+}
