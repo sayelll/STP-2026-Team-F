@@ -26,7 +26,8 @@ open class Point(
     fun interpolateTo(target: Point, t: Double): Point {
         val newX = this.getX() + (target.getX() - this.getX()) * t
         val newY = this.getY() + (target.getY() - this.getY()) * t
-        return Point(newX, newY, this.getGraph())
+        val graphTemp = Graph()
+        return Point(newX, newY, graphTemp)
     }
 
     // Getter & Setter

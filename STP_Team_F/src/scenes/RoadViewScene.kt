@@ -74,6 +74,7 @@ class RoadViewScene(
                 }.clicked {
                     // TODO: temporary implementation until spawn-configuration of Source is implemented
                     val path = graph.getPoints()
+
                     val vehicleType = VehicleType("car", 70.0, 4.0, 4.0)
                     val vehicle = Vehicle(vehicleType, path[0], "yellow", 0, roadNetwork, path.drop(1).toMutableList())
                     // simulate vehicle on the simulation layer
@@ -179,6 +180,8 @@ private fun SContainer.drawSource(source: Source) {
     val rectWidth = ENDPOINT_LENGTH
     val rectHeight = ROAD_STROKE_WIDTH
 
+    connectSourceWithStreet(source, posX, posY)
+
     container {
         x = posX
         y = posY
@@ -198,8 +201,6 @@ private fun SContainer.drawSource(source: Source) {
             stroke(Colors.SKYBLUE, strokeInfo) { moveTo(12.0, 0.0); lineTo(4.0, 3.0) }
         }
     }
-
-    connectSourceWithStreet(source, posX, posY)
 }
 
 private fun SContainer.connectSourceWithStreet(source: Source, posX: Double, posY: Double) {
@@ -296,6 +297,8 @@ private fun SContainer.drawSink(sink: Sink) {
     val clampedX = (posX - effectiveW / 2).coerceIn(0.0, screenWidth - effectiveW) + effectiveW / 2
     val clampedY = (posY - effectiveH / 2).coerceIn(0.0, screenHeight - effectiveH) + effectiveH / 2
 
+    connectSinkWithStreet(sink, clampedX, clampedY, directionDeg)
+
     container {
         x = clampedX
         y = clampedY
@@ -315,8 +318,6 @@ private fun SContainer.drawSink(sink: Sink) {
             stroke(Colors.SKYBLUE, strokeInfo) { moveTo(12.0, 0.0); lineTo(4.0, 3.0) }
         }
     }
-
-    connectSinkWithStreet(sink, clampedX, clampedY, directionDeg)
 }
 
 private fun SContainer.connectSinkWithStreet(sink: Sink, posX: Double, posY: Double, directionDeg: Double) {

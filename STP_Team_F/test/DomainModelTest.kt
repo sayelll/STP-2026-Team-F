@@ -264,15 +264,15 @@ class DomainModelTest {
         movingVehicle.update(0.5)
 
         // Check that update moves the vehicle along its path without reaching the target.
-        assertEquals(5.0, movingVehicle.getCurrentPoint().getX())
-        assertEquals(0.0, movingVehicle.getCurrentPoint().getY())
+        assertEquals(5.0, movingVehicle.getCurrentPosition().x)
+        assertEquals(0.0, movingVehicle.getCurrentPosition().y)
         assertEquals(1, movingVehicle.getPath().size)
 
         movingVehicle.update(0.5)
 
         // Check that update reaches the target and consumes the waypoint.
-        assertEquals(10.0, movingVehicle.getCurrentPoint().getX())
-        assertEquals(0.0, movingVehicle.getCurrentPoint().getY())
+        assertEquals(10.0, movingVehicle.getCurrentPosition().x)
+        assertEquals(0.0, movingVehicle.getCurrentPosition().y)
         assertEquals(emptyList(), movingVehicle.getPath())
     }
 

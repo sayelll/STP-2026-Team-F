@@ -72,7 +72,12 @@ class LevelOverviewScene (val levelList : List<Level>, val isLevelView : Boolean
                         text("Level ${level.getId() + 1}", 26, Colors.BLACK, alignment = TextAlignment.MIDDLE_LEFT) {
                             position(40, selectorHeight / 2)
                         }
-                        text(level.getDescription(), 18, Colors.BLACK, alignment = TextAlignment.MIDDLE_LEFT) {
+                        val levelInfo = if (isLevelView) {
+                            level.getDescription()
+                        } else {
+                            level.getSavedAt() ?: "Unbekanntes Speicherdatum"
+                        }
+                        text(levelInfo, 18, Colors.BLACK, alignment = TextAlignment.MIDDLE_LEFT) {
                             position(150, selectorHeight / 2)
                         }
 

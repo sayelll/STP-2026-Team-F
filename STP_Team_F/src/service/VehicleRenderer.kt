@@ -43,7 +43,8 @@ class VehicleRenderer(
     }
 
     fun updateView(view: Container, vehicle: Vehicle) {
-        view.position(transform.screenX(vehicle.getCurrentPoint().getX()), transform.screenY(vehicle.getCurrentPoint().getY()))
+        val position = vehicle.getCurrentPosition()
+        view.position(transform.screenX(position.x), transform.screenY(position.y))
         view.rotation = Angle.fromRadians(vehicle.getCurrentAngle())
     }
 }

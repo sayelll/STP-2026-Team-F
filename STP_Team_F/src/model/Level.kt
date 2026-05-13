@@ -13,6 +13,8 @@ class Level(
     private val roadNetwork: RoadNetwork = RoadNetwork()
         // Will be extended when Saving is implemented
 
+    private var savedAt: String? = null
+
     init {
         roadNetwork.setGraph(source.getGraph())
     }
@@ -30,4 +32,10 @@ class Level(
     fun getSource(): Source = source
 
     fun getRoadNetwork(): RoadNetwork = roadNetwork
+
+    fun getSavedAt(): String? = savedAt
+
+    fun setSavedAt(value: String?) {
+        savedAt = value
+    }
 }
