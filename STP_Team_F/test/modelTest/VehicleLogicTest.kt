@@ -1,36 +1,36 @@
-package model
+package modelTest
 
+import model.Graph
+import model.Level
+import model.Point
+import model.Sink
+import model.Source
+import model.Vehicle
+import model.VehicleType
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNull
+import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
-class VehicleTest {
-
-    private fun testLevel(graph: Graph): Level {
-        val testSource = Source(0.0, 0.0, 0.0, 1.0, "red", 1, graph)
-        val testSink = Sink(100.0, 0.0, "red", 0, graph)
-        return Level(1, "Test Level", testSink, testSource)
-    }
+class VehicleLogicTest {
+    // Speed is stored as km/h and converted by Vehicle to m/s by dividing by 3.6.
+    // 36.0 km/h equals 10 distance units per second in these tests.
+    // Acceleration is intentionally high so the vehicle reaches max speed in the first update.
 
     @Test
-    fun vehicleMovesTowardsTarget() {
+    fun vehiclePositionMatchesDrivenDistanceOnStraightEdge() {
         val graph = Graph()
-        val level = testLevel(graph)
-
         val start = Point(0.0, 0.0, graph)
-        val target = Point(10.0, 10.0, graph)
-
+        val target = Point(10.0, 0.0, graph)
+        val level = createTestLevel(graph, "Straight Edge Test")
 
         val vehicle = Vehicle(
-            type = VehicleType(
-                name = "Car",
-                speed = 10.0,
-                acceleration = 1.0,
-                length = 4.0
-            ),
+            type = testVehicleType(),
             currentPoint = start,
             color = "red",
-            id = 1,
+            id = 10,
             roadNetwork = level.getRoadNetwork(),
             path = mutableListOf(target)
         )
@@ -38,26 +38,44 @@ class VehicleTest {
         vehicle.update(0.5)
 
         val current = vehicle.getCurrentPoint()
-        assertTrue(current.getX() > 0.0, "X should be increasing")
-        assertTrue(current.getY() > 0.0, "Y should be increasing")
+        assertEquals(5.0, current.getX(), 0.0001)
+        assertEquals(0.0, current.getY(), 0.0001)
+        assertEquals(5.0, start.distanceTo(current), 0.0001)
+    }
+
+    @Test
+    fun vehiclePositionMatchesDrivenDistanceOnDiagonalEdge() {
+        val graph = Graph()
+        val start = Point(0.0, 0.0, graph)
+        val target = Point(6.0, 8.0, graph)
+        val level = createTestLevel(graph, "Diagonal Edge Test")
+
+        val vehicle = Vehicle(
+            type = testVehicleType(),
+            currentPoint = start,
+            color = "red",
+            id = 11,
+            roadNetwork = level.getRoadNetwork(),
+            path = mutableListOf(target)
+        )
+
+        vehicle.update(0.5)
+
+        val current = vehicle.getCurrentPoint()
+        assertEquals(3.0, current.getX(), 0.0001)
+        assertEquals(4.0, current.getY(), 0.0001)
+        assertEquals(5.0, start.distanceTo(current), 0.0001)
     }
 
     @Test
     fun vehicleReachesWaypoint() {
         val graph = Graph()
-
         val start = Point(0.0, 0.0, graph)
         val target = Point(10.0, 0.0, graph)
-
-        val level = testLevel(graph)
+        val level = createTestLevel(graph, "Waypoint Test")
 
         val vehicle = Vehicle(
-            type = VehicleType(
-                name = "Car",
-                speed = 36.0,
-                acceleration = 1.0,
-                length = 4.0
-            ),
+            type = testVehicleType(),
             currentPoint = start,
             color = "blue",
             id = 2,
@@ -65,55 +83,51 @@ class VehicleTest {
             path = mutableListOf(target)
         )
 
-        vehicle.update(5.0)
+        vehicle.update(2.0)
 
-        assertEquals(target.getX(), vehicle.getCurrentPoint().getX(), 0.001)
+        assertEquals(target, vehicle.getCurrentPoint())
     }
 
     @Test
-    fun vehicleFollowsMultipleWaypoints() {
+    fun vehicleMovesAcrossMultipleWaypointsWithCorrectIntermediatePosition() {
         val graph = Graph()
-
-        val level = testLevel(graph)
-
         val start = Point(0.0, 0.0, graph)
         val middle = Point(10.0, 0.0, graph)
-        val end = Point(20.0, 0.0, graph)
-
-
+        val end = Point(10.0, 10.0, graph)
+        val level = createTestLevel(graph, "Multi Edge Distance Test")
 
         val vehicle = Vehicle(
-            type = VehicleType(
-                name = "Truck",
-                speed = 36.0,
-                acceleration = 1.0,
-                length = 8.0
-            ),
+            type = testVehicleType(),
             currentPoint = start,
-            color = "green",
-            id = 3,
+            color = "red",
+            id = 12,
             roadNetwork = level.getRoadNetwork(),
             path = mutableListOf(middle, end)
         )
 
-        vehicle.update(10.0)
+        vehicle.update(1.5)
 
-        assertEquals(end.getX(), vehicle.getCurrentPoint().getX(), 0.001)
+        var current = vehicle.getCurrentPoint()
+        assertEquals(10.0, current.getX(), 0.0001)
+        assertEquals(5.0, current.getY(), 0.0001)
+        assertEquals(1, vehicle.getPath().size)
+        assertEquals(end, vehicle.getPath().first())
+
+        vehicle.update(0.5)
+
+        current = vehicle.getCurrentPoint()
+        assertEquals(end, current)
+        assertEquals(0, vehicle.getPath().size)
     }
 
     @Test
     fun vehicleDoesNotMoveWithoutPath() {
         val graph = Graph()
-        val level = testLevel(graph)
         val start = Point(0.0, 0.0, graph)
+        val level = createTestLevel(graph, "No Path Test")
 
         val vehicle = Vehicle(
-            type = VehicleType(
-                name = "Car",
-                speed = 50.0,
-                acceleration = 1.0,
-                length = 4.0
-            ),
+            type = testVehicleType(speed = 50.0),
             currentPoint = start,
             color = "yellow",
             id = 4,
@@ -122,7 +136,160 @@ class VehicleTest {
 
         vehicle.update(1.0)
 
-        assertEquals(start.getX(), vehicle.getCurrentPoint().getX(), 0.001)
-        assertEquals(start.getY(), vehicle.getCurrentPoint().getY(), 0.001)
+        assertEquals(start, vehicle.getCurrentPoint())
+        assertEquals(0.0, vehicle.getCurrentSpeed(), 0.0001)
     }
+
+    @Test
+    fun vehicleAcceleratesBeforeReachingMaxSpeed() {
+        val graph = Graph()
+        val start = Point(0.0, 0.0, graph)
+        val target = Point(100.0, 0.0, graph)
+        val level = createTestLevel(graph, "Acceleration Test")
+
+        val vehicle = Vehicle(
+            type = testVehicleType(speed = 36.0, acceleration = 2.0),
+            currentPoint = start,
+            color = "green",
+            id = 5,
+            roadNetwork = level.getRoadNetwork(),
+            path = mutableListOf(target)
+        )
+
+        vehicle.update(1.0)
+
+        assertEquals(2.0, vehicle.getCurrentSpeed(), 0.0001)
+        assertEquals(2.0, vehicle.getCurrentPoint().getX(), 0.0001)
+        assertEquals(0.0, vehicle.getCurrentPoint().getY(), 0.0001)
+    }
+
+    @Test
+    fun vehicleSpeedIsCappedAtVehicleTypeMaxSpeed() {
+        val graph = Graph()
+        val start = Point(0.0, 0.0, graph)
+        val target = Point(100.0, 0.0, graph)
+        val level = createTestLevel(graph, "Max Speed Test")
+
+        val vehicle = Vehicle(
+            type = testVehicleType(speed = 36.0, acceleration = 100.0),
+            currentPoint = start,
+            color = "purple",
+            id = 6,
+            roadNetwork = level.getRoadNetwork(),
+            path = mutableListOf(target)
+        )
+
+        vehicle.update(1.0)
+
+        assertEquals(10.0, vehicle.getCurrentSpeed(), 0.0001)
+        assertEquals(10.0, vehicle.getCurrentPoint().getX(), 0.0001)
+    }
+
+    @Test
+    fun vehicleUpdatesAngleTowardsCurrentTarget() {
+        val graph = Graph()
+        val start = Point(0.0, 0.0, graph)
+        val target = Point(0.0, 10.0, graph)
+        val level = createTestLevel(graph, "Angle Test")
+
+        val vehicle = Vehicle(
+            type = testVehicleType(),
+            currentPoint = start,
+            color = "orange",
+            id = 7,
+            roadNetwork = level.getRoadNetwork(),
+            path = mutableListOf(target)
+        )
+
+        vehicle.update(0.1)
+
+        assertEquals(kotlin.math.PI / 2.0, vehicle.getCurrentAngle(), 0.0001)
+    }
+
+    @Test
+    fun vehicleArrivingAtSinkIncrementsReceivedCountAndLeavesRoadNetwork() {
+        val graph = Graph()
+        val source = Source(0.0, 0.0, 0.0, 1.0, "red", 0, graph)
+        val sink = Sink(10.0, 0.0, "red", 0, graph)
+        val level = Level(1, "Sink Arrival Test", sink, source)
+
+        val vehicle = Vehicle(
+            type = testVehicleType(),
+            currentPoint = source,
+            color = "red",
+            id = 8,
+            roadNetwork = level.getRoadNetwork(),
+            path = mutableListOf(sink)
+        )
+
+        assertTrue(level.getRoadNetwork().getVehicles().contains(vehicle))
+
+        vehicle.update(1.0)
+
+        assertEquals(sink, vehicle.getCurrentPoint())
+        assertEquals(1, sink.getReceivedCount())
+        assertFalse(level.getRoadNetwork().getVehicles().contains(vehicle))
+    }
+
+    @Test
+    fun setRoadNetworkMovesVehicleBetweenNetworks() {
+        val firstGraph = Graph()
+        val secondGraph = Graph()
+        val start = Point(0.0, 0.0, firstGraph)
+        val firstLevel = createTestLevel(firstGraph, "First Network")
+        val secondLevel = createTestLevel(secondGraph, "Second Network")
+
+        val vehicle = Vehicle(
+            type = testVehicleType(),
+            currentPoint = start,
+            color = "white",
+            id = 9,
+            roadNetwork = firstLevel.getRoadNetwork()
+        )
+
+        vehicle.setRoadNetwork(secondLevel.getRoadNetwork())
+
+        assertSame(secondLevel.getRoadNetwork(), vehicle.getRoadNetwork())
+        assertFalse(firstLevel.getRoadNetwork().getVehicles().contains(vehicle))
+        assertTrue(secondLevel.getRoadNetwork().getVehicles().contains(vehicle))
+    }
+
+    @Test
+    fun setPointKeepsVehicleAndPointInSync() {
+        val graph = Graph()
+        val point = Point(5.0, 6.0, graph)
+        val level = createTestLevel(graph, "Point Sync Test")
+        val vehicle = Vehicle(
+            type = testVehicleType(),
+            currentPoint = point,
+            color = "black",
+            id = 13,
+            roadNetwork = level.getRoadNetwork()
+        )
+
+        vehicle.setPoint(point)
+
+        assertSame(point, vehicle.getPoint())
+        assertSame(vehicle, point.getVehicle())
+
+        vehicle.setPoint(null)
+
+        assertNull(vehicle.getPoint())
+        assertNull(point.getVehicle())
+    }
+}
+
+private fun testVehicleType(speed: Double = 36.0, acceleration: Double = 100.0): VehicleType {
+    return VehicleType(
+        name = "Car",
+        speed = speed,
+        acceleration = acceleration,
+        length = 4.0
+    )
+}
+
+private fun createTestLevel(graph: Graph, description: String): Level {
+    val source = Source(0.0, 0.0, 0.0, 1.0, "red", 0, graph)
+    val sink = Sink(20.0, 0.0, "red", 0, graph)
+    return Level(1, description, sink, source)
 }
