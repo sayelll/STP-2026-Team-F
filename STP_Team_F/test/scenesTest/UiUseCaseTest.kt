@@ -164,7 +164,7 @@ class UiUseCaseTest : ViewsForTesting() {
         views.stage.findButtonWithText("Nächste Seite")?.simulateClick()
 
         delay(100.milliseconds)
-        val button1 = views.stage.findButtonWithText("Level 4")
+        val button1 = views.stage.findButtonWithText("Level 5")
 
         assertNotNull(button1)
         button1.simulateClick()

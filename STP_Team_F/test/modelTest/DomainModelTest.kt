@@ -1,6 +1,19 @@
-package model
+package model.modelTest
 
-import kotlin.test.*
+import model.Edge
+import model.Graph
+import model.Level
+import model.Point
+import model.Sink
+import model.Source
+import model.Vehicle
+import model.VehicleType
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNull
+import kotlin.test.assertSame
+import kotlin.test.assertTrue
 
 class DomainModelTest {
 
@@ -45,11 +58,13 @@ class DomainModelTest {
             graph = graph
         )
         // Create sink
-        val sink = Sink(1.0,
+        val sink = Sink(
+            1.0,
             2.0,
             "green",
             0,
-            graph)
+            graph
+        )
 
         // Create one level with endpoints.
         val levelWithEndpoints = Level(
