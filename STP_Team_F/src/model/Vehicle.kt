@@ -12,7 +12,7 @@ import kotlin.time.DurationUnit
 
 class Vehicle(
     private val type: VehicleType,
-    private var currentPoint: Point,
+    currentPoint: Point,
     private val color: String,
     private val id: Int,
     private var roadNetwork: RoadNetwork,
@@ -28,6 +28,8 @@ class Vehicle(
     // Sync relation with domain.Point
     private var point: Point? = null
 
+    private var currentPosition: Position = currentPoint.toPosition()
+    private var currentGraphPoint: Point = currentPoint
 
     private var currentAngle: Double = 0.0
     private var currentSpeed: Double = 0.0
@@ -77,14 +79,15 @@ class Vehicle(
         while (distanceToTravel > 0 && path.isNotEmpty()) {
             val nextWaypoint = path.first()
             currentAngle = calculateAngleTo(nextWaypoint)
-            val distToNext = currentPoint.distanceTo(nextWaypoint)
+            val distToNext = currentPosition.distanceTo(nextWaypoint)
 
             if (distanceToTravel >= distToNext) {
                 distanceToTravel -= distToNext
-                currentPoint = path.removeAt(0)
+                currentGraphPoint = path.removeAt(0)
+                currentPosition = currentGraphPoint.toPosition()
             } else {
                 val t = distanceToTravel / distToNext
-                currentPoint = currentPoint.interpolateTo(nextWaypoint, t)
+                currentPosition = currentPosition.interpolateTo(nextWaypoint, t)
                 distanceToTravel = 0.0
             }
         }
@@ -92,7 +95,7 @@ class Vehicle(
 
     private fun checkArrivalAtDestination() {
         if (path.isEmpty()) {
-            val finalPoint = currentPoint
+            val finalPoint = currentGraphPoint
             if (finalPoint is Sink) {
                 finalPoint.setReceivedCount(finalPoint.getReceivedCount() + 1)
                 roadNetwork.removeVehicle(this)
@@ -101,17 +104,21 @@ class Vehicle(
     }
 
     private fun calculateAngleTo(target: Point): Double {
-        val dx = target.getX() - currentPoint.getX()
-        val dy = target.getY() - currentPoint.getY()
+        val dx = target.getX() - currentPosition.x
+        val dy = target.getY() - currentPosition.y
         return atan2(dy, dx)
     }
     // Getter & Setter
 
     fun getType(): VehicleType = type
 
-    fun getCurrentPoint(): Point = currentPoint
+    fun getCurrentPosition(): Position = currentPosition
+
+    fun getCurrentPoint(): Point = currentGraphPoint
+
     fun setCurrentPoint(value: Point) {
-        currentPoint = value
+        currentGraphPoint = value
+        currentPosition = value.toPosition()
     }
 
     fun getColor(): String = color
