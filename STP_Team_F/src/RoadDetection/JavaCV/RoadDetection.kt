@@ -13,14 +13,36 @@ import java.nio.file.Paths
 
 data class RoadPoint(val x: Double, val y: Double)
 
+// Represents one active pixel in the one-pixel-wide skeleton image.
+// The coordinates are still image-space pixel coordinates, not real-world centimeters.
+private data class SkeletonPixel(val x: Int, val y: Int)
+
 class RoadDetection {
     private var highGuiAvailable = true
     private val debugOutputDir = Paths.get(System.getProperty("user.dir"), "road-detection-debug")
 
+    /**
+     * Shows or stores one intermediate image from the road-detection pipeline.
+     *
+     * Arguments:
+     * - windowName: Human-readable name of the processing step. It is used as an OpenCV window title
+     *   and also converted into the output file name.
+     * - image: OpenCV matrix that should be visualized.
+     *
+     * Returns:
+     * - Nothing.
+     *
+     * Behavior:
+     * - Tries to display the image with OpenCV HighGUI when this is safe.
+     * - Skips HighGUI on Korge/AWT/Java2D render threads because imshow can crash the app there.
+     * - Falls back to saving the image as a PNG in road-detection-debug/ and logs the absolute path.
+     */
     private fun showProcessingStep(windowName: String, image: Mat) {
         val threadName = Thread.currentThread().name
         val isKorgeRenderThread = threadName.contains("Java2D") || threadName.contains("AWT")
 
+        // HighGUI is useful during standalone debugging, but unsafe inside the Korge render loop.
+        // Once it fails, the method permanently switches to file output for this detector instance.
         if (highGuiAvailable && !isKorgeRenderThread) {
             try {
                 imshow(windowName, image)
@@ -41,6 +63,23 @@ class RoadDetection {
         println("Road detection debug image saved: ${outputPath.toAbsolutePath()}")
     }
 
+    /**
+     * Computes one crop rectangle that covers the full simulation table.
+     *
+     * Arguments:
+     * - contours: Contours found in the binary table-mask image.
+     * - imageWidth: Width of the source image in pixels.
+     * - imageHeight: Height of the source image in pixels.
+     *
+     * Returns:
+     * - A Rect in source-image pixel coordinates that should contain the whole table.
+     *
+     * Behavior:
+     * - Ignores tiny contours that are likely noise.
+     * - Combines the bounding boxes of all large table parts instead of using only the largest contour.
+     * - This is necessary because dark/red roads can split the white table area into multiple contours.
+     * - Falls back to the largest contour if no contour passes the area filter.
+     */
     private fun findTableBoundingRect(contours: MatVector, imageWidth: Int, imageHeight: Int): Rect {
         val minimumTablePartArea = imageWidth * imageHeight * 0.01
         var minX = imageWidth
@@ -49,6 +88,8 @@ class RoadDetection {
         var maxY = 0
         var foundTablePart = false
 
+        // Merge all sufficiently large white regions into one rectangle. This keeps both halves of the
+        // table when a road line divides the thresholded table mask.
         for (contourIndex in 0 until contours.size().toInt()) {
             val contour = contours[contourIndex.toLong()]
             if (contourArea(contour) < minimumTablePartArea) continue
@@ -61,6 +102,7 @@ class RoadDetection {
             foundTablePart = true
         }
 
+        // The fallback keeps older single-contour behavior for images where the area filter is too strict.
         if (!foundTablePart) {
             val largestContourIndex = findLargestContourIndex(contours)
             if (largestContourIndex < 0) {
@@ -190,6 +232,45 @@ class RoadDetection {
         showProcessingStep("10 Polyline Result", polylineImage)
     }
 
+    /**
+     * Draws the graph-ready road segments onto the cropped table image for debugging.
+     *
+     * Arguments:
+     * - srcImage: Cropped table image in pixel coordinates.
+     * - segments: Road segments in real-world centimeters. Each inner list is one connected road piece.
+     * - scaleX: Conversion factor from table pixels to centimeters on the x-axis.
+     * - scaleY: Conversion factor from table pixels to centimeters on the y-axis.
+     *
+     * Returns:
+     * - Nothing.
+     *
+     * Behavior:
+     * - Converts each segment point back from centimeters to image pixels.
+     * - Draws each consecutive segment pair as a red line.
+     * - Saves or shows the result through showProcessingStep so it can be compared with the generated graph.
+     */
+    private fun drawSegmentsForVisualization(srcImage: Mat, segments: List<List<RoadPoint>>, scaleX: Double, scaleY: Double) {
+        val segmentImage = srcImage.clone()
+
+        // The graph is built from these exact segment-to-segment connections, so this image is the best
+        // visual reference when checking whether graph edges match the detected road network.
+        for (segment in segments) {
+            segment.zipWithNext { startPoint, endPoint ->
+                line(
+                    segmentImage,
+                    Point((startPoint.x / scaleX).toInt(), (startPoint.y / scaleY).toInt()),
+                    Point((endPoint.x / scaleX).toInt(), (endPoint.y / scaleY).toInt()),
+                    Scalar(0.0, 0.0, 255.0, 0.0),
+                    3,
+                    8,
+                    0
+                )
+            }
+        }
+
+        showProcessingStep("10 Graph Segment Result", segmentImage)
+    }
+
     // 6. Convert to HSV and segment RED line
     // Segments the red roads using HSV color space.
     // Red spans two hue ranges (0–10 and 170–180), so two masks are combined.
@@ -276,6 +357,214 @@ class RoadDetection {
         }
 
         return sortPolyline(points.toMutableList())
+    }
+
+    /**
+     * Checks whether a pixel in the skeleton image belongs to the detected road centerline.
+     *
+     * Arguments:
+     * - skel: One-channel skeleton image produced by thinning the red road mask.
+     * - x: Pixel x-coordinate to check.
+     * - y: Pixel y-coordinate to check.
+     *
+     * Returns:
+     * - true when the coordinate is inside the image and the skeleton pixel is non-zero.
+     * - false for out-of-bounds coordinates or background pixels.
+     *
+     * Behavior:
+     * - Treats any non-zero skeleton value as a road pixel.
+     * - Performs bounds checks first so neighbor scanning can safely call this for surrounding pixels.
+     */
+    private fun isRoadPixel(skel: Mat, x: Int, y: Int): Boolean {
+        if (x < 0 || y < 0 || x >= skel.cols() || y >= skel.rows()) return false
+        return skel.ptr(y).get(x.toLong()).toInt() and 0xFF > 0
+    }
+
+    /**
+     * Finds all neighboring road pixels around one skeleton pixel.
+     *
+     * Arguments:
+     * - skel: One-channel skeleton image where road pixels are non-zero.
+     * - pixel: Center pixel whose eight surrounding neighbors should be inspected.
+     *
+     * Returns:
+     * - A list of SkeletonPixel values for all connected road pixels in the 8-neighborhood.
+     *
+     * Behavior:
+     * - Checks horizontal, vertical, and diagonal neighbors.
+     * - Uses isRoadPixel for bounds handling and non-zero pixel detection.
+     * - The returned list size is used as the graph degree of the skeleton pixel.
+     */
+    private fun roadNeighbors(skel: Mat, pixel: SkeletonPixel): List<SkeletonPixel> {
+        val neighbors = mutableListOf<SkeletonPixel>()
+
+        for (dy in -1..1) {
+            for (dx in -1..1) {
+                if (dx == 0 && dy == 0) continue
+                val nextX = pixel.x + dx
+                val nextY = pixel.y + dy
+                if (isRoadPixel(skel, nextX, nextY)) {
+                    neighbors.add(SkeletonPixel(nextX, nextY))
+                }
+            }
+        }
+
+        return neighbors
+    }
+
+    /**
+     * Creates a direction-independent key for one skeleton edge between two neighboring pixels.
+     *
+     * Arguments:
+     * - first: First endpoint of the pixel-level edge.
+     * - second: Second endpoint of the pixel-level edge.
+     * - imageWidth: Width of the skeleton image, used to convert x/y pixels into unique linear ids.
+     *
+     * Returns:
+     * - A Long key that is identical for (A, B) and (B, A).
+     *
+     * Behavior:
+     * - Converts both pixels to linear ids.
+     * - Stores the smaller id in the upper part and the larger id in the lower part of the key.
+     * - This prevents the segment walker from traversing the same skeleton edge twice.
+     */
+    private fun roadEdgeKey(first: SkeletonPixel, second: SkeletonPixel, imageWidth: Int): Long {
+        val firstId = first.y.toLong() * imageWidth + first.x
+        val secondId = second.y.toLong() * imageWidth + second.x
+        val minId = minOf(firstId, secondId)
+        val maxId = maxOf(firstId, secondId)
+        return (minId shl 32) or maxId
+    }
+
+    /**
+     * Simplifies one detected road segment while preserving its visible shape.
+     *
+     * Arguments:
+     * - points: Ordered points of one road segment in real-world centimeters.
+     * - epsilon: Maximum allowed distance in centimeters between the original curve and the simplified line.
+     *
+     * Returns:
+     * - A reduced point list for the same segment.
+     *
+     * Behavior:
+     * - Uses a Douglas-Peucker-style recursive simplification.
+     * - Keeps endpoints and only adds intermediate points when the segment bends more than epsilon.
+     * - This avoids creating hundreds of graph points while still keeping curves recognizable.
+     */
+    private fun simplifyRoadSegment(points: List<RoadPoint>, epsilon: Double = 0.75): List<RoadPoint> {
+        if (points.size <= 2) return points
+
+        val start = points.first()
+        val end = points.last()
+        val dx = end.x - start.x
+        val dy = end.y - start.y
+        val lengthSquared = dx * dx + dy * dy
+
+        var maxDistance = 0.0
+        var maxIndex = 0
+
+        for (i in 1 until points.lastIndex) {
+            val point = points[i]
+            val distance = if (lengthSquared == 0.0) {
+                val pointDx = point.x - start.x
+                val pointDy = point.y - start.y
+                kotlin.math.sqrt(pointDx * pointDx + pointDy * pointDy)
+            } else {
+                kotlin.math.abs(dy * point.x - dx * point.y + end.x * start.y - end.y * start.x) /
+                    kotlin.math.sqrt(lengthSquared)
+            }
+
+            if (distance > maxDistance) {
+                maxDistance = distance
+                maxIndex = i
+            }
+        }
+
+        if (maxDistance <= epsilon) return listOf(start, end)
+
+        val left = simplifyRoadSegment(points.subList(0, maxIndex + 1), epsilon)
+        val right = simplifyRoadSegment(points.subList(maxIndex, points.size), epsilon)
+        return left.dropLast(1) + right
+    }
+
+    /**
+     * Detects a red road network and returns graph-ready road segments.
+     *
+     * Arguments:
+     * - image: Source BGR image loaded with OpenCV.
+     *
+     * Returns:
+     * - A list of road segments. Each segment is an ordered list of RoadPoint values in centimeters.
+     *
+     * Behavior:
+     * - Extracts the table and computes pixel-to-centimeter scaling.
+     * - Builds a red mask and skeletonizes it to a one-pixel-wide centerline.
+     * - Treats skeleton pixels with degree != 2 as graph nodes. These are endpoints, crossings, and branches.
+     * - Walks from node to node through degree-2 pixels to extract individual road segments.
+     * - Simplifies each segment before returning it so RoadViewScene can create clean graph edges.
+     */
+    fun detectRoadSegmentsRed(image: Mat): List<List<RoadPoint>> {
+        val (table, scaleX, scaleY) = extractTable(image)
+        val redMask = extractRedMask(table)
+        val skelImage = skeletonize(redMask)
+        val nodes = mutableSetOf<SkeletonPixel>()
+        val visitedEdges = mutableSetOf<Long>()
+
+        // A normal centerline pixel has exactly two neighbors. Anything else is structurally important:
+        // a dead end, a crossing, or a branch point that must become a graph node.
+        for (y in 0 until skelImage.rows()) {
+            for (x in 0 until skelImage.cols()) {
+                if (!isRoadPixel(skelImage, x, y)) continue
+                val pixel = SkeletonPixel(x, y)
+                val degree = roadNeighbors(skelImage, pixel).size
+                if (degree != 2) {
+                    nodes.add(pixel)
+                }
+            }
+        }
+
+        // Closed loops have no endpoints or branches, therefore every pixel has degree 2.
+        // In that rare case, the older polyline extraction is used as a fallback.
+        if (nodes.isEmpty()) {
+            val mergedAllRoad = mergeRoadContours(skelImage)
+            val polyline = Mat()
+            approxPolyDP(mergedAllRoad, polyline, 20.0, false)
+            Draw_polyline_for_visualization(table, polyline)
+            return listOf(convertToWorld(polyline, scaleX, scaleY))
+        }
+
+        val segments = mutableListOf<List<RoadPoint>>()
+
+        // Start at each graph node and follow every unvisited outgoing pixel edge until another graph node
+        // is reached. The collected pixel path is one logical road segment.
+        for (node in nodes) {
+            for (neighbor in roadNeighbors(skelImage, node)) {
+                val firstEdgeKey = roadEdgeKey(node, neighbor, skelImage.cols())
+                if (!visitedEdges.add(firstEdgeKey)) continue
+
+                val pixelPath = mutableListOf(node, neighbor)
+                var previous = node
+                var current = neighbor
+
+                while (current !in nodes) {
+                    val next = roadNeighbors(skelImage, current).firstOrNull { it != previous } ?: break
+                    visitedEdges.add(roadEdgeKey(current, next, skelImage.cols()))
+                    pixelPath.add(next)
+                    previous = current
+                    current = next
+                }
+
+                // Convert from image pixels into centimeters before simplification, because the Graph model
+                // works in world/table coordinates rather than raw image coordinates.
+                if (pixelPath.size >= 2) {
+                    val worldPath = pixelPath.map { RoadPoint(it.x * scaleX, it.y * scaleY) }
+                    segments.add(simplifyRoadSegment(worldPath))
+                }
+            }
+        }
+
+        drawSegmentsForVisualization(table, segments, scaleX, scaleY)
+        return segments
     }
 
     // Full processing pipeline for detecting red roads:

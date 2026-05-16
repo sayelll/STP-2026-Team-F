@@ -29,7 +29,7 @@ import model.*
 import utils.Constants
 import kotlin.math.*
 
-private const val TEST_IMG_PATH = "src/RoadDetection/resources/Road_example_two_roads.png"
+private const val TEST_IMG_PATH = "src/RoadDetection/resources/road_example_complicated.png"
 private const val ROAD_STROKE_WIDTH = 7.0
 private const val ENDPOINT_LENGTH = 40.0
 
@@ -42,6 +42,13 @@ class RoadViewScene(
         val xDist = 30.0  // Distance from the edges of the screen on the x-Axis
         val roadNetwork = graph.getRoadNetwork()
         val transform = createGraphScreenTransform(graph, UI.WINDOW_WIDTH, UI.WINDOW_HEIGHT)
+
+        for (point in graph.getPoints()){
+            println("point: ${point.getX()}, ${point.getY()}")
+        }
+        for (edge in graph.getEdges()){
+            println("edge: (${edge.getStartPoint().getX()}, ${edge.getStartPoint().getY()}), (${edge.getEndPoint().getX()}, ${edge.getEndPoint().getY()})")
+        }
 
         graph.let {
             image(drawGraphToBitmap(it, UI.WINDOW_WIDTH, UI.WINDOW_HEIGHT))
@@ -377,10 +384,24 @@ fun createRoadDetectionMainLevel(): Graph {
     return createRoadDetectionLevelFromImage(TEST_IMG_PATH)
 }
 
+/**
+ * Creates a Graph from one road-detection input image.
+ *
+ * Arguments:
+ * - imagePath: File path to the image that should be analyzed by RoadDetection.
+ *
+ * Returns:
+ * - A Graph whose points and edges represent the detected road network.
+ *
+ * Behavior:
+ * - Runs road detection on the image and receives graph-ready road segments.
+ * - Converts those segments into model.Point and model.Edge objects.
+ * - Uses segment-based graph construction so crossings and branches do not become one incorrect polyline.
+ */
 fun createRoadDetectionLevelFromImage(imagePath: String): Graph {
     val graph = Graph()
-    val roadPoints = detectRoadPointsFromImage(imagePath)
-    addPolylineToGraph(roadPoints, graph)
+    val roadSegments = detectRoadSegmentsFromImage(imagePath)
+    addRoadSegmentsToGraph(roadSegments, graph)
 
     //val firstRoadPoint = roadPoints.firstOrNull() ?: RoadPoint(80.0, 120.0)
     //val lastRoadPoint = roadPoints.lastOrNull() ?: RoadPoint(720.0, 120.0)
@@ -390,9 +411,88 @@ fun createRoadDetectionLevelFromImage(imagePath: String): Graph {
     //return Level(1, "Detected road", sink, source)
 }
 
+/**
+ * Loads an image and detects its red roads as separate graph-ready segments.
+ *
+ * Arguments:
+ * - imagePath: File path to the source image.
+ *
+ * Returns:
+ * - A list of road segments. Each inner list contains ordered RoadPoint values in centimeters.
+ *
+ * Behavior:
+ * - Reads the image with OpenCV imread.
+ * - Delegates the image-processing work to RoadDetection.detectRoadSegmentsRed.
+ * - Keeps crossings and branches as separate segment endpoints instead of forcing all roads into one path.
+ */
+private fun detectRoadSegmentsFromImage(imagePath: String): List<List<RoadPoint>> {
+    val image = imread(imagePath)
+    return RoadDetection().detectRoadSegmentsRed(image)
+}
+
 private fun detectRoadPointsFromImage(imagePath: String): List<RoadPoint> {
     val image = imread(imagePath)
     return RoadDetection().detectRoadPolylineRed(image)
+}
+
+/**
+ * Converts detected road segments into the domain Graph structure used by the game view.
+ *
+ * Arguments:
+ * - roadSegments: Segment lists returned by RoadDetection. Each segment is an ordered road piece.
+ * - graph: Graph instance that should receive the generated points and edges.
+ *
+ * Returns:
+ * - Nothing. The provided graph is modified in place.
+ *
+ * Behavior:
+ * - Reuses existing graph points when a new segment endpoint is very close to an already-created point.
+ * - This merges branch and crossing coordinates that may differ by a fraction because they came from pixels.
+ * - Creates one Edge for every consecutive pair of points inside each segment.
+ * - Avoids connecting the end of one independent segment to the start of another unrelated segment.
+ */
+private fun addRoadSegmentsToGraph(roadSegments: List<List<RoadPoint>>, graph: Graph) {
+    val graphPoints = mutableListOf<Point>()
+
+    /**
+     * Finds an existing graph point near the detected road point or creates a new one.
+     *
+     * Arguments:
+     * - roadPoint: Detected road coordinate in centimeters.
+     *
+     * Returns:
+     * - A model.Point that belongs to the target graph.
+     *
+     * Behavior:
+     * - Uses a small distance tolerance to merge nearly identical points at crossings and branches.
+     * - Creates and remembers a new Point only when no existing point is close enough.
+     */
+    fun getOrCreateGraphPoint(roadPoint: RoadPoint): Point {
+        val existingPoint = graphPoints.firstOrNull { point ->
+            val dx = point.getX() - roadPoint.x
+            val dy = point.getY() - roadPoint.y
+            sqrt(dx * dx + dy * dy) <= 1.0
+        }
+
+        if (existingPoint != null) return existingPoint
+
+        val graphPoint = Point(roadPoint.x, roadPoint.y, graph)
+        graphPoints.add(graphPoint)
+        return graphPoint
+    }
+
+    // Each segment is already ordered from one graph node to another, so zipWithNext can safely create
+    // edges within that segment without accidentally connecting independent roads.
+    for (segment in roadSegments) {
+        segment.zipWithNext { startRoadPoint, endRoadPoint ->
+            val startPoint = getOrCreateGraphPoint(startRoadPoint)
+            val endPoint = getOrCreateGraphPoint(endRoadPoint)
+            if (startPoint !== endPoint) {
+                val weight = distanceBetween(startPoint, endPoint)
+                graph.addEdge(Edge(startPoint, endPoint, weight, graph))
+            }
+        }
+    }
 }
 
 private fun addPolylineToGraph(polyline: List<RoadPoint>, graph: Graph) {
