@@ -29,7 +29,7 @@ import model.*
 import utils.Constants
 import kotlin.math.*
 
-private const val TEST_IMG_PATH = "src/RoadDetection/resources/Road.png"
+private const val TEST_IMG_PATH = "src/RoadDetection/resources/Road_example_two_roads.png"
 private const val ROAD_STROKE_WIDTH = 7.0
 private const val ENDPOINT_LENGTH = 40.0
 

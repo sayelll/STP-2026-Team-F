@@ -2,15 +2,82 @@ package RoadDetection.JavaCV
 
 
 import org.bytedeco.opencv.global.opencv_core.*
+import org.bytedeco.opencv.global.opencv_imgcodecs.imwrite
 import org.bytedeco.opencv.global.opencv_imgproc.*
 import org.bytedeco.opencv.global.opencv_highgui.*
 import org.bytedeco.opencv.opencv_core.*
 import org.bytedeco.opencv.global.opencv_ximgproc.THINNING_ZHANGSUEN
 import org.bytedeco.opencv.global.opencv_ximgproc.thinning
+import java.nio.file.Files
+import java.nio.file.Paths
 
 data class RoadPoint(val x: Double, val y: Double)
 
 class RoadDetection {
+    private var highGuiAvailable = true
+    private val debugOutputDir = Paths.get(System.getProperty("user.dir"), "road-detection-debug")
+
+    private fun showProcessingStep(windowName: String, image: Mat) {
+        val threadName = Thread.currentThread().name
+        val isKorgeRenderThread = threadName.contains("Java2D") || threadName.contains("AWT")
+
+        if (highGuiAvailable && !isKorgeRenderThread) {
+            try {
+                imshow(windowName, image)
+                waitKey(1)
+                return
+            } catch (_: RuntimeException) {
+                highGuiAvailable = false
+            }
+        }
+
+        Files.createDirectories(debugOutputDir)
+        val fileName = windowName
+            .lowercase()
+            .replace(Regex("[^a-z0-9]+"), "-")
+            .trim('-') + ".png"
+        val outputPath = debugOutputDir.resolve(fileName)
+        imwrite(outputPath.toString(), image)
+        println("Road detection debug image saved: ${outputPath.toAbsolutePath()}")
+    }
+
+    private fun findTableBoundingRect(contours: MatVector, imageWidth: Int, imageHeight: Int): Rect {
+        val minimumTablePartArea = imageWidth * imageHeight * 0.01
+        var minX = imageWidth
+        var minY = imageHeight
+        var maxX = 0
+        var maxY = 0
+        var foundTablePart = false
+
+        for (contourIndex in 0 until contours.size().toInt()) {
+            val contour = contours[contourIndex.toLong()]
+            if (contourArea(contour) < minimumTablePartArea) continue
+
+            val rect = boundingRect(contour)
+            minX = minOf(minX, rect.x())
+            minY = minOf(minY, rect.y())
+            maxX = maxOf(maxX, rect.x() + rect.width())
+            maxY = maxOf(maxY, rect.y() + rect.height())
+            foundTablePart = true
+        }
+
+        if (!foundTablePart) {
+            val largestContourIndex = findLargestContourIndex(contours)
+            if (largestContourIndex < 0) {
+                throw IllegalStateException("No table contour found")
+            }
+            return boundingRect(contours[largestContourIndex.toLong()])
+        }
+
+        val paddingX = (imageWidth * 0.01).toInt()
+        val paddingY = (imageHeight * 0.01).toInt()
+        val x = (minX - paddingX).coerceAtLeast(0)
+        val y = (minY - paddingY).coerceAtLeast(0)
+        val right = (maxX + paddingX).coerceAtMost(imageWidth)
+        val bottom = (maxY + paddingY).coerceAtMost(imageHeight)
+
+        return Rect(x, y, right - x, bottom - y)
+    }
 
     // Sorts the polyline points so that they form a continuous ordered path.
     // Starts with the point with the smallest X value, then repeatedly selects
@@ -44,7 +111,7 @@ class RoadDetection {
     // 2. Apply Gaussian blur to remove noise and close small gaps caused by colored roads.
     // 3. Apply threshold to obtain a binary image (table = white, background = black).
     // 4. Apply morphological closing to fill remaining holes in the table region.
-    // 5. Detect all contours and select the one with the largest area (the table).
+    // 5. Detect all relevant table contours and combine their bounding boxes.
     // 6. Crop the ORIGINAL color image to the detected table rectangle.
     fun extractTable(image: Mat): Triple<Mat, Double, Double> {
         // Read the image into an OpenCV matrix.
@@ -54,46 +121,44 @@ class RoadDetection {
         if (sourceImage.empty()) {
             throw IllegalArgumentException("Image not found: $image or Input image is empty")
         }
+        showProcessingStep("01 Original Image", sourceImage)
 
         // 1.
         // Grayscale
         val gray = Mat()
         cvtColor(sourceImage, gray, COLOR_BGR2GRAY)
-        //imshow("gray Image", gray)
+        showProcessingStep("02 Gray Image", gray)
 
         // 2.
         // Smooth: blur to reduce image noise and details
         val blurredImage = Mat()
         GaussianBlur(gray, blurredImage, Size(5, 5), 0.0)
+        showProcessingStep("03 Blurred Image", blurredImage)
 
         // Threshold to create binary image
         val binaryImage = Mat()
         threshold(blurredImage, binaryImage, 170.0, 255.0, THRESH_BINARY)
+        showProcessingStep("04 Binary Image", binaryImage)
 
         // Closing to fill holes in the table region
         val kernel = getStructuringElement(MORPH_RECT, Size(3, 3))
         val closedImage = Mat()
         morphologyEx(binaryImage, closedImage, MORPH_CLOSE, kernel)
+        showProcessingStep("05 Closed Image", closedImage)
 
         // 3.
-        // Find table contour (Largest contour = table)
-        // and Table position extracted
+        // Find relevant table contours and combine their bounds. The road can split the white table
+        // into multiple contours, so using only the largest contour would crop away other table parts.
         val contourDetectionImage = closedImage.clone()
         val tableContours = MatVector()
         findContours(contourDetectionImage, tableContours, RETR_EXTERNAL, CHAIN_APPROX_SIMPLE)
 
-        val tableIndex = findLargestContourIndex(tableContours)
-        if (tableIndex < 0) {
-            throw IllegalStateException("No table contour found")
-        }
-        val tableContour = tableContours[tableIndex.toLong()]
-
         // 4.
         // Crop original image to table region
-        //boundingRect() Calculates the smallest axis-aligned rectangle that completely encloses this contour.
-        val tableRect = boundingRect(tableContour)
+        val tableRect = findTableBoundingRect(tableContours, sourceImage.cols(), sourceImage.rows())
         //a cropped section from sourceImage.
         val tableImage = Mat(sourceImage, tableRect).clone()
+        showProcessingStep("06 Extracted Table", tableImage)
 
         // 5.
         // Compute scaling factor (real size vs pixel size)
@@ -122,7 +187,7 @@ class RoadDetection {
             0
         )
 
-        imshow("Polyline Result", polylineImage)
+        showProcessingStep("10 Polyline Result", polylineImage)
     }
 
     // 6. Convert to HSV and segment RED line
@@ -132,6 +197,7 @@ class RoadDetection {
     fun extractRedMask(srcImage: Mat): Mat {
         val hsvImage = Mat()
         cvtColor(srcImage, hsvImage, COLOR_BGR2HSV)
+        showProcessingStep("07 HSV Image", hsvImage)
         // Extract red regions from the HSV image.
         val lowerRedMask = Mat()
         val upperRedMask = Mat()
@@ -151,6 +217,7 @@ class RoadDetection {
         // Used to bridge gaps caused by highlights, shadows, and white chain links in real camera images.
         val roadKernel = getStructuringElement(MORPH_RECT, Size(11, 11))
         morphologyEx(redMask, redMask, MORPH_CLOSE, roadKernel)
+        showProcessingStep("08 Red Mask", redMask)
 
         return redMask
     }
@@ -192,6 +259,7 @@ class RoadDetection {
     fun skeletonize(mask: Mat): Mat {
         val skel = Mat()
         thinning(mask, skel, THINNING_ZHANGSUEN)
+        showProcessingStep("09 Skeleton Image", skel)
         return skel
     }
 
@@ -231,6 +299,7 @@ class RoadDetection {
         // Polyline approximation
         val polyline = Mat()
         approxPolyDP(mergedAllRoad, polyline, 20.0, false)
+        Draw_polyline_for_visualization(table, polyline)
 
         //10.
         // Convert polyline points to real-world coordinates and output
