@@ -73,10 +73,11 @@ class RoadViewScene(
                     if (UI.HIDE_BUTTONS) { this.alpha = 0.0 }
                 }.clicked {
                     // TODO: temporary implementation until spawn-configuration of Source is implemented
-                    val path = graph.getPoints()
+                    val source = level.getSource()
+                    val path = graph.getBestPath(source)
 
                     val vehicleType = VehicleType("car", 70.0, 4.0, 4.0)
-                    val vehicle = Vehicle(vehicleType, path[0], "yellow", 0, roadNetwork, path.drop(1).toMutableList())
+                    val vehicle = Vehicle(vehicleType, source, "yellow", 0, roadNetwork, path.drop(1).toMutableList())
                     // simulate vehicle on the simulation layer
                     vehicle.drive(simulationLayer, 4.8, transform)
                 }
@@ -277,7 +278,7 @@ private fun SContainer.drawSink(sink: Sink) {
     if (!onEdge) throw IllegalArgumentException(
         "Position ($posX, $posY) is not on screen Edge"
     )
-    
+
     // init the angle depending on sccreenside
     if (posX == 0.0) { // Left Screen
         directionDeg = 180.0

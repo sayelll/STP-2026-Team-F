@@ -55,9 +55,6 @@ class Graph(
 
         val (dist, prev) = runDijkstra(source)
 
-        // TODO:
-        //  Cars rigidly take the shortest route.
-        //  Replace minByOrNull to get dynamic path finding
         val targetSink = sinks
             .filter { dist[it] != Double.MAX_VALUE }
             .minByOrNull { dist[it]!! }
