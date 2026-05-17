@@ -78,12 +78,6 @@ class RoadViewScene(
                     val source = level.getSource()
                     val path = graph.getBestPath(source)
 
-                    for(point in path){
-                        val x = point.getX()
-                        val y = point.getY()
-                        println("Point x: $x | y: $y")
-                    }
-
                     val vehicleType = VehicleType("car", 200.0, 20.0, 4.0)
                     val vehicle = Vehicle(vehicleType, path[0], "yellow", 0, roadNetwork, path.drop(1).toMutableList())
                     // simulate vehicle on the simulation layer
@@ -171,6 +165,8 @@ class RoadViewScene(
 
 }
 
+// Uses the levels graph instead of constructors graph, if it isn't empty.
+// Connects the source and sink to that graph if necessary
 private fun prepareGraphForLevel(level: Level, fallbackGraph: Graph): Graph {
     val levelGraph = level.getRoadNetwork().getGraph()
     val graph = if (levelGraph != null && levelGraph.getEdges().isNotEmpty()) {
@@ -187,6 +183,7 @@ private fun prepareGraphForLevel(level: Level, fallbackGraph: Graph): Graph {
     return graph
 }
 
+// Finds the closest point to the source and sink respectively and adds the missing edges
 private fun connectEndpointsToGraph(level: Level, graph: Graph) {
     val source = level.getSource()
     val sink = level.getSink()
@@ -213,6 +210,7 @@ private fun connectEndpointsToGraph(level: Level, graph: Graph) {
     }
 }
 
+// Returns the closest point to (x, y) that is neither source nor sink
 private fun findNearestRoadPoint(graph: Graph, x: Double, y: Double, source: Source, sink: Sink): Point? {
     return graph.getPoints()
         .filter { point -> point !== source && point !== sink }
@@ -223,6 +221,7 @@ private fun findNearestRoadPoint(graph: Graph, x: Double, y: Double, source: Sou
         }
 }
 
+// Checks if any edge connects start- and end-point and creates a new edge between them if there isn't one
 private fun addEdgeIfMissing(graph: Graph, start: Point, end: Point) {
     val edgeExists = graph.getEdges().any { edge ->
         edge.getStartPoint() === start && edge.getEndPoint() === end
