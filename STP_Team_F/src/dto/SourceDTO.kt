@@ -11,7 +11,10 @@ data class SourceDTO(
     val direction: Double,
     val spawnRate: Double,
     val color: String,
-    val spawnCount: Int
+    val spawnCount: Int,
+    val maxSpawnCount: Int,
+    val vehicleSpawnQueue: List<VehicleTypeDTO>,
+    val spawnTimer: Double
 )
 
 // Converts a Source object to a Source DTO.
@@ -22,7 +25,10 @@ fun Source.toDTO(): SourceDTO {
         direction = getDirection(),
         spawnRate = getSpawnRate(),
         color = getColor(),
-        spawnCount = getSpawnCount()
+        spawnCount = getSpawnCount(),
+        maxSpawnCount = getMaxSpawnCount(),
+        vehicleSpawnQueue = getVehicleSpawnQueue().map { it.toDTO() },
+        spawnTimer = getSpawnTimer()
     )
 }
 
@@ -35,6 +41,9 @@ fun SourceDTO.toDomain(graph: Graph): Source {
         spawnRate = spawnRate,
         color = color,
         spawnCount = spawnCount,
-        graph = graph
+        graph = graph,
+        maxSpawnCount = maxSpawnCount,
+        vehicleSpawnQueue = vehicleSpawnQueue.map { it.toDomain() }.toMutableList(),
+        spawnTimer = spawnTimer
     )
 }
