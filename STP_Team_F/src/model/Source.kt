@@ -7,6 +7,9 @@ class Source(
     private var spawnRate: Double,
     private val color: String,
     private var spawnCount: Int,
+    private var maxSpawnCount: Int,
+    private var vehicleSpawnQueue: MutableList<VehicleType>,
+    private var spawnTimer: Double = 0.0,
     graph: Graph
 ) : Point(x, y, graph) {
 
@@ -21,4 +24,44 @@ class Source(
 
     fun getSpawnCount(): Int = spawnCount
     fun setSpawnCount(value: Int) { spawnCount = value }
+
+    fun getMaxSpawnCount(): Int = maxSpawnCount
+    fun setMaxSpawnCount(value: Int) { maxSpawnCount = value }
+
+    fun getVehicleSpawnQueue(): MutableList<VehicleType> = vehicleSpawnQueue
+    fun setVehicleSpawnQueue(value: MutableList<VehicleType>){ vehicleSpawnQueue = value }
+
+    fun getSpawnTimer(): Double = spawnTimer
+    fun setSpawnTimer(value: Double){ spawnTimer = value }
+
+    // Spawn-Logik
+
+    // Increases the internal spawn timer by the elapsed delta time.
+    fun updateTimer(dt: Double) {
+        spawnTimer += dt
+    }
+
+    // Checks whether the source is allowed to spawn a vehicle:
+    //     - enough time passed?
+    //     - spawn limit not reached?
+    //     - queue not empty?
+    fun canSpawn(): Boolean {
+        return spawnTimer >= spawnRate &&
+            spawnCount < maxSpawnCount &&
+            vehicleSpawnQueue.isNotEmpty()
+    }
+
+    // Provides the next vehicle type to spawn
+    // If spawning is not allowed, return nothing
+    // else
+    // - timer reset
+    // - spawn counter is incremented,
+    // - Remove and return the next vehicle type from the queue
+    fun provideSpawnData(): VehicleType? {
+        if(!canSpawn()) return null
+
+        spawnTimer = 0.0
+        spawnCount++
+        return vehicleSpawnQueue.removeAt(0)
+    }
 }
