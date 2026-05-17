@@ -3,6 +3,7 @@ package model
 open class Point(
     private val x: Double,
     private val y: Double,
+    private val elevation: Int,
     private var graph: Graph
 ) {
     // Attributes
@@ -14,6 +15,8 @@ open class Point(
     private var vehicle: Vehicle? = null
 
     private var edge: Edge? = null
+
+
 
     // calculates distance (euklid) between two points
     fun distanceTo(other: Point): Double {
@@ -27,7 +30,7 @@ open class Point(
         val newX = this.getX() + (target.getX() - this.getX()) * t
         val newY = this.getY() + (target.getY() - this.getY()) * t
         val graphTemp = Graph()
-        return Point(newX, newY, graphTemp)
+        return Point(newX, newY, 0,graphTemp)
     }
 
     // Getter & Setter
@@ -35,6 +38,8 @@ open class Point(
     fun getX(): Double = x
 
     fun getY(): Double = y
+
+    fun getElevation(): Int = elevation
 
     // Sync relation with Graph
     fun getGraph(): Graph = graph

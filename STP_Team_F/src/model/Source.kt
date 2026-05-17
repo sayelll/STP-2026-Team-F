@@ -3,12 +3,13 @@ package model
 class Source(
     x: Double,
     y: Double,
+    elevation:Int,
     private val direction: Double,
     private var spawnRate: Double,
     private val color: String,
     private var spawnCount: Int,
     graph: Graph
-) : Point(x, y, graph) {
+) : Point(x, y, elevation,graph) {
 
     // Getter & Setter
 
