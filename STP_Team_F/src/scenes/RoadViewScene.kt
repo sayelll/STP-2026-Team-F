@@ -35,13 +35,12 @@ private const val ENDPOINT_LENGTH = 40.0
 
 // This is the main screen where the building phase and simulation will take place
 class RoadViewScene(
-    private val graph: Graph = createRoadDetectionMainLevel(),
+    private var graph: Graph = createRoadDetectionMainLevel(),
     private val level: Level
 ) : Scene() {
     override suspend fun SContainer.sceneMain() {
         val xDist = 30.0  // Distance from the edges of the screen on the x-Axis
-        val roadNetwork = graph.getRoadNetwork()
-        val transform = createGraphScreenTransform(graph, UI.WINDOW_WIDTH, UI.WINDOW_HEIGHT)
+        graph = prepareGraphForLevel(level, graph)
 
         graph.let {
             image(drawGraphToBitmap(it, UI.WINDOW_WIDTH, UI.WINDOW_HEIGHT))
@@ -73,11 +72,20 @@ class RoadViewScene(
                     if (UI.HIDE_BUTTONS) { this.alpha = 0.0 }
                 }.clicked {
                     // TODO: temporary implementation until spawn-configuration of Source is implemented
+                    graph = level.getRoadNetwork().getGraph() ?: return@clicked
+                    val roadNetwork = graph.getRoadNetwork()
+                    val transform = createGraphScreenTransform(graph, UI.WINDOW_WIDTH, UI.WINDOW_HEIGHT)
                     val source = level.getSource()
                     val path = graph.getBestPath(source)
 
-                    val vehicleType = VehicleType("car", 70.0, 4.0, 4.0)
-                    val vehicle = Vehicle(vehicleType, source, "yellow", 0, roadNetwork, path.drop(1).toMutableList())
+                    for(point in path){
+                        val x = point.getX()
+                        val y = point.getY()
+                        println("Point x: $x | y: $y")
+                    }
+
+                    val vehicleType = VehicleType("car", 200.0, 20.0, 4.0)
+                    val vehicle = Vehicle(vehicleType, path[0], "yellow", 0, roadNetwork, path.drop(1).toMutableList())
                     // simulate vehicle on the simulation layer
                     vehicle.drive(simulationLayer, 4.8, transform)
                 }
@@ -162,6 +170,81 @@ class RoadViewScene(
     }
 
 }
+
+private fun prepareGraphForLevel(level: Level, fallbackGraph: Graph): Graph {
+    val levelGraph = level.getRoadNetwork().getGraph()
+    val graph = if (levelGraph != null && levelGraph.getEdges().isNotEmpty()) {
+        levelGraph
+    } else {
+        fallbackGraph
+    }
+
+    level.getSource().setGraph(graph)
+    level.getSink().setGraph(graph)
+    level.getRoadNetwork().setGraph(graph)
+    connectEndpointsToGraph(level, graph)
+
+    return graph
+}
+
+private fun connectEndpointsToGraph(level: Level, graph: Graph) {
+    val source = level.getSource()
+    val sink = level.getSink()
+
+    findNearestRoadPoint(
+        graph = graph,
+        x = source.getX() + ENDPOINT_LENGTH / 2.0 * cos(source.getDirection() * PI / 180.0),
+        y = source.getY() + ENDPOINT_LENGTH / 2.0 * sin(source.getDirection() * PI / 180.0),
+        source = source,
+        sink = sink
+    )?.let { roadPoint ->
+        addEdgeIfMissing(graph, source, roadPoint)
+    }
+
+    val sinkDirection = getSinkDirection(sink)
+    findNearestRoadPoint(
+        graph = graph,
+        x = sink.getX() - ENDPOINT_LENGTH / 2.0 * cos(sinkDirection * PI / 180.0),
+        y = sink.getY() - ENDPOINT_LENGTH / 2.0 * sin(sinkDirection * PI / 180.0),
+        source = source,
+        sink = sink
+    )?.let { roadPoint ->
+        addEdgeIfMissing(graph, roadPoint, sink)
+    }
+}
+
+private fun findNearestRoadPoint(graph: Graph, x: Double, y: Double, source: Source, sink: Sink): Point? {
+    return graph.getPoints()
+        .filter { point -> point !== source && point !== sink }
+        .minByOrNull { point ->
+            val dx = point.getX() - x
+            val dy = point.getY() - y
+            sqrt(dx * dx + dy * dy)
+        }
+}
+
+private fun addEdgeIfMissing(graph: Graph, start: Point, end: Point) {
+    val edgeExists = graph.getEdges().any { edge ->
+        edge.getStartPoint() === start && edge.getEndPoint() === end
+    }
+    if (!edgeExists) {
+        graph.addEdge(Edge(start, end, distanceBetween(start, end), graph))
+    }
+}
+
+private fun getSinkDirection(sink: Sink): Double {
+    val screenWidth = UI.WINDOW_WIDTH * UI.SCALE
+    val screenHeight = UI.WINDOW_HEIGHT * UI.SCALE
+
+    return when {
+        sink.getX() == 0.0 -> 180.0
+        sink.getX() == screenWidth -> 0.0
+        sink.getY() == 0.0 -> 270.0
+        sink.getY() == screenHeight -> 90.0
+        else -> 0.0
+    }
+}
+
 private fun SContainer.drawLevel(level: Level) {
     // Draw source and sink from level
     val source = level.getSource()
@@ -381,6 +464,7 @@ fun createRoadDetectionMainLevel(): Graph {
 fun createRoadDetectionLevelFromImage(imagePath: String): Graph {
     val graph = Graph()
     val roadPoints = detectRoadPointsFromImage(imagePath)
+    print(roadPoints)
     addPolylineToGraph(roadPoints, graph)
 
     //val firstRoadPoint = roadPoints.firstOrNull() ?: RoadPoint(80.0, 120.0)

@@ -16,7 +16,11 @@ class Level(
     private var savedAt: String? = null
 
     init {
-        roadNetwork.setGraph(source.getGraph())
+        val graph = source.getGraph()
+        if (sink.getGraph() !== graph) {
+            sink.setGraph(graph)
+        }
+        roadNetwork.setGraph(graph)
     }
 
     // Getter & Setter
