@@ -3,6 +3,7 @@ package model
 class Source(
     x: Double,
     y: Double,
+    elevation: Int,
     private val direction: Double,
     private var spawnRate: Double,
     private val color: String,
@@ -11,7 +12,8 @@ class Source(
     private var vehicleSpawnQueue: MutableList<VehicleType>,
     private var spawnTimer: Double = 0.0,
     graph: Graph
-) : Point(x, y, graph) {
+
+) : Point(x, y, graph, elevation) {
 
     // Getter & Setter
 
