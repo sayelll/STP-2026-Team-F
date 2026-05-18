@@ -3,11 +3,17 @@ package model
 open class Point(
     private val x: Double,
     private val y: Double,
-    private var graph: Graph
+    private var graph: Graph,
+    private val elevation: Int
 ) {
     // Attributes
 
     init {
+        if(elevation !in 0..2) {
+            throw IllegalArgumentException(
+                "Elevation must be 0, 1 or 2, but was $elevation"
+            )
+        }
         graph.addPoint(this)
     }
 
@@ -27,7 +33,7 @@ open class Point(
         val newX = this.getX() + (target.getX() - this.getX()) * t
         val newY = this.getY() + (target.getY() - this.getY()) * t
         val graphTemp = Graph()
-        return Point(newX, newY, graphTemp)
+        return Point(newX, newY, elevation = elevation , graph = graphTemp)
     }
 
     // Getter & Setter
@@ -35,6 +41,8 @@ open class Point(
     fun getX(): Double = x
 
     fun getY(): Double = y
+
+    fun getElevation(): Int = elevation
 
     // Sync relation with Graph
     fun getGraph(): Graph = graph
