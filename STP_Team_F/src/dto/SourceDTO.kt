@@ -8,6 +8,7 @@ import model.Source
 data class SourceDTO(
     val x: Double,
     val y: Double,
+    val elevation:Int,
     val direction: Double,
     val spawnRate: Double,
     val color: String,
@@ -19,6 +20,7 @@ fun Source.toDTO(): SourceDTO {
     return SourceDTO(
         x = getX(),
         y = getY(),
+        elevation=getElevation(),
         direction = getDirection(),
         spawnRate = getSpawnRate(),
         color = getColor(),
@@ -31,6 +33,7 @@ fun SourceDTO.toDomain(graph: Graph): Source {
     return Source(
         x = x,
         y = y,
+        elevation=elevation,
         direction = direction,
         spawnRate = spawnRate,
         color = color,

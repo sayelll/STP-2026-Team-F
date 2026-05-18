@@ -8,6 +8,7 @@ import model.Point
 data class PointDTO(
     val id: Int,
     val x: Double,
+    val elevation: Int,
     val y: Double
 )
 
@@ -17,6 +18,7 @@ fun Point.toDTO(id: Int): PointDTO {
     return PointDTO(
         id = id,
         x = getX(),
+        elevation = getElevation(),
         y = getY()
     )
 }
@@ -26,6 +28,7 @@ fun PointDTO.toDomain(graph: Graph): Point {
     return Point(
         x = x,
         y = y,
+        elevation = elevation,
         graph = graph
     )
 }
