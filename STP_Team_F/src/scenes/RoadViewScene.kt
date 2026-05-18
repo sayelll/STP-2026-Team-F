@@ -36,7 +36,9 @@ import kotlin.math.*
 //private const val TEST_IMG_PATH = "src/RoadDetection/resources/road_complicated.png"
 //private const val TEST_IMG_PATH = "src/RoadDetection/resources/road_example_1.png"
 //private const val TEST_IMG_PATH = "src/RoadDetection/resources/road_example_2.png"
-private const val TEST_IMG_PATH = "src/RoadDetection/resources/road_3.png"
+//private const val TEST_IMG_PATH = "src/RoadDetection/resources/road_3.png"
+private const val TEST_IMG_PATH = "src/RoadDetection/resources/road_6.png"
+
 
 
 
