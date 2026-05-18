@@ -12,6 +12,7 @@ import model.Graph
 import model.Level
 import model.Sink
 import model.Source
+import model.VehicleType
 import scenes.LevelOverviewScene
 import service.LevelJsonStore
 import java.io.File
@@ -47,9 +48,8 @@ class UiUseCaseTest : ViewsForTesting() {
             Level(
                 it,
                 "This is Level $it",
-                Sink(10.0, 10.0, 0, "red", 5, Graph()),
-                Source(100.0, 100.0, 0, 0.0, 10.0, "red", 10, 0, mutableListOf(), 0.0, Graph())
-
+                Sink(0.0, 10.0, 0, "red", 5, Graph()), // FIX: x auf 0.0 gesetzt (Bildschirmrand)
+                Source(100.0, 100.0, 0, 0.0, 10.0, "red", 10, 0, mutableListOf(VehicleType.CAR), 0.0, Graph())
             )
         }
         container.changeTo { LevelOverviewScene(levels, true) }
@@ -92,8 +92,8 @@ class UiUseCaseTest : ViewsForTesting() {
             Level(
                 it,
                 "Level $it",
-                Sink(10.0, 10.0, 0, "red", 5, Graph()),
-                Source(100.0, 100.0, 0, 0.0, 10.0, "red", 10, 0, mutableListOf(), 0.0, Graph())
+                Sink(0.0, 10.0, 0, "red", 5, Graph()), // FIX: x auf 0.0 gesetzt (Bildschirmrand)
+                Source(100.0, 100.0, 0, 0.0, 10.0, "red", 10, 0, mutableListOf(VehicleType.CAR), 0.0, Graph())
             )
         }
         container.changeTo { LevelOverviewScene(levels, true) }
@@ -101,22 +101,21 @@ class UiUseCaseTest : ViewsForTesting() {
         // 1. A level is selected in the level overview
         delay(200.milliseconds)
         views.stage.findButtonWithText("Level 0")?.simulateClick()
-
         // 2. The level is saved
         delay(200.milliseconds)
         views.stage.descendantsOfType<Text>().firstOrNull { it.text == "+" }
             ?.parent?.descendantsOfType<UIButton>()?.firstOrNull()?.simulateClick()
         delay(100.milliseconds)
         views.stage.findButtonWithText("Speichern")?.simulateClick()
-
         // 3. Switch back to the level overview
+
         delay(200.milliseconds)
         views.stage.findButtonWithText("Zurück zur Übersicht")?.simulateClick()
         delay(200.milliseconds)
         // In saved levels, switch back to overview
         views.stage.findButtonWithText("Zur Übersicht")?.simulateClick()
-
         // 4. The same level (but unedited) is selected
+
         delay(200.milliseconds)
         views.stage.findButtonWithText("Level 0")?.simulateClick()
 
@@ -138,8 +137,8 @@ class UiUseCaseTest : ViewsForTesting() {
             Level(
                 it,
                 "Level $it",
-                Sink(10.0, 10.0, 0, "red", 5, Graph()),
-                Source(100.0, 100.0, 0, 0.0, 10.0, "red", 0, 10, mutableListOf(), 0.0, Graph())
+                Sink(0.0, 10.0, 0, "red", 5, Graph()), // FIX: x auf 0.0 gesetzt (Bildschirmrand)
+                Source(100.0, 100.0, 0, 0.0, 10.0, "red", 0, 10, mutableListOf(VehicleType.CAR), 0.0, Graph())
             )
         }
 
@@ -148,11 +147,9 @@ class UiUseCaseTest : ViewsForTesting() {
         }
 
         container.changeTo { LevelOverviewScene(levels, true) }
-
         // 1. Switch to saved levels
         delay(2000.milliseconds)
         views.stage.findButtonWithText("Gespeicherte Level")?.simulateClick()
-
         // Select level
         val button0 = views.stage.findButtonWithText("Level 3")
         assertNotNull(button0)
@@ -162,7 +159,6 @@ class UiUseCaseTest : ViewsForTesting() {
         // 2. Switch to level overview
         delay(200.milliseconds)
         views.stage.findButtonWithText("Zur Übersicht")?.simulateClick()
-
         // 3. A level from the second page is selected
         delay(200.milliseconds)
         views.stage.findButtonWithText("Nächste Seite")?.simulateClick()
@@ -172,15 +168,12 @@ class UiUseCaseTest : ViewsForTesting() {
 
         assertNotNull(button1)
         button1.simulateClick()
-
         // 4. Back to level overview
         delay(200.milliseconds)
         views.stage.descendantsOfType<Text>().firstOrNull { it.text == "+" }
             ?.parent?.descendantsOfType<UIButton>()?.firstOrNull()?.simulateClick()
         delay(100.milliseconds)
         views.stage.findButtonWithText("Zurück zur Übersicht")?.simulateClick()
-
         clearFiles()
     }
-
 }
