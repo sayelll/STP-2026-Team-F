@@ -40,7 +40,10 @@ class RoadViewScene(
 ) : Scene() {
     override suspend fun SContainer.sceneMain() {
         val xDist = 30.0  // Distance from the edges of the screen on the x-Axis
-        graph = prepareGraphForLevel(level, graph)
+
+        // Attach source and sink to the level graph if replaceExisting = false (default for now)
+        // Attach source and sink to the detected graph if replaceExisting = true
+        graph = prepareGraphForLevel(level, graph, false)
 
         graph.let {
             image(drawGraphToBitmap(it, UI.WINDOW_WIDTH, UI.WINDOW_HEIGHT))
@@ -71,7 +74,7 @@ class RoadViewScene(
                     size = parent?.size!!
                     if (UI.HIDE_BUTTONS) { this.alpha = 0.0 }
                 }.clicked {
-                    // TODO: temporary implementation until spawn-configuration of Source is implemented
+                    // TODO: temporary implementation until it is handled by Simulation Controller
                     graph = level.getRoadNetwork().getGraph() ?: return@clicked
                     val roadNetwork = graph.getRoadNetwork()
                     val transform = createGraphScreenTransform(graph, UI.WINDOW_WIDTH, UI.WINDOW_HEIGHT)
@@ -167,19 +170,17 @@ class RoadViewScene(
 
 // Uses the levels graph instead of constructors graph, if it isn't empty.
 // Connects the source and sink to that graph if necessary
-private fun prepareGraphForLevel(level: Level, fallbackGraph: Graph): Graph {
+private fun prepareGraphForLevel(level: Level, detectedGraph: Graph, replaceExisting: Boolean): Graph {
     val levelGraph = level.getRoadNetwork().getGraph()
-    val graph = if (levelGraph != null && levelGraph.getEdges().isNotEmpty()) {
+    val graph = if (!replaceExisting && levelGraph != null && levelGraph.getEdges().isNotEmpty()) {
         levelGraph
     } else {
-        fallbackGraph
+        detectedGraph
     }
-
-    level.getSource().setGraph(graph)
-    level.getSink().setGraph(graph)
-    level.getRoadNetwork().setGraph(graph)
+    if(graph.getEdges().isNotEmpty()) {
+        level.attachGraph(graph)
+    }
     connectEndpointsToGraph(level, graph)
-
     return graph
 }
 
