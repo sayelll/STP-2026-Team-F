@@ -284,6 +284,40 @@ class DomainModelTest {
     }
 
     @Test
+    fun getBestPathDirectionTest() {
+        val graph = Graph()
+        val source = Source(
+            x = 0.0,
+            y = 0.0,
+            direction = 0.0,
+            spawnRate = 1.0,
+            color = "red",
+            spawnCount = 0,
+            graph = graph,
+            elevation = 0
+        )
+        val sink = Sink(2.0, 0.0, 0, "red", 0, graph)
+        val validWaypoint = Point(1.0, 1.0, 0, graph)
+        val invalidWaypoint = Point(1.0, -1.0, 0, graph)
+
+        // Valid but longer path: source -> validWaypoint -> sink
+        val edge1 = Edge(source, validWaypoint, 10.0, graph)
+        val edge2 = Edge(validWaypoint, sink, 10.0, graph)
+
+        // Invalid but shorter path: source -> invalidWaypoint <- sink
+        // The edge from sink to invalidWaypoint means we would have to travel backwards from invalidWaypoint to sink.
+        val edge3 = Edge(source, invalidWaypoint, 1.0, graph)
+        val edge4 = Edge(sink, invalidWaypoint, 1.0, graph)
+
+        listOf(edge1, edge2, edge3, edge4).forEach { graph.addEdge(it) }
+
+        val path = graph.getBestPath(source)
+
+        // Path should take the longer route to respect edge direction
+        assertEquals(listOf(source, validWaypoint, sink), path)
+    }
+
+    @Test
     fun vehicleTest() {
         // Create two RoadNetworks and one vehicle that starts in the first RoadNetwork.
         val level = createTestLevel(
