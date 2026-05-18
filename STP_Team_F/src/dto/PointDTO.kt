@@ -9,7 +9,7 @@ data class PointDTO(
     val id: Int,
     val x: Double,
     val y: Double,
-    val elevation: Int
+    val elevation: Int = 0
 )
 
 // Converts a Point object to a Point DTO.

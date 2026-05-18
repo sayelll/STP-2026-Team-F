@@ -9,7 +9,7 @@ import kotlin.Int
 data class SourceDTO(
     val x: Double,
     val y: Double,
-    val elevation: Int,
+    val elevation: Int = 0,
     val direction: Double,
     val spawnRate: Double,
     val color: String,
