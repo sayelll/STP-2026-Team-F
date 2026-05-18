@@ -49,18 +49,12 @@ class Graph(
 
     fun getBestPath(source: Source): MutableList<Point> {
         val sinks = getSinks()
-        if (sinks.isEmpty()) throw IllegalStateException(
-            "No sink found in graph – cannot compute path for vehicle at $source"
-        )
-
         val (dist, prev) = runDijkstra(source)
 
         val targetSink = sinks
             .filter { dist[it] != Double.MAX_VALUE }
             .minByOrNull { dist[it]!! }
-            ?: throw IllegalStateException(
-                "No reachable sink from $source – check graph connectivity"
-            )
+            ?: return mutableListOf()
 
         return reconstructPath(prev, targetSink)
     }

@@ -9,6 +9,7 @@ import korlibs.korge.ui.clicked
 import korlibs.korge.ui.uiButton
 import korlibs.korge.ui.uiContainer
 import korlibs.korge.view.SContainer
+import korlibs.korge.view.align.centerXBetween
 import korlibs.korge.view.image
 import korlibs.korge.view.position
 import korlibs.korge.view.text
@@ -67,10 +68,21 @@ class RoadViewScene(
                 position(xDist, UI.Y_POS)
 
                 // Button visuals
-                renderButton(text = "Starte Simulation")
+                val enabledButton = container { renderButton(text = "Starte Simulation") }
+                val disabledButton = container { renderButton(text = "Simulation nicht startbar", color = Colors.RED) }
+                disabledButton.visible = false
+
+                // Error message that shows up when the sim button is pressed but getBestPath doesn't find a path
+                val notice = text("Manche Autos können ihre\nEndpunkte nicht erreichen", color = Colors.RED) {
+                    centerXBetween(0, UI.BUTTON_WIDTH)
+                    y = -40.0
+                    visible = false
+                }
+
+                fun sinkNotReachableNotice(enable : Boolean) { notice.visible = enable }
 
                 // Button logic
-                uiButton {
+                val simButton = uiButton {
                     size = parent?.size!!
                     if (UI.HIDE_BUTTONS) { this.alpha = 0.0 }
                 }.clicked {
@@ -81,12 +93,29 @@ class RoadViewScene(
                     val source = level.getSource()
                     val path = graph.getBestPath(source)
 
-                    val vehicleType = VehicleType("car", 200.0, 20.0, 4.0)
-                    val vehicle = Vehicle(vehicleType, path[0], "yellow", 0, roadNetwork, path.drop(1).toMutableList())
-                    // simulate vehicle on the simulation layer
-                    vehicle.drive(simulationLayer, 4.8, transform)
+                    // Sink is not reachable though it exists in the graph
+                    if(path.isEmpty()){
+                        sinkNotReachableNotice(true)
+
+                    // Sink is reachable > start simulation
+                    } else {
+                        sinkNotReachableNotice(false)
+                        val vehicleType = VehicleType("car", 200.0, 20.0, 4.0)
+                        val vehicle = Vehicle(vehicleType, path[0], "yellow", 0, roadNetwork, path.drop(1).toMutableList())
+                        // simulate vehicle on the simulation layer
+                        vehicle.drive(simulationLayer, 4.8, transform)
+                    }
+                }
+
+                // TODO: preliminary function that can be called in a continuous updater later on,
+                // TODO: whenever the graph doesn't have a sink. (not handled here for performance reasons)
+                fun enableSimButton(enable : Boolean) {
+                    enabledButton.visible = enable
+                    disabledButton.visible = !enable
+                    simButton.mouseEnabled = enable
                 }
             }
+
             // Button to go to the level overview
             uiContainer {
                 size = UI.DEFAULT_BUTTON_SIZE
