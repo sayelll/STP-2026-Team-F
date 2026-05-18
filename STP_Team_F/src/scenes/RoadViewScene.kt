@@ -277,7 +277,6 @@ private fun SContainer.drawSink(sink: Sink) {
     if (!onEdge) throw IllegalArgumentException(
         "Position ($posX, $posY) is not on screen Edge"
     )
-    
     // init the angle depending on sccreenside
     if (posX == 0.0) { // Left Screen
         directionDeg = 180.0
@@ -398,7 +397,7 @@ private fun detectRoadPointsFromImage(imagePath: String): List<RoadPoint> {
 private fun addPolylineToGraph(polyline: List<RoadPoint>, graph: Graph) {
     if (polyline.isEmpty()) return
 
-    val graphPoints = polyline.map { Point(it.x, it.y, graph) }
+    val graphPoints = polyline.map { Point(it.x, it.y, 0,graph) }
     graphPoints.zipWithNext { startPoint, endPoint ->
         val weight = distanceBetween(startPoint, endPoint)
         graph.addEdge(Edge(startPoint, endPoint, weight, graph))
@@ -414,7 +413,7 @@ private fun distanceBetween(startPoint: Point, endPoint: Point): Double {
 // Creates a dummy Source and Sink as well as a Graph object to initialize a temporary Level object.
 private fun createTemporaryLevel(id: Int, description: String): Level {
     val graph = Graph()
-    val source = Source(80.0, 120.0, 0.0, 1.0, "red", 0,10,mutableListOf(VehicleType.CAR), 5.0, graph)
-    val sink = Sink(720.0, 120.0, "red", 0, graph)
+    val source = Source(80.0, 120.0, 0,0.0, 1.0, "red", 0, graph)
+    val sink = Sink(720.0, 120.0, 0,"red", 0, graph)
     return Level(id, description, sink, source)
 }
