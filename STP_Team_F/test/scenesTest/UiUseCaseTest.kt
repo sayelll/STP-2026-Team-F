@@ -47,8 +47,9 @@ class UiUseCaseTest : ViewsForTesting() {
             Level(
                 it,
                 "This is Level $it",
-                Sink(10.0, 10.0, "red", 5, Graph()),
-                Source(100.0, 100.0, 0.0, 10.0, "red", 10, Graph())
+                Sink(10.0, 10.0, 0, "red", 5, Graph()),
+                Source(100.0, 100.0, 0, 0.0, 10.0, "red", 10, 0, mutableListOf(), 0.0, Graph())
+
             )
         }
         container.changeTo { LevelOverviewScene(levels, true) }
@@ -72,7 +73,10 @@ class UiUseCaseTest : ViewsForTesting() {
 
         val savedLevel = container.currentScene as? LevelOverviewScene
         assertEquals(toSaveLevel?.levelList[levelNr]?.getId(), savedLevel?.levelList[levelNr]?.getId())
-        assertEquals(toSaveLevel?.levelList[levelNr]?.getDescription(), savedLevel?.levelList[levelNr]?.getDescription())
+        assertEquals(
+            toSaveLevel?.levelList[levelNr]?.getDescription(),
+            savedLevel?.levelList[levelNr]?.getDescription()
+        )
     }
 
     @Test
@@ -88,8 +92,8 @@ class UiUseCaseTest : ViewsForTesting() {
             Level(
                 it,
                 "Level $it",
-                Sink(10.0, 10.0, "red", 5, Graph()),
-                Source(100.0, 100.0, 0.0, 10.0, "red", 10, Graph())
+                Sink(10.0, 10.0, 0, "red", 5, Graph()),
+                Source(100.0, 100.0, 0, 0.0, 10.0, "red", 10, 0, mutableListOf(), 0.0, Graph())
             )
         }
         container.changeTo { LevelOverviewScene(levels, true) }
@@ -134,12 +138,12 @@ class UiUseCaseTest : ViewsForTesting() {
             Level(
                 it,
                 "Level $it",
-                Sink(10.0, 10.0, "red", 5, Graph()),
-                Source(100.0, 100.0, 0.0, 10.0, "red", 10, Graph())
+                Sink(10.0, 10.0, 0, "red", 5, Graph()),
+                Source(100.0, 100.0, 0, 0.0, 10.0, "red", 0, 10, mutableListOf(), 0.0, Graph())
             )
         }
 
-        for(i in 0 until 10) {
+        for (i in 0 until 10) {
             playableLevels.saveLevel(levels[i])
         }
 

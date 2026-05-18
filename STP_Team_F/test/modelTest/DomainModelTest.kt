@@ -8,6 +8,8 @@ import model.Sink
 import model.Source
 import model.Vehicle
 import model.VehicleType
+import kotlin.Double
+import kotlin.String
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -28,6 +30,7 @@ class DomainModelTest {
             sink = Sink(
                 x = 100.0,
                 y = 100.0,
+                elevation = 0,
                 color = "red",
                 receivedCount = 0,
                 graph = graph
@@ -35,10 +38,14 @@ class DomainModelTest {
             source = Source(
                 x = 0.0,
                 y = 0.0,
+                elevation = 0,
                 direction = 0.0,
                 spawnRate = 1.0,
                 color = "red",
                 spawnCount = 0,
+                maxSpawnCount = 0,
+                vehicleSpawnQueue = mutableListOf(),
+                spawnTimer = 0.0,
                 graph = graph
             )
         )
@@ -51,16 +58,20 @@ class DomainModelTest {
         val source = Source(
             x = 0.0,
             y = 0.0,
+            elevation = 0,
             direction = 90.0,
             spawnRate = 1.0,
             color = "red",
             spawnCount = 0,
+            maxSpawnCount = 5,
+            vehicleSpawnQueue = mutableListOf(),
             graph = graph
         )
         // Create sink
         val sink = Sink(
             1.0,
             2.0,
+            0,
             "green",
             0,
             graph
@@ -126,7 +137,7 @@ class DomainModelTest {
                 acceleration = 1.0,
                 length = 4.0
             ),
-            currentPoint = Point(0.0, 0.0, secondGraph),
+            currentPoint = Point(0.0, 0.0, 0,secondGraph),
             color = "black",
             id = 99,
             roadNetwork = secondLevel.getRoadNetwork()
@@ -151,15 +162,15 @@ class DomainModelTest {
             id = 7,
             description = "Other level with graph"
         )
-        val start = Point(0.0, 0.0, graph)
-        val end = Point(10.0, 0.0, graph)
+        val start = Point(0.0, 0.0, 0,graph)
+        val end = Point(10.0, 0.0, 0,graph)
         val edge = Edge(
             startPoint = start,
             endPoint = end,
             weight = 10.0,
             graph = graph
         )
-        val secondEnd = Point(0.0, 0.0, graph)
+        val secondEnd = Point(0.0, 0.0, 0,graph)
         val secondEdge = Edge(
             startPoint = end,
             endPoint = secondEnd,
@@ -227,18 +238,18 @@ class DomainModelTest {
             acceleration = 1.0,
             length = 4.0
         )
-        val targetPoint = Point(10.0, 10.0, graph)
+        val targetPoint = Point(10.0, 10.0, 0,graph)
         val vehicle = Vehicle(
             type = vehicleType,
-            currentPoint = Point(0.0, 0.0, graph),
+            currentPoint = Point(0.0, 0.0, 0,graph),
             color = "blue",
             id = 1,
             roadNetwork = level.getRoadNetwork(),
             path = mutableListOf(targetPoint)
         )
         val currentPoint = vehicle.getCurrentPoint()
-        val newPoint = Point(5.0, 5.0, graph)
-        val newCurrentPoint = Point(2.0, 2.0, graph)
+        val newPoint = Point(5.0, 5.0, 0,graph)
+        val newCurrentPoint = Point(2.0, 2.0, 0,graph)
 
         // Move the vehicle from one point to another and into another RoadNetwork.
         vehicle.setPoint(currentPoint)
@@ -269,11 +280,11 @@ class DomainModelTest {
                 acceleration = 20.0,
                 length = 4.0
             ),
-            currentPoint = Point(0.0, 0.0, graph),
+            currentPoint = Point(0.0, 0.0, 0,graph),
             color = "red",
             id = 2,
             roadNetwork = secondLevel.getRoadNetwork(),
-            path = mutableListOf(Point(10.0, 0.0, graph))
+            path = mutableListOf(Point(10.0, 0.0, 0,graph))
         )
 
         movingVehicle.update(0.5)
@@ -296,8 +307,8 @@ class DomainModelTest {
         // Create a point in one graph and a vehicle that can be assigned to that point.
         val oldGraph = Graph()
         val newGraph = Graph()
-        val point = Point(5.0, 5.0, oldGraph)
-        val target = Point(8.0, 9.0, oldGraph)
+        val point = Point(5.0, 5.0, 0,oldGraph)
+        val target = Point(8.0, 9.0, 0,oldGraph)
         val level = createTestLevel(
             id = 10,
             description = "Level for point"
@@ -346,10 +357,10 @@ class DomainModelTest {
         // Create an edge with initial endpoints in one graph.
         val oldGraph = Graph()
         val newGraph = Graph()
-        val start = Point(0.0, 0.0, oldGraph)
-        val end = Point(10.0, 0.0, oldGraph)
-        val newStart = Point(1.0, 1.0, oldGraph)
-        val newEnd = Point(11.0, 1.0, oldGraph)
+        val start = Point(0.0, 0.0, 0,oldGraph)
+        val end = Point(10.0, 0.0, 0,oldGraph)
+        val newStart = Point(1.0, 1.0, 0,oldGraph)
+        val newEnd = Point(11.0, 1.0, 0,oldGraph)
         val edge = Edge(
             startPoint = start,
             endPoint = end,
@@ -385,10 +396,13 @@ class DomainModelTest {
         val source = Source(
             x = 1.0,
             y = 2.0,
+            elevation = 0,
             direction = 180.0,
             spawnRate = 0.5,
             color = "red",
             spawnCount = 3,
+            maxSpawnCount = 5,
+            vehicleSpawnQueue = mutableListOf(),
             graph = graph
         )
 
@@ -412,6 +426,7 @@ class DomainModelTest {
             x = 10.0,
             y = 20.0,
             color = "red",
+            elevation = 0,
             receivedCount = 4,
             graph = graph
         )
