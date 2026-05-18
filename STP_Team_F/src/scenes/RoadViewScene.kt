@@ -29,7 +29,17 @@ import model.*
 import utils.Constants
 import kotlin.math.*
 
-private const val TEST_IMG_PATH = "src/RoadDetection/resources/road_example_complicated.png"
+//private const val TEST_IMG_PATH = "src/RoadDetection/resources/Road.png"
+//private const val TEST_IMG_PATH = "src/RoadDetection/resources/Road_example_two_roads.png"
+//private const val TEST_IMG_PATH = "src/RoadDetection/resources/road_example_complicated.png"
+//private const val TEST_IMG_PATH = "src/RoadDetection/resources/road_example_with_crossing.png"
+//private const val TEST_IMG_PATH = "src/RoadDetection/resources/road_complicated.png"
+//private const val TEST_IMG_PATH = "src/RoadDetection/resources/road_example_1.png"
+//private const val TEST_IMG_PATH = "src/RoadDetection/resources/road_example_2.png"
+private const val TEST_IMG_PATH = "src/RoadDetection/resources/road_3.png"
+
+
+
 private const val ROAD_STROKE_WIDTH = 7.0
 private const val ENDPOINT_LENGTH = 40.0
 
@@ -284,7 +294,7 @@ private fun SContainer.drawSink(sink: Sink) {
     if (!onEdge) throw IllegalArgumentException(
         "Position ($posX, $posY) is not on screen Edge"
     )
-    
+
     // init the angle depending on sccreenside
     if (posX == 0.0) { // Left Screen
         directionDeg = 180.0

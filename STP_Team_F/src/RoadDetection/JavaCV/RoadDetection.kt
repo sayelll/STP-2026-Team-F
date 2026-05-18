@@ -275,7 +275,7 @@ class RoadDetection {
     // Segments the red roads using HSV color space.
     // Red spans two hue ranges (0–10 and 170–180), so two masks are combined.
     // A morphological closing operation is applied to bridge small gaps in the road.
-    fun extractRedMask(srcImage: Mat): Mat {
+    fun extractRedMask(srcImage: Mat, resolutionFactor: Double = 1.0): Mat {
         val hsvImage = Mat()
         cvtColor(srcImage, hsvImage, COLOR_BGR2HSV)
         showProcessingStep("07 HSV Image", hsvImage)
@@ -296,7 +296,9 @@ class RoadDetection {
         add(lowerRedMask, upperRedMask, redMask)
 
         // Used to bridge gaps caused by highlights, shadows, and white chain links in real camera images.
-        val roadKernel = getStructuringElement(MORPH_RECT, Size(11, 11))
+        val scaledKernelSize = (11 * resolutionFactor).toInt().coerceAtLeast(3)
+        val kernelSize = if (scaledKernelSize % 2 == 0) scaledKernelSize + 1 else scaledKernelSize
+        val roadKernel = getStructuringElement(MORPH_RECT, Size(kernelSize, kernelSize))
         morphologyEx(redMask, redMask, MORPH_CLOSE, roadKernel)
         showProcessingStep("08 Red Mask", redMask)
 
@@ -451,7 +453,7 @@ class RoadDetection {
      * - Keeps endpoints and only adds intermediate points when the segment bends more than epsilon.
      * - This avoids creating hundreds of graph points while still keeping curves recognizable.
      */
-    private fun simplifyRoadSegment(points: List<RoadPoint>, epsilon: Double = 0.75): List<RoadPoint> {
+    private fun simplifyRoadSegment(points: List<RoadPoint>, epsilon: Double = 0.1): List<RoadPoint> {
         if (points.size <= 2) return points
 
         val start = points.first()
@@ -505,7 +507,22 @@ class RoadDetection {
      */
     fun detectRoadSegmentsRed(image: Mat): List<List<RoadPoint>> {
         val (table, scaleX, scaleY) = extractTable(image)
-        val redMask = extractRedMask(table)
+
+        val resolutionFactor = 1.5
+        val highResTable = Mat()
+        resize(
+            table,
+            highResTable,
+            Size(0, 0),
+            resolutionFactor,
+            resolutionFactor,
+            INTER_CUBIC
+        )
+
+        val highResScaleX = scaleX / resolutionFactor
+        val highResScaleY = scaleY / resolutionFactor
+
+        val redMask = extractRedMask(highResTable, resolutionFactor)
         val skelImage = skeletonize(redMask)
         val nodes = mutableSetOf<SkeletonPixel>()
         val visitedEdges = mutableSetOf<Long>()
@@ -528,9 +545,9 @@ class RoadDetection {
         if (nodes.isEmpty()) {
             val mergedAllRoad = mergeRoadContours(skelImage)
             val polyline = Mat()
-            approxPolyDP(mergedAllRoad, polyline, 20.0, false)
-            Draw_polyline_for_visualization(table, polyline)
-            return listOf(convertToWorld(polyline, scaleX, scaleY))
+            approxPolyDP(mergedAllRoad, polyline, 5.0, false)
+            Draw_polyline_for_visualization(highResTable, polyline)
+            return listOf(convertToWorld(polyline, highResScaleX, highResScaleY))
         }
 
         val segments = mutableListOf<List<RoadPoint>>()
@@ -557,13 +574,17 @@ class RoadDetection {
                 // Convert from image pixels into centimeters before simplification, because the Graph model
                 // works in world/table coordinates rather than raw image coordinates.
                 if (pixelPath.size >= 2) {
-                    val worldPath = pixelPath.map { RoadPoint(it.x * scaleX, it.y * scaleY) }
-                    segments.add(simplifyRoadSegment(worldPath))
+                    val worldPath = pixelPath.map { RoadPoint(it.x * highResScaleX, it.y * highResScaleY) }
+                    //println("worldPath before simplify: ${worldPath.size}")
+                    //val simplified = simplifyRoadSegment(worldPath)
+                    //println("worldPath after simplify: ${simplified.size}")
+                    println("worldPath: ${worldPath.size}")
+                    segments.add(worldPath)
                 }
             }
         }
 
-        drawSegmentsForVisualization(table, segments, scaleX, scaleY)
+        drawSegmentsForVisualization(highResTable, segments, highResScaleX, highResScaleY)
         return segments
     }
 
@@ -587,7 +608,7 @@ class RoadDetection {
         // 9.
         // Polyline approximation
         val polyline = Mat()
-        approxPolyDP(mergedAllRoad, polyline, 20.0, false)
+        approxPolyDP(mergedAllRoad, polyline, 5.0, false)
         Draw_polyline_for_visualization(table, polyline)
 
         //10.

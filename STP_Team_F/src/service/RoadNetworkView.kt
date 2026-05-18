@@ -2,6 +2,8 @@ package service
 
 import korlibs.image.bitmap.*
 import korlibs.image.color.*
+import korlibs.math.geom.vector.LineCap
+import korlibs.math.geom.vector.LineJoin
 import model.Graph
 import kotlin.math.max
 
@@ -47,7 +49,10 @@ fun drawGraphToBitmap(graph: Graph, width: Int, height: Int): Bitmap {
         fillRect(0, 0, width, height)
 
         // Set the style of the lines that represent the streets.
-        lineWidth = 7.0
+        val streetWidth = 7.0
+        lineWidth = streetWidth
+        lineCap = LineCap.ROUND
+        lineJoin = LineJoin.ROUND
         strokeStyle = Colors.BLACK
 
         // Create one big path.

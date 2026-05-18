@@ -1,0 +1,39 @@
+[
+    {
+        "id": 3,
+        "description": "Jetzt kommen auch noch Lastwagen hinzu. Hoffentlich blockieren die nicht den ganzen Verkehr...",
+        "sink": {
+            "x": 1080.0,
+            "y": 295.0,
+            "color": "red",
+            "receivedCount": 5
+        },
+        "source": {
+            "x": 13.0,
+            "y": 294.0,
+            "direction": 0.0,
+            "spawnRate": 10.0,
+            "color": "blue",
+            "spawnCount": 10
+        },
+        "roadNetwork": {
+            "graph": {
+                "points": [
+                    {
+                        "id": 0,
+                        "x": 1080.0,
+                        "y": 295.0
+                    },
+                    {
+                        "id": 1,
+                        "x": 13.0,
+                        "y": 294.0
+                    }
+                ],
+                "edges": []
+            },
+            "vehicles": []
+        },
+        "savedAt": "18.05.2026 um 19:03 Uhr"
+    }
+]
