@@ -72,13 +72,13 @@ class RoadViewScene(
                     size = parent?.size!!
                     if (UI.HIDE_BUTTONS) { this.alpha = 0.0 }
                 }.clicked {
+                    // TODO: temporary implementation until spawn-configuration of Source is implemented
                     val path = graph.getPoints()
 
-                    val vehicleType = level.getSource().provideSpawnData()
-
-                    if (vehicleType != null) {
-                        // TODO  SimulationController creates Vehicle
-                    }
+                    val vehicleType = VehicleType("car", 70.0, 4.0, 4.0)
+                    val vehicle = Vehicle(vehicleType, path[0], "yellow", 0, roadNetwork, path.drop(1).toMutableList())
+                    // simulate vehicle on the simulation layer
+                    vehicle.drive(simulationLayer, 4.8, transform)
                 }
             }
             // Button to go to the level overview
@@ -398,7 +398,7 @@ private fun detectRoadPointsFromImage(imagePath: String): List<RoadPoint> {
 private fun addPolylineToGraph(polyline: List<RoadPoint>, graph: Graph) {
     if (polyline.isEmpty()) return
 
-    val graphPoints = polyline.map { Point(it.x, it.y, graph,0) }
+    val graphPoints = polyline.map { Point(it.x, it.y, graph) }
     graphPoints.zipWithNext { startPoint, endPoint ->
         val weight = distanceBetween(startPoint, endPoint)
         graph.addEdge(Edge(startPoint, endPoint, weight, graph))
@@ -414,7 +414,7 @@ private fun distanceBetween(startPoint: Point, endPoint: Point): Double {
 // Creates a dummy Source and Sink as well as a Graph object to initialize a temporary Level object.
 private fun createTemporaryLevel(id: Int, description: String): Level {
     val graph = Graph()
-    val source = Source(80.0, 120.0,0, 0.0, 1.0, "red", 0,10,mutableListOf(VehicleType.CAR), 5.0, graph)
-    val sink = Sink(720.0, 120.0,0 ,"red", 0, graph)
+    val source = Source(80.0, 120.0, 0,0.0, 1.0, "red", 0, graph)
+    val sink = Sink(720.0, 120.0, 0,"red", 0, graph)
     return Level(id, description, sink, source)
 }

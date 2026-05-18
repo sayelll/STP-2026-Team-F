@@ -3,11 +3,11 @@ package model
 class Sink(
     x: Double,
     y: Double,
-    elevation: Int,
+    elevation:Int,
     private val color: String,
     private var receivedCount: Int,
     graph: Graph
-) : Point(x, y, graph, elevation) {
+) : Point(x, y, elevation,graph) {
 
     // Getter & Setter
 

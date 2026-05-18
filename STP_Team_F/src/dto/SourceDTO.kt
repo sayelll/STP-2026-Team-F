@@ -3,13 +3,12 @@ package dto
 import kotlinx.serialization.Serializable
 import model.Graph
 import model.Source
-import kotlin.Int
 
 @Serializable
 data class SourceDTO(
     val x: Double,
     val y: Double,
-    val elevation: Int = 0,
+    val elevation:Int,
     val direction: Double,
     val spawnRate: Double,
     val color: String,
@@ -24,7 +23,7 @@ fun Source.toDTO(): SourceDTO {
     return SourceDTO(
         x = getX(),
         y = getY(),
-        elevation = getElevation(),
+        elevation=getElevation(),
         direction = getDirection(),
         spawnRate = getSpawnRate(),
         color = getColor(),
@@ -40,7 +39,7 @@ fun SourceDTO.toDomain(graph: Graph): Source {
     return Source(
         x = x,
         y = y,
-        elevation = elevation,
+        elevation=elevation,
         direction = direction,
         spawnRate = spawnRate,
         color = color,
