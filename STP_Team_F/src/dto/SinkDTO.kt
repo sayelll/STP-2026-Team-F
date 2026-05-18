@@ -8,6 +8,7 @@ import model.Sink
 data class SinkDTO(
     val x: Double,
     val y: Double,
+    val elevation: Int,
     val color: String,
     val receivedCount: Int
 )
@@ -17,6 +18,7 @@ fun Sink.toDTO(): SinkDTO {
     return SinkDTO(
         x = getX(),
         y = getY(),
+        elevation = getElevation(),
         color = getColor(),
         receivedCount = getReceivedCount()
     )
@@ -27,6 +29,7 @@ fun SinkDTO.toDomain(graph: Graph): Sink {
     return Sink(
         x = x,
         y = y,
+        elevation = elevation,
         color = color,
         receivedCount = receivedCount,
         graph = graph
