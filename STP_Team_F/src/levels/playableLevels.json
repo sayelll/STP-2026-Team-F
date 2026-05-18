@@ -5,12 +5,14 @@
     "sink": {
       "x": 1080.0,
       "y": 295.0,
+      "elevation": 0,
       "color": "red",
       "receivedCount": 5
     },
     "source": {
       "x": 13.0,
       "y": 294.0,
+      "elevation": 0,
       "direction": 0.0,
       "spawnRate": 10.0,
       "color": "blue",
@@ -40,12 +42,14 @@
     "sink": {
       "x": 1080.0,
       "y": 295.0,
+      "elevation": 0,
       "color": "red",
       "receivedCount": 5
     },
     "source": {
       "x": 13.0,
       "y": 294.0,
+      "elevation": 0,
       "direction": 0.0,
       "spawnRate": 10.0,
       "color": "blue",
@@ -75,12 +79,14 @@
     "sink": {
       "x": 1080.0,
       "y": 295.0,
+      "elevation": 0,
       "color": "red",
       "receivedCount": 5
     },
     "source": {
       "x": 13.0,
       "y": 294.0,
+      "elevation": 0,
       "direction": 0.0,
       "spawnRate": 10.0,
       "color": "blue",
@@ -110,12 +116,14 @@
     "sink": {
       "x": 1080.0,
       "y": 295.0,
+      "elevation": 0,
       "color": "red",
       "receivedCount": 5
     },
     "source": {
       "x": 13.0,
       "y": 294.0,
+      "elevation": 0,
       "direction": 0.0,
       "spawnRate": 10.0,
       "color": "blue",
@@ -145,12 +153,14 @@
     "sink": {
       "x": 1080.0,
       "y": 295.0,
+      "elevation": 0,
       "color": "red",
       "receivedCount": 5
     },
     "source": {
       "x": 13.0,
       "y": 294.0,
+      "elevation": 0,
       "direction": 0.0,
       "spawnRate": 10.0,
       "color": "blue",
@@ -180,12 +190,14 @@
     "sink": {
       "x": 1080.0,
       "y": 295.0,
+      "elevation": 0,
       "color": "red",
       "receivedCount": 5
     },
     "source": {
       "x": 13.0,
       "y": 294.0,
+      "elevation": 0,
       "direction": 0.0,
       "spawnRate": 10.0,
       "color": "blue",
@@ -215,12 +227,14 @@
     "sink": {
       "x": 1080.0,
       "y": 295.0,
+      "elevation": 0,
       "color": "red",
       "receivedCount": 5
     },
     "source": {
       "x": 13.0,
       "y": 294.0,
+      "elevation": 0,
       "direction": 0.0,
       "spawnRate": 10.0,
       "color": "blue",
@@ -250,12 +264,14 @@
     "sink": {
       "x": 1080.0,
       "y": 295.0,
+      "elevation": 0,
       "color": "red",
       "receivedCount": 5
     },
     "source": {
       "x": 13.0,
       "y": 294.0,
+      "elevation": 0,
       "direction": 0.0,
       "spawnRate": 10.0,
       "color": "blue",
@@ -285,12 +301,14 @@
     "sink": {
       "x": 1080.0,
       "y": 295.0,
+      "elevation": 0,
       "color": "red",
       "receivedCount": 5
     },
     "source": {
       "x": 13.0,
       "y": 294.0,
+      "elevation": 0,
       "direction": 0.0,
       "spawnRate": 10.0,
       "color": "blue",
@@ -320,12 +338,14 @@
     "sink": {
       "x": 1080.0,
       "y": 295.0,
+      "elevation": 0,
       "color": "red",
       "receivedCount": 5
     },
     "source": {
       "x": 13.0,
       "y": 294.0,
+      "elevation": 0,
       "direction": 0.0,
       "spawnRate": 10.0,
       "color": "blue",
