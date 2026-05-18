@@ -1,0 +1,60 @@
+package controller
+
+import korlibs.korge.scene.sceneContainer
+import korlibs.korge.tests.ViewsForTesting
+import korlibs.korge.time.delay
+import korlibs.korge.view.container
+import korlibs.time.milliseconds
+import model.Graph
+import model.Level
+import model.Point
+import model.Sink
+import model.Source
+import model.VehicleType
+import service.createGraphScreenTransform
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
+
+class SimulationControllerTest : ViewsForTesting() {
+
+    @Test
+    fun testSimulationLifecycleAndSpawning() = viewsTest {
+        val levelGraph = Graph()
+        val source =
+            Source(0.0, 0.0, 0, 0.0, 0.1, "red", 0, 2, mutableListOf(VehicleType.CAR, VehicleType.CAR), 0.0, levelGraph)
+        val sink = Sink(1.0, 0.0, 0, "red", 0, levelGraph)
+        val level = Level(1, "Test Level", sink, source)
+
+        val visualGraph = Graph()
+        val startPoint = Point(0.0, 0.0, 0, visualGraph)
+        val endPoint = Point(1.0, 0.0, 0, visualGraph)
+        visualGraph.addPoint(startPoint)
+        visualGraph.addPoint(endPoint)
+
+        val container = sceneContainer()
+        val simulationLayer = container.container()
+        val transform = createGraphScreenTransform(visualGraph, 800, 600)
+
+        val controller = SimulationController(
+            level = level,
+            simulationLayer = simulationLayer,
+            transform = transform,
+            visualGraph = visualGraph,
+            pixelsPerMeter = 4.8
+        )
+
+        controller.startSimulation()
+
+        assertEquals(0, simulationLayer.numChildren, "Sollte am Start leer sein")
+
+        delay(150.milliseconds)
+        assertTrue(simulationLayer.numChildren > 0, "Ein Auto sollte gespawnt sein")
+        assertEquals(1, source.getSpawnCount(), "Die Source sollte den Spawn-Zähler erhöht haben")
+
+        delay(2000.milliseconds)
+
+        assertEquals(0, simulationLayer.numChildren, "Nach Beendigung sollte der Layer wieder leer geräumt sein")
+    }
+}
