@@ -14,7 +14,17 @@
       "direction": 0.0,
       "spawnRate": 10.0,
       "color": "blue",
-      "spawnCount": 10
+      "spawnCount": 0,
+      "maxSpawnCount": 10,
+      "vehicleSpawnQueue": [
+        {
+          "name": "Car",
+          "speed": 50.0,
+          "acceleration": 2.0,
+          "length": 4.0
+        }
+      ],
+      "spawnTimer": 5.0
     },
     "roadNetwork": {
       "graph": {
@@ -39,7 +49,17 @@
       "direction": 0.0,
       "spawnRate": 10.0,
       "color": "blue",
-      "spawnCount": 10
+      "spawnCount": 0,
+      "maxSpawnCount": 10,
+      "vehicleSpawnQueue": [
+        {
+          "name": "Car",
+          "speed": 50.0,
+          "acceleration": 2.0,
+          "length": 4.0
+        }
+      ],
+      "spawnTimer": 5.0
     },
     "roadNetwork": {
       "graph": {
@@ -64,7 +84,17 @@
       "direction": 0.0,
       "spawnRate": 10.0,
       "color": "blue",
-      "spawnCount": 10
+      "spawnCount": 0,
+      "maxSpawnCount": 10,
+      "vehicleSpawnQueue": [
+        {
+          "name": "Car",
+          "speed": 50.0,
+          "acceleration": 2.0,
+          "length": 4.0
+        }
+      ],
+      "spawnTimer": 5.0
     },
     "roadNetwork": {
       "graph": {
@@ -89,7 +119,17 @@
       "direction": 0.0,
       "spawnRate": 10.0,
       "color": "blue",
-      "spawnCount": 10
+      "spawnCount": 0,
+      "maxSpawnCount": 10,
+      "vehicleSpawnQueue": [
+        {
+          "name": "Car",
+          "speed": 50.0,
+          "acceleration": 2.0,
+          "length": 4.0
+        }
+      ],
+      "spawnTimer": 5.0
     },
     "roadNetwork": {
       "graph": {
@@ -114,7 +154,17 @@
       "direction": 0.0,
       "spawnRate": 10.0,
       "color": "blue",
-      "spawnCount": 10
+      "spawnCount": 0,
+      "maxSpawnCount": 10,
+      "vehicleSpawnQueue": [
+        {
+          "name": "Car",
+          "speed": 50.0,
+          "acceleration": 2.0,
+          "length": 4.0
+        }
+      ],
+      "spawnTimer": 5.0
     },
     "roadNetwork": {
       "graph": {
@@ -139,7 +189,17 @@
       "direction": 0.0,
       "spawnRate": 10.0,
       "color": "blue",
-      "spawnCount": 10
+      "spawnCount": 0,
+      "maxSpawnCount": 10,
+      "vehicleSpawnQueue": [
+        {
+          "name": "Car",
+          "speed": 50.0,
+          "acceleration": 2.0,
+          "length": 4.0
+        }
+      ],
+      "spawnTimer": 5.0
     },
     "roadNetwork": {
       "graph": {
@@ -164,7 +224,17 @@
       "direction": 0.0,
       "spawnRate": 10.0,
       "color": "blue",
-      "spawnCount": 10
+      "spawnCount": 0,
+      "maxSpawnCount": 10,
+      "vehicleSpawnQueue": [
+        {
+          "name": "Car",
+          "speed": 50.0,
+          "acceleration": 2.0,
+          "length": 4.0
+        }
+      ],
+      "spawnTimer": 5.0
     },
     "roadNetwork": {
       "graph": {
@@ -189,7 +259,17 @@
       "direction": 0.0,
       "spawnRate": 10.0,
       "color": "blue",
-      "spawnCount": 10
+      "spawnCount": 0,
+      "maxSpawnCount": 10,
+      "vehicleSpawnQueue": [
+        {
+          "name": "Car",
+          "speed": 50.0,
+          "acceleration": 2.0,
+          "length": 4.0
+        }
+      ],
+      "spawnTimer": 5.0
     },
     "roadNetwork": {
       "graph": {
@@ -214,7 +294,17 @@
       "direction": 0.0,
       "spawnRate": 10.0,
       "color": "blue",
-      "spawnCount": 10
+      "spawnCount": 0,
+      "maxSpawnCount": 10,
+      "vehicleSpawnQueue": [
+        {
+          "name": "Car",
+          "speed": 50.0,
+          "acceleration": 2.0,
+          "length": 4.0
+        }
+      ],
+      "spawnTimer": 5.0
     },
     "roadNetwork": {
       "graph": {
@@ -239,7 +329,17 @@
       "direction": 0.0,
       "spawnRate": 10.0,
       "color": "blue",
-      "spawnCount": 10
+      "spawnCount": 0,
+      "maxSpawnCount": 10,
+      "vehicleSpawnQueue": [
+        {
+          "name": "Car",
+          "speed": 50.0,
+          "acceleration": 2.0,
+          "length": 4.0
+        }
+      ],
+      "spawnTimer": 5.0
     },
     "roadNetwork": {
       "graph": {
