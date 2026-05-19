@@ -9,6 +9,11 @@ open class Point(
     // Attributes
 
     init {
+        if (elevation !in 0..2) {
+            throw IllegalArgumentException(
+                "Elevation must be 0, 1 or 2, but was $elevation"
+            )
+        }
         graph.addPoint(this)
     }
 

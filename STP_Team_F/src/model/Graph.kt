@@ -1,6 +1,7 @@
 package model
 
 import java.util.PriorityQueue
+import kotlin.math.abs
 
 class Graph(
 ) {
@@ -13,8 +14,15 @@ class Graph(
 
     // Adding a new Edge, thus we have to add the start and endpoints as well to points
     fun addEdge(edge: Edge) {
-        addPoint(edge.getStartPoint())
-        addPoint(edge.getEndPoint())
+        val start = edge.getStartPoint()
+        val end = edge.getEndPoint()
+        if(!canConnect(start, end)) {
+            throw IllegalArgumentException(
+                "Points on elevations ${start.getElevation()} and ${end.getElevation()} cannot be connected"
+            )
+        }
+        addPoint(start)
+        addPoint(end)
         edges.add(edge)
 
     }
@@ -128,4 +136,9 @@ class Graph(
     fun getSinks(): List<Sink> = points.filterIsInstance<Sink>()
 
     fun getSources(): List<Source> = points.filterIsInstance<Source>()
+
+    // another fun
+    fun canConnect(start: Point, end: Point): Boolean {
+        return abs(start.getElevation() - end.getElevation()) <= 1
+    }
 }
