@@ -407,7 +407,7 @@ private fun detectRoadPointsFromImage(imagePath: String): List<RoadPoint> {
 private fun addPolylineToGraph(polyline: List<RoadPoint>, graph: Graph) {
     if (polyline.isEmpty()) return
 
-    val graphPoints = polyline.map { Point(it.x, it.y, 0, graph) }
+    val graphPoints = polyline.map { Point(it.x, it.y, 0,graph) }
     graphPoints.zipWithNext { startPoint, endPoint ->
         val weight = distanceBetween(startPoint, endPoint)
         graph.addEdge(Edge(startPoint, endPoint, weight, graph))

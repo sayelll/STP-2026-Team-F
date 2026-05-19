@@ -28,22 +28,27 @@ class SimulationController(
     private var nextVehicleId = 1
 
     fun startSimulation() {
+        // end the current simulation
         stopSimulation()
 
         val source = level.getSource()
         val roadNetwork = level.getRoadNetwork()
 
-        // temporary solution to start simulation (source is not spawned yet)
+        // todo: temporary solution to start simulation (source is not spawned yet)
         if (source.getVehicleSpawnQueue().isEmpty()) {
             source.apply {
                 setMaxSpawnCount(5)
                 setSpawnCount(0)
-                setVehicleSpawnQueue(mutableListOf(
-                    VehicleType.CAR, VehicleType.TRUCK, VehicleType.MOTORCYCLE, VehicleType.CAR, VehicleType.TRUCK
-                ))
+                setSpawnRate(5.0)
+                setVehicleSpawnQueue(
+                    mutableListOf(
+                        VehicleType.CAR, VehicleType.TRUCK, VehicleType.MOTORCYCLE, VehicleType.CAR, VehicleType.TRUCK
+                    )
+                )
             }
         }
 
+        // start the simulation
         updater = simulationLayer.addUpdater { dt ->
             val dtSec = dt.toDouble(DurationUnit.SECONDS)
 
@@ -75,7 +80,6 @@ class SimulationController(
                     false
                 }
             }
-
             if (isSimulationFinished(source)) stopSimulation()
         }
     }
@@ -97,6 +101,17 @@ class SimulationController(
         activeVehicles.forEach { level.getRoadNetwork().removeVehicle(it) }
         activeVehicles.clear()
     }
+
+    // todo: remove vehicles
+    fun removeVehicle(vehicle: Vehicle) {
+        // removes the vehicle correctly from the RoadNetword.
+        // removes the vehicle from the list of active vehicles.
+        // increases receivedCount of the corresponding sink.
+        // makes sure that the vehicle is neither rendered nor updated anymore.
+    }
+
+
+    // todo: paves the way for rules () (add rules)
 
     // Getter & Setter
 
