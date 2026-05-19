@@ -38,4 +38,10 @@ class Level(
     fun setSavedAt(value: String?) {
         savedAt = value
     }
+
+    fun attachGraph(graph: Graph) {
+        source.setGraph(graph)
+        sink.setGraph(graph)
+        roadNetwork.setGraph(graph)
+    }
 }

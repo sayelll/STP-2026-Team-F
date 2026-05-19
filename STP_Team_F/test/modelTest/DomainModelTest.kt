@@ -214,6 +214,115 @@ class DomainModelTest {
     }
 
     @Test
+    fun getBestPathTest() {
+        val graph = Graph()
+        val source = Source(
+            x = 0.0,
+            y = 0.0,
+            direction = 0.0,
+            spawnRate = 1.0,
+            color = "red",
+            spawnCount = 0,
+            elevation = 0,
+            graph = graph
+        )
+        val a = Point(1.0, 0.0, 0, graph)
+        val b = Point(2.0, 0.0, 0, graph)
+        val c = Point(3.0, 0.0, 0, graph)
+        val d = Point(4.0, 0.0, 0, graph)
+        val e = Point(5.0, 0.0, 0, graph)
+        val f = Point(1.0, 1.0, 0, graph)
+        val g = Point(2.0, 1.0, 0, graph)
+        val h = Point(3.0, 1.0, 0, graph)
+        val i = Point(4.0, 1.0, 0, graph)
+        val j = Point(5.0, 1.0, 0, graph)
+        val k = Point(1.0, 2.0, 0, graph)
+        val l = Point(2.0, 2.0, 0, graph)
+        val m = Point(3.0, 2.0, 0, graph)
+        val n = Point(4.0, 2.0, 0, graph)
+        val o = Point(5.0, 2.0, 0, graph)
+        val p = Point(6.0, 2.0, 0, graph)
+        val q = Point(7.0, 2.0, 0, graph)
+        val sinkA = Sink(6.0, 0.0, 0, "red", 0, graph)
+        val sinkB = Sink(6.0, 1.0, 0, "blue", 0, graph)
+        val sinkC = Sink(8.0, 2.0, 0, "green", 0, graph)
+
+        val edges = listOf(
+            Edge(source, a, 3.1, graph),
+            Edge(a, b, 3.2, graph),
+            Edge(b, sinkA, 3.3, graph),
+            Edge(source, c, 4.1, graph),
+            Edge(c, d, 4.2, graph),
+            Edge(d, sinkA, 4.3, graph),
+            Edge(source, e, 5.1, graph),
+            Edge(e, sinkA, 5.2, graph),
+            Edge(source, f, 2.1, graph),
+            Edge(f, g, 2.2, graph),
+            Edge(g, sinkB, 2.3, graph),
+            Edge(source, h, 6.1, graph),
+            Edge(h, i, 6.2, graph),
+            Edge(i, sinkB, 6.3, graph),
+            Edge(source, j, 7.1, graph),
+            Edge(j, sinkB, 7.2, graph),
+            Edge(source, k, 1.1, graph),
+            Edge(k, l, 1.2, graph),
+            Edge(l, m, 1.3, graph),
+            Edge(m, sinkC, 1.4, graph),
+            Edge(source, n, 8.1, graph),
+            Edge(n, o, 8.2, graph),
+            Edge(o, sinkC, 8.3, graph),
+            Edge(source, p, 9.1, graph),
+            Edge(p, q, 9.2, graph),
+            Edge(q, sinkC, 9.3, graph),
+            Edge(a, g, 10.1, graph),
+            Edge(f, b, 10.2, graph),
+            Edge(l, sinkA, 10.3, graph),
+            Edge(o, sinkB, 10.4, graph)
+        )
+
+        edges.forEach { graph.addEdge(it) }
+
+        val path = graph.getBestPath(source)
+
+        assertEquals(30, graph.getEdges().size)
+        assertEquals(listOf(source, k, l, m, sinkC), path)
+    }
+
+    @Test
+    fun getBestPathDirectionTest() {
+        val graph = Graph()
+        val source = Source(
+            x = 0.0,
+            y = 0.0,
+            direction = 0.0,
+            spawnRate = 1.0,
+            color = "red",
+            spawnCount = 0,
+            graph = graph,
+            elevation = 0
+        )
+        val sink = Sink(2.0, 0.0, 0, "red", 0, graph)
+        val validWaypoint = Point(1.0, 1.0, 0, graph)
+        val invalidWaypoint = Point(1.0, -1.0, 0, graph)
+
+        // Valid but longer path: source -> validWaypoint -> sink
+        val edge1 = Edge(source, validWaypoint, 10.0, graph)
+        val edge2 = Edge(validWaypoint, sink, 10.0, graph)
+
+        // Invalid but shorter path: source -> invalidWaypoint <- sink
+        // The edge from sink to invalidWaypoint means we would have to travel backwards from invalidWaypoint to sink.
+        val edge3 = Edge(source, invalidWaypoint, 1.0, graph)
+        val edge4 = Edge(sink, invalidWaypoint, 1.0, graph)
+
+        listOf(edge1, edge2, edge3, edge4).forEach { graph.addEdge(it) }
+
+        val path = graph.getBestPath(source)
+
+        // Path should take the longer route to respect edge direction
+        assertEquals(listOf(source, validWaypoint, sink), path)
+    }
+
+    @Test
     fun vehicleTest() {
         // Create two RoadNetworks and one vehicle that starts in the first RoadNetwork.
         val level = createTestLevel(
