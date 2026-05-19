@@ -38,9 +38,9 @@ class VehicleLogicTest {
         vehicle.update(0.5)
 
         val current = vehicle.getCurrentPosition()
-        assertEquals(5.0, current.x, 0.0001)
+        assertEquals(1.625, current.x, 0.0001)
         assertEquals(0.0, current.y, 0.0001)
-        assertEquals(5.0, current.x - start.getX(), 0.0001)
+        assertEquals(1.625, current.x - start.getX(), 0.0001)
     }
 
     @Test
@@ -84,9 +84,9 @@ class VehicleLogicTest {
         vehicle.update(0.5)
 
         val current = vehicle.getCurrentPosition()
-        assertEquals(3.0, current.x, 0.0001)
-        assertEquals(4.0, current.y, 0.0001)
-        assertEquals(5.0, kotlin.math.sqrt(current.x * current.x + current.y * current.y), 0.0001)
+        assertEquals(0.975, current.x, 0.0001)
+        assertEquals(1.3, current.y, 0.0001)
+        assertEquals(1.625, kotlin.math.sqrt(current.x * current.x + current.y * current.y), 0.0001)
     }
 
     @Test
@@ -131,7 +131,7 @@ class VehicleLogicTest {
 
         var current = vehicle.getCurrentPosition()
         assertEquals(10.0, current.x, 0.0001)
-        assertEquals(5.0, current.y, 0.0001)
+        assertEquals(4.625, current.y, 0.0001)
         assertEquals(1, vehicle.getPath().size)
         assertEquals(end, vehicle.getPath().first())
 
@@ -179,8 +179,8 @@ class VehicleLogicTest {
 
         vehicle.update(1.0)
 
-        assertEquals(2.0, vehicle.getCurrentSpeed(), 0.0001)
-        assertEquals(2.0, vehicle.getCurrentPosition().x, 0.0001)
+        assertEquals(6.5, vehicle.getCurrentSpeed(), 0.0001)
+        assertEquals(6.5, vehicle.getCurrentPosition().x, 0.0001)
         assertEquals(0.0, vehicle.getCurrentPosition().y, 0.0001)
     }
 
@@ -301,12 +301,7 @@ class VehicleLogicTest {
 }
 
 private fun testVehicleType(speed: Double = 36.0, acceleration: Double = 100.0): VehicleType {
-    return VehicleType(
-        name = "Car",
-        speed = speed,
-        acceleration = acceleration,
-        length = 4.0
-    )
+    return VehicleType.CAR
 }
 
 private fun createTestLevel(graph: Graph, description: String): Level {

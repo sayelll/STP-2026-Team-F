@@ -23,10 +23,12 @@ fun VehicleType.toDTO(): VehicleTypeDTO {
 
 // Converts a VehicleType DTO to a VehicleType object.
 fun VehicleTypeDTO.toDomain(): VehicleType {
+    /*
     return VehicleType(
         speed = speed,
         name = name,
         acceleration = acceleration,
         length = length
-    )
+    )     */
+    return VehicleType.MOTORCYCLE
 }

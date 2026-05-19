@@ -10,8 +10,8 @@ import service.GraphScreenTransform
 
 class VehicleRenderer(
     private val pixelsPerMeter: Double,
-    private val transform: GraphScreenTransform)
-{
+    private val transform: GraphScreenTransform
+) {
 
     fun Container.createVehicleView(vehicle: Vehicle): Container {
         val type = vehicle.getType()

@@ -75,7 +75,7 @@ class RoadViewScene(
                     // TODO: temporary implementation until spawn-configuration of Source is implemented
                     val path = graph.getPoints()
 
-                    val vehicleType = VehicleType("car", 70.0, 4.0, 4.0)
+                    val vehicleType = VehicleType.MOTORCYCLE
                     val vehicle = Vehicle(vehicleType, path[0], "yellow", 0, roadNetwork, path.drop(1).toMutableList())
                     // simulate vehicle on the simulation layer
                     vehicle.drive(simulationLayer, 4.8, transform)
