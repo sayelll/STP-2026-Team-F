@@ -1,13 +1,15 @@
 [
     {
-        "id": 3,
-        "description": "Jetzt kommen auch noch Lastwagen hinzu. Hoffentlich blockieren die nicht den ganzen Verkehr...",
-        "sink": {
-            "x": 1080.0,
-            "y": 295.0,
-            "color": "red",
-            "receivedCount": 5
-        },
+        "id": 0,
+        "description": "Let’s get started! Hier lernst du das Spiel kennen und machst dich mit den Funktionen vertraut.",
+        "sinks": [
+            {
+                "x": 1080.0,
+                "y": 363.0,
+                "color": "red",
+                "receivedCount": 5
+            }
+        ],
         "source": {
             "x": 13.0,
             "y": 294.0,
@@ -22,7 +24,7 @@
                     {
                         "id": 0,
                         "x": 1080.0,
-                        "y": 295.0
+                        "y": 363.0
                     },
                     {
                         "id": 1,
@@ -34,6 +36,6 @@
             },
             "vehicles": []
         },
-        "savedAt": "18.05.2026 um 19:03 Uhr"
+        "savedAt": "19.05.2026 um 11:26 Uhr"
     }
 ]

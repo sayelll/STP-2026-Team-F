@@ -25,16 +25,18 @@ class DomainModelTest {
         return Level(
             id = id,
             description = description,
-            sink = Sink(
+            sinks = listOf(Sink(
                 x = 100.0,
                 y = 100.0,
+                elevation = 0,
                 color = "red",
                 receivedCount = 0,
                 graph = graph
-            ),
+            )),
             source = Source(
                 x = 0.0,
                 y = 0.0,
+                elevation = 0,
                 direction = 0.0,
                 spawnRate = 1.0,
                 color = "red",
@@ -51,6 +53,7 @@ class DomainModelTest {
         val source = Source(
             x = 0.0,
             y = 0.0,
+            elevation = 0,
             direction = 90.0,
             spawnRate = 1.0,
             color = "red",
@@ -61,6 +64,7 @@ class DomainModelTest {
         val sink = Sink(
             1.0,
             2.0,
+            0,
             "green",
             0,
             graph
@@ -70,26 +74,26 @@ class DomainModelTest {
         val levelWithEndpoints = Level(
             id = 1,
             description = "A test level",
-            sink = sink,
+            sinks = listOf(sink),
             source = source
         )
         // Create a level with sink and source
         val levelWithSourceAndSink = Level(
             id = 2,
             description = "Level with source",
-            sink = sink,
+            sinks = listOf(sink),
             source = source
         )
 
         // Check the simple level values and its ownership relation to RoadNetwork.
         assertEquals(1, levelWithEndpoints.getId())
         assertEquals("A test level", levelWithEndpoints.getDescription())
-        assertSame(sink, levelWithEndpoints.getSink())
+        assertSame(sink, levelWithEndpoints.getSinks().first())
         assertSame(source, levelWithEndpoints.getSource())
 
         // Check that a level with a source and a sink connects its RoadNetwork to the source graph.
         assertSame(source, levelWithSourceAndSink.getSource())
-        assertSame(sink, levelWithSourceAndSink.getSink())
+        assertSame(sink, levelWithSourceAndSink.getSinks().first())
         assertSame(graph, levelWithSourceAndSink.getRoadNetwork().getGraph())
         assertSame(levelWithSourceAndSink.getRoadNetwork(), graph.getRoadNetwork())
     }
@@ -126,7 +130,7 @@ class DomainModelTest {
                 acceleration = 1.0,
                 length = 4.0
             ),
-            currentPoint = Point(0.0, 0.0, secondGraph),
+            currentPoint = Point(0.0, 0.0, 0, secondGraph),
             color = "black",
             id = 99,
             roadNetwork = secondLevel.getRoadNetwork()
@@ -151,15 +155,15 @@ class DomainModelTest {
             id = 7,
             description = "Other level with graph"
         )
-        val start = Point(0.0, 0.0, graph)
-        val end = Point(10.0, 0.0, graph)
+        val start = Point(0.0, 0.0, 0, graph)
+        val end = Point(10.0, 0.0, 0, graph)
         val edge = Edge(
             startPoint = start,
             endPoint = end,
             weight = 10.0,
             graph = graph
         )
-        val secondEnd = Point(0.0, 0.0, graph)
+        val secondEnd = Point(0.0, 0.0, 0, graph)
         val secondEdge = Edge(
             startPoint = end,
             endPoint = secondEnd,
@@ -227,18 +231,18 @@ class DomainModelTest {
             acceleration = 1.0,
             length = 4.0
         )
-        val targetPoint = Point(10.0, 10.0, graph)
+        val targetPoint = Point(10.0, 10.0, 0, graph)
         val vehicle = Vehicle(
             type = vehicleType,
-            currentPoint = Point(0.0, 0.0, graph),
+            currentPoint = Point(0.0, 0.0, 0, graph),
             color = "blue",
             id = 1,
             roadNetwork = level.getRoadNetwork(),
             path = mutableListOf(targetPoint)
         )
         val currentPoint = vehicle.getCurrentPoint()
-        val newPoint = Point(5.0, 5.0, graph)
-        val newCurrentPoint = Point(2.0, 2.0, graph)
+        val newPoint = Point(5.0, 5.0, 0, graph)
+        val newCurrentPoint = Point(2.0, 2.0, 0, graph)
 
         // Move the vehicle from one point to another and into another RoadNetwork.
         vehicle.setPoint(currentPoint)
@@ -269,11 +273,11 @@ class DomainModelTest {
                 acceleration = 20.0,
                 length = 4.0
             ),
-            currentPoint = Point(0.0, 0.0, graph),
+            currentPoint = Point(0.0, 0.0, 0, graph),
             color = "red",
             id = 2,
             roadNetwork = secondLevel.getRoadNetwork(),
-            path = mutableListOf(Point(10.0, 0.0, graph))
+            path = mutableListOf(Point(10.0, 0.0, 0, graph))
         )
 
         movingVehicle.update(0.5)
@@ -296,8 +300,8 @@ class DomainModelTest {
         // Create a point in one graph and a vehicle that can be assigned to that point.
         val oldGraph = Graph()
         val newGraph = Graph()
-        val point = Point(5.0, 5.0, oldGraph)
-        val target = Point(8.0, 9.0, oldGraph)
+        val point = Point(5.0, 5.0, 0, oldGraph)
+        val target = Point(8.0, 9.0, 0, oldGraph)
         val level = createTestLevel(
             id = 10,
             description = "Level for point"
@@ -346,10 +350,10 @@ class DomainModelTest {
         // Create an edge with initial endpoints in one graph.
         val oldGraph = Graph()
         val newGraph = Graph()
-        val start = Point(0.0, 0.0, oldGraph)
-        val end = Point(10.0, 0.0, oldGraph)
-        val newStart = Point(1.0, 1.0, oldGraph)
-        val newEnd = Point(11.0, 1.0, oldGraph)
+        val start = Point(0.0, 0.0, 0, oldGraph)
+        val end = Point(10.0, 0.0, 0, oldGraph)
+        val newStart = Point(1.0, 1.0, 0, oldGraph)
+        val newEnd = Point(11.0, 1.0, 0, oldGraph)
         val edge = Edge(
             startPoint = start,
             endPoint = end,
@@ -385,6 +389,7 @@ class DomainModelTest {
         val source = Source(
             x = 1.0,
             y = 2.0,
+            elevation = 0,
             direction = 180.0,
             spawnRate = 0.5,
             color = "red",
@@ -411,6 +416,7 @@ class DomainModelTest {
         val sink = Sink(
             x = 10.0,
             y = 20.0,
+            elevation = 0,
             color = "red",
             receivedCount = 4,
             graph = graph

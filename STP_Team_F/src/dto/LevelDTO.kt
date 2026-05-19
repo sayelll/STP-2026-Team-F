@@ -3,14 +3,13 @@ package dto
 import kotlinx.serialization.Serializable
 import model.Graph
 import model.Level
-import model.Sink
-import model.Source
 
 @Serializable
 data class LevelDTO(
     val id: Int,
     val description: String,
-    val sink: SinkDTO,
+    val sinks: List<SinkDTO> = emptyList(),
+    val sink: SinkDTO? = null,
     val source: SourceDTO,
     val roadNetwork: RoadNetworkDTO,
     val savedAt: String? = null
@@ -21,7 +20,7 @@ fun Level.toDTO(): LevelDTO {
     return LevelDTO(
         id = getId(),
         description = getDescription(),
-        sink = getSink().toDTO(),
+        sinks = getSinks().map { sink -> sink.toDTO() },
         source = getSource().toDTO(),
         roadNetwork = getRoadNetwork().toDTO(),
         savedAt = getSavedAt()
@@ -41,7 +40,8 @@ fun LevelDTO.toDomain(): Level {
     val level = Level(
         id = id,
         description = description,
-        sink = sink.toDomain(reconstructedGraph),
+        sinks = (if (sinks.isNotEmpty()) sinks else listOfNotNull(sink))
+            .map { sink -> sink.toDomain(reconstructedGraph) },
         source = source.toDomain(reconstructedGraph)
     )
 

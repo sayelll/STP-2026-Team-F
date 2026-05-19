@@ -47,41 +47,86 @@ class Graph(
         }
     }
 
-    fun getBestPath(source: Source): MutableList<Point> {
-        val sinks = getSinks()
-        if (sinks.isEmpty()) throw IllegalStateException(
-            "No sink found in graph – cannot compute path for vehicle at $source"
-        )
+    fun orientEdgesTowardsSinks(sinks: List<Sink>) {
+        if (sinks.isEmpty()) {
+            throw IllegalArgumentException("No sinks given")
+        }
 
-        val (dist, prev) = runDijkstra(source)
+        val targetPoints = sinks
+            .map { findNearestGraphPoint(it) }
+            .toSet()
+        val dist = mutableMapOf<Point, Double>()
+        val visited = mutableSetOf<Point>()
+        val queue = PriorityQueue<Pair<Double, Point>>(compareBy { it.first })
 
-        // TODO:
-        //  Cars rigidly take the shortest route.
-        //  Replace minByOrNull to get dynamic path finding
-        val targetSink = sinks
-            .filter { dist[it] != Double.MAX_VALUE }
-            .minByOrNull { dist[it]!! }
-            ?: throw IllegalStateException(
-                "No reachable sink from $source – check graph connectivity"
-            )
+        points.forEach { dist[it] = Double.MAX_VALUE }
+        targetPoints.forEach { targetPoint ->
+            dist[targetPoint] = 0.0
+            queue.add(Pair(0.0, targetPoint))
+        }
 
-        return reconstructPath(prev, targetSink)
+        while (queue.isNotEmpty()) {
+            val (currentDist, current) = queue.poll()
+            if (!visited.add(current)) continue
+
+            edges.forEach { edge ->
+                val neighbor = when (current) {
+                    edge.getStartPoint() -> edge.getEndPoint()
+                    edge.getEndPoint() -> edge.getStartPoint()
+                    else -> null
+                } ?: return@forEach
+
+                val newDist = currentDist + edge.getWeight()
+                if (newDist < (dist[neighbor] ?: Double.MAX_VALUE)) {
+                    dist[neighbor] = newDist
+                    queue.add(Pair(newDist, neighbor))
+                }
+            }
+        }
+
+        edges.forEach { edge ->
+            val startPoint = edge.getStartPoint()
+            val endPoint = edge.getEndPoint()
+            val startDist = dist[startPoint] ?: Double.MAX_VALUE
+            val endDist = dist[endPoint] ?: Double.MAX_VALUE
+
+            if (startDist < endDist) {
+                edge.setStartPoint(endPoint)
+                edge.setEndPoint(startPoint)
+            }
+        }
     }
 
-    private fun runDijkstra(source: Source): Pair<Map<Point, Double>, Map<Point, Point?>> {
+    fun getBestPath(source: Source, sinks: List<Sink>): MutableList<Point> {
+        if (sinks.isEmpty()) {
+            throw IllegalArgumentException("No sinks given")
+        }
+
+        val startPoint = findNearestGraphPoint(source)
+        val targetPoints = sinks
+            .map { findNearestGraphPoint(it) }
+            .toSet()
+        println("startPoint: (${startPoint.getX()}, ${startPoint.getY()})")
+        for (target in targetPoints) {
+            println("target: ${target.getX()}, ${target.getY()}")
+        }
         val dist = mutableMapOf<Point, Double>()
         val prev = mutableMapOf<Point, Point?>()
         val visited = mutableSetOf<Point>()
         val queue = PriorityQueue<Pair<Double, Point>>(compareBy { it.first })
 
         points.forEach { dist[it] = Double.MAX_VALUE }
-        dist[source] = 0.0
-        prev[source] = null
-        queue.add(Pair(0.0, source))
+        dist[startPoint] = 0.0
+        prev[startPoint] = null
+        queue.add(Pair(0.0, startPoint))
 
         while (queue.isNotEmpty()) {
             val (currentDist, current) = queue.poll()
             if (!visited.add(current)) continue
+
+            if (current in targetPoints) {
+                return reconstructPath(prev, current)
+            }
 
             edges
                 .filter { it.getStartPoint() == current }
@@ -96,7 +141,14 @@ class Graph(
                 }
         }
 
-        return Pair(dist, prev)
+        throw IllegalStateException("No reachable sink from source")
+    }
+
+    private fun findNearestGraphPoint(referencePoint: Point): Point {
+        return points
+            .filter { it !is Source && it !is Sink }
+            .minByOrNull { it.distanceTo(referencePoint) }
+            ?: throw IllegalStateException("No road point found in graph")
     }
 
     private fun reconstructPath(prev: Map<Point, Point?>, target: Point): MutableList<Point> {
@@ -134,6 +186,7 @@ class Graph(
 
     fun getPoints(): List<Point> = points
 
+    // graph hat gar keine Sinks -> Ein Punkt weiß nicht, dass er eine Sink ist!
     fun getSinks(): List<Sink> = points.filterIsInstance<Sink>()
 
     fun getSources(): List<Source> = points.filterIsInstance<Source>()

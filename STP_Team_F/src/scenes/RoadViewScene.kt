@@ -37,7 +37,7 @@ import kotlin.math.*
 //private const val TEST_IMG_PATH = "src/RoadDetection/resources/road_example_1.png"
 //private const val TEST_IMG_PATH = "src/RoadDetection/resources/road_example_2.png"
 //private const val TEST_IMG_PATH = "src/RoadDetection/resources/road_3.png"
-private const val TEST_IMG_PATH = "src/RoadDetection/resources/road_6.png"
+private const val TEST_IMG_PATH = "src/RoadDetection/resources/road_level1.png"
 
 
 
@@ -59,7 +59,7 @@ class RoadViewScene(
             println("point: ${point.getX()}, ${point.getY()}")
         }
         for (edge in graph.getEdges()){
-            println("edge: (${edge.getStartPoint().getX()}, ${edge.getStartPoint().getY()}), (${edge.getEndPoint().getX()}, ${edge.getEndPoint().getY()})")
+            println("edge: (${edge.getStartPoint().getX()}, ${edge.getStartPoint().getY()}), (${edge.getEndPoint().getX()}, ${edge.getEndPoint().getY()}), weight: ${edge.getWeight()}")
         }
 
         graph.let {
@@ -92,10 +92,52 @@ class RoadViewScene(
                     if (UI.HIDE_BUTTONS) { this.alpha = 0.0 }
                 }.clicked {
                     // TODO: temporary implementation until spawn-configuration of Source is implemented
-                    val path = graph.getPoints()
+                    //val path = graph.getPoints()
 
                     val vehicleType = VehicleType("car", 70.0, 4.0, 4.0)
-                    val vehicle = Vehicle(vehicleType, path[0], "yellow", 0, roadNetwork, path.drop(1).toMutableList())
+                    //
+                    // getBestPath() muss auf sink, source und graph zugreifen können
+                    //      → Als Methode in Level-Class:
+                    //        Die Methode braucht dann den Graphen als Argument. Außerdem müssen die Points im Graphen identifiziert werden,
+                    //        welche an den Positionen der Sinks stehen.
+                    //      → Als Methode in Graph-Class:
+                    //        Dann braucht die Methode die Sink und Source als Argument, welche aus dem Level kommen.
+                    //
+                    val source = level.getSource()
+                    val sinks = level.getSinks()
+                    val graphSource = Source(
+                        transform.graphX(source.getX()),
+                        transform.graphY(source.getY()),
+                        source.getElevation(),
+                        source.getDirection(),
+                        source.getSpawnRate(),
+                        source.getColor(),
+                        source.getSpawnCount(),
+                        Graph()
+                    )
+                    val graphSinks = sinks.map { sink ->
+                        Sink(
+                            transform.graphX(sink.getX()),
+                            transform.graphY(sink.getY()),
+                            sink.getElevation(),
+                            sink.getColor(),
+                            sink.getReceivedCount(),
+                            Graph()
+                        )
+                    }
+                    println("Source: (${graphSource.getX()}, ${graphSource.getY()}), Sinks: ${graphSinks.map { "(${it.getX()}, ${it.getY()})" }}")
+                    graph.orientEdgesTowardsSinks(graphSinks)
+                    var path = graph.getBestPath(graphSource, graphSinks)
+                    println("path: $path")
+                    println("vorletzter Punkt auf dem Pfad: (${path[path.size - 2].getX()}, ${path[path.size - 2].getY()})")
+                    println("letzter Punkt auf dem Pfad: (${path[path.size - 1].getX()}, ${path[path.size - 1].getY()})")
+                    for (edge in graph.getEdges()){
+                        if (edge.getStartPoint() == (path[path.size - 1])) {
+                            edge.setWeight(1000.0)
+                        }
+                    }
+                    path = graph.getBestPath(graphSource, graphSinks)
+                    val vehicle = Vehicle(vehicleType, path[0], "yellow", 0, roadNetwork, path)
                     // simulate vehicle on the simulation layer
                     vehicle.drive(simulationLayer, 4.8, transform)
                 }
@@ -183,11 +225,11 @@ class RoadViewScene(
 private fun SContainer.drawLevel(level: Level) {
     // Draw source and sink from level
     val source = level.getSource()
-    val sink = level.getSink()
+    val sinks = level.getSinks()
 
     // TODO Can't be used because Level.sink and Level.source is set nullable. (for testing purpose)
     drawSource(source)
-    drawSink(sink)
+    sinks.forEach { sink -> drawSink(sink) }
 
 }
 
@@ -488,7 +530,7 @@ private fun addRoadSegmentsToGraph(roadSegments: List<List<RoadPoint>>, graph: G
 
         if (existingPoint != null) return existingPoint
 
-        val graphPoint = Point(roadPoint.x, roadPoint.y, graph)
+        val graphPoint = Point(roadPoint.x, roadPoint.y, 0, graph)
         graphPoints.add(graphPoint)
         return graphPoint
     }
@@ -528,5 +570,5 @@ private fun createTemporaryLevel(id: Int, description: String): Level {
     val graph = Graph()
     val source = Source(80.0, 120.0, 0,0.0, 1.0, "red", 0, graph)
     val sink = Sink(720.0, 120.0, 0,"red", 0, graph)
-    return Level(id, description, sink, source)
+    return Level(id, description, listOf(sink), source)
 }

@@ -2,17 +2,23 @@
   {
     "id": 0,
     "description": "Let’s get started! Hier lernst du das Spiel kennen und machst dich mit den Funktionen vertraut.",
-    "sink": {
-      "x": 1080.0,
-      "y": 295.0,
-      "elevation": 0,
-      "color": "red",
-      "receivedCount": 5
-    },
+    "sinks": [
+      {
+        "x": 1080.0,
+        "y": 363.0,
+        "color": "red",
+        "receivedCount": 5
+      },
+      {
+        "x": 596.0,
+        "y": 0.0,
+        "color": "red",
+        "receivedCount": 5
+      }
+    ],
     "source": {
       "x": 13.0,
       "y": 294.0,
-      "elevation": 0,
       "direction": 0.0,
       "spawnRate": 10.0,
       "color": "blue",

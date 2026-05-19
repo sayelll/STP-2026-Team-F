@@ -8,7 +8,7 @@ import model.Sink
 data class SinkDTO(
     val x: Double,
     val y: Double,
-    val elevation: Int,
+    val elevation: Int = 0,
     val color: String,
     val receivedCount: Int
 )
