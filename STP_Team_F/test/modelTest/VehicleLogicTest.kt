@@ -7,6 +7,8 @@ import model.Sink
 import model.Source
 import model.Vehicle
 import model.VehicleType
+import kotlin.math.PI
+import kotlin.math.sqrt
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -86,7 +88,7 @@ class VehicleLogicTest {
         val current = vehicle.getCurrentPosition()
         assertEquals(3.0, current.x, 0.0001)
         assertEquals(4.0, current.y, 0.0001)
-        assertEquals(5.0, kotlin.math.sqrt(current.x * current.x + current.y * current.y), 0.0001)
+        assertEquals(5.0, sqrt(current.x * current.x + current.y * current.y), 0.0001)
     }
 
     @Test
@@ -129,7 +131,7 @@ class VehicleLogicTest {
 
         vehicle.update(1.5)
 
-        var current = vehicle.getCurrentPosition()
+        val current = vehicle.getCurrentPosition()
         assertEquals(10.0, current.x, 0.0001)
         assertEquals(5.0, current.y, 0.0001)
         assertEquals(1, vehicle.getPath().size)
@@ -224,13 +226,17 @@ class VehicleLogicTest {
 
         vehicle.update(0.1)
 
-        assertEquals(kotlin.math.PI / 2.0, vehicle.getCurrentAngle(), 0.0001)
+        assertEquals(PI / 2.0, vehicle.getCurrentAngle(), 0.0001)
     }
 
     @Test
     fun vehicleArrivingAtSinkIncrementsReceivedCountAndLeavesRoadNetwork() {
         val graph = Graph()
-        val source = Source(0.0, 0.0, 0, 0.0, 1.0, "red", 0, graph)
+        val source = Source(
+            0.0, 0.0, 0, 0.0, 1.0, "red", 0, 0,
+            vehicleSpawnQueue = mutableListOf<VehicleType>(),
+            graph = graph
+        )
         val sink = Sink(10.0, 0.0, 0, "red", 0, graph)
         val level = Level(1, "Sink Arrival Test", listOf(sink), source)
 
@@ -310,7 +316,11 @@ private fun testVehicleType(speed: Double = 36.0, acceleration: Double = 100.0):
 }
 
 private fun createTestLevel(graph: Graph, description: String): Level {
-    val source = Source(0.0, 0.0, 0, 0.0, 1.0, "red", 0, graph)
+    val source = Source(
+        0.0, 0.0, 0, 0.0, 1.0, "red", 0, 0,
+        vehicleSpawnQueue = mutableListOf<VehicleType>(),
+        graph = graph
+    )
     val sink = Sink(20.0, 0.0, 0, "red", 0, graph)
     return Level(1, description, listOf(sink), source)
 }

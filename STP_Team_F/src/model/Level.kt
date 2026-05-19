@@ -40,8 +40,6 @@ class Level(
     }
 
     fun attachGraph(graph: Graph) {
-        source.setGraph(graph)
-        sink.setGraph(graph)
         roadNetwork.setGraph(graph)
     }
 }

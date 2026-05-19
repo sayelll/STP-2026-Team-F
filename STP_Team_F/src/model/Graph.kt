@@ -2,16 +2,31 @@ package model
 
 import java.util.PriorityQueue
 
+/**
+ * Directed weighted graph that represents the road network.
+ *
+ * Input: Road points and weighted edges.
+ * Output: Stores graph data and provides edge orientation and shortest path lookup.
+ */
 class Graph(
 ) {
-    // Attributes
     private var edges = mutableListOf<Edge>()
     private var points = mutableListOf<Point>()
 
-    // Sync relation with domain.RoadNetwork
+    /**
+     * Road network linked to this graph.
+     *
+     * Input: Set through [setRoadNetwork] or by [RoadNetwork].
+     * Output: The linked road network, or null if none is linked.
+     */
     internal var roadNetwork: RoadNetwork? = null
 
-    // Adding a new Edge, thus we have to add the start and endpoints as well to points
+    /**
+     * Adds an edge and registers its start and end points.
+     *
+     * Input: [edge] - edge to add.
+     * Output: No return value; updates this graph.
+     */
     fun addEdge(edge: Edge) {
         addPoint(edge.getStartPoint())
         addPoint(edge.getEndPoint())
@@ -19,40 +34,60 @@ class Graph(
 
     }
 
+    /**
+     * Removes an edge and removes endpoint points that are no longer connected.
+     *
+     * Input: [edge] - edge to remove.
+     * Output: No return value; updates this graph.
+     */
     fun removeEdge(edge: Edge) {
         val startPoint = edge.getStartPoint()
         val endPoint = edge.getEndPoint()
-        // if edge is in the middle of two other points, none of the points should be removed
         if (edges.all {it.getEndPoint() != startPoint}) {
-            // startpoint needs to be removed because it has no edge attached to it
             points.remove(startPoint)
         }
         if (edges.all {it.getStartPoint() != endPoint}) {
-            // endpoint needs to be removed because it has no edge attached to it
             points.remove(endPoint)
         }
         edges.remove(edge)
 
     }
 
-    // Add a point, if it is not contained in points yet
+    /**
+     * Adds a point if it is not already stored.
+     *
+     * Input: [p] - point to add.
+     * Output: No return value; updates this graph if needed.
+     */
     fun addPoint(p: Point) {
         if (points.contains(p)) return
         points.add(p)
     }
 
+    /**
+     * Removes a point if it is stored.
+     *
+     * Input: [p] - point to remove.
+     * Output: No return value; updates this graph if needed.
+     */
     fun removePoint(p: Point) {
         if (points.contains(p)) {
             points.remove(p)
         }
     }
 
-    fun orientEdgesTowardsSinks(sinks: List<Sink>) {
-        if (sinks.isEmpty()) {
-            throw IllegalArgumentException("No sinks given")
+    /**
+     * Orients all edges away from the nearest graph points of the given sources.
+     *
+     * Input: [sources] - source positions that are snapped to road graph points.
+     * Output: No return value; edge start/end points are updated in place.
+     */
+    fun orientEdgesFromSources(sources: List<Source>) {
+        if (sources.isEmpty()) {
+            throw IllegalArgumentException("No sources given")
         }
 
-        val targetPoints = sinks
+        val startPoints = sources
             .map { findNearestGraphPoint(it) }
             .toSet()
         val dist = mutableMapOf<Point, Double>()
@@ -60,9 +95,9 @@ class Graph(
         val queue = PriorityQueue<Pair<Double, Point>>(compareBy { it.first })
 
         points.forEach { dist[it] = Double.MAX_VALUE }
-        targetPoints.forEach { targetPoint ->
-            dist[targetPoint] = 0.0
-            queue.add(Pair(0.0, targetPoint))
+        startPoints.forEach { startPoint ->
+            dist[startPoint] = 0.0
+            queue.add(Pair(0.0, startPoint))
         }
 
         while (queue.isNotEmpty()) {
@@ -90,43 +125,56 @@ class Graph(
             val startDist = dist[startPoint] ?: Double.MAX_VALUE
             val endDist = dist[endPoint] ?: Double.MAX_VALUE
 
-            if (startDist < endDist) {
+            if (startDist > endDist) {
                 edge.setStartPoint(endPoint)
                 edge.setEndPoint(startPoint)
             }
         }
     }
 
+    /**
+     * Finds the shortest directed path from a source to any sink in the given list.
+     *
+     * Input: [source] - requested source position; [sinks] - possible sink positions.
+     * Output: Best path as road graph points, or an empty list if no sink is reachable.
+     */
     fun getBestPath(source: Source, sinks: List<Sink>): MutableList<Point> {
-        if (sinks.isEmpty()) {
-            throw IllegalArgumentException("No sinks given")
-        }
+        if (sinks.isEmpty()) return mutableListOf()
 
-        val startPoint = findNearestGraphPoint(source)
-        val targetPoints = sinks
-            .map { findNearestGraphPoint(it) }
-            .toSet()
-        println("startPoint: (${startPoint.getX()}, ${startPoint.getY()})")
-        for (target in targetPoints) {
-            println("target: ${target.getX()}, ${target.getY()}")
-        }
+        val startPoint = findNearestGraphPointOrNull(source) ?: return mutableListOf()
+        val targetSinks = sinks.mapNotNull { sink -> findNearestGraphPointOrNull(sink) }
+        if (targetSinks.isEmpty()) return mutableListOf()
+
+        val (dist, prev) = runDijkstra(startPoint)
+
+        val targetSink = targetSinks
+            .filter { (dist[it] ?: Double.MAX_VALUE) != Double.MAX_VALUE }
+            .minByOrNull { dist[it] ?: Double.MAX_VALUE }
+            ?: return mutableListOf()
+
+        return reconstructPath(prev, targetSink)
+    }
+
+    /**
+     * Runs Dijkstra's algorithm over the currently directed weighted edges.
+     *
+     * Input: [source] - graph point where the search starts.
+     * Output: Pair of distance map and predecessor map.
+     */
+    private fun runDijkstra(source: Point): Pair<Map<Point, Double>, Map<Point, Point?>> {
         val dist = mutableMapOf<Point, Double>()
         val prev = mutableMapOf<Point, Point?>()
         val visited = mutableSetOf<Point>()
         val queue = PriorityQueue<Pair<Double, Point>>(compareBy { it.first })
 
         points.forEach { dist[it] = Double.MAX_VALUE }
-        dist[startPoint] = 0.0
-        prev[startPoint] = null
-        queue.add(Pair(0.0, startPoint))
+        dist[source] = 0.0
+        prev[source] = null
+        queue.add(Pair(0.0, source))
 
         while (queue.isNotEmpty()) {
             val (currentDist, current) = queue.poll()
             if (!visited.add(current)) continue
-
-            if (current in targetPoints) {
-                return reconstructPath(prev, current)
-            }
 
             edges
                 .filter { it.getStartPoint() == current }
@@ -141,16 +189,38 @@ class Graph(
                 }
         }
 
-        throw IllegalStateException("No reachable sink from source")
+        return Pair(dist, prev)
     }
 
+    /**
+     * Finds the nearest road graph point for a reference point.
+     *
+     * Input: [referencePoint] - position to match.
+     * Output: Nearest graph point that is not a source or sink.
+     */
     private fun findNearestGraphPoint(referencePoint: Point): Point {
-        return points
-            .filter { it !is Source && it !is Sink }
-            .minByOrNull { it.distanceTo(referencePoint) }
+        return findNearestGraphPointOrNull(referencePoint)
             ?: throw IllegalStateException("No road point found in graph")
     }
 
+    /**
+     * Finds the nearest road graph point for a reference point, if available.
+     *
+     * Input: [referencePoint] - position to match.
+     * Output: Nearest road graph point, or null if the graph has no road points.
+     */
+    private fun findNearestGraphPointOrNull(referencePoint: Point): Point? {
+        return points
+            .filter { it !is Source && it !is Sink }
+            .minByOrNull { it.distanceTo(referencePoint) }
+    }
+
+    /**
+     * Reconstructs a path from a predecessor map.
+     *
+     * Input: [prev] - predecessor map from Dijkstra; [target] - target point.
+     * Output: Ordered path from source to target.
+     */
     private fun reconstructPath(prev: Map<Point, Point?>, target: Point): MutableList<Point> {
         val path = mutableListOf<Point>()
         var current: Point? = target
@@ -161,8 +231,12 @@ class Graph(
         return path
     }
 
-    // Getter & Setter
-
+    /**
+     * Returns the linked road network or creates one.
+     *
+     * Input: None.
+     * Output: Existing or newly created road network.
+     */
     fun getRoadNetwork(): RoadNetwork {
         val existingRoadNetwork = roadNetwork
         if (existingRoadNetwork != null) return existingRoadNetwork
@@ -170,6 +244,12 @@ class Graph(
         return RoadNetwork(this)
     }
 
+    /**
+     * Links this graph with a road network and keeps the reverse link consistent.
+     *
+     * Input: [value] - road network to link, or null to unlink.
+     * Output: No return value; updates graph-road-network links.
+     */
     fun setRoadNetwork(value: RoadNetwork?) {
         if (roadNetwork === value) return
         val old = roadNetwork
@@ -182,12 +262,35 @@ class Graph(
         }
     }
 
+    /**
+     * Returns all edges stored in the graph.
+     *
+     * Input: None.
+     * Output: List of directed weighted edges.
+     */
     fun getEdges(): List<Edge> = edges
 
+    /**
+     * Returns all points stored in the graph.
+     *
+     * Input: None.
+     * Output: List of graph points.
+     */
     fun getPoints(): List<Point> = points
 
-    // graph hat gar keine Sinks -> Ein Punkt weiß nicht, dass er eine Sink ist!
+    /**
+     * Returns all sink instances stored in the graph.
+     *
+     * Input: None.
+     * Output: List of sinks.
+     */
     fun getSinks(): List<Sink> = points.filterIsInstance<Sink>()
 
+    /**
+     * Returns all source instances stored in the graph.
+     *
+     * Input: None.
+     * Output: List of sources.
+     */
     fun getSources(): List<Source> = points.filterIsInstance<Source>()
 }

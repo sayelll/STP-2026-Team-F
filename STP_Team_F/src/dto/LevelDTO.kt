@@ -41,8 +41,8 @@ fun LevelDTO.toDomain(): Level {
         id = id,
         description = description,
         sinks = (if (sinks.isNotEmpty()) sinks else listOfNotNull(sink))
-            .map { sink -> sink.toDomain(reconstructedGraph) },
-        source = source.toDomain(reconstructedGraph)
+            .map { sink -> sink.toDomain(Graph()) },
+        source = source.toDomain(Graph())
     )
 
     // Copies the reconstructed Graph and Vehicles from the temporary RoadNetwork to the real Level's RoadNetwork.
