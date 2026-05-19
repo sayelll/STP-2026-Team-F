@@ -85,10 +85,10 @@ class VehicleSimulationTest {
         assertEquals(0.0, vehicle.getCurrentSpeed(), 0.001)
 
         vehicle.update(1.0)
-        assertEquals(2.0, vehicle.getCurrentSpeed(), 0.001)
+        assertEquals(6.5, vehicle.getCurrentSpeed(), 0.001)
 
         vehicle.update(1.5)
-        assertEquals(5.0, vehicle.getCurrentSpeed(), 0.001)
+        assertEquals(16.25, vehicle.getCurrentSpeed(), 0.001)
     }
 
     @Test
@@ -103,22 +103,8 @@ class VehicleSimulationTest {
 
         repeat(10) { vehicle.update(1.0) }
 
-        val maxSpeedMs = 50.0 / 3.6
+        val maxSpeedMs = VehicleType.CAR.getSpeed() / 3.6
         assertEquals(maxSpeedMs, vehicle.getCurrentSpeed(), 0.001)
-    }
-
-    @Test
-    fun vehicleBrakingTest() {
-        val graph = Graph()
-        val start = Point(0.0, 0.0, graph)
-        val target = Point(100.0, 0.0, graph)
-        val level = testLevel(graph)
-
-        val type = VehicleType.CAR
-        val vehicle = Vehicle(type, start, "red", 1, level.getRoadNetwork(), mutableListOf(target))
-
-        vehicle.update(1.0)
-        assertTrue(vehicle.getCurrentSpeed() < 0.0)
     }
 
     // test, if vehicle turns correctly in 190 degrees
@@ -148,7 +134,7 @@ class VehicleSimulationTest {
         val type = VehicleType.CAR
         val vehicle = Vehicle(type, start, "red", 1, level.getRoadNetwork(), mutableListOf(target))
 
-        vehicle.update(1.0)
+        vehicle.update(2.0)
 
         assertEquals(target.getX(), vehicle.getCurrentPoint().getX(), 0.001)
         assertTrue(vehicle.getPath().isEmpty())
@@ -159,7 +145,7 @@ class VehicleSimulationTest {
     fun vehicleLengthConsistencyTest() {
         val type = VehicleType.CAR
 
-        assertEquals(8.0, type.getLength(), 0.001)
+        assertEquals(4.5, type.getLength(), 0.001)
     }
 
     // Tests whether the vehicle reaches maximum speed

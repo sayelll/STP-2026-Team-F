@@ -150,6 +150,7 @@ class UiUseCaseTest : ViewsForTesting() {
         views.stage.findButtonWithText("Gespeicherte Level")?.simulateClick()
 
         // Select level
+        delay(200.milliseconds)
         val button0 = views.stage.findButtonWithText("Level 3")
         assertNotNull(button0)
         button0.simulateClick()
