@@ -1,6 +1,7 @@
 package scenes
 
 import korlibs.image.color.Colors
+import korlibs.image.text.TextAlignment
 import korlibs.korge.scene.Scene
 import korlibs.korge.ui.clicked
 import korlibs.korge.ui.uiButton
@@ -8,12 +9,15 @@ import korlibs.korge.ui.uiContainer
 import korlibs.korge.view.SContainer
 import korlibs.korge.view.align.centerXOnStage
 import korlibs.korge.view.align.centerYOnStage
+import korlibs.korge.view.position
 import korlibs.korge.view.roundRect
+import korlibs.korge.view.text
 import korlibs.math.geom.RectCorners
 import korlibs.math.geom.Size
 import kotlinx.coroutines.launch
 import model.Graph
 import model.Level
+import org.opencv.core.Rect
 import utils.UI
 import utils.renderButton
 
@@ -30,16 +34,43 @@ class SettingsScene (
             uiContainer {
                 val width = 700.0
                 val height = 400.0
+                size = Size(width, height)
+                x = (UI.WINDOW_WIDTH - width) / 2
+                y = (UI.WINDOW_HEIGHT - height) / 2
 
-                roundRect(Size(width, height), RectCorners(20), Colors.BLACK) {
-                    centerXOnStage()
-                    centerYOnStage()
+                val paddingX = 50.0
+                val paddingY = 50.0
+                val textSize = 26.0
+                val lineHeight = 4.0
+
+
+                // Background
+                uiContainer {
+                    roundRect(Size(width, height), RectCorners(20), Colors.BLACK) {
+                    }
+
+                    roundRect(Size(width - lineHeight, height - lineHeight), RectCorners(18), Colors.WHITE) {
+                        position(2, 2)
+                    }
                 }
 
-                roundRect(Size(width - 4, height - 4), RectCorners(18), Colors.WHITE) {
-                    centerXOnStage()
-                    centerYOnStage()
+                // Colorblind mode toggle
+                uiContainer {
+                    size = Size(width - 2 * paddingX, UI.BUTTON_HEIGHT)
+                    position(paddingX, paddingY)
+
+                    text("Farbenblind Modus", textSize, Colors.BLACK, alignment = TextAlignment.MIDDLE_LEFT) {}
+
+                    roundRect(Size(width - 2 * paddingX, lineHeight - 1), RectCorners(2), Colors.BLACK) {
+                        position(0, UI.BUTTON_HEIGHT + 5)
+                    }
+
+                    // Button
+                    uiButton {
+
+                    }
                 }
+
             }
 
             // Button to return to the saved levels view
