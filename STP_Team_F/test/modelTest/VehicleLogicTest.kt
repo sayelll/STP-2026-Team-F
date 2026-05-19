@@ -230,7 +230,7 @@ class VehicleLogicTest {
     @Test
     fun vehicleArrivingAtSinkIncrementsReceivedCountAndLeavesRoadNetwork() {
         val graph = Graph()
-        val source = Source(0.0, 0.0, 0, 0.0, 1.0, "red", 0, graph)
+        val source = Source(0.0, 0.0, 0, 0.0, 1.0, "red", 0, 0, mutableListOf(), graph = graph)
         val sink = Sink(10.0, 0.0, 0, "red", 0, graph)
         val level = Level(1, "Sink Arrival Test", sink, source)
 
@@ -310,7 +310,7 @@ private fun testVehicleType(speed: Double = 36.0, acceleration: Double = 100.0):
 }
 
 private fun createTestLevel(graph: Graph, description: String): Level {
-    val source = Source(0.0, 0.0, 0, 0.0, 1.0, "red", 0, graph)
+    val source = Source(0.0, 0.0, 0, 0.0, 1.0, "red", 0, 0, mutableListOf(), graph = graph)
     val sink = Sink(20.0, 0.0, 0, "red", 0, graph)
     return Level(1, description, sink, source)
 }

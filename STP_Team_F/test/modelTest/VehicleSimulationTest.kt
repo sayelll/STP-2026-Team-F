@@ -15,7 +15,7 @@ import kotlin.test.assertTrue
 class VehicleSimulationTest {
 
     private fun testLevel(graph: Graph): Level {
-        val testSource = Source(0.0, 0.0, 0, 0.0, 1.0, "red", 1, graph)
+        val testSource = Source(0.0, 0.0, 0, 0.0, 1.0, "red", 1, 1, mutableListOf(), graph = graph)
         val testSink = Sink(100.0, 0.0, 0, "red", 0, graph)
         return Level(1, "Test Level", testSink, testSource)
     }
@@ -166,7 +166,7 @@ class VehicleSimulationTest {
     @Test
     fun simulationFinishedCountTest() {
         val graph = Graph()
-        val source = Source(0.0, 0.0, 0, 0.0, 1.0, "blue", 5, graph)
+        val source = Source(0.0, 0.0, 0, 0.0, 1.0, "blue", 5, 5, mutableListOf(), graph = graph)
         val sink = Sink(100.0, 0.0, 0, "blue", 0, graph)
 
         source.setSpawnCount(5)
