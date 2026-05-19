@@ -26,7 +26,7 @@ class VehicleSimulationTest {
         val start = Point(0.0, 0.0, graph)
         val targetEast = Point(10.0, 0.0, graph)
         val level = testLevel(graph)
-        val type = VehicleType("Vehicle1", 50.0, 2.0, 4.0)
+        val type = VehicleType.CAR
 
 
         val vehicle = Vehicle(
@@ -49,7 +49,7 @@ class VehicleSimulationTest {
         val targetSouth = Point(0.0, 10.0, graph)
 
         val level = testLevel(graph)
-        val type = VehicleType("Vehicle1", 50.0, 2.0, 4.0)
+        val type = VehicleType.CAR
 
         val vehicle = Vehicle(
             type = type,
@@ -71,7 +71,7 @@ class VehicleSimulationTest {
         val start = Point(0.0, 0.0, graph)
         val target = Point(100.0, 0.0, graph)
         val level = testLevel(graph)
-        val type = VehicleType("Vehicle1", 50.0, 2.0, 4.0)
+        val type = VehicleType.CAR
 
         val vehicle = Vehicle(
             type = type,
@@ -98,7 +98,7 @@ class VehicleSimulationTest {
         val target = Point(1000.0, 0.0, graph)
         val level = testLevel(graph)
 
-        val type = VehicleType("Vehicle1", 50.0, 10.0, 4.0)
+        val type = VehicleType.CAR
         val vehicle = Vehicle(type, start, "red", 1, level.getRoadNetwork(), mutableListOf(target))
 
         repeat(10) { vehicle.update(1.0) }
@@ -114,7 +114,7 @@ class VehicleSimulationTest {
         val target = Point(100.0, 0.0, graph)
         val level = testLevel(graph)
 
-        val type = VehicleType("Vehicle1", 50.0, -2.0, 4.0)
+        val type = VehicleType.CAR
         val vehicle = Vehicle(type, start, "red", 1, level.getRoadNetwork(), mutableListOf(target))
 
         vehicle.update(1.0)
@@ -129,7 +129,7 @@ class VehicleSimulationTest {
         val targetWest = Point(0.0, 0.0, graph)
 
         val level = testLevel(graph)
-        val type = VehicleType("Vehicle1", 50.0, 2.0, 4.0)
+        val type = VehicleType.CAR
         val vehicle = Vehicle(type, start, "red", 1, level.getRoadNetwork(), mutableListOf(targetWest))
 
         vehicle.update(0.1)
@@ -145,7 +145,7 @@ class VehicleSimulationTest {
         val target = Point(10.0, 0.0, graph)
 
         val level = testLevel(graph)
-        val type = VehicleType("Vehicle1", 100.0, 50.0, 4.0)
+        val type = VehicleType.CAR
         val vehicle = Vehicle(type, start, "red", 1, level.getRoadNetwork(), mutableListOf(target))
 
         vehicle.update(1.0)
@@ -157,7 +157,7 @@ class VehicleSimulationTest {
     // test, if vehicle length is correct
     @Test
     fun vehicleLengthConsistencyTest() {
-        val type = VehicleType("Truck", 30.0, 1.0, 8.0)
+        val type = VehicleType.CAR
 
         assertEquals(8.0, type.getLength(), 0.001)
     }

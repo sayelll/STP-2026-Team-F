@@ -120,12 +120,7 @@ class DomainModelTest {
 
         // Check that removeVehicle updates the stored vehicle list.
         val vehicle = Vehicle(
-            type = VehicleType(
-                speed = 10.0,
-                name = "Test vehicle",
-                acceleration = 1.0,
-                length = 4.0
-            ),
+            type = VehicleType.CAR,
             currentPoint = Point(0.0, 0.0, secondGraph),
             color = "black",
             id = 99,
@@ -221,12 +216,7 @@ class DomainModelTest {
             description = "Second level with vehicle"
         )
         val graph = Graph()
-        val vehicleType = VehicleType(
-            speed = 50.0,
-            name = "Car",
-            acceleration = 1.0,
-            length = 4.0
-        )
+        val vehicleType = VehicleType.CAR
         val targetPoint = Point(10.0, 10.0, graph)
         val vehicle = Vehicle(
             type = vehicleType,
@@ -263,30 +253,25 @@ class DomainModelTest {
 
         // Create another vehicle with a path to test movement with update.
         val movingVehicle = Vehicle(
-            type = VehicleType(
-                speed = 36.0,
-                name = "Moving car",
-                acceleration = 20.0,
-                length = 4.0
-            ),
+            type = VehicleType.CAR,
             currentPoint = Point(0.0, 0.0, graph),
             color = "red",
             id = 2,
             roadNetwork = secondLevel.getRoadNetwork(),
-            path = mutableListOf(Point(10.0, 0.0, graph))
+            path = mutableListOf(Point(2.0, 0.0, graph))
         )
 
         movingVehicle.update(0.5)
 
         // Check that update moves the vehicle along its path without reaching the target.
-        assertEquals(5.0, movingVehicle.getCurrentPosition().x)
+        assertEquals(1.625, movingVehicle.getCurrentPosition().x)
         assertEquals(0.0, movingVehicle.getCurrentPosition().y)
         assertEquals(1, movingVehicle.getPath().size)
 
         movingVehicle.update(0.5)
 
         // Check that update reaches the target and consumes the waypoint.
-        assertEquals(10.0, movingVehicle.getCurrentPosition().x)
+        assertEquals(2.0, movingVehicle.getCurrentPosition().x)
         assertEquals(0.0, movingVehicle.getCurrentPosition().y)
         assertEquals(emptyList(), movingVehicle.getPath())
     }
@@ -303,12 +288,7 @@ class DomainModelTest {
             description = "Level for point"
         )
         val vehicle = Vehicle(
-            type = VehicleType(
-                speed = 20.0,
-                name = "Bike",
-                acceleration = 1.0,
-                length = 4.0
-            ),
+            type = VehicleType.MOTORCYCLE,
             currentPoint = point,
             color = "yellow",
             id = 3,
@@ -429,16 +409,11 @@ class DomainModelTest {
     @Test
     fun vehicleTypeTest() {
         // Create a vehicle type with speed, name, and acceleration.
-        val vehicleType = VehicleType(
-            speed = 36.0,
-            name = "Car",
-            acceleration = 1.2,
-            length = 4.0
-        )
+        val vehicleType = VehicleType.CAR
 
         // Check all vehicle type values.
-        assertEquals(36.0, vehicleType.getSpeed())
+        assertEquals(220.0, vehicleType.getSpeed())
         assertEquals("Car", vehicleType.getName())
-        assertEquals(1.2, vehicleType.getAcceleration())
+        assertEquals(6.5, vehicleType.getAcceleration())
     }
 }
