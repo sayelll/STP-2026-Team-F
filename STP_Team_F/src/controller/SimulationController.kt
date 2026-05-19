@@ -97,4 +97,9 @@ class SimulationController(
         activeVehicles.forEach { level.getRoadNetwork().removeVehicle(it) }
         activeVehicles.clear()
     }
+
+    // Getter & Setter
+
+    fun getActiveVehicles(): List<Vehicle> = activeVehicles
+
 }

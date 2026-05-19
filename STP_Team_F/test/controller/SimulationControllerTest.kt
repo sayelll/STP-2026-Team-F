@@ -47,14 +47,14 @@ class SimulationControllerTest : ViewsForTesting() {
 
         controller.startSimulation()
 
-        assertEquals(0, simulationLayer.numChildren, "Sollte am Start leer sein")
+        assertEquals(0, simulationLayer.numChildren)
 
         delay(150.milliseconds)
-        assertTrue(simulationLayer.numChildren > 0, "Ein Auto sollte gespawnt sein")
-        assertEquals(1, source.getSpawnCount(), "Die Source sollte den Spawn-Zähler erhöht haben")
+        assertTrue(simulationLayer.numChildren > 0)
+        assertEquals(1, source.getSpawnCount())
 
         delay(2000.milliseconds)
 
-        assertEquals(0, simulationLayer.numChildren, "Nach Beendigung sollte der Layer wieder leer geräumt sein")
+        assertEquals(0, simulationLayer.numChildren)
     }
 }

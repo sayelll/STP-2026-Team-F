@@ -32,10 +32,7 @@ class UiUseCaseTest : ViewsForTesting() {
             ?.firstOrNull()
     }
 
-    private fun clearFiles() {
-        File("test/scenesTest/playableLevels.json").writeText("")
-        File("src/levels/savedLevels.json").writeText("")
-    }
+
 
     @Test
     // 1. A level is selected in the level overview
@@ -48,7 +45,7 @@ class UiUseCaseTest : ViewsForTesting() {
             Level(
                 it,
                 "This is Level $it",
-                Sink(0.0, 10.0, 0, "red", 5, Graph()), // FIX: x auf 0.0 gesetzt (Bildschirmrand)
+                Sink(0.0, 10.0, 0, "red", 5, Graph()),
                 Source(100.0, 100.0, 0, 0.0, 10.0, "red", 10, 0, mutableListOf(VehicleType.CAR), 0.0, Graph())
             )
         }
@@ -92,7 +89,7 @@ class UiUseCaseTest : ViewsForTesting() {
             Level(
                 it,
                 "Level $it",
-                Sink(0.0, 10.0, 0, "red", 5, Graph()), // FIX: x auf 0.0 gesetzt (Bildschirmrand)
+                Sink(0.0, 10.0, 0, "red", 5, Graph()),
                 Source(100.0, 100.0, 0, 0.0, 10.0, "red", 10, 0, mutableListOf(VehicleType.CAR), 0.0, Graph())
             )
         }
@@ -126,54 +123,62 @@ class UiUseCaseTest : ViewsForTesting() {
         clearFiles()
     }
 
+    private fun clearFiles() {
+        File("test/scenesTest/playableLevels.json").writeText("[]")
+        File("src/levels/savedLevels.json").writeText("[]")
+    }
+
     @Test
-    // 1. Switch to saved levels (should be empty)
-    // 2. Switch to level overview
-    // 3. A level from the second page is selected
-    // 4. Back to level overview
     fun menuTest() = viewsTest {
         val container = sceneContainer(views)
         val levels = List(10) {
             Level(
                 it,
                 "Level $it",
-                Sink(0.0, 10.0, 0, "red", 5, Graph()), // FIX: x auf 0.0 gesetzt (Bildschirmrand)
+                Sink(0.0, 10.0, 0, "red", 5, Graph()),
                 Source(100.0, 100.0, 0, 0.0, 10.0, "red", 0, 10, mutableListOf(VehicleType.CAR), 0.0, Graph())
             )
         }
 
+        val savedLevelsStore = LevelJsonStore("src/levels/savedLevels.json")
+
         for (i in 0 until 10) {
             playableLevels.saveLevel(levels[i])
+            savedLevelsStore.saveLevel(levels[i])
         }
 
         container.changeTo { LevelOverviewScene(levels, true) }
+
         // 1. Switch to saved levels
-        delay(2000.milliseconds)
+        delay(400.milliseconds)
         views.stage.findButtonWithText("Gespeicherte Level")?.simulateClick()
-        // Select level
+
+        delay(400.milliseconds)
         val button0 = views.stage.findButtonWithText("Level 3")
         assertNotNull(button0)
         button0.simulateClick()
 
-
         // 2. Switch to level overview
-        delay(200.milliseconds)
+        delay(400.milliseconds)
         views.stage.findButtonWithText("Zur Übersicht")?.simulateClick()
+
         // 3. A level from the second page is selected
-        delay(200.milliseconds)
+        delay(400.milliseconds)
         views.stage.findButtonWithText("Nächste Seite")?.simulateClick()
 
-        delay(100.milliseconds)
+        delay(400.milliseconds)
         val button1 = views.stage.findButtonWithText("Level 5")
-
         assertNotNull(button1)
         button1.simulateClick()
+
         // 4. Back to level overview
-        delay(200.milliseconds)
+        delay(400.milliseconds)
         views.stage.descendantsOfType<Text>().firstOrNull { it.text == "+" }
             ?.parent?.descendantsOfType<UIButton>()?.firstOrNull()?.simulateClick()
-        delay(100.milliseconds)
+
+        delay(400.milliseconds)
         views.stage.findButtonWithText("Zurück zur Übersicht")?.simulateClick()
+
         clearFiles()
     }
 }
