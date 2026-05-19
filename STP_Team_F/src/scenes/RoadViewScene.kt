@@ -9,6 +9,7 @@ import korlibs.korge.ui.clicked
 import korlibs.korge.ui.uiButton
 import korlibs.korge.ui.uiContainer
 import korlibs.korge.view.SContainer
+import korlibs.korge.view.align.centerXBetween
 import korlibs.korge.view.image
 import korlibs.korge.view.position
 import korlibs.korge.view.text
@@ -35,11 +36,16 @@ private const val ENDPOINT_LENGTH = 40.0
 
 // This is the main screen where the building phase and simulation will take place
 class RoadViewScene(
-    private val graph: Graph = createRoadDetectionMainLevel(),
+    private var graph: Graph = createRoadDetectionMainLevel(),
     private val level: Level
 ) : Scene() {
     override suspend fun SContainer.sceneMain() {
         val xDist = 30.0  // Distance from the edges of the screen on the x-Axis
+
+        // Attach source and sink to the level graph if replaceExisting = false (default for now)
+        // Attach source and sink to the detected graph if replaceExisting = true
+        graph = prepareGraphForLevel(level, graph, false)
+
         val roadNetwork = graph.getRoadNetwork()
         val transform = createGraphScreenTransform(graph, UI.WINDOW_WIDTH, UI.WINDOW_HEIGHT)
 
@@ -65,22 +71,54 @@ class RoadViewScene(
                 position(xDist, UI.Y_POS)
 
                 // Button visuals
-                renderButton(text = "Starte Simulation")
+                val enabledButton = container { renderButton(text = "Starte Simulation") }
+                val disabledButton = container { renderButton(text = "Simulation nicht startbar", color = Colors.RED) }
+                disabledButton.visible = false
+
+                // Error message that shows up when the sim button is pressed but getBestPath doesn't find a path
+                val notice = text("Manche Autos können ihre\nEndpunkte nicht erreichen", color = Colors.RED) {
+                    centerXBetween(0, UI.BUTTON_WIDTH)
+                    y = -40.0
+                    visible = false
+                }
+
+                fun sinkNotReachableNotice(enable : Boolean) { notice.visible = enable }
 
                 // Button logic
-                uiButton {
+                val simButton = uiButton {
                     size = parent?.size!!
                     if (UI.HIDE_BUTTONS) { this.alpha = 0.0 }
                 }.clicked {
-                    // TODO: temporary implementation until spawn-configuration of Source is implemented
-                    val path = graph.getPoints()
+                    // TODO: temporary implementation until it is handled by Simulation Controller
+                    graph = level.getRoadNetwork().getGraph() ?: return@clicked
+                    val roadNetwork = graph.getRoadNetwork()
+                    val transform = createGraphScreenTransform(graph, UI.WINDOW_WIDTH, UI.WINDOW_HEIGHT)
+                    val source = level.getSource()
+                    val path = graph.getBestPath(source)
 
-                    val vehicleType = VehicleType.MOTORCYCLE
-                    val vehicle = Vehicle(vehicleType, path[0], "yellow", 0, roadNetwork, path.drop(1).toMutableList())
-                    // simulate vehicle on the simulation layer
-                    vehicle.drive(simulationLayer, 4.8, transform)
+                    // Sink is not reachable though it exists in the graph
+                    if(path.isEmpty()){
+                        sinkNotReachableNotice(true)
+
+                    // Sink is reachable > start simulation
+                    } else {
+                        sinkNotReachableNotice(false)
+                        val vehicleType = VehicleType.CAR
+                        val vehicle = Vehicle(vehicleType, path[0], "yellow", 0, roadNetwork, path.drop(1).toMutableList())
+                        // simulate vehicle on the simulation layer
+                        vehicle.drive(simulationLayer, 4.8, transform)
+                    }
+                }
+
+                // TODO: preliminary function that can be called in a continuous updater later on,
+                // TODO: whenever the graph doesn't have a sink. (not handled here for performance reasons)
+                fun enableSimButton(enable : Boolean) {
+                    enabledButton.visible = enable
+                    disabledButton.visible = !enable
+                    simButton.mouseEnabled = enable
                 }
             }
+
             // Button to go to the level overview
             uiContainer {
                 size = UI.DEFAULT_BUTTON_SIZE
@@ -161,6 +199,84 @@ class RoadViewScene(
     }
 
 }
+
+// Uses the levels graph instead of constructors graph, if it isn't empty.
+// Connects the source and sink to that graph if necessary
+private fun prepareGraphForLevel(level: Level, detectedGraph: Graph, replaceExisting: Boolean): Graph {
+    val levelGraph = level.getRoadNetwork().getGraph()
+    val graph = if (!replaceExisting && levelGraph != null && levelGraph.getEdges().isNotEmpty()) {
+        levelGraph
+    } else {
+        detectedGraph
+    }
+    if(graph.getEdges().isNotEmpty()) {
+        level.attachGraph(graph)
+    }
+    connectEndpointsToGraph(level, graph)
+    return graph
+}
+
+// Finds the closest point to the source and sink respectively and adds the missing edges
+private fun connectEndpointsToGraph(level: Level, graph: Graph) {
+    val source = level.getSource()
+    val sink = level.getSink()
+
+    findNearestRoadPoint(
+        graph = graph,
+        x = source.getX() + ENDPOINT_LENGTH / 2.0 * cos(source.getDirection() * PI / 180.0),
+        y = source.getY() + ENDPOINT_LENGTH / 2.0 * sin(source.getDirection() * PI / 180.0),
+        source = source,
+        sink = sink
+    )?.let { roadPoint ->
+        addEdgeIfMissing(graph, source, roadPoint)
+    }
+
+    val sinkDirection = getSinkDirection(sink)
+    findNearestRoadPoint(
+        graph = graph,
+        x = sink.getX() - ENDPOINT_LENGTH / 2.0 * cos(sinkDirection * PI / 180.0),
+        y = sink.getY() - ENDPOINT_LENGTH / 2.0 * sin(sinkDirection * PI / 180.0),
+        source = source,
+        sink = sink
+    )?.let { roadPoint ->
+        addEdgeIfMissing(graph, roadPoint, sink)
+    }
+}
+
+// Returns the closest point to (x, y) that is neither source nor sink
+private fun findNearestRoadPoint(graph: Graph, x: Double, y: Double, source: Source, sink: Sink): Point? {
+    return graph.getPoints()
+        .filter { point -> point !== source && point !== sink }
+        .minByOrNull { point ->
+            val dx = point.getX() - x
+            val dy = point.getY() - y
+            sqrt(dx * dx + dy * dy)
+        }
+}
+
+// Checks if any edge connects start- and end-point and creates a new edge between them if there isn't one
+private fun addEdgeIfMissing(graph: Graph, start: Point, end: Point) {
+    val edgeExists = graph.getEdges().any { edge ->
+        edge.getStartPoint() === start && edge.getEndPoint() === end
+    }
+    if (!edgeExists) {
+        graph.addEdge(Edge(start, end, distanceBetween(start, end), graph))
+    }
+}
+
+private fun getSinkDirection(sink: Sink): Double {
+    val screenWidth = UI.WINDOW_WIDTH * UI.SCALE
+    val screenHeight = UI.WINDOW_HEIGHT * UI.SCALE
+
+    return when {
+        sink.getX() == 0.0 -> 180.0
+        sink.getX() == screenWidth -> 0.0
+        sink.getY() == 0.0 -> 270.0
+        sink.getY() == screenHeight -> 90.0
+        else -> 0.0
+    }
+}
+
 private fun SContainer.drawLevel(level: Level) {
     // Draw source and sink from level
     val source = level.getSource()
@@ -277,7 +393,7 @@ private fun SContainer.drawSink(sink: Sink) {
     if (!onEdge) throw IllegalArgumentException(
         "Position ($posX, $posY) is not on screen Edge"
     )
-    
+
     // init the angle depending on sccreenside
     if (posX == 0.0) { // Left Screen
         directionDeg = 180.0
@@ -380,6 +496,7 @@ fun createRoadDetectionMainLevel(): Graph {
 fun createRoadDetectionLevelFromImage(imagePath: String): Graph {
     val graph = Graph()
     val roadPoints = detectRoadPointsFromImage(imagePath)
+    print(roadPoints)
     addPolylineToGraph(roadPoints, graph)
 
     //val firstRoadPoint = roadPoints.firstOrNull() ?: RoadPoint(80.0, 120.0)

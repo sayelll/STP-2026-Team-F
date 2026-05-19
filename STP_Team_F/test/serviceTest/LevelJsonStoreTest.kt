@@ -88,9 +88,9 @@ class LevelJsonStoreTest {
     // Creates an example Level object, makes test more readable.
     private fun createTestLevel(): Level {
         val graph = Graph()
-        val source = Source(10.0, 20.0, 0.0, 1.0, "red", 0, graph)
-        val middle = Point(60.0, 80.0, graph)
-        val sink = Sink(100.0, 120.0, "red", 0, graph)
+        val source = Source(10.0, 20.0, 0, 0.0, 1.0, "red", 0, graph)
+        val middle = Point(60.0, 80.0, 0, graph)
+        val sink = Sink(100.0, 120.0, 0, "red", 0, graph)
         val level = Level(1, "Saved test level", sink, source)
 
         graph.addEdge(Edge(source, middle, 5.0, graph))
