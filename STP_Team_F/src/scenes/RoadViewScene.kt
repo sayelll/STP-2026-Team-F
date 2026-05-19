@@ -3,7 +3,9 @@ package scenes
 import RoadDetection.JavaCV.RoadDetection
 import RoadDetection.JavaCV.RoadPoint
 import korlibs.image.color.Colors
+import korlibs.image.format.readBitmap
 import korlibs.image.text.TextAlignment
+import korlibs.io.file.std.resourcesVfs
 import korlibs.korge.scene.Scene
 import korlibs.korge.ui.clicked
 import korlibs.korge.ui.uiButton
@@ -87,7 +89,7 @@ class RoadViewScene(
                     if (UI.HIDE_BUTTONS) { this.alpha = 0.0 }
                 }.clicked {
                     // TODO: temporary implementation until it is handled by Simulation Controller
-                    graph = level.getRoadNetwork().getGraph() ?: return@clicked
+                    //graph = level.getRoadNetwork().getGraph() ?: return@clicked
                     val roadNetwork = graph.getRoadNetwork()
                     val transform = createGraphScreenTransform(graph, UI.WINDOW_WIDTH, UI.WINDOW_HEIGHT)
                     val source = level.getSource()
@@ -193,9 +195,31 @@ class RoadViewScene(
                 }
             }
         }
-    }
 
+        // Button to open an options and accessibility menu
+        uiContainer {
+            scale = UI.SCALE
+            val buttonSize = 60
+            size = Size(buttonSize, buttonSize)
+            position(UI.WINDOW_WIDTH - xDist - buttonSize, UI.WINDOW_HEIGHT - UI.Y_POS - UI.BUTTON_HEIGHT)
+
+            // Button visual
+            val cogPng = resourcesVfs["settings-cog.png"].readBitmap()
+            image(cogPng) {
+                size = Size(buttonSize, buttonSize)
+            }
+
+            // Button logic
+            uiButton {
+                size = parent!!.size
+                if (UI.HIDE_BUTTONS) { this.alpha = 0.0 }
+            }.clicked {
+                    println("Settings clicked")
+            }
+        }
+    }
 }
+
 
 // Uses the levels graph instead of constructors graph, if it isn't empty.
 // Connects the source and sink to that graph if necessary
@@ -512,7 +536,7 @@ private fun detectRoadPointsFromImage(imagePath: String): List<RoadPoint> {
 private fun addPolylineToGraph(polyline: List<RoadPoint>, graph: Graph) {
     if (polyline.isEmpty()) return
 
-    val graphPoints = polyline.map { Point(it.x, it.y, graph) }
+    val graphPoints = polyline.map { Point(it.x, it.y, 0, graph) }
     graphPoints.zipWithNext { startPoint, endPoint ->
         val weight = distanceBetween(startPoint, endPoint)
         graph.addEdge(Edge(startPoint, endPoint, weight, graph))
@@ -523,12 +547,4 @@ private fun distanceBetween(startPoint: Point, endPoint: Point): Double {
     val dx = endPoint.getX() - startPoint.getX()
     val dy = endPoint.getY() - startPoint.getY()
     return sqrt(dx * dx + dy * dy)
-}
-
-// Creates a dummy Source and Sink as well as a Graph object to initialize a temporary Level object.
-private fun createTemporaryLevel(id: Int, description: String): Level {
-    val graph = Graph()
-    val source = Source(80.0, 120.0, 0,0.0, 1.0, "red", 0, graph)
-    val sink = Sink(720.0, 120.0, 0,"red", 0, graph)
-    return Level(id, description, sink, source)
 }
