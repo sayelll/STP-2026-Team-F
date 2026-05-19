@@ -16,8 +16,7 @@ import kotlin.test.assertTrue
 
 class VehicleLogicTest {
     // Speed is stored as km/h and converted by Vehicle to m/s by dividing by 3.6.
-    // 36.0 km/h equals 10 distance units per second in these tests.
-    // Acceleration is intentionally high so the vehicle reaches max speed in the first update.
+    // VehicleType is an enum now, so these tests use the fixed CAR values.
 
     @Test
     fun vehiclePositionMatchesDrivenDistanceOnStraightEdge() {
@@ -27,7 +26,7 @@ class VehicleLogicTest {
         val level = createTestLevel(graph, "Straight Edge Test")
 
         val vehicle = Vehicle(
-            type = testVehicleType(),
+            type = VehicleType.CAR,
             currentPoint = start,
             color = "red",
             id = 10,
@@ -52,7 +51,7 @@ class VehicleLogicTest {
         val originalPoints = graph.getPoints().toList()
 
         val vehicle = Vehicle(
-            type = testVehicleType(),
+            type = VehicleType.CAR,
             currentPoint = start,
             color = "red",
             id = 14,
@@ -73,7 +72,7 @@ class VehicleLogicTest {
         val level = createTestLevel(graph, "Diagonal Edge Test")
 
         val vehicle = Vehicle(
-            type = testVehicleType(),
+            type = VehicleType.CAR,
             currentPoint = start,
             color = "red",
             id = 11,
@@ -97,7 +96,7 @@ class VehicleLogicTest {
         val level = createTestLevel(graph, "Waypoint Test")
 
         val vehicle = Vehicle(
-            type = testVehicleType(),
+            type = VehicleType.CAR,
             currentPoint = start,
             color = "blue",
             id = 2,
@@ -119,7 +118,7 @@ class VehicleLogicTest {
         val level = createTestLevel(graph, "Multi Edge Distance Test")
 
         val vehicle = Vehicle(
-            type = testVehicleType(),
+            type = VehicleType.CAR,
             currentPoint = start,
             color = "red",
             id = 12,
@@ -148,7 +147,7 @@ class VehicleLogicTest {
         val level = createTestLevel(graph, "No Path Test")
 
         val vehicle = Vehicle(
-            type = testVehicleType(speed = 50.0),
+            type = VehicleType.CAR,
             currentPoint = start,
             color = "yellow",
             id = 4,
@@ -169,7 +168,7 @@ class VehicleLogicTest {
         val level = createTestLevel(graph, "Acceleration Test")
 
         val vehicle = Vehicle(
-            type = testVehicleType(speed = 36.0, acceleration = 2.0),
+            type = VehicleType.CAR,
             currentPoint = start,
             color = "green",
             id = 5,
@@ -188,11 +187,11 @@ class VehicleLogicTest {
     fun vehicleSpeedIsCappedAtVehicleTypeMaxSpeed() {
         val graph = Graph()
         val start = Point(0.0, 0.0, graph)
-        val target = Point(100.0, 0.0, graph)
+        val target = Point(1000.0, 0.0, graph)
         val level = createTestLevel(graph, "Max Speed Test")
 
         val vehicle = Vehicle(
-            type = testVehicleType(speed = 36.0, acceleration = 100.0),
+            type = VehicleType.CAR,
             currentPoint = start,
             color = "purple",
             id = 6,
@@ -200,10 +199,10 @@ class VehicleLogicTest {
             path = mutableListOf(target)
         )
 
-        vehicle.update(1.0)
+        vehicle.update(10.0)
 
-        assertEquals(10.0, vehicle.getCurrentSpeed(), 0.0001)
-        assertEquals(10.0, vehicle.getCurrentPosition().x, 0.0001)
+        assertEquals(VehicleType.CAR.getSpeed() / 3.6, vehicle.getCurrentSpeed(), 0.0001)
+        assertEquals(611.1111, vehicle.getCurrentPosition().x, 0.0001)
     }
 
     @Test
@@ -214,7 +213,7 @@ class VehicleLogicTest {
         val level = createTestLevel(graph, "Angle Test")
 
         val vehicle = Vehicle(
-            type = testVehicleType(),
+            type = VehicleType.CAR,
             currentPoint = start,
             color = "orange",
             id = 7,
@@ -235,7 +234,7 @@ class VehicleLogicTest {
         val level = Level(1, "Sink Arrival Test", sink, source)
 
         val vehicle = Vehicle(
-            type = testVehicleType(),
+            type = VehicleType.CAR,
             currentPoint = source,
             color = "red",
             id = 8,
@@ -245,7 +244,7 @@ class VehicleLogicTest {
 
         assertTrue(level.getRoadNetwork().getVehicles().contains(vehicle))
 
-        vehicle.update(1.0)
+        vehicle.update(2.0)
 
         assertEquals(sink, vehicle.getCurrentPoint())
         assertEquals(1, sink.getReceivedCount())
@@ -261,7 +260,7 @@ class VehicleLogicTest {
         val secondLevel = createTestLevel(secondGraph, "Second Network")
 
         val vehicle = Vehicle(
-            type = testVehicleType(),
+            type = VehicleType.CAR,
             currentPoint = start,
             color = "white",
             id = 9,
@@ -281,7 +280,7 @@ class VehicleLogicTest {
         val point = Point(5.0, 6.0, graph)
         val level = createTestLevel(graph, "Point Sync Test")
         val vehicle = Vehicle(
-            type = testVehicleType(),
+            type = VehicleType.CAR,
             currentPoint = point,
             color = "black",
             id = 13,
@@ -298,10 +297,6 @@ class VehicleLogicTest {
         assertNull(vehicle.getPoint())
         assertNull(point.getVehicle())
     }
-}
-
-private fun testVehicleType(speed: Double = 36.0, acceleration: Double = 100.0): VehicleType {
-    return VehicleType.CAR
 }
 
 private fun createTestLevel(graph: Graph, description: String): Level {
