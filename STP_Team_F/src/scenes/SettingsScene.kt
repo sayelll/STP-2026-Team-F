@@ -8,7 +8,6 @@ import korlibs.korge.ui.uiButton
 import korlibs.korge.ui.uiContainer
 import korlibs.korge.view.SContainer
 import korlibs.korge.view.align.centerXOnStage
-import korlibs.korge.view.align.centerYOnStage
 import korlibs.korge.view.position
 import korlibs.korge.view.roundRect
 import korlibs.korge.view.text
@@ -17,7 +16,6 @@ import korlibs.math.geom.Size
 import kotlinx.coroutines.launch
 import model.Graph
 import model.Level
-import org.opencv.core.Rect
 import utils.UI
 import utils.renderButton
 
@@ -39,7 +37,7 @@ class SettingsScene (
                 y = (UI.WINDOW_HEIGHT - height) / 2
 
                 val paddingX = 50.0
-                val paddingY = 50.0
+                val paddingY = 30.0
                 val textSize = 26.0
                 val lineHeight = 4.0
 
@@ -59,16 +57,34 @@ class SettingsScene (
                     size = Size(width - 2 * paddingX, UI.BUTTON_HEIGHT)
                     position(paddingX, paddingY)
 
-                    text("Farbenblind Modus", textSize, Colors.BLACK, alignment = TextAlignment.MIDDLE_LEFT) {}
+                    text("Farbenblind Modus", textSize, Colors.BLACK, alignment = TextAlignment.MIDDLE_LEFT) {
+                        position(0, UI.BUTTON_HEIGHT / 2 + 6)
+                    }
 
                     roundRect(Size(width - 2 * paddingX, lineHeight - 1), RectCorners(2), Colors.BLACK) {
-                        position(0, UI.BUTTON_HEIGHT + 5)
+                        position(0, UI.BUTTON_HEIGHT + paddingY - lineHeight / 2)
                     }
 
                     // Button
-                    uiButton {
+                    uiContainer {
+                        val buttonWidth = UI.BUTTON_WIDTH / 2
+                        val buttonHeight = UI.BUTTON_HEIGHT
+                        size = Size(buttonWidth, buttonHeight)
+                        position(width - 2 * paddingX - buttonWidth, 0)
 
+                        // Button visual
+                        renderButton(buttonWidth, buttonHeight, "An / Aus")
+
+                        // Button logic
+                        uiButton {
+                            size = parent!!.size
+                            if (UI.HIDE_BUTTONS) { this.alpha = 0.0 }
+                        }.clicked {
+                            // TODO: (de-)activate colorblind mode
+                        }
                     }
+                    // Button
+
                 }
 
             }
