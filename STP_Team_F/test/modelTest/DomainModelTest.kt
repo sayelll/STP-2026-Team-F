@@ -41,7 +41,9 @@ class DomainModelTest {
                 color = "red",
                 spawnCount = 0,
                 graph = graph,
-                elevation = 0
+                elevation = 0,
+                maxSpawnCount = 0,
+                vehicleSpawnQueue = mutableListOf()
             )
         )
     }
@@ -58,7 +60,9 @@ class DomainModelTest {
             color = "red",
             spawnCount = 0,
             graph = graph,
-            elevation = 0
+            elevation = 0,
+            maxSpawnCount = 0,
+            vehicleSpawnQueue = mutableListOf()
         )
         // Create sink
         val sink = Sink(
@@ -224,7 +228,9 @@ class DomainModelTest {
             color = "red",
             spawnCount = 0,
             elevation = 0,
-            graph = graph
+            graph = graph,
+            maxSpawnCount = 0,
+            vehicleSpawnQueue = mutableListOf()
         )
         val a = Point(1.0, 0.0, 0, graph)
         val b = Point(2.0, 0.0, 0, graph)
@@ -299,7 +305,9 @@ class DomainModelTest {
             color = "red",
             spawnCount = 0,
             graph = graph,
-            elevation = 0
+            elevation = 0,
+            maxSpawnCount = 0,
+            vehicleSpawnQueue = mutableListOf()
         )
         val sink = Sink(2.0, 0.0, 0, "red", 0, graph)
         val validWaypoint = Point(1.0, 1.0, 0, graph)
@@ -503,7 +511,9 @@ class DomainModelTest {
             color = "red",
             spawnCount = 3,
             elevation = 0,
-            graph = graph
+            graph = graph,
+            maxSpawnCount = 3,
+            vehicleSpawnQueue = mutableListOf()
         )
 
         source.setSpawnCount(5)

@@ -48,7 +48,7 @@ class UiUseCaseTest : ViewsForTesting() {
                 it,
                 "This is Level $it",
                 Sink(10.0, 10.0, 0, "red", 5, Graph()),
-                Source(100.0, 100.0, 0, 0.0, 10.0, "red", 10, Graph())
+                Source(100.0, 100.0, 0, 0.0, 10.0, "red", 10, 10, mutableListOf(), graph = Graph())
             )
         }
         container.changeTo { LevelOverviewScene(levels, true) }
@@ -89,7 +89,7 @@ class UiUseCaseTest : ViewsForTesting() {
                 it,
                 "Level $it",
                 Sink(10.0, 10.0, 0, "red", 5, Graph()),
-                Source(100.0, 100.0, 0, 0.0, 10.0, "red", 10, Graph())
+                Source(100.0, 100.0, 0, 0.0, 10.0, "red", 10, 10, mutableListOf(), graph = Graph())
             )
         }
         container.changeTo { LevelOverviewScene(levels, true) }
@@ -135,7 +135,7 @@ class UiUseCaseTest : ViewsForTesting() {
                 it,
                 "Level $it",
                 Sink(10.0, 10.0, 0, "red", 5, Graph()),
-                Source(100.0, 100.0, 0, 0.0, 10.0, "red", 10, Graph())
+                Source(100.0, 100.0, 0, 0.0, 10.0, "red", 10, 10, mutableListOf(), graph = Graph())
             )
         }
 
