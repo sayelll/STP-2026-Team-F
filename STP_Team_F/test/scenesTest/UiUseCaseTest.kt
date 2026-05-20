@@ -38,7 +38,7 @@ class UiUseCaseTest : ViewsForTesting() {
     }
 
     // Checks if a button with a certain text is found in the UI.
-    // Has a timeout counter which fails the test after 9,6 seconds.
+    // Has a timeout counter which fails the test after 9,6 seconds. (Acts as an assertion that the button exists)
     private suspend fun waitForButton(text: String, frames: Int = 600): UIButton {
         repeat(frames) {
             views.stage.findButtonWithText(text)?.let { return it }
@@ -48,7 +48,7 @@ class UiUseCaseTest : ViewsForTesting() {
     }
 
     // Checks if a certain scene is rendered.
-    // Has a timeout counter which fails the test after 9,6 seconds.
+    // Has a timeout counter which fails the test after 9,6 seconds. (Acts as an assertion that the button exists)
     private suspend inline fun <reified T> waitForScene(
         container: SceneContainer,
         frames: Int = 600,
