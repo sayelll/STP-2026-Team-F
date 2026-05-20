@@ -4,7 +4,9 @@ import RoadDetection.JavaCV.RoadDetection
 import RoadDetection.JavaCV.RoadPoint
 import controller.SimulationController
 import korlibs.image.color.Colors
+import korlibs.image.format.readBitmap
 import korlibs.image.text.TextAlignment
+import korlibs.io.file.std.resourcesVfs
 import korlibs.korge.scene.Scene
 import korlibs.korge.ui.clicked
 import korlibs.korge.ui.uiButton
@@ -45,6 +47,7 @@ class RoadViewScene(
 ) : Scene() {
     override suspend fun SContainer.sceneMain() {
         val xDist = 30.0  // Distance from the edges of the screen on the x-Axis
+        val extenderWidth = 70
 
         // Attach source and sink to the level graph if replaceExisting = false (default for now)
         // Attach source and sink to the detected graph if replaceExisting = true
@@ -161,7 +164,7 @@ class RoadViewScene(
                             pathPoints = path,
                             pixelsPerMeter = 4.8
                         )
-                        simulationController?.startSimulation()
+                        simulationController.startSimulation()
                     }
                 }
 
@@ -185,9 +188,7 @@ class RoadViewScene(
                 // Button logic
                 uiButton {
                     size = parent?.size!!
-                    if (UI.HIDE_BUTTONS) {
-                        this.alpha = 0.0
-                    }
+                    if (UI.HIDE_BUTTONS) { this.alpha = 0.0 }
                 }.clicked {
                     launch {
                         sceneContainer.changeTo { LevelOverviewScene(Constants.playableLevels.loadLevels(), true) }
@@ -206,9 +207,7 @@ class RoadViewScene(
                 // Button logic
                 uiButton {
                     size = parent?.size!!
-                    if (UI.HIDE_BUTTONS) {
-                        this.alpha = 0.0
-                    }
+                    if (UI.HIDE_BUTTONS) { this.alpha = 0.0 }
                 }.clicked {
                     launch {
                         Constants.savedLevels.saveLevel(level)
@@ -217,29 +216,52 @@ class RoadViewScene(
                 }
             }
 
+            // Button to open an options and accessibility menu
+            uiContainer {
+                scale = UI.SCALE
+                val cogDist = 30
+                size = Size(extenderWidth, extenderWidth)
+                position(UI.WINDOW_WIDTH - xDist - extenderWidth, UI.Y_POS - UI.BUTTON_HEIGHT - extenderWidth)
+
+                // Button visual
+                renderButton(extenderWidth, extenderWidth)
+                val cogPng = resourcesVfs["settings-cog.png"].readBitmap()
+                image(cogPng) {
+                    size = Size(extenderWidth - cogDist, extenderWidth - cogDist)
+                    position(cogDist / 2, cogDist / 2)
+                }
+
+                // Button logic
+                uiButton {
+                    size = parent!!.size
+                    if (UI.HIDE_BUTTONS) { this.alpha = 0.0 }
+                }.clicked {
+                    launch {
+                        val lvl = level     // Don't ask me why this is necessary. It just is.
+                        sceneContainer.changeTo { SettingsScene(graph, lvl) }
+                    }
+                }
+            }
         }
 
         // Button and logic for extending and retracting the additional buttons above
         uiContainer {
             this.scale = UI.SCALE
             this.mouseEnabled = true
-            val buttonWidth = 80
-            size = Size(buttonWidth, UI.BUTTON_HEIGHT)
-            position(UI.WINDOW_WIDTH - (xDist + buttonWidth), UI.Y_POS)
+            size = Size(extenderWidth, UI.BUTTON_HEIGHT)
+            position(UI.WINDOW_WIDTH - (xDist + extenderWidth), UI.Y_POS)
 
             // Button visuals
-            renderButton(buttonWidth)
+            renderButton(extenderWidth)
             val symbol = text("+", 45, Colors.WHITE, alignment = TextAlignment.MIDDLE_CENTER) {
-                x = buttonWidth / 2.0
+                x = extenderWidth / 2.0
                 y = UI.BUTTON_HEIGHT / 2.0 + 5
             }
 
             // Button logic
             uiButton {
                 size = parent?.size!!
-                if (UI.HIDE_BUTTONS) {
-                    this.alpha = 0.0
-                }
+                if (UI.HIDE_BUTTONS) { this.alpha = 0.0 }
             }.clicked {
                 // Extend
                 if (extension.visible) {
@@ -258,7 +280,6 @@ class RoadViewScene(
             }
         }
     }
-
 }
 
 // Uses the levels graph instead of constructors graph, if it isn't empty.
