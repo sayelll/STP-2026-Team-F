@@ -13,6 +13,7 @@ import model.Graph
 import model.Level
 import model.Sink
 import model.Source
+import model.VehicleType
 import scenes.LevelOverviewScene
 import utils.Constants
 import java.io.File
@@ -72,8 +73,12 @@ class UiUseCaseTest : ViewsForTesting() {
             Level(
                 it,
                 "This is Level $it",
-                Sink(10.0, 10.0, 0, "red", 5, Graph()),
-                Source(100.0, 100.0, 0, 0.0, 10.0, "red", 10, 10, mutableListOf(), graph = Graph())
+                listOf(Sink(10.0, 10.0, 0, "red", 5, Graph())),
+                Source(
+                    100.0, 100.0, 0, 0.0, 10.0, "red", 10, 0,
+                    vehicleSpawnQueue = mutableListOf<VehicleType>(),
+                    graph = Graph()
+                )
             )
         }
         container.changeTo { LevelOverviewScene(levels, true) }
@@ -113,8 +118,12 @@ class UiUseCaseTest : ViewsForTesting() {
             Level(
                 it,
                 "Level $it",
-                Sink(10.0, 10.0, 0, "red", 5, Graph()),
-                Source(100.0, 100.0, 0, 0.0, 10.0, "red", 10, 10, mutableListOf(), graph = Graph())
+                listOf(Sink(10.0, 10.0, 0, "red", 5, Graph())),
+                Source(
+                    100.0, 100.0, 0, 0.0, 10.0, "red", 10, 0,
+                    vehicleSpawnQueue = mutableListOf<VehicleType>(),
+                    graph = Graph()
+                )
             )
         }
         container.changeTo { LevelOverviewScene(levels, true) }
@@ -160,8 +169,12 @@ class UiUseCaseTest : ViewsForTesting() {
             Level(
                 it,
                 "Level $it",
-                Sink(10.0, 10.0, 0, "red", 5, Graph()),
-                Source(100.0, 100.0, 0, 0.0, 10.0, "red", 10, 10, mutableListOf(), graph = Graph())
+                listOf(Sink(10.0, 10.0, 0, "red", 5, Graph())),
+                Source(
+                    100.0, 100.0, 0, 0.0, 10.0, "red", 10, 0,
+                    vehicleSpawnQueue = mutableListOf<VehicleType>(),
+                    graph = Graph()
+                )
             )
         }
 

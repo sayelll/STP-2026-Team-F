@@ -3,7 +3,7 @@ package model
 class Edge(
     private var startPoint: Point,
     private var endPoint: Point,
-    private val weight: Double,
+    private var weight: Double,
     private var graph: Graph
 ) {
 
@@ -41,5 +41,9 @@ class Edge(
         endPoint.setEdge(null)
         endPoint = value
         endPoint.setEdge(this)
+    }
+
+    fun setWeight(value: Double) {
+        weight = value
     }
 }
