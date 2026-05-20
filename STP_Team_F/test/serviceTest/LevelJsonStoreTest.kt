@@ -47,10 +47,10 @@ class LevelJsonStoreTest {
         assertEquals(level.getSource().getSpawnCount(), loadedLevel.getSource().getSpawnCount())
 
         // Compares Sink variables from "level" (saved) to "loadedLevel" (loaded).
-        assertEquals(level.getSink().getX(), loadedLevel.getSink().getX())
-        assertEquals(level.getSink().getY(), loadedLevel.getSink().getY())
-        assertEquals(level.getSink().getColor(), loadedLevel.getSink().getColor())
-        assertEquals(level.getSink().getReceivedCount(), loadedLevel.getSink().getReceivedCount())
+        assertEquals(level.getSinks().first().getX(), loadedLevel.getSinks().first().getX())
+        assertEquals(level.getSinks().first().getY(), loadedLevel.getSinks().first().getY())
+        assertEquals(level.getSinks().first().getColor(), loadedLevel.getSinks().first().getColor())
+        assertEquals(level.getSinks().first().getReceivedCount(), loadedLevel.getSinks().first().getReceivedCount())
 
         // Compares variables from the loaded Graph object to those set in createTestLevel().
         val graph = assertNotNull(loadedLevel.getRoadNetwork().getGraph())
@@ -87,10 +87,14 @@ class LevelJsonStoreTest {
     // Creates an example Level object, makes test more readable.
     private fun createTestLevel(): Level {
         val graph = Graph()
-        val source = Source(10.0, 20.0, 0, 0.0, 1.0, "red", 0, 0, mutableListOf(), graph = graph)
+        val source = Source(
+            10.0, 20.0, 0, 0.0, 1.0, "red", 0, 0,
+            vehicleSpawnQueue = mutableListOf<VehicleType>(),
+            graph = graph
+        )
         val middle = Point(60.0, 80.0, 0, graph)
         val sink = Sink(100.0, 120.0, 0, "red", 0, graph)
-        val level = Level(1, "Saved test level", sink, source)
+        val level = Level(1, "Saved test level", listOf(sink), source)
 
         graph.addEdge(Edge(source, middle, 5.0, graph))
         graph.addEdge(Edge(middle, sink, 7.0, graph))
