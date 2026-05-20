@@ -84,7 +84,7 @@ class RoadViewScene(
                 screenY = sink.getScreenY()
             )
         }
-        val roadNetwork = level.getRoadNetwork()
+        //val roadNetwork = level.getRoadNetwork()
 
         graph.orientEdgesFromSources(listOf(graphSource))
 
@@ -124,7 +124,6 @@ class RoadViewScene(
                 fun sinkNotReachableNotice(enable: Boolean) {
                     notice.visible = enable
                 }
-
 
                 var simulationController: SimulationController? = null
 
@@ -225,7 +224,7 @@ class RoadViewScene(
 
                 // Button visual
                 renderButton(extenderWidth, extenderWidth)
-                val cogPng = resourcesVfs["settings-cog.png"].readBitmap()
+                val cogPng = resourcesVfs["settings_cog.png"].readBitmap()
                 image(cogPng) {
                     size = Size(extenderWidth - cogDist, extenderWidth - cogDist)
                     position(cogDist / 2, cogDist / 2)
@@ -588,11 +587,6 @@ fun createRoadDetectionLevelFromImage(imagePath: String): Graph {
 private fun detectRoadSegmentsFromImage(imagePath: String): List<List<RoadPoint>> {
     val image = imread(imagePath)
     return RoadDetection().detectRoadSegmentsRed(image)
-}
-
-private fun detectRoadPointsFromImage(imagePath: String): List<RoadPoint> {
-    val image = imread(imagePath)
-    return RoadDetection().detectRoadPolylineRed(image)
 }
 
 /**
