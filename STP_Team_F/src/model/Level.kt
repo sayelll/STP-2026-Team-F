@@ -3,7 +3,7 @@ package model
 class Level(
     private val id: Int,
     private val description: String,
-    private val sink: Sink,
+    private val sinks: List<Sink>,
     private val source: Source
 
     ) {
@@ -27,7 +27,7 @@ class Level(
 
     fun getDescription(): String = description
 
-    fun getSink(): Sink = sink
+    fun getSinks(): List<Sink> = sinks
 
     fun getSource(): Source = source
 
@@ -37,5 +37,9 @@ class Level(
 
     fun setSavedAt(value: String?) {
         savedAt = value
+    }
+
+    fun attachGraph(graph: Graph) {
+        roadNetwork.setGraph(graph)
     }
 }

@@ -1,6 +1,7 @@
 package utils
 
 import korlibs.image.color.Colors
+import korlibs.image.color.RGBA
 import korlibs.image.text.TextAlignment
 import korlibs.math.geom.Size
 import korlibs.korge.view.Container
@@ -25,9 +26,13 @@ object UI {
     const val Y_POS = 560.0                                                                 // Position of all buttons on the y-Axis
 }
 
-fun Container.renderButton(width : Int = UI.BUTTON_WIDTH, height : Int = UI.BUTTON_HEIGHT, text : String = "") {
+fun Container.renderButton(
+    width : Int = UI.BUTTON_WIDTH,
+    height : Int = UI.BUTTON_HEIGHT,
+    text : String = "",
+    color : RGBA = Colors.BLACK,) {
 
-    roundRect(Size(width, height), RectCorners(15), Colors.BLACK) {
+    roundRect(Size(width, height), RectCorners(15), color) {
         alpha = 0.4
     }
 

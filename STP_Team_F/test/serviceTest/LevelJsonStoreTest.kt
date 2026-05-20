@@ -10,7 +10,6 @@ import model.Vehicle
 import model.VehicleType
 import service.LevelJsonStore
 import java.io.File
-import kotlin.collections.mutableListOf
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull

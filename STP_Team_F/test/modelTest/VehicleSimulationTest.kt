@@ -7,7 +7,6 @@ import model.Sink
 import model.Source
 import model.Vehicle
 import model.VehicleType
-import kotlin.collections.mutableListOf
 import kotlin.math.PI
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -16,18 +15,20 @@ import kotlin.test.assertTrue
 class VehicleSimulationTest {
 
     private fun testLevel(graph: Graph): Level {
-
-        val testSource = Source(0.0,0.0,0,0.0,1.0,"red",0,5,mutableListOf(),  graph = graph)
-
+        val testSource = Source(
+            0.0, 0.0, 0, 0.0, 1.0, "red", 1, 0,
+            vehicleSpawnQueue = mutableListOf<VehicleType>(),
+            graph = graph
+        )
         val testSink = Sink(100.0, 0.0, 0, "red", 0, graph)
-        return Level(1, "Test Level", testSink, testSource)
+        return Level(1, "Test Level", listOf(testSink), testSource)
     }
 
     @Test
     fun vehicleRotatesToEast() {
         val graph = Graph()
-        val start = Point(0.0, 0.0, 0,graph)
-        val targetEast = Point(10.0, 0.0, 0,graph)
+        val start = Point(0.0, 0.0, 0, graph)
+        val targetEast = Point(10.0, 0.0, 0, graph)
         val level = testLevel(graph)
         val type = VehicleType("Vehicle1", 50.0, 2.0, 4.0)
 
@@ -48,8 +49,8 @@ class VehicleSimulationTest {
     @Test
     fun vehicleRotatesToSouth() {
         val graph = Graph()
-        val start = Point(0.0, 0.0, 0,graph)
-        val targetSouth = Point(0.0, 10.0, 0,graph)
+        val start = Point(0.0, 0.0, 0, graph)
+        val targetSouth = Point(0.0, 10.0, 0, graph)
 
         val level = testLevel(graph)
         val type = VehicleType("Vehicle1", 50.0, 2.0, 4.0)
@@ -71,8 +72,8 @@ class VehicleSimulationTest {
     @Test
     fun vehicleAcceleratesCorrectly() {
         val graph = Graph()
-        val start = Point(0.0, 0.0, 0,graph)
-        val target = Point(100.0, 0.0, 0,graph)
+        val start = Point(0.0, 0.0, 0, graph)
+        val target = Point(100.0, 0.0, 0, graph)
         val level = testLevel(graph)
         val type = VehicleType("Vehicle1", 50.0, 2.0, 4.0)
 
@@ -97,8 +98,8 @@ class VehicleSimulationTest {
     @Test
     fun vehicleMaxSpeedTest() {
         val graph = Graph()
-        val start = Point(0.0, 0.0, 0,graph)
-        val target = Point(1000.0, 0.0, 0,graph)
+        val start = Point(0.0, 0.0, 0, graph)
+        val target = Point(1000.0, 0.0, 0, graph)
         val level = testLevel(graph)
 
         val type = VehicleType("Vehicle1", 50.0, 10.0, 4.0)
@@ -113,8 +114,8 @@ class VehicleSimulationTest {
     @Test
     fun vehicleBrakingTest() {
         val graph = Graph()
-        val start = Point(0.0, 0.0, 0,graph)
-        val target = Point(100.0, 0.0, 0,graph)
+        val start = Point(0.0, 0.0, 0, graph)
+        val target = Point(100.0, 0.0, 0, graph)
         val level = testLevel(graph)
 
         val type = VehicleType("Vehicle1", 50.0, -2.0, 4.0)
@@ -128,8 +129,8 @@ class VehicleSimulationTest {
     @Test
     fun vehicleUTurnTest() {
         val graph = Graph()
-        val start = Point(10.0, 0.0, 0,graph)
-        val targetWest = Point(0.0, 0.0, 0,graph)
+        val start = Point(10.0, 0.0, 0, graph)
+        val targetWest = Point(0.0, 0.0, 0, graph)
 
         val level = testLevel(graph)
         val type = VehicleType("Vehicle1", 50.0, 2.0, 4.0)
@@ -144,8 +145,8 @@ class VehicleSimulationTest {
     @Test
     fun vehicleReachesPathEnd() {
         val graph = Graph()
-        val start = Point(0.0, 0.0, 0,graph)
-        val target = Point(10.0, 0.0, 0,graph)
+        val start = Point(0.0, 0.0, 0, graph)
+        val target = Point(10.0, 0.0, 0, graph)
 
         val level = testLevel(graph)
         val type = VehicleType("Vehicle1", 100.0, 50.0, 4.0)
@@ -169,8 +170,12 @@ class VehicleSimulationTest {
     @Test
     fun simulationFinishedCountTest() {
         val graph = Graph()
-        val source = Source(0.0, 0.0, 0,0.0, 1.0, "blue", 0,5, mutableListOf(),graph=graph)
-        val sink = Sink(100.0, 0.0, 0,"blue", 0, graph)
+        val source = Source(
+            0.0, 0.0, 0, 0.0, 1.0, "blue", 5, 0,
+            vehicleSpawnQueue = mutableListOf<VehicleType>(),
+            graph = graph
+        )
+        val sink = Sink(100.0, 0.0, 0, "blue", 0, graph)
 
         source.setSpawnCount(5)
         sink.setReceivedCount(5)
