@@ -1,6 +1,7 @@
 package model
 
 import java.util.PriorityQueue
+import kotlin.math.abs
 
 /**
  * Directed weighted graph that represents the road network.
@@ -28,8 +29,15 @@ class Graph(
      * Output: No return value; updates this graph.
      */
     fun addEdge(edge: Edge) {
-        addPoint(edge.getStartPoint())
-        addPoint(edge.getEndPoint())
+        val start = edge.getStartPoint()
+        val end = edge.getEndPoint()
+        if(!canConnect(start, end)) {
+            throw IllegalArgumentException(
+                "Points on elevations ${start.getElevation()} and ${end.getElevation()} cannot be connected"
+            )
+        }
+        addPoint(start)
+        addPoint(end)
         edges.add(edge)
 
     }
@@ -293,4 +301,9 @@ class Graph(
      * Output: List of sources.
      */
     fun getSources(): List<Source> = points.filterIsInstance<Source>()
+
+    // another fun
+    fun canConnect(start: Point, end: Point): Boolean {
+        return abs(start.getElevation() - end.getElevation()) <= 1
+    }
 }
