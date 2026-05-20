@@ -32,7 +32,7 @@ import model.*
 import utils.Constants
 import kotlin.math.*
 
-private const val TEST_IMG_PATH = "src/RoadDetection/resources/road_level1.png"
+private const val TEST_IMG_PATH = "src/RoadDetection/resources/MockUp_road.png"
 
 
 private const val ROAD_STROKE_WIDTH = 7.0
@@ -49,6 +49,7 @@ class RoadViewScene(
         // Attach source and sink to the level graph if replaceExisting = false (default for now)
         // Attach source and sink to the detected graph if replaceExisting = true
         graph = prepareGraphForLevel(level, graph, false)
+        //graph.normalizeIntersections(kernelSize = 1.0)
         val transform = createGraphScreenTransform(graph, UI.WINDOW_WIDTH, UI.WINDOW_HEIGHT)
         updateEndpointScreenCoordinates(level, transform)
 
@@ -632,6 +633,8 @@ private fun addRoadSegmentsToGraph(roadSegments: List<List<RoadPoint>>, graph: G
             }
         }
     }
+
+    graph.normalizeIntersections(kernelSize = 1.5)
 }
 
 private fun addPolylineToGraph(polyline: List<RoadPoint>, graph: Graph) {

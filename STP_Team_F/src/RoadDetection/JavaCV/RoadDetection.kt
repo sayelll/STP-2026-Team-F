@@ -576,7 +576,7 @@ class RoadDetection {
                 if (pixelPath.size >= 2) {
                     val worldPath = pixelPath.map { RoadPoint(it.x * highResScaleX, it.y * highResScaleY) }
                     //println("worldPath before simplify: ${worldPath.size}")
-                    //val simplified = simplifyRoadSegment(worldPath)
+                    val simplified = simplifyRoadSegment(worldPath)
                     //println("worldPath after simplify: ${simplified.size}")
                     println("worldPath: ${worldPath.size}")
                     segments.add(worldPath)
