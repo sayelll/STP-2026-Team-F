@@ -129,10 +129,10 @@ class LevelJsonStoreTest {
         assertTrue(
             graph.getEdges().any { edge ->
                 edge.getStartPoint().getX() == startX &&
-                        edge.getStartPoint().getY() == startY &&
-                        edge.getEndPoint().getX() == endX &&
-                        edge.getEndPoint().getY() == endY &&
-                        edge.getWeight() == weight
+                    edge.getStartPoint().getY() == startY &&
+                    edge.getEndPoint().getX() == endX &&
+                    edge.getEndPoint().getY() == endY &&
+                    edge.getWeight() == weight
             }
         )
     }
