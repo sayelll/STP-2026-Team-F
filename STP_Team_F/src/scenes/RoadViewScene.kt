@@ -2,6 +2,7 @@ package scenes
 
 import RoadDetection.JavaCV.RoadDetection
 import RoadDetection.JavaCV.RoadPoint
+import controller.SimulationController
 import korlibs.image.color.Colors
 import korlibs.image.text.TextAlignment
 import korlibs.korge.scene.Scene
@@ -32,8 +33,6 @@ import utils.Constants
 import kotlin.math.*
 
 private const val TEST_IMG_PATH = "src/RoadDetection/resources/road_level1.png"
-
-
 
 
 private const val ROAD_STROKE_WIDTH = 7.0
@@ -119,47 +118,56 @@ class RoadViewScene(
                     visible = false
                 }
 
-                fun sinkNotReachableNotice(enable : Boolean) { notice.visible = enable }
+                fun sinkNotReachableNotice(enable: Boolean) {
+                    notice.visible = enable
+                }
+
+
+                var simulationController: SimulationController? = null
 
                 // Button logic
                 val simButton = uiButton {
                     size = parent?.size!!
-                    if (UI.HIDE_BUTTONS) { this.alpha = 0.0 }
-                }.clicked {
-
-                    val vehicleType = VehicleType("car", 70.0, 4.0, 4.0)
-
-                    var path = graph.getBestPath(graphSource, graphSinks)
-
-                    fun pathWeight(path: List<Point>): Double {
-                        return path.zipWithNext().sumOf { (a, b) ->
-                            graph.getEdges()
-                                .first { it.getStartPoint() === a && it.getEndPoint() === b }
-                                .getWeight()
-                        }
+                    if (UI.HIDE_BUTTONS) {
+                        this.alpha = 0.0
                     }
-
-                    println("path weight: ${pathWeight(path)}")
-
-
-                    val vehicle = Vehicle(vehicleType, path[0], "yellow", 0, roadNetwork, path)
-
+                }.clicked {
+                    val path = graph.getBestPath(graphSource, graphSinks)
                     // Sink is not reachable though it exists in the graph
-                    if(path.isEmpty()){
+                    if (path.isEmpty()) {
                         sinkNotReachableNotice(true)
-
-                    // Sink is reachable > start simulation
+                        // Sink is reachable > start simulation
                     } else {
                         sinkNotReachableNotice(false)
                         // simulate vehicle on the simulation layer
-                        vehicle.drive(simulationLayer, 4.8, transform)
-                    }
+                        fun pathWeight(path: List<Point>): Double {
+                            return path.zipWithNext().sumOf { (a, b) ->
+                                graph.getEdges()
+                                    .first { it.getStartPoint() === a && it.getEndPoint() === b }
+                                    .getWeight()
+                            }
+                        }
+                        println("path weight: ${pathWeight(path)}")
 
+                        val pathGraph = Graph().apply {
+                            path.forEach { addPoint(it) }
+                        }
+                        simulationController?.stopSimulation()
+                        simulationController = SimulationController(
+                            level = level,
+                            simulationLayer = simulationLayer,
+                            transform = transform,
+                            visualGraph = pathGraph,
+                            pathPoints = path,
+                            pixelsPerMeter = 4.8
+                        )
+                        simulationController?.startSimulation()
+                    }
                 }
 
                 // TODO: preliminary function that can be called in a continuous updater later on,
                 // TODO: whenever the graph doesn't have a sink. (not handled here for performance reasons)
-                fun enableSimButton(enable : Boolean) {
+                fun enableSimButton(enable: Boolean) {
                     enabledButton.visible = enable
                     disabledButton.visible = !enable
                     simButton.mouseEnabled = enable
@@ -177,7 +185,9 @@ class RoadViewScene(
                 // Button logic
                 uiButton {
                     size = parent?.size!!
-                    if (UI.HIDE_BUTTONS) { this.alpha = 0.0 }
+                    if (UI.HIDE_BUTTONS) {
+                        this.alpha = 0.0
+                    }
                 }.clicked {
                     launch {
                         sceneContainer.changeTo { LevelOverviewScene(Constants.playableLevels.loadLevels(), true) }
@@ -196,7 +206,9 @@ class RoadViewScene(
                 // Button logic
                 uiButton {
                     size = parent?.size!!
-                    if (UI.HIDE_BUTTONS) { this.alpha = 0.0 }
+                    if (UI.HIDE_BUTTONS) {
+                        this.alpha = 0.0
+                    }
                 }.clicked {
                     launch {
                         Constants.savedLevels.saveLevel(level)
@@ -225,7 +237,9 @@ class RoadViewScene(
             // Button logic
             uiButton {
                 size = parent?.size!!
-                if (UI.HIDE_BUTTONS) { this.alpha = 0.0 }
+                if (UI.HIDE_BUTTONS) {
+                    this.alpha = 0.0
+                }
             }.clicked {
                 // Extend
                 if (extension.visible) {
@@ -255,7 +269,7 @@ private fun prepareGraphForLevel(level: Level, detectedGraph: Graph, replaceExis
     } else {
         detectedGraph
     }
-    if(graph.getEdges().isNotEmpty()) {
+    if (graph.getEdges().isNotEmpty()) {
         level.attachGraph(graph)
     }
     return graph
@@ -623,7 +637,7 @@ private fun addRoadSegmentsToGraph(roadSegments: List<List<RoadPoint>>, graph: G
 private fun addPolylineToGraph(polyline: List<RoadPoint>, graph: Graph) {
     if (polyline.isEmpty()) return
 
-    val graphPoints = polyline.map { Point(it.x, it.y, 0,graph) }
+    val graphPoints = polyline.map { Point(it.x, it.y, 0, graph) }
     graphPoints.zipWithNext { startPoint, endPoint ->
         val weight = distanceBetween(startPoint, endPoint)
         graph.addEdge(Edge(startPoint, endPoint, weight, graph))

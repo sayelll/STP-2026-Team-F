@@ -5,10 +5,12 @@ import korlibs.io.lang.cancel
 import korlibs.korge.view.Container
 import korlibs.korge.view.addUpdater
 import model.Graph
+import model.Point
 import model.Level
 import model.Source
 import model.Vehicle
 import model.VehicleType
+import org.jgrapht.alg.drawing.model.Points
 import service.GraphScreenTransform
 import view.VehicleRenderer
 import kotlin.time.DurationUnit
@@ -18,7 +20,8 @@ class SimulationController(
     private val simulationLayer: Container,
     transform: GraphScreenTransform,
     private val visualGraph: Graph,
-    pixelsPerMeter: Double = 4.8
+    private val pathPoints: List<Point>,
+    pixelsPerMeter: Double = 4.8,
 ) {
     private val activeVehicles = mutableListOf<Vehicle>()
     private val vehicleViews = mutableMapOf<Vehicle, Container>()
@@ -54,7 +57,7 @@ class SimulationController(
 
             source.updateTimer(dtSec)
             source.provideSpawnData()?.let { type ->
-                visualGraph.getPoints().takeIf { it.isNotEmpty() }?.let { path ->
+                pathPoints.takeIf { it.isNotEmpty() }?.let { path ->
                     val vehicle = Vehicle(
                         type = type,
                         currentPoint = path.first(),
