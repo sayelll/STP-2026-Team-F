@@ -37,7 +37,7 @@ class SimulationController(
             source.apply {
                 setMaxSpawnCount(5)
                 setSpawnCount(0)
-                setSpawnRate(5.0)
+                setSpawnRate(2.0)
                 setVehicleSpawnQueue(
                     mutableListOf(
                         VehicleType.CAR, VehicleType.TRUCK, VehicleType.MOTORCYCLE, VehicleType.CAR, VehicleType.TRUCK
