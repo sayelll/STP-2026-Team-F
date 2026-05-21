@@ -24,10 +24,6 @@ import utils.Constants
 import utils.createRoadDetectionLevelFromImage
 import utils.startLevel
 
-const val TEST_IMG_PATH = "src/RoadDetection/resources/Road.png"
-const val ROAD_STROKE_WIDTH = 7.0
-const val ENDPOINT_LENGTH = 40.0
-
 // This is the main screen where the building phase and simulation will take place
 class RoadViewScene(
     private var graph : Graph = createRoadDetectionLevelFromImage(),

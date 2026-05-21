@@ -16,14 +16,15 @@ import model.Point
 import model.Sink
 import model.Source
 import org.bytedeco.opencv.global.opencv_imgcodecs.imread
-import scenes.ENDPOINT_LENGTH
-import scenes.ROAD_STROKE_WIDTH
-import scenes.TEST_IMG_PATH
 import service.drawGraphToBitmap
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.sin
 import kotlin.math.sqrt
+
+const val TEST_IMG_PATH = "src/RoadDetection/resources/Road.png"
+const val ROAD_STROKE_WIDTH = 7.0
+const val ENDPOINT_LENGTH = 40.0
 
 fun Container.startLevel(
     level: Level,
