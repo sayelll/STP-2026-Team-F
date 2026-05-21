@@ -4,6 +4,7 @@ import RoadDetection.JavaCV.RoadDetection
 import RoadDetection.JavaCV.RoadPoint
 import korlibs.image.color.Colors
 import korlibs.korge.view.Container
+import korlibs.korge.view.container
 import korlibs.korge.view.graphics
 import korlibs.korge.view.image
 import korlibs.math.geom.Angle
@@ -29,7 +30,13 @@ fun Container.startLevel(
     graph: Graph,
 ) {
     val graph = prepareGraphForLevel(level, graph, false)
-    drawLevel(level, graph)
+
+    // Draw the level graph
+    image(drawGraphToBitmap(graph, UI.WINDOW_WIDTH, UI.WINDOW_HEIGHT))
+
+    // Draw source and sink from level
+    drawSource(level.getSource())
+    drawSink(level.getSink())
 }
 
 
@@ -119,27 +126,13 @@ private fun getSinkDirection(sink: Sink): Double {
 // Display level elements //
 // ====================== //
 
-fun Container.drawLevel(level: Level, graph: Graph) {
-    // Draw the level graph
-    graph.let {
-        image(drawGraphToBitmap(it, UI.WINDOW_WIDTH, UI.WINDOW_HEIGHT))
-    }
-
-    // Draw source and sink from level
-    val source = level.getSource()
-    val sink = level.getSink()
-
-    drawSource(source)
-    drawSink(sink)
-}
-
 private fun Container.drawSource(source: Source) {
     val posX = source.getX()
     val posY = source.getY()
     val directionDeg = source.getDirection()
 
-    renderSource(posX, posY, directionDeg)
-    drawNearestRoad(source, posX, posY, directionDeg)
+    container { renderSource(posX, posY, directionDeg) }
+    container { drawNearestRoad(source, posX, posY, directionDeg) }
 }
 
 // Depending on the type and screen position, choose the right visual for the source or sink
@@ -180,8 +173,8 @@ private fun Container.drawSink(sink: Sink) {
     val clampedX = (posX - effectiveW / 2).coerceIn(0.0, screenWidth - effectiveW) + effectiveW / 2
     val clampedY = (posY - effectiveH / 2).coerceIn(0.0, screenHeight - effectiveH) + effectiveH / 2
 
-    renderSink(clampedX, clampedY, directionDeg, rectWidth, rectHeight)
-    drawNearestRoad(sink, clampedX, clampedY, directionDeg)
+    container { renderSink(clampedX, clampedY, directionDeg, rectWidth, rectHeight) }
+    container { drawNearestRoad(sink, clampedX, clampedY, directionDeg) }
 }
 
 private fun Container.drawNearestRoad(
