@@ -34,7 +34,7 @@ class RoadViewScene(
 ) : Scene() {
     override suspend fun SContainer.sceneMain() {
         // Starts graph logic, including drawing sinks, sources and the graph
-        startLevel(level, graph)
+        val (transform, source, sink) = startLevel(level, graph)
 
         val xDist = 30.0  // Distance from the edges of the screen on the x-Axis
         val extenderWidth = 70
@@ -77,7 +77,7 @@ class RoadViewScene(
                         this.alpha = 0.0
                     }
                 }.clicked {
-                    val path = graph.getBestPath(graphSource, graphSinks)
+                    val path = graph.getBestPath(source, sink)
                     // Sink is not reachable though it exists in the graph
                     if (path.isEmpty()) {
                         sinkNotReachableNotice(true)

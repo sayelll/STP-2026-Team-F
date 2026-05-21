@@ -30,10 +30,12 @@ const val TEST_IMG_PATH = "src/RoadDetection/resources/Road.png"
 const val ROAD_STROKE_WIDTH = 7.0
 const val ENDPOINT_LENGTH = 40.0
 
+data class GraphVals(val transform: GraphScreenTransform, val graphSource: Source, val graphSinks: List<Sink>)
+
 fun Container.startLevel(
     level: Level,
     graph: Graph,
-) {
+): GraphVals {
     val graph = prepareGraphForLevel(level, graph, false)
     val transform = createGraphScreenTransform(graph, UI.WINDOW_WIDTH, UI.WINDOW_HEIGHT)
     updateEndpointScreenCoordinates(level, transform)
@@ -66,10 +68,7 @@ fun Container.startLevel(
             screenY = sink.getScreenY()
         )
     }
-    //val roadNetwork = level.getRoadNetwork()
-
     graph.orientEdgesFromSources(listOf(graphSource))
-
 
     // Draw the level graph
     image(drawGraphToBitmap(graph, UI.WINDOW_WIDTH, UI.WINDOW_HEIGHT))
@@ -77,6 +76,8 @@ fun Container.startLevel(
     // Draw source and sink from level
     drawSource(level.getSource())
     drawSink(level.getSinks())
+
+    return GraphVals(transform, graphSource, graphSinks)
 }
 
 
