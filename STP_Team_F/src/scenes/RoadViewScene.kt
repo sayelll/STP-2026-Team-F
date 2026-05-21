@@ -20,9 +20,11 @@ import utils.renderButton
 import service.createGraphScreenTransform
 import korlibs.korge.view.container
 import model.*
+import model.Point
 import utils.Constants
 import utils.createRoadDetectionLevelFromImage
 import utils.startLevel
+import kotlin.collections.zipWithNext
 
 // This is the main screen where the building phase and simulation will take place
 class RoadViewScene(
@@ -65,6 +67,50 @@ class RoadViewScene(
 
                 fun sinkNotReachableNotice(enable : Boolean) { notice.visible = enable }
 
+
+                var simulationController: SimulationController? = null
+
+                // Button logic
+                val simButton = uiButton {
+                    size = parent?.size!!
+                    if (UI.HIDE_BUTTONS) {
+                        this.alpha = 0.0
+                    }
+                }.clicked {
+                    val path = graph.getBestPath(graphSource, graphSinks)
+                    // Sink is not reachable though it exists in the graph
+                    if (path.isEmpty()) {
+                        sinkNotReachableNotice(true)
+                        // Sink is reachable > start simulation
+                    } else {
+                        sinkNotReachableNotice(false)
+                        // simulate vehicle on the simulation layer
+                        fun pathWeight(path: List<Point>): Double {
+                            return path.zipWithNext().sumOf { (a, b) ->
+                                graph.getEdges()
+                                    .first { it.getStartPoint() === a && it.getEndPoint() === b }
+                                    .getWeight()
+                            }
+                        }
+                        println("path weight: ${pathWeight(path)}")
+
+                        val pathGraph = Graph().apply {
+                            path.forEach { addPoint(it) }
+                        }
+                        simulationController?.stopSimulation()
+                        simulationController = SimulationController(
+                            level = level,
+                            simulationLayer = simulationLayer,
+                            transform = transform,
+                            visualGraph = pathGraph,
+                            pathPoints = path,
+                            pixelsPerMeter = 4.8
+                        )
+                        simulationController.startSimulation()
+                    }
+                }
+
+                /*
                 // Button logic
                 val simButton = uiButton {
                     size = parent?.size!!
@@ -90,6 +136,8 @@ class RoadViewScene(
                         vehicle.drive(simulationLayer, 4.8, transform)
                     }
                 }
+
+                 */
 
                 // TODO: preliminary function that can be called in a continuous updater later on,
                 // TODO: whenever the graph doesn't have a sink. (not handled here for performance reasons)
