@@ -1,5 +1,6 @@
 package scenes
 
+import controller.SimulationController
 import korlibs.image.color.Colors
 import korlibs.image.format.readBitmap
 import korlibs.image.text.TextAlignment
@@ -66,7 +67,6 @@ class RoadViewScene(
                 }
 
                 fun sinkNotReachableNotice(enable : Boolean) { notice.visible = enable }
-
 
                 var simulationController: SimulationController? = null
 
@@ -196,7 +196,7 @@ class RoadViewScene(
 
                 // Button visual
                 renderButton(extenderWidth, extenderWidth)
-                val cogPng = resourcesVfs["settings-cog.png"].readBitmap()
+                val cogPng = resourcesVfs["settings_cog.png"].readBitmap()
                 image(cogPng) {
                     size = Size(extenderWidth - cogDist, extenderWidth - cogDist)
                     position(cogDist / 2, cogDist / 2)

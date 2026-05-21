@@ -1,3 +1,5 @@
+package controller
+
 import korlibs.io.lang.CloseableCancellable
 import korlibs.io.lang.cancel
 import korlibs.korge.view.Container
@@ -5,11 +7,9 @@ import korlibs.korge.view.addUpdater
 import model.Graph
 import model.Point
 import model.Level
-import model.Sink
 import model.Source
 import model.Vehicle
 import model.VehicleType
-import org.jgrapht.alg.drawing.model.Points
 import service.GraphScreenTransform
 import view.VehicleRenderer
 import kotlin.time.DurationUnit

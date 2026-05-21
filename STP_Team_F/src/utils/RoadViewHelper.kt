@@ -36,7 +36,7 @@ fun Container.startLevel(
 ) {
     val graph = prepareGraphForLevel(level, graph, false)
     val transform = createGraphScreenTransform(graph, UI.WINDOW_WIDTH, UI.WINDOW_HEIGHT)
-    scenes.updateEndpointScreenCoordinates(level, transform)
+    updateEndpointScreenCoordinates(level, transform)
     val source = level.getSource()
     val sinks = level.getSinks()
     val graphSource = Source(
@@ -76,7 +76,7 @@ fun Container.startLevel(
 
     // Draw source and sink from level
     drawSource(level.getSource())
-    drawSink(level.getSink())
+    drawSink(level.getSinks())
 }
 
 
@@ -145,7 +145,7 @@ private fun Container.drawSource(source: Source) {
 }
 
 // Depending on the type and screen position, choose the right visual for the source or sink
-private fun Container.drawSink(sink: Sink) {
+private fun Container.drawSink(sinks: List<Sink>) {
     val posX = sink.getX()
     val posY = sink.getY()
     val screenWidth = UI.WINDOW_WIDTH * UI.SCALE
@@ -350,7 +350,7 @@ private fun addRoadSegmentsToGraph(roadSegments: List<List<RoadPoint>>, graph: G
             val startPoint = getOrCreateGraphPoint(startRoadPoint)
             val endPoint = getOrCreateGraphPoint(endRoadPoint)
             if (startPoint !== endPoint) {
-                val weight = scenes.distanceBetween(startPoint, endPoint)
+                val weight = distanceBetween(startPoint, endPoint)
                 graph.addEdge(Edge(startPoint, endPoint, weight, graph))
             }
         }

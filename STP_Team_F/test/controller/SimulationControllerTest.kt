@@ -1,6 +1,5 @@
 package controller
 
-import SimulationController
 import korlibs.korge.scene.sceneContainer
 import korlibs.korge.tests.ViewsForTesting
 import korlibs.korge.time.delay
