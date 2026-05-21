@@ -8,8 +8,6 @@ import korlibs.korge.view.container
 import korlibs.korge.view.graphics
 import korlibs.korge.view.image
 import korlibs.math.geom.Angle
-import korlibs.math.geom.getX
-import korlibs.math.geom.getY
 import korlibs.math.geom.vector.StrokeInfo
 import model.Edge
 import model.Graph
@@ -75,7 +73,7 @@ fun Container.startLevel(
 
     // Draw source and sink from level
     drawSource(level.getSource())
-    drawSink(level.getSinks())
+    sinks.forEach { sink -> drawSink(sink)}
 
     return GraphVals(transform, graphSource, graphSinks)
 }
@@ -118,19 +116,6 @@ private fun updateEndpointScreenCoordinates(level: Level, transform: GraphScreen
     }
 }
 
-private fun getSinkDirection(sink: Sink): Double {
-    val screenWidth = UI.WINDOW_WIDTH * UI.SCALE
-    val screenHeight = UI.WINDOW_HEIGHT * UI.SCALE
-
-    return when {
-        sink.getScreenX() == 0.0 -> 180.0
-        sink.getScreenX() == screenWidth -> 0.0
-        sink.getScreenY() == 0.0 -> 270.0
-        sink.getScreenY() == screenHeight -> 90.0
-        else -> 0.0
-    }
-}
-
 
 // ====================== //
 // Display level elements //
@@ -146,7 +131,7 @@ private fun Container.drawSource(source: Source) {
 }
 
 // Depending on the type and screen position, choose the right visual for the source or sink
-private fun Container.drawSink(sinks: List<Sink>) {
+private fun Container.drawSink(sink: Sink) {
     val posX = sink.getX()
     val posY = sink.getY()
     val screenWidth = UI.WINDOW_WIDTH * UI.SCALE
@@ -274,8 +259,8 @@ private fun nearestPoint(
  */
 fun createRoadDetectionLevelFromImage(imagePath: String = TEST_IMG_PATH): Graph {
     val graph = Graph()
-    val roadPoints = detectRoadPointsFromImage(imagePath)
-    addPolylineToGraph(roadPoints, graph)
+    val roadSegments = detectRoadSegmentsFromImage(imagePath)
+    addRoadSegmentsToGraph(roadSegments, graph)
     return graph
 }
 
@@ -355,16 +340,6 @@ private fun addRoadSegmentsToGraph(roadSegments: List<List<RoadPoint>>, graph: G
                 graph.addEdge(Edge(startPoint, endPoint, weight, graph))
             }
         }
-    }
-}
-
-private fun addPolylineToGraph(polyline: List<RoadPoint>, graph: Graph) {
-    if (polyline.isEmpty()) return
-
-    val graphPoints = polyline.map { Point(it.x, it.y, 0, graph) }
-    graphPoints.zipWithNext { startPoint, endPoint ->
-        val weight = distanceBetween(startPoint, endPoint)
-        graph.addEdge(Edge(startPoint, endPoint, weight, graph))
     }
 }
 
