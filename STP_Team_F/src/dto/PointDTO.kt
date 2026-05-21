@@ -8,7 +8,7 @@ import model.Point
 data class PointDTO(
     val id: Int,
     val x: Double,
-    val elevation: Int,
+    val elevation: Int = 0,
     val y: Double
 )
 

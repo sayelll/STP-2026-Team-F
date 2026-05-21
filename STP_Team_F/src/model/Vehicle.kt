@@ -46,6 +46,7 @@ class Vehicle(
         moveAlongPath(dt)
         checkArrivalAtDestination()
     }
+    /*
     fun drive(parent: Container, pixelsPerMeter: Double = 1.0, transform: GraphScreenTransform): Container {
         val vehicleRenderer = VehicleRenderer(pixelsPerMeter, transform)
         val vehicleView = with(vehicleRenderer) {
@@ -66,7 +67,7 @@ class Vehicle(
 
         return vehicleView
     }
-
+*/
     private fun updateSpeed(dt: Double) {
         val maxSpeedMs = type.getSpeed() / 3.6
         val acceleration = type.getAcceleration()

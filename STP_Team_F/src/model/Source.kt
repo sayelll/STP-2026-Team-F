@@ -11,7 +11,9 @@ class Source(
     private var maxSpawnCount: Int,
     private var vehicleSpawnQueue: MutableList<VehicleType>,
     private var spawnTimer: Double = 0.0,
-    graph: Graph
+    graph: Graph,
+    private var screenX: Double = -1.0,
+    private var screenY: Double = -1.0,
 ) : Point(x, y, elevation,graph) {
 
     // Getter & Setter
@@ -22,6 +24,12 @@ class Source(
     fun setSpawnRate(value: Double) { spawnRate = value }
 
     fun getColor(): String = color
+
+    fun getScreenX(): Double = screenX
+    fun getScreenY(): Double = screenY
+
+    fun setScreenX(value: Double) { screenX = value }
+    fun setScreenY(value: Double) { screenY = value }
 
     fun getSpawnCount(): Int = spawnCount
     fun setSpawnCount(value: Int) { spawnCount = value }
