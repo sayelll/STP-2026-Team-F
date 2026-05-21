@@ -8,6 +8,8 @@ import korlibs.korge.view.container
 import korlibs.korge.view.graphics
 import korlibs.korge.view.image
 import korlibs.math.geom.Angle
+import korlibs.math.geom.getX
+import korlibs.math.geom.getY
 import korlibs.math.geom.vector.StrokeInfo
 import model.Edge
 import model.Graph
@@ -16,6 +18,8 @@ import model.Point
 import model.Sink
 import model.Source
 import org.bytedeco.opencv.global.opencv_imgcodecs.imread
+import service.GraphScreenTransform
+import service.createGraphScreenTransform
 import service.drawGraphToBitmap
 import kotlin.math.PI
 import kotlin.math.cos
@@ -31,6 +35,41 @@ fun Container.startLevel(
     graph: Graph,
 ) {
     val graph = prepareGraphForLevel(level, graph, false)
+    val transform = createGraphScreenTransform(graph, UI.WINDOW_WIDTH, UI.WINDOW_HEIGHT)
+    scenes.updateEndpointScreenCoordinates(level, transform)
+    val source = level.getSource()
+    val sinks = level.getSinks()
+    val graphSource = Source(
+        x = transform.graphX(source.getScreenX()),
+        y = transform.graphY(source.getScreenY()),
+        elevation = source.getElevation(),
+        direction = source.getDirection(),
+        spawnRate = source.getSpawnRate(),
+        color = source.getColor(),
+        spawnCount = source.getSpawnCount(),
+        maxSpawnCount = source.getMaxSpawnCount(),
+        vehicleSpawnQueue = source.getVehicleSpawnQueue().toMutableList(),
+        spawnTimer = source.getSpawnTimer(),
+        graph = Graph(),
+        screenX = source.getScreenX(),
+        screenY = source.getScreenY()
+    )
+    val graphSinks = sinks.map { sink ->
+        Sink(
+            x = transform.graphX(sink.getScreenX()),
+            y = transform.graphY(sink.getScreenY()),
+            elevation = sink.getElevation(),
+            color = sink.getColor(),
+            receivedCount = sink.getReceivedCount(),
+            graph = Graph(),
+            screenX = sink.getScreenX(),
+            screenY = sink.getScreenY()
+        )
+    }
+    //val roadNetwork = level.getRoadNetwork()
+
+    graph.orientEdgesFromSources(listOf(graphSource))
+
 
     // Draw the level graph
     image(drawGraphToBitmap(graph, UI.WINDOW_WIDTH, UI.WINDOW_HEIGHT))
@@ -46,7 +85,6 @@ fun Container.startLevel(
 // =========== //
 
 // Uses the levels graph instead of constructors graph, if it isn't empty.
-// Connects the source and sink to that graph if necessary
 private fun prepareGraphForLevel(level: Level, detectedGraph: Graph, replaceExisting: Boolean): Graph {
     val levelGraph = level.getRoadNetwork().getGraph()
     val graph = if (!replaceExisting && levelGraph != null && levelGraph.getEdges().isNotEmpty()) {
@@ -54,58 +92,28 @@ private fun prepareGraphForLevel(level: Level, detectedGraph: Graph, replaceExis
     } else {
         detectedGraph
     }
-    if(graph.getEdges().isNotEmpty()) {
+    if (graph.getEdges().isNotEmpty()) {
         level.attachGraph(graph)
     }
-    connectEndpointsToGraph(level, graph)
     return graph
 }
 
-// Finds the closest point to the source and sink respectively and adds the missing edges
-private fun connectEndpointsToGraph(level: Level, graph: Graph) {
+private fun updateEndpointScreenCoordinates(level: Level, transform: GraphScreenTransform) {
     val source = level.getSource()
-    val sink = level.getSink()
-
-    findNearestRoadPoint(
-        graph = graph,
-        x = source.getX() + ENDPOINT_LENGTH / 2.0 * cos(source.getDirection() * PI / 180.0),
-        y = source.getY() + ENDPOINT_LENGTH / 2.0 * sin(source.getDirection() * PI / 180.0),
-        source = source,
-        sink = sink
-    )?.let { roadPoint ->
-        addEdgeIfMissing(graph, source, roadPoint)
+    if (source.getScreenX() < 0.0) {
+        source.setScreenX(transform.screenX(source.getX()))
+    }
+    if (source.getScreenY() < 0.0) {
+        source.setScreenY(transform.screenY(source.getY()))
     }
 
-    val sinkDirection = getSinkDirection(sink)
-    findNearestRoadPoint(
-        graph = graph,
-        x = sink.getX() - ENDPOINT_LENGTH / 2.0 * cos(sinkDirection * PI / 180.0),
-        y = sink.getY() - ENDPOINT_LENGTH / 2.0 * sin(sinkDirection * PI / 180.0),
-        source = source,
-        sink = sink
-    )?.let { roadPoint ->
-        addEdgeIfMissing(graph, roadPoint, sink)
-    }
-}
-
-// Returns the closest point to (x, y) that is neither source nor sink
-private fun findNearestRoadPoint(graph: Graph, x: Double, y: Double, source: Source, sink: Sink): Point? {
-    return graph.getPoints()
-        .filter { point -> point !== source && point !== sink }
-        .minByOrNull { point ->
-            val dx = point.getX() - x
-            val dy = point.getY() - y
-            sqrt(dx * dx + dy * dy)
+    level.getSinks().forEach { sink ->
+        if (sink.getScreenX() < 0.0) {
+            sink.setScreenX(transform.screenX(sink.getX()))
         }
-}
-
-// Checks if any edge connects start- and end-point and creates a new edge between them if there isn't one
-private fun addEdgeIfMissing(graph: Graph, start: Point, end: Point) {
-    val edgeExists = graph.getEdges().any { edge ->
-        edge.getStartPoint() === start && edge.getEndPoint() === end
-    }
-    if (!edgeExists) {
-        graph.addEdge(Edge(start, end, distanceBetween(start, end), graph))
+        if (sink.getScreenY() < 0.0) {
+            sink.setScreenY(transform.screenY(sink.getY()))
+        }
     }
 }
 
@@ -114,10 +122,10 @@ private fun getSinkDirection(sink: Sink): Double {
     val screenHeight = UI.WINDOW_HEIGHT * UI.SCALE
 
     return when {
-        sink.getX() == 0.0 -> 180.0
-        sink.getX() == screenWidth -> 0.0
-        sink.getY() == 0.0 -> 270.0
-        sink.getY() == screenHeight -> 90.0
+        sink.getScreenX() == 0.0 -> 180.0
+        sink.getScreenX() == screenWidth -> 0.0
+        sink.getScreenY() == 0.0 -> 270.0
+        sink.getScreenY() == screenHeight -> 90.0
         else -> 0.0
     }
 }
@@ -249,17 +257,104 @@ private fun nearestPoint(
 // Road Detection //
 // ============== //
 
+/**
+ * Creates a Graph from one road-detection input image.
+ *
+ * Arguments:
+ * - imagePath: File path to the image that should be analyzed by RoadDetection.
+ *
+ * Returns:
+ * - A Graph whose points and edges represent the detected road network.
+ *
+ * Behavior:
+ * - Runs road detection on the image and receives graph-ready road segments.
+ * - Converts those segments into model.Point and model.Edge objects.
+ * - Uses segment-based graph construction so crossings and branches do not become one incorrect polyline.
+ */
 fun createRoadDetectionLevelFromImage(imagePath: String = TEST_IMG_PATH): Graph {
     val graph = Graph()
     val roadPoints = detectRoadPointsFromImage(imagePath)
-    print(roadPoints)
     addPolylineToGraph(roadPoints, graph)
     return graph
 }
 
-private fun detectRoadPointsFromImage(imagePath: String): List<RoadPoint> {
+/**
+ * Loads an image and detects its red roads as separate graph-ready segments.
+ *
+ * Arguments:
+ * - imagePath: File path to the source image.
+ *
+ * Returns:
+ * - A list of road segments. Each inner list contains ordered RoadPoint values in centimeters.
+ *
+ * Behavior:
+ * - Reads the image with OpenCV imread.
+ * - Delegates the image-processing work to RoadDetection.detectRoadSegmentsRed.
+ * - Keeps crossings and branches as separate segment endpoints instead of forcing all roads into one path.
+ */
+private fun detectRoadSegmentsFromImage(imagePath: String): List<List<RoadPoint>> {
     val image = imread(imagePath)
-    return RoadDetection().detectRoadPolylineRed(image)
+    return RoadDetection().detectRoadSegmentsRed(image)
+}
+
+/**
+ * Converts detected road segments into the domain Graph structure used by the game view.
+ *
+ * Arguments:
+ * - roadSegments: Segment lists returned by RoadDetection. Each segment is an ordered road piece.
+ * - graph: Graph instance that should receive the generated points and edges.
+ *
+ * Returns:
+ * - Nothing. The provided graph is modified in place.
+ *
+ * Behavior:
+ * - Reuses existing graph points when a new segment endpoint is very close to an already-created point.
+ * - This merges branch and crossing coordinates that may differ by a fraction because they came from pixels.
+ * - Creates one Edge for every consecutive pair of points inside each segment.
+ * - Avoids connecting the end of one independent segment to the start of another unrelated segment.
+ */
+private fun addRoadSegmentsToGraph(roadSegments: List<List<RoadPoint>>, graph: Graph) {
+    val graphPoints = mutableListOf<Point>()
+
+    /**
+     * Finds an existing graph point near the detected road point or creates a new one.
+     *
+     * Arguments:
+     * - roadPoint: Detected road coordinate in centimeters.
+     *
+     * Returns:
+     * - A model.Point that belongs to the target graph.
+     *
+     * Behavior:
+     * - Uses a small distance tolerance to merge nearly identical points at crossings and branches.
+     * - Creates and remembers a new Point only when no existing point is close enough.
+     */
+    fun getOrCreateGraphPoint(roadPoint: RoadPoint): Point {
+        val existingPoint = graphPoints.firstOrNull { point ->
+            val dx = point.getX() - roadPoint.x
+            val dy = point.getY() - roadPoint.y
+            sqrt(dx * dx + dy * dy) <= 1.0
+        }
+
+        if (existingPoint != null) return existingPoint
+
+        val graphPoint = Point(roadPoint.x, roadPoint.y, 0, graph)
+        graphPoints.add(graphPoint)
+        return graphPoint
+    }
+
+    // Each segment is already ordered from one graph node to another, so zipWithNext can safely create
+    // edges within that segment without accidentally connecting independent roads.
+    for (segment in roadSegments) {
+        segment.zipWithNext { startRoadPoint, endRoadPoint ->
+            val startPoint = getOrCreateGraphPoint(startRoadPoint)
+            val endPoint = getOrCreateGraphPoint(endRoadPoint)
+            if (startPoint !== endPoint) {
+                val weight = scenes.distanceBetween(startPoint, endPoint)
+                graph.addEdge(Edge(startPoint, endPoint, weight, graph))
+            }
+        }
+    }
 }
 
 private fun addPolylineToGraph(polyline: List<RoadPoint>, graph: Graph) {
