@@ -2,7 +2,7 @@ package scenes
 
 import RoadDetection.JavaCV.RoadDetection
 import RoadDetection.JavaCV.RoadPoint
-import controller.SimulationController
+import SimulationController
 import korlibs.image.color.Colors
 import korlibs.image.text.TextAlignment
 import korlibs.korge.scene.Scene
