@@ -43,7 +43,7 @@ data class GraphScreenTransform(
     fun graphY(screenY: Double): Double = (screenY - offsetY) / scale + minY
 }
 
-data class GraphVals(val transform: GraphScreenTransform, val graphSource: Source, val graphSinks: List<Sink>)
+data class GraphVals(val transform: GraphScreenTransform, val graph: Graph , val graphSource: Source, val graphSinks: List<Sink>)
 
 fun Container.startLevel(
     level: Level,
@@ -90,22 +90,22 @@ fun Container.startLevel(
     drawSource(level.getSource())
     sinks.forEach { sink -> drawSink(sink)}
 
-    return GraphVals(transform, graphSource, graphSinks)
+    return GraphVals(transform, graph, graphSource, graphSinks)
 }
 
 private fun Container.drawSource(source: Source) {
-    val posX = source.getX()
-    val posY = source.getY()
+    val posX = source.getScreenX()
+    val posY = source.getScreenY()
     val directionDeg = source.getDirection()
 
-    container { renderSource(posX, posY, directionDeg) }
     container { drawNearestRoad(source, posX, posY, directionDeg) }
+    container { renderSource(posX, posY, directionDeg) }
 }
 
 // Depending on the type and screen position, choose the right visual for the source or sink
 private fun Container.drawSink(sink: Sink) {
-    val posX = sink.getX()
-    val posY = sink.getY()
+    val posX = sink.getScreenX()
+    val posY = sink.getScreenY()
     val screenWidth = UI.WINDOW_WIDTH * UI.SCALE
     val screenHeight = UI.WINDOW_HEIGHT * UI.SCALE
     // set street depending on direction parameter
@@ -140,8 +140,8 @@ private fun Container.drawSink(sink: Sink) {
     val clampedX = (posX - effectiveW / 2).coerceIn(0.0, screenWidth - effectiveW) + effectiveW / 2
     val clampedY = (posY - effectiveH / 2).coerceIn(0.0, screenHeight - effectiveH) + effectiveH / 2
 
-    container { renderSink(clampedX, clampedY, directionDeg, rectWidth, rectHeight) }
     container { drawNearestRoad(sink, clampedX, clampedY, directionDeg) }
+    container { renderSink(clampedX, clampedY, directionDeg, rectWidth, rectHeight) }
 }
 
 private fun Container.drawNearestRoad(
@@ -159,8 +159,8 @@ private fun Container.drawNearestRoad(
     val directionRad = directionDeg * PI / 180.0
 
     // World coordinates of the road start (opposite side of rect, away from screen edge)
-    val startWorldX = posX - linkPos * cos(directionRad)
-    val startWorldY = posY - linkPos * sin(directionRad)
+    val startWorldX = if (point is Source) posX + linkPos * cos(directionRad) else posX - linkPos * cos(directionRad)
+    val startWorldY = if (point is Source) posY + linkPos * sin(directionRad) else posY - linkPos * sin(directionRad)
 
     val nearestPoint = nearestPoint(point, startWorldX, startWorldY)
 
@@ -171,14 +171,16 @@ private fun Container.drawNearestRoad(
         val localX = dx * cos(directionRad) + dy * sin(directionRad)
         val localY = -dx * sin(directionRad) + dy * cos(directionRad)
 
+        // Tension controls how long the curve stays in the source direction before bending
         val tension = sqrt((localX + linkPos) * (localX + linkPos) + localY * localY) / 2.0
 
+        val moveX = if (point is Source) linkPos - 4 else -linkPos +4
         val c1x = if (point is Source) linkPos + tension else -linkPos - tension
         val c2x = if (point is Source) localX - tension else localX + tension
 
         graphics {
             stroke(Colors.BLACK, StrokeInfo(thickness = streetWidth)) {
-                moveTo(-linkPos + 4, 0.0)
+                moveTo(moveX, 0.0)
                 cubicTo(
                     c1x, 0.0,
                     c2x, localY,

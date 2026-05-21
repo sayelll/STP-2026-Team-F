@@ -33,7 +33,7 @@ class RoadViewScene(
 ) : Scene() {
     override suspend fun SContainer.sceneMain() {
         // Starts graph logic, including drawing sinks, sources and the graph
-        val (transform, source, sink) = startLevel(level, graph)
+        val (transform, graph, source, sink) = startLevel(level, graph)
 
         val xDist = 30.0  // Distance from the edges of the screen on the x-Axis
         val extenderWidth = 70
