@@ -109,35 +109,6 @@ class RoadViewScene(
                     }
                 }
 
-                /*
-                // Button logic
-                val simButton = uiButton {
-                    size = parent?.size!!
-                    if (UI.HIDE_BUTTONS) { this.alpha = 0.0 }
-                }.clicked {
-                    // TODO: temporary implementation until it is handled by Simulation Controller
-                    //graph = level.getRoadNetwork().getGraph() ?: return@clicked
-                    val roadNetwork = graph.getRoadNetwork()
-                    val transform = createGraphScreenTransform(graph, UI.WINDOW_WIDTH, UI.WINDOW_HEIGHT)
-                    val source = level.getSource()
-                    val path = graph.getBestPath(source)
-
-                    // Sink is not reachable though it exists in the graph
-                    if(path.isEmpty()){
-                        sinkNotReachableNotice(true)
-
-                    // Sink is reachable > start simulation
-                    } else {
-                        sinkNotReachableNotice(false)
-                        val vehicleType = VehicleType("car", 200.0, 20.0, 4.0)
-                        val vehicle = Vehicle(vehicleType, path[0], "yellow", 0, roadNetwork, path.drop(1).toMutableList())
-                        // simulate vehicle on the simulation layer
-                        vehicle.drive(simulationLayer, 4.8, transform)
-                    }
-                }
-
-                 */
-
                 // TODO: preliminary function that can be called in a continuous updater later on,
                 // TODO: whenever the graph doesn't have a sink. (not handled here for performance reasons)
                 fun enableSimButton(enable : Boolean) {

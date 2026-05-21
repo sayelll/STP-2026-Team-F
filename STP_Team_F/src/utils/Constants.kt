@@ -22,7 +22,7 @@ object Constants {
     const val TRUCK_LENGTH = 8.0
 
     // level storage locations
-    val playableLevels: LevelJsonStore = LevelJsonStore("src/levels/playableLevels.json")
-    val savedLevels: LevelJsonStore = LevelJsonStore("src/levels/savedLevels.json")
+    val playableLevels: LevelJsonStore = LevelJsonStore("resources/levels/playableLevels.json")
+    val savedLevels: LevelJsonStore = LevelJsonStore("resources/levels/savedLevels.json")
 
 }

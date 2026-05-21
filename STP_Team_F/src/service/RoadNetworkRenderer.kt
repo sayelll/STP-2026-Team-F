@@ -5,17 +5,28 @@ import korlibs.image.bitmap.NativeImage
 import korlibs.image.bitmap.context2d
 import korlibs.image.color.Colors
 import korlibs.korge.view.Container
+import korlibs.korge.view.container
+import korlibs.korge.view.graphics
 import korlibs.korge.view.image
+import korlibs.math.geom.Angle
 import korlibs.math.geom.vector.LineCap
 import korlibs.math.geom.vector.LineJoin
+import korlibs.math.geom.vector.StrokeInfo
 import model.Graph
 import model.Level
+import model.Point
 import model.Sink
 import model.Source
 import utils.UI
+import utils.renderSink
+import utils.renderSource
+import kotlin.math.PI
+import kotlin.math.cos
 import kotlin.math.max
+import kotlin.math.sin
+import kotlin.math.sqrt
 
-const val TEST_IMG_PATH = "src/RoadDetection/resources/road_example_1.png"
+const val TEST_IMG_PATH = "resources/roadExamples/road_example_1.png"
 const val ROAD_STROKE_WIDTH = 7.0
 const val ENDPOINT_LENGTH = 40.0
 
@@ -80,6 +91,123 @@ fun Container.startLevel(
     sinks.forEach { sink -> drawSink(sink)}
 
     return GraphVals(transform, graphSource, graphSinks)
+}
+
+private fun Container.drawSource(source: Source) {
+    val posX = source.getX()
+    val posY = source.getY()
+    val directionDeg = source.getDirection()
+
+    container { renderSource(posX, posY, directionDeg) }
+    container { drawNearestRoad(source, posX, posY, directionDeg) }
+}
+
+// Depending on the type and screen position, choose the right visual for the source or sink
+private fun Container.drawSink(sink: Sink) {
+    val posX = sink.getX()
+    val posY = sink.getY()
+    val screenWidth = UI.WINDOW_WIDTH * UI.SCALE
+    val screenHeight = UI.WINDOW_HEIGHT * UI.SCALE
+    // set street depending on direction parameter
+    val rectWidth = ENDPOINT_LENGTH
+    val rectHeight = ROAD_STROKE_WIDTH
+    var directionDeg = 0.0
+
+    // Throw Exception if position is not on screen edge
+    val onEdge = posX == 0.0 || posX == screenWidth
+        || posY == 0.0 || posY == screenHeight
+
+    if (!onEdge) throw IllegalArgumentException(
+        "Position ($posX, $posY) is not on screen Edge"
+    )
+
+    // init the angle depending on screen side
+    if (posX == 0.0) { // Left Screen
+        directionDeg = 180.0
+    } else if (posX == UI.WINDOW_WIDTH * UI.SCALE) { // Right Screen
+
+    } else if (posY == 0.0) { // Top Screen
+        directionDeg = 270.0
+    } else { // Bot Screen
+        directionDeg = 90.0
+    }
+
+    // For rotated containers (top/bottom edges), width and height swap in world space
+    val effectiveW = if (posY == 0.0 || posY == screenHeight) rectHeight else rectWidth
+    val effectiveH = if (posY == 0.0 || posY == screenHeight) rectWidth else rectHeight
+
+    // Clamp the center so the visual stays fully on screen
+    val clampedX = (posX - effectiveW / 2).coerceIn(0.0, screenWidth - effectiveW) + effectiveW / 2
+    val clampedY = (posY - effectiveH / 2).coerceIn(0.0, screenHeight - effectiveH) + effectiveH / 2
+
+    container { renderSink(clampedX, clampedY, directionDeg, rectWidth, rectHeight) }
+    container { drawNearestRoad(sink, clampedX, clampedY, directionDeg) }
+}
+
+private fun Container.drawNearestRoad(
+    point: Point,
+    posX: Double,
+    posY: Double,
+    directionDeg: Double
+) {
+    x = posX
+    y = posY
+    rotation = Angle.fromDegrees(directionDeg)
+
+    val streetWidth = ROAD_STROKE_WIDTH
+    val linkPos = ENDPOINT_LENGTH / 2.0
+    val directionRad = directionDeg * PI / 180.0
+
+    // World coordinates of the road start (opposite side of rect, away from screen edge)
+    val startWorldX = posX - linkPos * cos(directionRad)
+    val startWorldY = posY - linkPos * sin(directionRad)
+
+    val nearestPoint = nearestPoint(point, startWorldX, startWorldY)
+
+    if (nearestPoint != null) {
+        // Convert world point to local container coordinates
+        val dx = nearestPoint.getX() - posX
+        val dy = nearestPoint.getY() - posY
+        val localX = dx * cos(directionRad) + dy * sin(directionRad)
+        val localY = -dx * sin(directionRad) + dy * cos(directionRad)
+
+        val tension = sqrt((localX + linkPos) * (localX + linkPos) + localY * localY) / 2.0
+
+        val c1x = if (point is Source) linkPos + tension else -linkPos - tension
+        val c2x = if (point is Source) localX - tension else localX + tension
+
+        graphics {
+            stroke(Colors.BLACK, StrokeInfo(thickness = streetWidth)) {
+                moveTo(-linkPos + 4, 0.0)
+                cubicTo(
+                    c1x, 0.0,
+                    c2x, localY,
+                    localX, localY
+                )
+            }
+        }
+    }
+}
+
+private fun nearestPoint(
+    point: Point,
+    startWorldX : Double,
+    startWorldY : Double
+) : Point? {
+    val searchRadius = 30.0
+    val result = point.getGraph().getPoints()
+        .filter { it !== point }
+        .filter { p ->
+            val dx = p.getX() - startWorldX
+            val dy = p.getY() - startWorldY
+            sqrt(dx * dx + dy * dy) <= searchRadius
+        }
+        .minByOrNull { p ->
+            val dx = p.getX() - startWorldX
+            val dy = p.getY() - startWorldY
+            sqrt(dx * dx + dy * dy)
+        }
+    return result
 }
 
 fun createGraphScreenTransform(graph: Graph, width: Int, height: Int, padding: Double = 10.0): GraphScreenTransform {
