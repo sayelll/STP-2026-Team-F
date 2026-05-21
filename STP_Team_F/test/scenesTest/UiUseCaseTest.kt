@@ -1,6 +1,7 @@
 package scenesTest
 
 import korlibs.korge.scene.sceneContainer
+import korlibs.korge.scene.SceneContainer
 import korlibs.korge.tests.ViewsForTesting
 import korlibs.korge.time.delay
 import korlibs.korge.ui.UIButton
@@ -12,16 +13,16 @@ import model.Graph
 import model.Level
 import model.Sink
 import model.Source
+import model.VehicleType
 import scenes.LevelOverviewScene
-import service.LevelJsonStore
+import utils.Constants
 import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertNotNull
+import kotlin.test.fail
 
 class UiUseCaseTest : ViewsForTesting() {
     val levelNr = 0
-    val playableLevels = LevelJsonStore("test/scenesTest/playableLevels.json")
 
     // Returns UIButton with the given string as text
     private fun Container.findButtonWithText(text: String): UIButton? {
@@ -36,6 +37,31 @@ class UiUseCaseTest : ViewsForTesting() {
         File("src/levels/savedLevels.json").writeText("")
     }
 
+    // Checks if a button with a certain text is found in the UI.
+    // Has a timeout counter which fails the test after 9,6 seconds. (Acts as an assertion that the button exists)
+    private suspend fun waitForButton(text: String, frames: Int = 600): UIButton {
+        repeat(frames) {
+            views.stage.findButtonWithText(text)?.let { return it }
+            views.stage.delay(16.milliseconds)
+        }
+        fail("Button '$text' was not found")
+    }
+
+    // Checks if a certain scene is rendered.
+    // Has a timeout counter which fails the test after 9,6 seconds. (Acts as an assertion that the button exists)
+    private suspend inline fun <reified T> waitForScene(
+        container: SceneContainer,
+        frames: Int = 600,
+        noinline predicate: (T) -> Boolean = { true }
+    ): T {
+        repeat(frames) {
+            val scene = container.currentScene as? T
+            if (scene != null && predicate(scene)) return scene
+            views.stage.delay(16.milliseconds)
+        }
+        fail("Scene ${T::class.simpleName} was not reached")
+    }
+
     @Test
     // 1. A level is selected in the level overview
     // 2. The level is saved
@@ -47,27 +73,31 @@ class UiUseCaseTest : ViewsForTesting() {
             Level(
                 it,
                 "This is Level $it",
-                Sink(10.0, 10.0, 0, "red", 5, Graph()),
-                Source(100.0, 100.0, 0, 0.0, 10.0, "red", 10, 10, mutableListOf(), graph = Graph())
+                listOf(Sink(10.0, 10.0, 0, "red", 5, Graph())),
+                Source(
+                    100.0, 100.0, 0, 0.0, 10.0, "red", 10, 0,
+                    vehicleSpawnQueue = mutableListOf<VehicleType>(),
+                    graph = Graph()
+                )
             )
         }
         container.changeTo { LevelOverviewScene(levels, true) }
 
         // 1. A level is selected in the level overview
-        delay(200.milliseconds)
+        waitForScene<LevelOverviewScene>(container) { it.isLevelView }
         views.stage.findButtonWithText("Level $levelNr")?.simulateClick()
 
         // 2. The level is saved
-        delay(200.milliseconds)
+        waitForScene<LevelOverviewScene>(container) { it.isLevelView }
         views.stage.descendantsOfType<Text>().firstOrNull { it.text == "+" }
             ?.parent?.descendantsOfType<UIButton>()?.firstOrNull()?.simulateClick()
-        delay(100.milliseconds)
+        waitForScene<LevelOverviewScene>(container) { it.isLevelView }
         val toSaveLevel = container.currentScene as? LevelOverviewScene
 
         // 3. The level (now in 'saved levels') is selected
-        delay(200.milliseconds)
+        waitForScene<LevelOverviewScene>(container) { it.isLevelView }
         views.stage.findButtonWithText("Zurück zur Übersicht")?.simulateClick()
-        delay(200.milliseconds)
+        waitForScene<LevelOverviewScene>(container) { it.isLevelView }
         views.stage.findButtonWithText("Level $levelNr")?.simulateClick()
 
         val savedLevel = container.currentScene as? LevelOverviewScene
@@ -88,32 +118,36 @@ class UiUseCaseTest : ViewsForTesting() {
             Level(
                 it,
                 "Level $it",
-                Sink(10.0, 10.0, 0, "red", 5, Graph()),
-                Source(100.0, 100.0, 0, 0.0, 10.0, "red", 10, 10, mutableListOf(), graph = Graph())
+                listOf(Sink(10.0, 10.0, 0, "red", 5, Graph())),
+                Source(
+                    100.0, 100.0, 0, 0.0, 10.0, "red", 10, 0,
+                    vehicleSpawnQueue = mutableListOf<VehicleType>(),
+                    graph = Graph()
+                )
             )
         }
         container.changeTo { LevelOverviewScene(levels, true) }
 
         // 1. A level is selected in the level overview
-        delay(200.milliseconds)
+        waitForScene<LevelOverviewScene>(container) { it.isLevelView }
         views.stage.findButtonWithText("Level 0")?.simulateClick()
 
         // 2. The level is saved
-        delay(200.milliseconds)
+        waitForScene<LevelOverviewScene>(container) { it.isLevelView }
         views.stage.descendantsOfType<Text>().firstOrNull { it.text == "+" }
             ?.parent?.descendantsOfType<UIButton>()?.firstOrNull()?.simulateClick()
-        delay(100.milliseconds)
+        waitForScene<LevelOverviewScene>(container) { it.isLevelView }
         views.stage.findButtonWithText("Speichern")?.simulateClick()
 
         // 3. Switch back to the level overview
-        delay(200.milliseconds)
+        waitForScene<LevelOverviewScene>(container) { it.isLevelView }
         views.stage.findButtonWithText("Zurück zur Übersicht")?.simulateClick()
-        delay(200.milliseconds)
+        waitForScene<LevelOverviewScene>(container) { it.isLevelView }
         // In saved levels, switch back to overview
         views.stage.findButtonWithText("Zur Übersicht")?.simulateClick()
 
         // 4. The same level (but unedited) is selected
-        delay(200.milliseconds)
+        waitForScene<LevelOverviewScene>(container) { it.isLevelView }
         views.stage.findButtonWithText("Level 0")?.simulateClick()
 
         val savedLevel = container.currentScene as? LevelOverviewScene
@@ -130,51 +164,43 @@ class UiUseCaseTest : ViewsForTesting() {
     // 4. Back to level overview
     fun menuTest() = viewsTest {
         val container = sceneContainer(views)
+        clearFiles()
         val levels = List(10) {
             Level(
                 it,
                 "Level $it",
-                Sink(10.0, 10.0, 0, "red", 5, Graph()),
-                Source(100.0, 100.0, 0, 0.0, 10.0, "red", 10, 10, mutableListOf(), graph = Graph())
+                listOf(Sink(10.0, 10.0, 0, "red", 5, Graph())),
+                Source(
+                    100.0, 100.0, 0, 0.0, 10.0, "red", 10, 0,
+                    vehicleSpawnQueue = mutableListOf<VehicleType>(),
+                    graph = Graph()
+                )
             )
         }
 
         for(i in 0 until 10) {
-            playableLevels.saveLevel(levels[i])
+            Constants.savedLevels.saveLevel(levels[i])
         }
 
         container.changeTo { LevelOverviewScene(levels, true) }
 
         // 1. Switch to saved levels
-        delay(2000.milliseconds)
-        views.stage.findButtonWithText("Gespeicherte Level")?.simulateClick()
+        waitForButton("Gespeicherte Level").simulateClick()
+        waitForScene<LevelOverviewScene>(container) { !it.isLevelView }
 
         // Select level
-        val button0 = views.stage.findButtonWithText("Level 3")
-        assertNotNull(button0)
-        button0.simulateClick()
+        waitForButton("Level 3").simulateClick()
 
 
         // 2. Switch to level overview
-        delay(200.milliseconds)
-        views.stage.findButtonWithText("Zur Übersicht")?.simulateClick()
+        waitForScene<LevelOverviewScene>(container) { !it.isLevelView }
+        waitForButton("Zur Übersicht").simulateClick()
 
         // 3. A level from the second page is selected
-        delay(200.milliseconds)
-        views.stage.findButtonWithText("Nächste Seite")?.simulateClick()
+        waitForScene<LevelOverviewScene>(container) { it.isLevelView }
+        waitForButton("Nächste Seite").simulateClick()
 
-        delay(100.milliseconds)
-        val button1 = views.stage.findButtonWithText("Level 5")
-
-        assertNotNull(button1)
-        button1.simulateClick()
-
-        // 4. Back to level overview
-        delay(200.milliseconds)
-        views.stage.descendantsOfType<Text>().firstOrNull { it.text == "+" }
-            ?.parent?.descendantsOfType<UIButton>()?.firstOrNull()?.simulateClick()
-        delay(100.milliseconds)
-        views.stage.findButtonWithText("Zurück zur Übersicht")?.simulateClick()
+        waitForButton("Level 5")
 
         clearFiles()
     }

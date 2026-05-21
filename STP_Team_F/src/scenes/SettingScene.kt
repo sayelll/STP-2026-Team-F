@@ -83,10 +83,7 @@ class SettingsScene (
                             // TODO: (de-)activate colorblind mode
                         }
                     }
-                    // Button
-
                 }
-
             }
 
             // Button to return to the saved levels view
