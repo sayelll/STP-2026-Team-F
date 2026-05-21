@@ -4,10 +4,12 @@ import RoadDetection.JavaCV.RoadDetection
 import RoadDetection.JavaCV.RoadPoint
 import korlibs.image.color.Colors
 import korlibs.image.text.TextAlignment
+import korlibs.korge.input.onClick
 import korlibs.korge.scene.Scene
 import korlibs.korge.ui.clicked
 import korlibs.korge.ui.uiButton
 import korlibs.korge.ui.uiContainer
+import korlibs.korge.view.Container
 import korlibs.korge.view.SContainer
 import korlibs.korge.view.align.centerXBetween
 import korlibs.korge.view.image
@@ -26,7 +28,10 @@ import service.drawGraphToBitmap
 import korlibs.korge.view.graphics
 import korlibs.math.geom.vector.StrokeInfo
 import korlibs.korge.view.container
+import korlibs.korge.view.roundRect
+import korlibs.korge.view.xy
 import model.*
+import service.SourceConfigService
 import utils.Constants
 import kotlin.math.*
 
@@ -51,7 +56,27 @@ class RoadViewScene(
         }
 
         // Draw sink and source of the level
-        drawLevel(level)
+        val posX= level.getSource().getX()
+        val posY= level.getSource().getY()
+        val spawn= SourceConfigService(level.getSource()).apply {
+            xy(5,10.0)
+        }
+
+        val configWindow = container {
+            position(posX,posY-110.0)
+            roundRect(
+                Size2D(160.0, 90.0),
+                RectCorners(8.0, 8.0,8.0,8.0),
+                Colors.LIGHTGRAY
+            )
+            addChild(spawn)
+
+            visible = false
+        }
+        drawLevel(level, configWindow )
+
+
+
         // save container for later use in
         val simulationLayer = container()
 
@@ -79,12 +104,16 @@ class RoadViewScene(
                     visible = false
                 }
 
-                fun sinkNotReachableNotice(enable : Boolean) { notice.visible = enable }
+                fun sinkNotReachableNotice(enable: Boolean) {
+                    notice.visible = enable
+                }
 
                 // Button logic
                 val simButton = uiButton {
                     size = parent?.size!!
-                    if (UI.HIDE_BUTTONS) { this.alpha = 0.0 }
+                    if (UI.HIDE_BUTTONS) {
+                        this.alpha = 0.0
+                    }
                 }.clicked {
                     // TODO: temporary implementation until it is handled by Simulation Controller
                     graph = level.getRoadNetwork().getGraph() ?: return@clicked
@@ -94,14 +123,15 @@ class RoadViewScene(
                     val path = graph.getBestPath(source)
 
                     // Sink is not reachable though it exists in the graph
-                    if(path.isEmpty()){
+                    if (path.isEmpty()) {
                         sinkNotReachableNotice(true)
 
-                    // Sink is reachable > start simulation
+                        // Sink is reachable > start simulation
                     } else {
                         sinkNotReachableNotice(false)
                         val vehicleType = VehicleType("car", 200.0, 20.0, 4.0)
-                        val vehicle = Vehicle(vehicleType, path[0], "yellow", 0, roadNetwork, path.drop(1).toMutableList())
+                        val vehicle =
+                            Vehicle(vehicleType, path[0], "yellow", 0, roadNetwork, path.drop(1).toMutableList())
                         // simulate vehicle on the simulation layer
                         vehicle.drive(simulationLayer, 4.8, transform)
                     }
@@ -109,7 +139,7 @@ class RoadViewScene(
 
                 // TODO: preliminary function that can be called in a continuous updater later on,
                 // TODO: whenever the graph doesn't have a sink. (not handled here for performance reasons)
-                fun enableSimButton(enable : Boolean) {
+                fun enableSimButton(enable: Boolean) {
                     enabledButton.visible = enable
                     disabledButton.visible = !enable
                     simButton.mouseEnabled = enable
@@ -127,7 +157,9 @@ class RoadViewScene(
                 // Button logic
                 uiButton {
                     size = parent?.size!!
-                    if (UI.HIDE_BUTTONS) { this.alpha = 0.0 }
+                    if (UI.HIDE_BUTTONS) {
+                        this.alpha = 0.0
+                    }
                 }.clicked {
                     launch {
                         sceneContainer.changeTo { LevelOverviewScene(Constants.playableLevels.loadLevels(), true) }
@@ -146,7 +178,9 @@ class RoadViewScene(
                 // Button logic
                 uiButton {
                     size = parent?.size!!
-                    if (UI.HIDE_BUTTONS) { this.alpha = 0.0 }
+                    if (UI.HIDE_BUTTONS) {
+                        this.alpha = 0.0
+                    }
                 }.clicked {
                     launch {
                         Constants.savedLevels.saveLevel(level)
@@ -175,7 +209,9 @@ class RoadViewScene(
             // Button logic
             uiButton {
                 size = parent?.size!!
-                if (UI.HIDE_BUTTONS) { this.alpha = 0.0 }
+                if (UI.HIDE_BUTTONS) {
+                    this.alpha = 0.0
+                }
             }.clicked {
                 // Extend
                 if (extension.visible) {
@@ -195,6 +231,8 @@ class RoadViewScene(
         }
     }
 
+
+
 }
 
 // Uses the levels graph instead of constructors graph, if it isn't empty.
@@ -206,7 +244,7 @@ private fun prepareGraphForLevel(level: Level, detectedGraph: Graph, replaceExis
     } else {
         detectedGraph
     }
-    if(graph.getEdges().isNotEmpty()) {
+    if (graph.getEdges().isNotEmpty()) {
         level.attachGraph(graph)
     }
     connectEndpointsToGraph(level, graph)
@@ -274,24 +312,29 @@ private fun getSinkDirection(sink: Sink): Double {
     }
 }
 
-private fun SContainer.drawLevel(level: Level) {
+private fun SContainer.drawLevel(level: Level,configWindow: Container) {
     // Draw source and sink from level
     val source = level.getSource()
     val sink = level.getSink()
 
     // TODO Can't be used because Level.sink and Level.source is set nullable. (for testing purpose)
-    drawSource(source)
+    drawSource(source,configWindow)
     drawSink(sink)
 
 }
 
-private fun SContainer.drawSource(source: Source) {
+private fun SContainer.drawSource(source: Source,configWindow: Container) {
     val posX = source.getX()
     val posY = source.getY()
     val directionDeg = source.getDirection()
 
     val rectWidth = ENDPOINT_LENGTH
     val rectHeight = ROAD_STROKE_WIDTH
+
+
+
+
+
 
     connectSourceWithStreet(source, posX, posY)
 
@@ -300,6 +343,15 @@ private fun SContainer.drawSource(source: Source) {
         y = posY
         rotation = Angle.fromDegrees(directionDeg)
 
+
+
+
+        onClick {
+            container {
+                configWindow.visible = !configWindow.visible
+            }
+
+        }
         graphics {
             // Draw Rectangle
             fill(Colors.BLACK) {
@@ -512,7 +564,7 @@ private fun detectRoadPointsFromImage(imagePath: String): List<RoadPoint> {
 private fun addPolylineToGraph(polyline: List<RoadPoint>, graph: Graph) {
     if (polyline.isEmpty()) return
 
-    val graphPoints = polyline.map { Point(it.x, it.y, graph) }
+    val graphPoints = polyline.map { Point(it.x, it.y, 0, graph) }
     graphPoints.zipWithNext { startPoint, endPoint ->
         val weight = distanceBetween(startPoint, endPoint)
         graph.addEdge(Edge(startPoint, endPoint, weight, graph))
@@ -528,7 +580,7 @@ private fun distanceBetween(startPoint: Point, endPoint: Point): Double {
 // Creates a dummy Source and Sink as well as a Graph object to initialize a temporary Level object.
 private fun createTemporaryLevel(id: Int, description: String): Level {
     val graph = Graph()
-    val source = Source(80.0, 120.0, 0,0.0, 1.0, "red", 0, graph)
-    val sink = Sink(720.0, 120.0, 0,"red", 0, graph)
+    val source = Source(80.0, 120.0, 0, 0.0, 1.0, "red", 0, 0, mutableListOf(), 0.0, graph)
+    val sink = Sink(720.0, 120.0, 0, "red", 0, graph)
     return Level(id, description, sink, source)
 }
