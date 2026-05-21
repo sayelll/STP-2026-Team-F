@@ -2,7 +2,11 @@ package service
 
 import korlibs.image.bitmap.*
 import korlibs.image.color.*
+import korlibs.math.geom.vector.LineCap
+import korlibs.math.geom.vector.LineJoin
 import model.Graph
+import model.Sink
+import model.Source
 import kotlin.math.max
 
 data class GraphScreenTransform(
@@ -14,10 +18,12 @@ data class GraphScreenTransform(
 ) {
     fun screenX(worldX: Double): Double = offsetX + (worldX - minX) * scale
     fun screenY(worldY: Double): Double = offsetY + (worldY - minY) * scale
+    fun graphX(screenX: Double): Double = (screenX - offsetX) / scale + minX
+    fun graphY(screenY: Double): Double = (screenY - offsetY) / scale + minY
 }
 
 fun createGraphScreenTransform(graph: Graph, width: Int, height: Int, padding: Double = 10.0): GraphScreenTransform {
-    val points = graph.getPoints()
+    val points = graph.getPoints().filter { it !is Source && it !is Sink }
     // TODO: NEW DOMAIN MODEL
     //if (points!!.isEmpty()) return null
 
@@ -47,7 +53,10 @@ fun drawGraphToBitmap(graph: Graph, width: Int, height: Int): Bitmap {
         fillRect(0, 0, width, height)
 
         // Set the style of the lines that represent the streets.
-        lineWidth = 7.0
+        val streetWidth = 7.0
+        lineWidth = streetWidth
+        lineCap = LineCap.ROUND
+        lineJoin = LineJoin.ROUND
         strokeStyle = Colors.BLACK
 
         // Create one big path.
