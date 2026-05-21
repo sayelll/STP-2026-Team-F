@@ -37,11 +37,11 @@ fun createGraphScreenTransform(graph: Graph, width: Int, height: Int, padding: D
 // Function that creates a bitmap of all the edges from a Graph
 fun drawGraphToBitmap(graph: Graph, width: Int, height: Int): Bitmap {
     // Use NativeImage to store the bitmap in order to increase performance
-    val bitmap_img = NativeImage(width, height)
-    val transform = createGraphScreenTransform(graph, width, height) ?: return bitmap_img
+    val bitmapImg = NativeImage(width, height)
+    val transform = createGraphScreenTransform(graph, width, height)
 
     // Open a separate drawing context in order to use vector graphics.
-    bitmap_img.context2d {
+    bitmapImg.context2d {
         // Clear background.
         fillStyle = Colors.TRANSPARENT
         fillRect(0, 0, width, height)
@@ -65,5 +65,5 @@ fun drawGraphToBitmap(graph: Graph, width: Int, height: Int): Bitmap {
         // Finally draw the path that contains all edges.
         stroke()
     }
-    return bitmap_img
+    return bitmapImg
 }

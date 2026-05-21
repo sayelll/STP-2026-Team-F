@@ -5,9 +5,14 @@ import korlibs.image.color.RGBA
 import korlibs.image.text.TextAlignment
 import korlibs.math.geom.Size
 import korlibs.korge.view.Container
+import korlibs.korge.view.graphics
 import korlibs.korge.view.roundRect
 import korlibs.korge.view.text
+import korlibs.math.geom.Angle
 import korlibs.math.geom.RectCorners
+import korlibs.math.geom.vector.StrokeInfo
+import scenes.ENDPOINT_LENGTH
+import scenes.ROAD_STROKE_WIDTH
 
 // A collection of static values, used all around the utils.UI
 object UI {
@@ -39,5 +44,59 @@ fun Container.renderButton(
     text(text, UI.BUTTON_TEXT_SIZE, Colors.WHITE, alignment = TextAlignment.MIDDLE_CENTER) {
         x = width / 2.0
         y = height / 2.0 + 2
+    }
+}
+
+fun Container.renderSource(
+    posX : Double,
+    posY : Double,
+    directionDeg : Double
+) {
+    val rectWidth = ENDPOINT_LENGTH
+    val rectHeight = ROAD_STROKE_WIDTH
+
+    x = posX
+    y = posY
+    rotation = Angle.fromDegrees(directionDeg)
+
+    graphics {
+        // Draw Rectangle
+        fill(Colors.BLACK) {
+            roundRect(-rectWidth / 2.0, -rectHeight / 2.0, rectWidth, rectHeight, 6.0)
+        }
+    }
+    // Draw blue arrow
+    graphics {
+        val strokeInfo = StrokeInfo(thickness = 3.0)
+        stroke(Colors.SKYBLUE, strokeInfo) { moveTo(-12.0, 0.0); lineTo(12.0, 0.0) }
+        stroke(Colors.SKYBLUE, strokeInfo) { moveTo(12.0, 0.0); lineTo(4.0, -3.0) }
+        stroke(Colors.SKYBLUE, strokeInfo) { moveTo(12.0, 0.0); lineTo(4.0, 3.0) }
+    }
+}
+
+
+fun Container.renderSink(
+    clampedX : Double,
+    clampedY : Double,
+    directionDeg : Double,
+    rectWidth : Double,
+    rectHeight : Double
+) {
+    x = clampedX
+    y = clampedY
+    rotation = Angle.fromDegrees(directionDeg)
+
+    graphics {
+        // Draw rectangle
+        fill(Colors.BLACK) {
+            roundRect(-rectWidth / 2.0, -rectHeight / 2.0, rectWidth, rectHeight, 6.0)
+        }
+    }
+    // Draw blue arrow
+    graphics {
+        val strokeInfo = StrokeInfo(thickness = 3.0)
+        stroke(Colors.SKYBLUE, strokeInfo) { moveTo(-12.0, 0.0); lineTo(12.0, 0.0) }
+        stroke(Colors.SKYBLUE, strokeInfo) { moveTo(12.0, 0.0); lineTo(4.0, -3.0) }
+        stroke(Colors.SKYBLUE, strokeInfo) { moveTo(12.0, 0.0); lineTo(4.0, 3.0) }
     }
 }
