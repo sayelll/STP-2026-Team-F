@@ -1,6 +1,6 @@
 package scenes
 
-import controller.SimulationController
+import service.SimulationController
 import korlibs.image.color.Colors
 import korlibs.image.format.readBitmap
 import korlibs.image.text.TextAlignment
@@ -18,18 +18,17 @@ import korlibs.math.geom.*
 import kotlinx.coroutines.launch
 import utils.UI
 import utils.renderButton
-import service.createGraphScreenTransform
 import korlibs.korge.view.container
 import model.*
 import model.Point
+import service.RoadDetection
 import utils.Constants
-import utils.createRoadDetectionLevelFromImage
-import utils.startLevel
+import service.startLevel
 import kotlin.collections.zipWithNext
 
 // This is the main screen where the building phase and simulation will take place
 class RoadViewScene(
-    private var graph : Graph = createRoadDetectionLevelFromImage(),
+    private var graph : Graph = RoadDetection().createRoadDetectionLevelFromImage(),
     private val level : Level
 ) : Scene() {
     override suspend fun SContainer.sceneMain() {
@@ -196,7 +195,7 @@ class RoadViewScene(
 
                 // Button visual
                 renderButton(extenderWidth, extenderWidth)
-                val cogPng = resourcesVfs["settings_cog.png"].readBitmap()
+                val cogPng = resourcesVfs["images/settings_cog.png"].readBitmap()
                 image(cogPng) {
                     size = Size(extenderWidth - cogDist, extenderWidth - cogDist)
                     position(cogDist / 2, cogDist / 2)

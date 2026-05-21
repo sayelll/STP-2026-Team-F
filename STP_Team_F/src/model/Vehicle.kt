@@ -1,14 +1,7 @@
 package model
 
-import korlibs.korge.view.Container
-import korlibs.korge.view.addUpdater
-import korlibs.io.lang.CloseableCancellable
-import service.GraphScreenTransform
-import view.VehicleRenderer
 import kotlin.math.atan2
 import kotlin.math.min
-import kotlin.time.Duration
-import kotlin.time.DurationUnit
 
 class Vehicle(
     private val type: VehicleType,

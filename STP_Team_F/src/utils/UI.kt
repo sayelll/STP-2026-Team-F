@@ -11,6 +11,8 @@ import korlibs.korge.view.text
 import korlibs.math.geom.Angle
 import korlibs.math.geom.RectCorners
 import korlibs.math.geom.vector.StrokeInfo
+import service.ENDPOINT_LENGTH
+import service.ROAD_STROKE_WIDTH
 
 // A collection of static values, used all around the utils.UI
 object UI {
