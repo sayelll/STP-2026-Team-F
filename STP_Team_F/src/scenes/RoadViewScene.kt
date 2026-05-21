@@ -32,7 +32,7 @@ import model.*
 import utils.Constants
 import kotlin.math.*
 
-private const val TEST_IMG_PATH = "src/RoadDetection/resources/MockUp_road.png"
+private const val TEST_IMG_PATH = "src/RoadDetection/resources/road.png"
 
 
 private const val ROAD_STROKE_WIDTH = 7.0
@@ -543,12 +543,7 @@ fun createRoadDetectionLevelFromImage(imagePath: String): Graph {
     val roadSegments = detectRoadSegmentsFromImage(imagePath)
     addRoadSegmentsToGraph(roadSegments, graph)
 
-    //val firstRoadPoint = roadPoints.firstOrNull() ?: RoadPoint(80.0, 120.0)
-    //val lastRoadPoint = roadPoints.lastOrNull() ?: RoadPoint(720.0, 120.0)
-    //val source = Source(firstRoadPoint.x, firstRoadPoint.y, 0.0, 1.0, "red", 0, graph)
-    //val sink = Sink(lastRoadPoint.x, lastRoadPoint.y, "red", 0, graph)
     return graph
-    //return Level(1, "Detected road", sink, source)
 }
 
 /**
@@ -634,7 +629,7 @@ private fun addRoadSegmentsToGraph(roadSegments: List<List<RoadPoint>>, graph: G
         }
     }
 
-    graph.normalizeIntersections(kernelSize = 1.5)
+    graph.normalizeIntersections(kernelSize = 2.0)
 }
 
 private fun addPolylineToGraph(polyline: List<RoadPoint>, graph: Graph) {

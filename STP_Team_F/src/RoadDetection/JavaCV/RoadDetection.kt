@@ -10,12 +10,28 @@ import org.bytedeco.opencv.global.opencv_ximgproc.THINNING_ZHANGSUEN
 import org.bytedeco.opencv.global.opencv_ximgproc.thinning
 import java.nio.file.Files
 import java.nio.file.Paths
+import kotlin.math.PI
+import kotlin.math.acos
+import kotlin.math.cos
+import kotlin.math.sqrt
 
 data class RoadPoint(val x: Double, val y: Double)
 
 // Represents one active pixel in the one-pixel-wide skeleton image.
 // The coordinates are still image-space pixel coordinates, not real-world centimeters.
 private data class SkeletonPixel(val x: Int, val y: Int)
+private data class RoadEndpoint(
+    val segmentIndex: Int,
+    val isStart: Boolean,
+    val point: RoadPoint,
+    val directionX: Double,
+    val directionY: Double
+)
+private data class GapCandidate(
+    val first: RoadEndpoint,
+    val second: RoadEndpoint,
+    val score: Double
+)
 
 class RoadDetection {
     private var highGuiAvailable = true
@@ -453,7 +469,7 @@ class RoadDetection {
      * - Keeps endpoints and only adds intermediate points when the segment bends more than epsilon.
      * - This avoids creating hundreds of graph points while still keeping curves recognizable.
      */
-    private fun simplifyRoadSegment(points: List<RoadPoint>, epsilon: Double = 0.1): List<RoadPoint> {
+    private fun simplifyRoadSegment(points: List<RoadPoint>, epsilon: Double = 0.05): List<RoadPoint> {
         if (points.size <= 2) return points
 
         val start = points.first()
@@ -487,6 +503,126 @@ class RoadDetection {
         val left = simplifyRoadSegment(points.subList(0, maxIndex + 1), epsilon)
         val right = simplifyRoadSegment(points.subList(maxIndex, points.size), epsilon)
         return left.dropLast(1) + right
+    }
+
+    /**
+     * Adds short bridge segments between broken road ends that point toward each other.
+     *
+     * Arguments:
+     * - segments: Detected road segments in world/table coordinates.
+     * - maxGapDistance: Maximum bridge length in centimeters.
+     * - maxForwardAngleDegrees: Search cone angle at the current endpoint.
+     * - maxDirectionMismatchDegrees: Maximum mismatch for the candidate endpoint facing back.
+     *
+     * Returns:
+     * - Original segments plus extra two-point bridge segments for accepted gaps.
+     *
+     * Behavior:
+     * - Only endpoints that occur once are considered. This avoids bridging from real crossings, where several
+     *   segments share the same endpoint.
+     * - A gap is accepted when both segment ends face each other within the configured angles.
+     * - Each endpoint can be used in at most one bridge; the closest and best-aligned candidate wins.
+     */
+    fun bridgeSegmentGaps(
+        segments: List<List<RoadPoint>>,
+        maxGapDistance: Double = 3.0,
+        maxForwardAngleDegrees: Double = 60.0,
+        maxDirectionMismatchDegrees: Double = 45.0
+    ): List<List<RoadPoint>> {
+        if (maxGapDistance <= 0.0) return segments
+        if (segments.isEmpty()) return segments
+
+        val endpoints = segmentEndpoints(segments)
+        val endpointCounts = endpoints
+            .groupingBy { endpointKey(it.point) }
+            .eachCount()
+        val deadEnds = endpoints.filter { endpointCounts[endpointKey(it.point)] == 1 }
+        val maxDistanceSquared = maxGapDistance * maxGapDistance
+        val minForwardDot = cos(maxForwardAngleDegrees.toRadians())
+        val minDirectionDot = cos(maxDirectionMismatchDegrees.toRadians())
+
+        val candidates = mutableListOf<GapCandidate>()
+        for (firstIndex in deadEnds.indices) {
+            for (secondIndex in firstIndex + 1 until deadEnds.size) {
+                val first = deadEnds[firstIndex]
+                val second = deadEnds[secondIndex]
+                if (first.segmentIndex == second.segmentIndex) continue
+
+                val dx = second.point.x - first.point.x
+                val dy = second.point.y - first.point.y
+                val distanceSquared = dx * dx + dy * dy
+                if (distanceSquared > maxDistanceSquared) continue
+
+                val distance = sqrt(distanceSquared)
+                if (distance == 0.0) continue
+
+                val directionToSecondX = dx / distance
+                val directionToSecondY = dy / distance
+                val firstForwardDot = first.directionX * directionToSecondX + first.directionY * directionToSecondY
+                val secondForwardDot = second.directionX * -directionToSecondX + second.directionY * -directionToSecondY
+
+                if (firstForwardDot < minForwardDot || secondForwardDot < minDirectionDot) continue
+
+                val firstAnglePenalty = acos(firstForwardDot.coerceIn(-1.0, 1.0))
+                val secondAnglePenalty = acos(secondForwardDot.coerceIn(-1.0, 1.0))
+                candidates.add(GapCandidate(first, second, distance + firstAnglePenalty + secondAnglePenalty))
+            }
+        }
+
+        val usedEndpoints = mutableSetOf<Pair<Int, Boolean>>()
+        val bridgeSegments = mutableListOf<List<RoadPoint>>()
+
+        candidates
+            .sortedBy { it.score }
+            .forEach { candidate ->
+                val firstKey = candidate.first.segmentIndex to candidate.first.isStart
+                val secondKey = candidate.second.segmentIndex to candidate.second.isStart
+                if (firstKey in usedEndpoints || secondKey in usedEndpoints) return@forEach
+
+                usedEndpoints.add(firstKey)
+                usedEndpoints.add(secondKey)
+                bridgeSegments.add(listOf(candidate.first.point, candidate.second.point))
+            }
+
+        return segments + bridgeSegments
+    }
+
+    private fun segmentEndpoints(segments: List<List<RoadPoint>>): List<RoadEndpoint> {
+        val endpoints = mutableListOf<RoadEndpoint>()
+
+        segments.forEachIndexed { segmentIndex, segment ->
+            if (segment.size < 2) return@forEachIndexed
+
+            val start = segment.first()
+            val afterStart = segment[1]
+            normalizedDirection(afterStart, start)?.let { direction ->
+                endpoints.add(RoadEndpoint(segmentIndex, true, start, direction.first, direction.second))
+            }
+
+            val end = segment.last()
+            val beforeEnd = segment[segment.lastIndex - 1]
+            normalizedDirection(beforeEnd, end)?.let { direction ->
+                endpoints.add(RoadEndpoint(segmentIndex, false, end, direction.first, direction.second))
+            }
+        }
+
+        return endpoints
+    }
+
+    private fun normalizedDirection(from: RoadPoint, to: RoadPoint): Pair<Double, Double>? {
+        val dx = to.x - from.x
+        val dy = to.y - from.y
+        val length = sqrt(dx * dx + dy * dy)
+        if (length == 0.0) return null
+        return Pair(dx / length, dy / length)
+    }
+
+    private fun endpointKey(point: RoadPoint): Pair<Int, Int> {
+        return Pair((point.x * 1000).toInt(), (point.y * 1000).toInt())
+    }
+
+    private fun Double.toRadians(): Double {
+        return this / 180.0 * PI
     }
 
     /**
@@ -579,13 +715,14 @@ class RoadDetection {
                     val simplified = simplifyRoadSegment(worldPath)
                     //println("worldPath after simplify: ${simplified.size}")
                     println("worldPath: ${worldPath.size}")
-                    segments.add(worldPath)
+                    segments.add(simplified)
                 }
             }
         }
 
-        drawSegmentsForVisualization(highResTable, segments, highResScaleX, highResScaleY)
-        return segments
+        val bridgedSegments = bridgeSegmentGaps(segments)
+        drawSegmentsForVisualization(highResTable, bridgedSegments, highResScaleX, highResScaleY)
+        return bridgedSegments
     }
 
     // Full processing pipeline for detecting red roads:
