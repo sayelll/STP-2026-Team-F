@@ -1,5 +1,6 @@
 package controller
 
+import SimulationController
 import korlibs.korge.scene.sceneContainer
 import korlibs.korge.tests.ViewsForTesting
 import korlibs.korge.time.delay
@@ -127,5 +128,74 @@ class SimulationControllerTest : ViewsForTesting() {
 
         assertTrue(controller.getActiveVehicles().isEmpty())
         assertEquals(0, simulationLayer.numChildren)
+    }
+
+
+    @Test
+    fun testManualVehicleRemoval() = viewsTest {
+        val levelGraph = Graph()
+        val source = Source(0.0, 0.0, 0, 0.0, 0.1, "red", 0, 2, mutableListOf(VehicleType.CAR), 0.0, levelGraph)
+        val sink = Sink(1.0, 0.0, 0, "red", 0, levelGraph)
+        val level = Level(1, "Test Level", listOf(sink), source)
+
+        val visualGraph = Graph()
+        visualGraph.addPoint(Point(0.0, 0.0, 0, visualGraph))
+        visualGraph.addPoint(Point(1.0, 0.0, 0, visualGraph))
+
+        val container = sceneContainer()
+        val simulationLayer = container.container()
+        val transform = createGraphScreenTransform(visualGraph, 800, 600)
+
+        val controller = SimulationController(level, simulationLayer, transform, visualGraph, visualGraph.getPoints(), 4.8)
+
+        controller.startSimulation()
+        delay(150.milliseconds)
+
+        assertEquals(1, controller.getActiveVehicles().size)
+        val testVehicle = controller.getActiveVehicles().first()
+
+        controller.removeVehicle(testVehicle)
+
+        assertTrue(controller.getActiveVehicles().isEmpty())
+        assertEquals(0, sink.getReceivedCount())
+    }
+
+    @Test
+    fun testVehicleReachesSinkAndIncreasesCount() = viewsTest {
+        val levelGraph = Graph()
+        val source = Source(0.0, 0.0, 0, 0.0, 0.1, "red", 0, 1, mutableListOf(VehicleType.CAR), 0.0, levelGraph)
+
+        val sink = Sink(1.0, 0.0, 0, "red", 0, levelGraph)
+        val level = Level(1, "Test Level", listOf(sink), source)
+
+        val visualGraph = Graph()
+        val startPoint = Point(0.0, 0.0, 0, visualGraph)
+        visualGraph.addPoint(startPoint)
+        visualGraph.addPoint(sink)
+
+        val container = sceneContainer()
+        val simulationLayer = container.container()
+        val transform = createGraphScreenTransform(visualGraph, 800, 600)
+
+        val controller = SimulationController(
+            level = level,
+            simulationLayer = simulationLayer,
+            transform = transform,
+            visualGraph = visualGraph,
+            pathPoints = listOf(startPoint, sink),
+            pixelsPerMeter = 4.8
+        )
+
+        controller.startSimulation()
+
+        delay(150.milliseconds)
+        assertEquals(1, controller.getActiveVehicles().size)
+        assertEquals(0, sink.getReceivedCount())
+
+        delay(2000.milliseconds)
+
+        assertTrue(controller.getActiveVehicles().isEmpty())
+        assertEquals(0, simulationLayer.numChildren)
+        assertEquals(1, sink.getReceivedCount())
     }
 }
