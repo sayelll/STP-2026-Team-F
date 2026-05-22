@@ -5,12 +5,13 @@ import korlibs.image.color.RGBA
 import korlibs.image.text.TextAlignment
 import korlibs.math.geom.Size
 import korlibs.korge.view.Container
+import korlibs.korge.view.centered
 import korlibs.korge.view.graphics
 import korlibs.korge.view.roundRect
+import korlibs.korge.view.solidRect
 import korlibs.korge.view.text
 import korlibs.math.geom.Angle
 import korlibs.math.geom.RectCorners
-import korlibs.math.geom.vector.StrokeInfo
 import service.ENDPOINT_LENGTH
 import service.ROAD_STROKE_WIDTH
 
@@ -52,25 +53,23 @@ fun Container.renderSource(
     posY : Double,
     directionDeg : Double
 ) {
-    val rectWidth = ENDPOINT_LENGTH
-    val rectHeight = ROAD_STROKE_WIDTH
-
     x = posX
     y = posY
     rotation = Angle.fromDegrees(directionDeg)
 
-    graphics {
-        // Draw Rectangle
-        fill(Colors.BLACK) {
-            roundRect(-rectWidth / 2.0, -rectHeight / 2.0, rectWidth, rectHeight, 6.0)
-        }
+    // Draw Rectangle
+    solidRect(ENDPOINT_LENGTH / 1.5, ROAD_STROKE_WIDTH * 3.5, Colors.BLACK) {
+        centered
     }
-    // Draw blue arrow
+
+    // Colored triangle shows which color the sinks requires
     graphics {
-        val strokeInfo = StrokeInfo(thickness = 3.0)
-        stroke(Colors.SKYBLUE, strokeInfo) { moveTo(-12.0, 0.0); lineTo(12.0, 0.0) }
-        stroke(Colors.SKYBLUE, strokeInfo) { moveTo(12.0, 0.0); lineTo(4.0, -3.0) }
-        stroke(Colors.SKYBLUE, strokeInfo) { moveTo(12.0, 0.0); lineTo(4.0, 3.0) }
+        fill(Colors.RED) {
+            moveTo(4.0, 0.0)
+            lineTo(-4.0, -5.0)
+            lineTo(-4.0, 5.0)
+            close()
+        }
     }
 }
 
