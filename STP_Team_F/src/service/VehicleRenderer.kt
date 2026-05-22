@@ -12,9 +12,7 @@ import model.VehicleType
 class VehicleRenderer(
     private val pixelsPerMeter: Double,
     private val transform: GraphScreenTransform
-)
-{
-
+) {
     fun Container.createVehicleView(vehicle: Vehicle): Container {
         val type = vehicle.getType()
         val len = type.getLength() * pixelsPerMeter
@@ -41,7 +39,6 @@ class VehicleRenderer(
                 }
             }
         }
-
     }
 
     fun updateView(view: Container, vehicle: Vehicle) {

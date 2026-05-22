@@ -43,7 +43,13 @@ data class GraphScreenTransform(
     fun graphY(screenY: Double): Double = (screenY - offsetY) / scale + minY
 }
 
-data class GraphVals(val transform: GraphScreenTransform, val graph: Graph , val graphSource: Source, val graphSinks: List<Sink>)
+data class GraphVals(
+    val transform: GraphScreenTransform,
+    val graph: Graph,
+    val graphSource: Source,
+    val graphSinks: List<Sink>,
+    val simulationLayer: Container
+)
 
 fun Container.startLevel(
     level: Level,
@@ -86,11 +92,13 @@ fun Container.startLevel(
     // Draw the level graph
     image(drawGraphToBitmap(graph, UI.WINDOW_WIDTH, UI.WINDOW_HEIGHT))
 
+    val simulationLayer = container()
+
     // Draw source and sink from level
     drawSource(level.getSource())
     sinks.forEach { sink -> drawSink(sink)}
 
-    return GraphVals(transform, graph, graphSource, graphSinks)
+    return GraphVals(transform, graph, graphSource, graphSinks, simulationLayer)
 }
 
 private fun Container.drawSource(source: Source) {
