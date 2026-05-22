@@ -652,7 +652,7 @@ class RoadDetection {
      */
     private fun detectRoadSegmentsFromImage(imagePath: String): List<List<RoadPoint>> {
         val image = imread(imagePath)
-        return RoadDetection().detectRoadSegmentsRed(image)
+        return detectRoadSegmentsRed(image)
     }
 
     /**
@@ -673,12 +673,6 @@ class RoadDetection {
      */
     private fun addRoadSegmentsToGraph(roadSegments: List<List<RoadPoint>>, graph: Graph) {
         val graphPoints = mutableListOf<Point>()
-
-        fun distanceBetween(startPoint: Point, endPoint: Point): Double {
-            val dx = endPoint.getX() - startPoint.getX()
-            val dy = endPoint.getY() - startPoint.getY()
-            return sqrt(dx * dx + dy * dy)
-        }
 
         /**
          * Finds an existing graph point near the detected road point or creates a new one.
@@ -705,6 +699,12 @@ class RoadDetection {
             val graphPoint = Point(roadPoint.x, roadPoint.y, 0, graph)
             graphPoints.add(graphPoint)
             return graphPoint
+        }
+
+        fun distanceBetween(startPoint: Point, endPoint: Point): Double {
+            val dx = endPoint.getX() - startPoint.getX()
+            val dy = endPoint.getY() - startPoint.getY()
+            return sqrt(dx * dx + dy * dy)
         }
 
         // Each segment is already ordered from one graph node to another, so zipWithNext can safely create

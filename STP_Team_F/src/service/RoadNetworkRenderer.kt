@@ -169,9 +169,9 @@ private fun Container.drawNearestRoad(
         val localY = -dx * sin(directionRad) + dy * cos(directionRad)
 
         // Tension controls how long the curve stays in the source direction before bending
-        val tension = sqrt((localX + linkPos) * (localX + linkPos) + localY * localY) / 2.0
+        val tension = if (point is Source) sqrt((localX - linkPos) * (localX - linkPos) + localY * localY) / 2.0 else sqrt((localX + linkPos) * (localX + linkPos) + localY * localY) / 2.0
 
-        val moveX = if (point is Source) linkPos - 4 else -linkPos +4
+        val moveX = if (point is Source) linkPos - 4 else -linkPos + 4
         val c1x = if (point is Source) linkPos + tension else -linkPos - tension
         val c2x = if (point is Source) localX - tension else localX + tension
 
