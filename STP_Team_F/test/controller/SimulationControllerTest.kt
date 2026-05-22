@@ -1,6 +1,5 @@
 package controller
 
-import SimulationController
 import korlibs.korge.scene.sceneContainer
 import korlibs.korge.tests.ViewsForTesting
 import korlibs.korge.time.delay
@@ -12,6 +11,7 @@ import model.Point
 import model.Sink
 import model.Source
 import model.VehicleType
+import service.SimulationController
 import service.createGraphScreenTransform
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -146,7 +146,8 @@ class SimulationControllerTest : ViewsForTesting() {
         val simulationLayer = container.container()
         val transform = createGraphScreenTransform(visualGraph, 800, 600)
 
-        val controller = SimulationController(level, simulationLayer, transform, visualGraph, visualGraph.getPoints(), 4.8)
+        val controller =
+            SimulationController(level, simulationLayer, transform, visualGraph, visualGraph.getPoints(), 4.8)
 
         controller.startSimulation()
         delay(150.milliseconds)

@@ -54,7 +54,7 @@ class LevelSavedNotificationScene : Scene() {
                 y = UI.Y_POS
 
                 // Button visual
-                renderButton(text = "Zurück zur Übersicht")
+                renderButton(text = "Zu den gespeicherten Leveln",)
 
                 // Button logic
                 uiButton {
