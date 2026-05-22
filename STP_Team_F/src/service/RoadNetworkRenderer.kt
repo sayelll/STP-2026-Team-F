@@ -26,7 +26,7 @@ import kotlin.math.max
 import kotlin.math.sin
 import kotlin.math.sqrt
 
-const val TEST_IMG_PATH = "resources/roadExamples/road_example_1.png"
+const val TEST_IMG_PATH = "resources/roadExamples/road_level1.png"
 const val ROAD_STROKE_WIDTH = 7.0
 const val ENDPOINT_LENGTH = 40.0
 
@@ -108,9 +108,6 @@ private fun Container.drawSink(sink: Sink) {
     val posY = sink.getScreenY()
     val screenWidth = UI.WINDOW_WIDTH * UI.SCALE
     val screenHeight = UI.WINDOW_HEIGHT * UI.SCALE
-    // set street depending on direction parameter
-    val rectWidth = ENDPOINT_LENGTH
-    val rectHeight = ROAD_STROKE_WIDTH
     var directionDeg = 0.0
 
     // Throw Exception if position is not on screen edge
@@ -132,16 +129,8 @@ private fun Container.drawSink(sink: Sink) {
         directionDeg = 90.0
     }
 
-    // For rotated containers (top/bottom edges), width and height swap in world space
-    val effectiveW = if (posY == 0.0 || posY == screenHeight) rectHeight else rectWidth
-    val effectiveH = if (posY == 0.0 || posY == screenHeight) rectWidth else rectHeight
-
-    // Clamp the center so the visual stays fully on screen
-    val clampedX = (posX - effectiveW / 2).coerceIn(0.0, screenWidth - effectiveW) + effectiveW / 2
-    val clampedY = (posY - effectiveH / 2).coerceIn(0.0, screenHeight - effectiveH) + effectiveH / 2
-
-    container { drawNearestRoad(sink, clampedX, clampedY, directionDeg) }
-    container { renderSink(clampedX, clampedY, directionDeg, rectWidth, rectHeight) }
+    container { drawNearestRoad(sink, posX, posY, directionDeg) }
+    container { renderSink(posX, posY, directionDeg) }
 }
 
 private fun Container.drawNearestRoad(

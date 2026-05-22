@@ -75,27 +75,50 @@ fun Container.renderSource(
 }
 
 fun Container.renderSink(
-    clampedX : Double,
-    clampedY : Double,
-    directionDeg : Double,
-    rectWidth : Double,
-    rectHeight : Double
+    posX : Double,
+    posY : Double,
+    directionDeg : Double
 ) {
-    x = clampedX
-    y = clampedY
     rotation = Angle.fromDegrees(directionDeg)
 
+    val width = UI.WINDOW_WIDTH.toDouble()
+    val height = UI.WINDOW_HEIGHT.toDouble()
+    val edgeDist = 10.0
+
+    x = when (posX) {
+        0.0 -> edgeDist
+        width -> width - edgeDist
+        else -> posX.coerceIn(edgeDist, width - edgeDist)
+    }
+
+    y = when (posY) {
+        0.0 -> edgeDist
+        height -> height - edgeDist
+        else -> posY.coerceIn(edgeDist, height - edgeDist)
+    }
+
+    // Funnel shape to indicate vehicles to drive into it
     graphics {
-        // Draw rectangle
         fill(Colors.BLACK) {
-            roundRect(-rectWidth / 2.0, -rectHeight / 2.0, rectWidth, rectHeight, 6.0)
+            val height = 12
+            val roadSideWidth = 20
+            val screenSideWith = 8
+
+            moveTo(-height, -roadSideWidth)
+            lineTo(height, -screenSideWith)
+            lineTo(height, screenSideWith)
+            lineTo(-height, roadSideWidth)
+            close()
         }
     }
-    // Draw blue arrow
+
+    // Colored triangle shows which color the sinks requires
     graphics {
-        val strokeInfo = StrokeInfo(thickness = 3.0)
-        stroke(Colors.SKYBLUE, strokeInfo) { moveTo(-12.0, 0.0); lineTo(12.0, 0.0) }
-        stroke(Colors.SKYBLUE, strokeInfo) { moveTo(12.0, 0.0); lineTo(4.0, -3.0) }
-        stroke(Colors.SKYBLUE, strokeInfo) { moveTo(12.0, 0.0); lineTo(4.0, 3.0) }
+        fill(Colors.RED) {
+            moveTo(4.0, 0.0)
+            lineTo(-4.0, -5.0)
+            lineTo(-4.0, 5.0)
+            close()
+        }
     }
 }
