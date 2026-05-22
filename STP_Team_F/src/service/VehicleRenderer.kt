@@ -1,18 +1,18 @@
-package view
+package service
 
 import korlibs.image.color.Colors
-import korlibs.image.color.Colors.DIMGRAY
-import korlibs.korge.view.*
-import korlibs.math.geom.*
+import korlibs.korge.view.Container
+import korlibs.korge.view.container
+import korlibs.korge.view.position
+import korlibs.korge.view.solidRect
+import korlibs.math.geom.Angle
 import model.Vehicle
 import model.VehicleType
-import service.GraphScreenTransform
 
 class VehicleRenderer(
     private val pixelsPerMeter: Double,
-    private val transform: GraphScreenTransform)
-{
-
+    private val transform: GraphScreenTransform
+) {
     fun Container.createVehicleView(vehicle: Vehicle): Container {
         val type = vehicle.getType()
         val len = type.getLength() * pixelsPerMeter
@@ -39,7 +39,6 @@ class VehicleRenderer(
                 }
             }
         }
-
     }
 
     fun updateView(view: Container, vehicle: Vehicle) {
