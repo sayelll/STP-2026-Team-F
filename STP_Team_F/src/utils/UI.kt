@@ -62,8 +62,9 @@ fun Container.renderSource(
         centered
     }
 
+
     // Colored triangle shows which color the sinks requires
-    graphics {
+    val arrow = graphics {
         fill(Colors.RED) {
             moveTo(4.0, 0.0)
             lineTo(-4.0, -5.0)
@@ -71,6 +72,13 @@ fun Container.renderSource(
             close()
         }
     }
+
+    // Letter to replace color as an indicator
+    val letter = text("A", 20, alignment = TextAlignment.MIDDLE_CENTER)
+    arrow.alpha = 1.0
+    letter.alpha = 0.0  // temp
+
+    // TODO: if colorblind mode is active turn on letter and turn off arrow and vice versa
 }
 
 fun Container.renderSink(
@@ -122,7 +130,7 @@ fun Container.renderSink(
     }
 
     // Letter to replace color as an indicator
-    val letter = text("A", 20, alignment = TextAlignment.MIDDLE_CENTER) {}
+    val letter = text("A", 20, alignment = TextAlignment.MIDDLE_CENTER)
     arrow.alpha = 1.0
     letter.alpha = 0.0  // temp
 
