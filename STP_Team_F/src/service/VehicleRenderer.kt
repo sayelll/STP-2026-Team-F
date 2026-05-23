@@ -4,16 +4,19 @@ import korlibs.image.color.Colors
 import korlibs.image.text.TextAlignment
 import korlibs.korge.view.Container
 import korlibs.korge.view.container
+import korlibs.korge.view.descendantsOfType
 import korlibs.korge.view.position
 import korlibs.korge.view.solidRect
+import korlibs.korge.view.Text
 import korlibs.korge.view.text
 import korlibs.math.geom.Angle
-import korlibs.math.geom.degrees
 import model.Vehicle
 import model.VehicleType
 import utils.UI
 import utils.toLetter
 import utils.toRGBA
+import kotlin.math.cos
+import kotlin.math.sin
 
 class VehicleRenderer(
     private val pixelsPerMeter: Double,
@@ -45,16 +48,22 @@ class VehicleRenderer(
                 }
             }
             if (UI.colorBlind) {
-                text(vehicle.getColor().toRGBA().toLetter(), 15, Colors.BLACK, alignment = TextAlignment.MIDDLE_CENTER) {
-                    rotation = 90.degrees
-                }
+                text(vehicle.getColor().toRGBA().toLetter(), 18, Colors.BLACK, alignment = TextAlignment.MIDDLE_CENTER)
             }
         }
     }
 
     fun updateView(view: Container, vehicle: Vehicle) {
         val position = vehicle.getCurrentPosition()
+        val angle = vehicle.getCurrentAngle()
+        val letterOffset = 15
+
         view.position(transform.screenX(position.x), transform.screenY(position.y))
-        view.rotation = Angle.fromRadians(vehicle.getCurrentAngle())
+        view.rotation = Angle.fromRadians(angle)
+        view.descendantsOfType<Text>().forEach { label ->
+            label.x = -letterOffset * sin(angle)
+            label.y = -letterOffset * cos(angle)
+            label.rotation = Angle.fromRadians(-angle)
+        }
     }
 }
