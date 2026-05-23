@@ -1,13 +1,19 @@
 package service
 
 import korlibs.image.color.Colors
+import korlibs.image.text.TextAlignment
 import korlibs.korge.view.Container
 import korlibs.korge.view.container
 import korlibs.korge.view.position
 import korlibs.korge.view.solidRect
+import korlibs.korge.view.text
 import korlibs.math.geom.Angle
+import korlibs.math.geom.degrees
 import model.Vehicle
 import model.VehicleType
+import utils.UI
+import utils.toLetter
+import utils.toRGBA
 
 class VehicleRenderer(
     private val pixelsPerMeter: Double,
@@ -17,25 +23,30 @@ class VehicleRenderer(
         val type = vehicle.getType()
         val len = type.getLength() * pixelsPerMeter
         val width = len / 2
+        val color = if (UI.colorBlind) Colors.WHITE else vehicle.getColor().toRGBA()
 
         return container {
             when (type) {
                 VehicleType.MOTORCYCLE -> {
                     val bikeWidth = width * 0.3
-                    solidRect(len, bikeWidth, Colors[vehicle.getColor()]).position(-len / 2, -bikeWidth / 2)
+                    solidRect(len, bikeWidth, color).position(-len / 2, -bikeWidth / 2)
                     solidRect(len * 0.2, bikeWidth * 0.8, Colors.DARKSLATEGRAY).position(0.0, -bikeWidth / 2.5)
                 }
 
                 VehicleType.TRUCK -> {
-                    solidRect(len * 0.75, width, Colors[vehicle.getColor()]).position(-len / 2, -width / 2)
+                    solidRect(len * 0.75, width, color).position(-len / 2, -width / 2)
                     solidRect(len * 0.2, width * 0.9, Colors.DIMGRAY).position(len / 4, -width * 0.45)
                     solidRect(len * 0.05, width * 0.8, Colors.LIGHTCYAN).position(len * 0.4, -width * 0.4)
                 }
 
                 else -> {
-                    val carColor = Colors[vehicle.getColor()]
-                    solidRect(len, width * 0.8, carColor).position(-len / 2, -width * 0.4)
+                    solidRect(len, width * 0.8, color).position(-len / 2, -width * 0.4)
                     solidRect(len * 0.5, width * 0.7, Colors.BLACK.withAd(0.5)).position(-len * 0.15, -width * 0.35)
+                }
+            }
+            if (UI.colorBlind) {
+                text(vehicle.getColor().toRGBA().toLetter(), 15, Colors.BLACK, alignment = TextAlignment.MIDDLE_CENTER) {
+                    rotation = 90.degrees
                 }
             }
         }
