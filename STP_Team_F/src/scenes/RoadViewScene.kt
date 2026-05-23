@@ -36,7 +36,7 @@ class RoadViewScene(
         val (transform, graph, source, sink, simulationLayer) = startLevel(level, graph)
 
         val xDist = 30.0  // Distance from the edges of the screen on the x-Axis
-        val extenderWidth = 70
+        val extenderWidth = 70.0
 
         // Extendable buttons via logic below
         val extension = uiContainer {
@@ -57,7 +57,7 @@ class RoadViewScene(
 
                 // Error message that shows up when the sim button is pressed but getBestPath doesn't find a path
                 val notice = text("Manche Autos können ihre\nEndpunkte nicht erreichen", color = Colors.RED) {
-                    centerXBetween(0, UI.BUTTON_WIDTH)
+                    centerXBetween(0.0, UI.BUTTON_WIDTH)
                     y = -40.0
                     visible = false
                 }

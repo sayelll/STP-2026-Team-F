@@ -66,7 +66,7 @@ class SettingsScene (
 
                     // Button
                     uiContainer {
-                        val buttonWidth = UI.BUTTON_WIDTH / 2
+                        val buttonWidth = UI.BUTTON_WIDTH / 1.5
                         val buttonHeight = UI.BUTTON_HEIGHT
                         size = Size(buttonWidth, buttonHeight)
                         position(width - 2 * paddingX - buttonWidth, 0)
