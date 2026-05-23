@@ -41,7 +41,6 @@ class SettingsScene (
                 val textSize = 26.0
                 val lineHeight = 4.0
 
-
                 // Background
                 uiContainer {
                     roundRect(Size(width, height), RectCorners(20), Colors.BLACK) {
@@ -73,14 +72,21 @@ class SettingsScene (
                         position(width - 2 * paddingX - buttonWidth, 0)
 
                         // Button visual
-                        renderButton(buttonWidth, buttonHeight, "An / Aus")
+                        renderButton(buttonWidth, buttonHeight, "")
+                        val text = text("", 20, alignment = TextAlignment.MIDDLE_CENTER) {
+                            x = buttonWidth / 2.0
+                            y = buttonHeight / 2.0 + 2
+                        }
+                        text.text = if (UI.colorBlind) "Ausschalten" else "Anschalten"
 
                         // Button logic
                         uiButton {
                             size = parent!!.size
                             if (UI.HIDE_BUTTONS) { this.alpha = 0.0 }
                         }.clicked {
-                            // TODO: (de-)activate colorblind mode
+                            UI.colorBlind = !UI.colorBlind
+                            text.text = if (UI.colorBlind) "Ausschalten" else "Anschalten"
+                            print("colorblind is $UI.colorBlind")
                         }
                     }
                 }
