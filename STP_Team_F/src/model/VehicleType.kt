@@ -1,15 +1,5 @@
 package model
 
-import utils.Constants.CAR_ACCELERATION
-import utils.Constants.CAR_LENGTH
-import utils.Constants.CAR_SPEED
-import utils.Constants.MOTORCYCLE_ACCELERATION
-import utils.Constants.MOTORCYCLE_LENGTH
-import utils.Constants.MOTORCYCLE_SPEED
-import utils.Constants.TRUCK_ACCELERATION
-import utils.Constants.TRUCK_LENGTH
-import utils.Constants.TRUCK_SPEED
-
 enum class VehicleType(
     private val vehicleName: String,
     private val speed: Double,

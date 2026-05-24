@@ -24,9 +24,6 @@ fun VehicleType.toDTO(): VehicleTypeDTO {
 // Converts a VehicleType DTO to a VehicleType object.
 fun VehicleTypeDTO.toDomain(): VehicleType {
     return VehicleType.entries.first { vehicleType ->
-        vehicleType.getName() == name &&
-                vehicleType.getSpeed() == speed &&
-                vehicleType.getAcceleration() == acceleration &&
-                vehicleType.getLength() == length
+        vehicleType.getName() == name
     }
 }
