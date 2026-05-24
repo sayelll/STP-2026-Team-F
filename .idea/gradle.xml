@@ -2,18 +2,16 @@
 <project version="4">
   <component name="GradleMigrationSettings" migrationVersion="1" />
   <component name="GradleSettings">
-      <option name="linkedExternalProjectsSettings">
-          <GradleProjectSettings>
-              <option name="externalProjectPath" value="$PROJECT_DIR$/STP_Team_F" />
-              <option name="gradleJvm" value="21" />
-              <option name="modules">
-                  <set>
-                      <option value="$PROJECT_DIR$/STP_Team_F" />
-                      <option value="$PROJECT_DIR$/STP_Team_F/deps" />
-                  </set>
-              </option>
-              <option name="myGradleHome" value="/usr/share/java/gradle" />
-          </GradleProjectSettings>
-      </option>
+    <option name="linkedExternalProjectsSettings">
+      <GradleProjectSettings>
+        <option name="externalProjectPath" value="$PROJECT_DIR$/STP_Team_F" />
+        <option name="modules">
+          <set>
+            <option value="$PROJECT_DIR$/STP_Team_F" />
+            <option value="$PROJECT_DIR$/STP_Team_F/deps" />
+          </set>
+        </option>
+      </GradleProjectSettings>
+    </option>
   </component>
 </project>

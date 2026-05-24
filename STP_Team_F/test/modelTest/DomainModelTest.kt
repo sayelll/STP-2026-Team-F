@@ -1,4 +1,4 @@
-package model.modelTest
+package modelTest
 
 import model.Edge
 import model.Graph
@@ -43,7 +43,7 @@ class DomainModelTest {
                 spawnCount = 0,
                 graph = graph,
                 maxSpawnCount = 0,
-                vehicleSpawnQueue = mutableListOf<VehicleType>()
+                vehicleSpawnQueue = mutableListOf()
             )
         )
     }
@@ -62,7 +62,7 @@ class DomainModelTest {
             spawnCount = 0,
             graph = graph,
             maxSpawnCount = 0,
-            vehicleSpawnQueue = mutableListOf<VehicleType>()
+            vehicleSpawnQueue = mutableListOf()
         )
         // Create sink
         val sink = Sink(
@@ -230,7 +230,7 @@ class DomainModelTest {
             elevation = 0,
             graph = graph,
             maxSpawnCount = 0,
-            vehicleSpawnQueue = mutableListOf<VehicleType>()
+            vehicleSpawnQueue = mutableListOf()
         )
         val start = Point(1.0, 0.0, 0, graph)
         val shortMiddle = Point(2.0, 0.0, 0, graph)
@@ -271,7 +271,7 @@ class DomainModelTest {
             graph = graph,
             elevation = 0,
             maxSpawnCount = 0,
-            vehicleSpawnQueue = mutableListOf<VehicleType>()
+            vehicleSpawnQueue = mutableListOf()
         )
         val start = Point(0.5, 0.0, 0, graph)
         val sink = Sink(2.5, 0.0, 0, "red", 0, graph)
@@ -480,7 +480,7 @@ class DomainModelTest {
             spawnCount = 3,
             graph = graph,
             maxSpawnCount = 0,
-            vehicleSpawnQueue = mutableListOf<VehicleType>()
+            vehicleSpawnQueue = mutableListOf()
         )
 
         source.setSpawnCount(5)

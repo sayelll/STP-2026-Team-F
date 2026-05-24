@@ -21,7 +21,7 @@
       "y": 294.0,
       "direction": 0.0,
       "spawnRate": 10.0,
-      "color": "blue",
+      "color": "red",
       "spawnCount": 0,
       "maxSpawnCount": 10,
       "vehicleSpawnQueue": [
