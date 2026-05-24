@@ -5,7 +5,7 @@ import service.LevelJsonStore
 object Constants {
 
     // car details
-    const val CAR_SPEED = 130.0
+    const val CAR_SPEED = 120.0
     const val CAR_ACCELERATION = 10.0
     const val CAR_LENGTH = 4.0
 
@@ -17,7 +17,7 @@ object Constants {
 
 
     // truck details
-    const val TRUCK_SPEED = 150.0
+    const val TRUCK_SPEED = 40.0
     const val TRUCK_ACCELERATION = 10.0
     const val TRUCK_LENGTH = 8.0
 
