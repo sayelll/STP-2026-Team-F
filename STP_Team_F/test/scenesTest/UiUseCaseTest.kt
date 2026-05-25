@@ -34,7 +34,7 @@ class UiUseCaseTest : ViewsForTesting() {
 
     private fun clearFiles() {
         File("test/scenesTest/playableLevels.json").writeText("")
-        File("src/levels/savedLevels.json").writeText("")
+        File("resources/levels/savedLevels.json").writeText("")
     }
 
     // Checks if a button with a certain text is found in the UI.
