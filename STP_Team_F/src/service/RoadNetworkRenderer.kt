@@ -26,9 +26,12 @@ import kotlin.math.max
 import kotlin.math.sin
 import kotlin.math.sqrt
 
-const val TEST_IMG_PATH = "resources/roadExamples/road_level1.png"
+const val TEST_IMG_PATH = "resources/roadExamples/road_with_levels4.png"
 const val ROAD_STROKE_WIDTH = 7.0
 const val ENDPOINT_LENGTH = 40.0
+private val LEVEL_ZERO_ROAD_COLOR = Colors.BLACK
+private val LEVEL_ONE_ROAD_COLOR = Colors["#2e6b4f"]
+private val LEVEL_TWO_ROAD_COLOR = Colors["#2e5f8f"]
 
 data class GraphScreenTransform(
     private val minX: Double,
@@ -244,24 +247,28 @@ fun drawGraphToBitmap(graph: Graph, width: Int, height: Int): Bitmap {
         lineWidth = streetWidth
         lineCap = LineCap.ROUND
         lineJoin = LineJoin.ROUND
-        strokeStyle = Colors.BLACK
 
-        // Create one big path.
-        beginPath()
         // For every edge in the graph
         for (edge in graph.getEdges()) {
             // get the coordinates of the start- and endpoint
             val startPoint = edge.getStartPoint()
             val target = edge.getEndPoint()
+            strokeStyle = roadColorForElevation(maxOf(startPoint.getElevation(), target.getElevation()))
 
             // and add a line between them to the path.
+            beginPath()
             moveTo(transform.screenX(startPoint.getX()), transform.screenY(startPoint.getY()))
             lineTo(transform.screenX(target.getX()), transform.screenY(target.getY()))
+            stroke()
         }
-        // Finally draw the path that contains all edges.
-        stroke()
     }
     return bitmapImg
+}
+
+private fun roadColorForElevation(elevation: Int) = when (elevation) {
+    1 -> LEVEL_ONE_ROAD_COLOR
+    2 -> LEVEL_TWO_ROAD_COLOR
+    else -> LEVEL_ZERO_ROAD_COLOR
 }
 
 // Uses the levels graph instead of constructors graph, if it isn't empty.

@@ -177,7 +177,9 @@ class Graph(
                 val current = queue.removeFirst()
                 cluster.add(current)
 
-                val nearbyPoints = candidatePoints.filter { it.distanceTo(current) <= kernelSize }
+                val nearbyPoints = candidatePoints.filter {
+                    it.getElevation() == current.getElevation() && it.distanceTo(current) <= kernelSize
+                }
                 nearbyPoints.forEach {
                     candidatePoints.remove(it)
                     queue.add(it)
@@ -189,16 +191,18 @@ class Graph(
 
         clusters.forEach { cluster ->
             val outsideConnections = edges.mapNotNull { it.outsideConnection(cluster) }
+            val sameElevationConnections = outsideConnections
+                .filter { it.outsidePoint.getElevation() == cluster.first().getElevation() }
 
             // A normal road segment has only two ways out of the kernel. Only clusters with at least three
             // distinct outgoing directions are treated as real intersections.
-            if (countOutgoingDirections(cluster, outsideConnections) < minimumOutgoingRoads) {
+            if (countOutgoingDirections(cluster, sameElevationConnections) < minimumOutgoingRoads) {
                 return@forEach
             }
 
             // For four-way intersections, estimateIntersectionPosition tries to place the point at the
             // geometric crossing of the opposite road axes instead of using the noisy cluster center.
-            val crossingPosition = estimateIntersectionPosition(cluster, outsideConnections, kernelSize)
+            val crossingPosition = estimateIntersectionPosition(cluster, sameElevationConnections, kernelSize)
             val crossingPoint = Point(crossingPosition.x, crossingPosition.y, cluster.first().getElevation(), this)
 
             val oldEdges = edges

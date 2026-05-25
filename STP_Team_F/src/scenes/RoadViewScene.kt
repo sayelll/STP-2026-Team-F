@@ -36,11 +36,6 @@ import kotlin.math.*
 import kotlin.collections.zipWithNext
 import kotlin.math.*
 
-private const val TEST_IMG_PATH = "src/RoadDetection/resources/road.png"
-
-
-private const val ROAD_STROKE_WIDTH = 7.0
-private const val ENDPOINT_LENGTH = 40.0
 
 // This is the main screen where the building phase and simulation will take place
 class RoadViewScene(
