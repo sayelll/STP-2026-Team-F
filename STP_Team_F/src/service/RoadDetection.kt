@@ -348,15 +348,41 @@ class RoadDetection(
         showProcessingStep("10 Graph Segment Result", segmentImage)
     }
 
-    // 6. Convert to HSV and segment one colored road level.
-    // Level 0 is red, level 1 is green, and level 2 is blue.
-    // Red spans two hue ranges (0-10 and 170-180), so two masks are combined.
-    // A morphological closing operation is applied to bridge small gaps in the road.
+    /**
+     * Builds a binary road mask for one elevation level from a BGR image.
+     *
+     * Arguments:
+     * - srcImage: Source image in BGR color space.
+     * - elevation: Road level to extract. Level 0 is red, level 1 is green, and level 2 is blue.
+     * - resolutionFactor: Image upscaling factor used before color segmentation.
+     *
+     * Returns:
+     * - One-channel binary mask containing only the requested road level.
+     *
+     * Behavior:
+     * - Converts the image to HSV.
+     * - Delegates color thresholding and mask cleanup to [extractRoadMaskFromHsv].
+     * - Kept as a public convenience method for callers that only need one road level.
+     */
     fun extractRoadMask(srcImage: Mat, elevation: Int, resolutionFactor: Double = 1.0): Mat {
         val hsvImage = convertToHsv(srcImage)
         return extractRoadMaskFromHsv(hsvImage, elevation, resolutionFactor)
     }
 
+    /**
+     * Converts one BGR image to HSV exactly once for reuse across elevation masks.
+     *
+     * Arguments:
+     * - srcImage: Source image in BGR color space.
+     *
+     * Returns:
+     * - HSV image with the same dimensions as the source.
+     *
+     * Behavior:
+     * - Uses OpenCV's BGR-to-HSV conversion.
+     * - Sends the HSV image to the optional debug output.
+     * - Avoids repeated HSV conversion when all elevation levels are processed from the same image.
+     */
     private fun convertToHsv(srcImage: Mat): Mat {
         val hsvImage = Mat()
         cvtColor(srcImage, hsvImage, COLOR_BGR2HSV)
@@ -364,6 +390,23 @@ class RoadDetection(
         return hsvImage
     }
 
+    /**
+     * Builds and cleans a binary road mask for one elevation level from a precomputed HSV image.
+     *
+     * Arguments:
+     * - hsvImage: Source image in HSV color space.
+     * - elevation: Road level to extract. Level 0 is red, level 1 is green, and level 2 is blue.
+     * - resolutionFactor: Image upscaling factor used before color segmentation.
+     *
+     * Returns:
+     * - Cleaned one-channel binary mask for the requested road level.
+     *
+     * Behavior:
+     * - Applies elevation-specific HSV ranges. Red uses two hue ranges because it wraps around the hue axis.
+     * - Applies a small opening for blue roads to suppress isolated blue artifacts.
+     * - Applies closing to bridge small gaps in detected road paint.
+     * - Removes tiny connected components before skeletonization so noise does not become graph segments.
+     */
     private fun extractRoadMaskFromHsv(hsvImage: Mat, elevation: Int, resolutionFactor: Double = 1.0): Mat {
         val colorRanges = when (elevation) {
             0 -> listOf(
@@ -776,6 +819,19 @@ class RoadDetection(
         return Pair((point.x * 1000).toInt(), (point.y * 1000).toInt())
     }
 
+    /**
+     * Creates a stable grouping key for a road endpoint including its elevation.
+     *
+     * Arguments:
+     * - point: Endpoint in world/table coordinates.
+     *
+     * Returns:
+     * - A quantized x/y/elevation key.
+     *
+     * Behavior:
+     * - Uses millimeter-like x/y quantization to match existing endpoint grouping behavior.
+     * - Includes elevation so overlapping roads on different levels are not treated as the same endpoint.
+     */
     private fun endpointElevationKey(point: RoadPoint): Triple<Int, Int, Int> {
         return Triple((point.x * 1000).toInt(), (point.y * 1000).toInt(), point.elevation)
     }
@@ -784,6 +840,26 @@ class RoadDetection(
         return this / 180.0 * PI
     }
 
+    /**
+     * Extracts graph-ready road segments for exactly one elevation level.
+     *
+     * Arguments:
+     * - highResTable: Cropped table image in high-resolution BGR coordinates, used for debug visualization.
+     * - highResHsvTable: HSV version of [highResTable], precomputed by the caller for reuse.
+     * - highResScaleX: Conversion factor from high-resolution image pixels to centimeters on the x-axis.
+     * - highResScaleY: Conversion factor from high-resolution image pixels to centimeters on the y-axis.
+     * - resolutionFactor: Image upscaling factor used before color segmentation.
+     * - elevation: Road level to extract.
+     *
+     * Returns:
+     * - Ordered road segments for the requested elevation. Each point stores the same elevation.
+     *
+     * Behavior:
+     * - Builds the binary mask for the requested level from the shared HSV image.
+     * - Skeletonizes the mask and treats skeleton pixels with degree != 2 as graph nodes.
+     * - Walks between graph nodes through degree-2 pixels to produce individual road segments.
+     * - Simplifies each segment and bridges small same-level gaps before returning.
+     */
     private fun detectRoadSegmentsForElevation(
         highResTable: Mat,
         highResHsvTable: Mat,
@@ -858,6 +934,23 @@ class RoadDetection(
         return bridgeSegmentGaps(segments)
     }
 
+    /**
+     * Adds transition segments between matching road ends on neighboring elevation levels.
+     *
+     * Arguments:
+     * - segments: Detected road segments from all supported elevation levels.
+     * - maxGapDistance: Maximum allowed transition length in centimeters.
+     * - maxForwardAngleDegrees: Search cone angle at the first endpoint.
+     * - maxDirectionMismatchDegrees: Maximum mismatch for the second endpoint facing back.
+     *
+     * Returns:
+     * - Original segments plus two-point transition segments between neighboring levels.
+     *
+     * Behavior:
+     * - Considers only endpoints that occur once, so normal crossings and branches are ignored.
+     * - Connects only neighboring elevation levels, for example 0 to 1 or 1 to 2.
+     * - Scores candidates by distance and angle, then assigns each endpoint to at most one transition.
+     */
     fun connectElevationTransitions(
         segments: List<List<RoadPoint>>,
         maxGapDistance: Double = 3.0,

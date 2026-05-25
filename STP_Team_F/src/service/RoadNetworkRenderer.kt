@@ -265,6 +265,19 @@ fun drawGraphToBitmap(graph: Graph, width: Int, height: Int): Bitmap {
     return bitmapImg
 }
 
+/**
+ * Selects the visible road color for a graph edge elevation.
+ *
+ * Arguments:
+ * - elevation: Highest elevation of the edge endpoints.
+ *
+ * Returns:
+ * - A subtle road color. Level 0 stays black, level 1 is dark green, and level 2 is dark blue.
+ *
+ * Behavior:
+ * - Keeps elevated roads close to the normal road color while still making bridges distinguishable.
+ * - Falls back to the level-0 color for unsupported or unknown elevations.
+ */
 private fun roadColorForElevation(elevation: Int) = when (elevation) {
     1 -> LEVEL_ONE_ROAD_COLOR
     2 -> LEVEL_TWO_ROAD_COLOR
