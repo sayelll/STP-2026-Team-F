@@ -77,7 +77,6 @@ class SimulationController(
                 // drive or brake
                 if (waitingTimers.containsKey(vehicle.getId())) {
                     vehicle.forceStop() // brake
-                    vehicle.setCurrentPoint(vehicle.getCurrentPoint())
                 } else {
                     vehicle.update(dtSec) // drive
                 }
@@ -89,7 +88,7 @@ class SimulationController(
                 }
             }
             if (isSimulationFinished(source)) stopSimulation() }
-        }
+    }
 
     // here all logical checks are applied to the vehicles one after the other.
     private fun applyRules(activeVehicles: List<Vehicle>, dtSec: Double) {
@@ -143,8 +142,9 @@ class SimulationController(
 
                     val edgeDistance = centerDistance - (radiusA + radiusB)
 
-                    // Emergency brake from < 8 pixels distance
-                    if (edgeDistance < 8.0) {
+                    println("Vehicle $vehicleID is behind ${vehicleB.getId()} | distance: ${"%.2f".format(edgeDistance)} meter.")
+                    if (edgeDistance < 2) {
+                        println("Brake Vehicle $vehicleID")
                         if (!waitingTimers.containsKey(vehicleID)) {
                             waitingTimers[vehicleID] = 1.0 // stop for one second
                         }
@@ -158,10 +158,10 @@ class SimulationController(
     // * calculates a vehicle's collision radius based on its type.
     private fun getVehicleRadius(vehicle: model.Vehicle): Double {
         return when (vehicle.getType().getName().uppercase()) {
-            "TRUCK" -> TRUCK_LENGTH
-            "CAR" -> CAR_LENGTH
-            "MOTORCYCLE" -> MOTORCYCLE_LENGTH
-            else -> 12.0
+            "TRUCK" -> TRUCK_LENGTH / 2
+            "CAR" -> CAR_LENGTH / 2
+            "MOTORCYCLE" -> MOTORCYCLE_LENGTH / 2
+            else -> (TRUCK_LENGTH + CAR_LENGTH + MOTORCYCLE_LENGTH)/2
         }
     }
 
