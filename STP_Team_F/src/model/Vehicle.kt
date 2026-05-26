@@ -1,14 +1,7 @@
 package model
 
-import korlibs.korge.view.Container
-import korlibs.korge.view.addUpdater
-import korlibs.io.lang.CloseableCancellable
-import service.GraphScreenTransform
-import view.VehicleRenderer
 import kotlin.math.atan2
 import kotlin.math.min
-import kotlin.time.Duration
-import kotlin.time.DurationUnit
 
 class Vehicle(
     private val type: VehicleType,
@@ -46,6 +39,7 @@ class Vehicle(
         moveAlongPath(dt)
         checkArrivalAtDestination()
     }
+    /*
     fun drive(parent: Container, pixelsPerMeter: Double = 1.0, transform: GraphScreenTransform): Container {
         val vehicleRenderer = VehicleRenderer(pixelsPerMeter, transform)
         val vehicleView = with(vehicleRenderer) {
@@ -66,7 +60,7 @@ class Vehicle(
 
         return vehicleView
     }
-
+*/
     private fun updateSpeed(dt: Double) {
         val maxSpeedMs = type.getSpeed() / 3.6
         val acceleration = type.getAcceleration()
@@ -91,6 +85,10 @@ class Vehicle(
                 distanceToTravel = 0.0
             }
         }
+    }
+
+    fun forceStop() {
+        currentSpeed = 0.0
     }
 
     private fun checkArrivalAtDestination() {

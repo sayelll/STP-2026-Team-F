@@ -1,17 +1,35 @@
 package model
 
 import java.util.PriorityQueue
+import kotlin.math.PI
+import kotlin.math.abs
+import kotlin.math.atan2
 
+/**
+ * Directed weighted graph that represents the road network.
+ *
+ * Input: Road points and weighted edges.
+ * Output: Stores graph data and provides edge orientation and shortest path lookup.
+ */
 class Graph(
 ) {
-    // Attributes
     private var edges = mutableListOf<Edge>()
     private var points = mutableListOf<Point>()
 
-    // Sync relation with domain.RoadNetwork
+    /**
+     * Road network linked to this graph.
+     *
+     * Input: Set through [setRoadNetwork] or by [RoadNetwork].
+     * Output: The linked road network, or null if none is linked.
+     */
     internal var roadNetwork: RoadNetwork? = null
 
-    // Adding a new Edge, thus we have to add the start and endpoints as well to points
+    /**
+     * Adds an edge and registers its start and end points.
+     *
+     * Input: [edge] - edge to add.
+     * Output: No return value; updates this graph.
+     */
     fun addEdge(edge: Edge) {
         addPoint(edge.getStartPoint())
         addPoint(edge.getEndPoint())
@@ -19,56 +37,388 @@ class Graph(
 
     }
 
+    /**
+     * Removes an edge and removes endpoint points that are no longer connected.
+     *
+     * Input: [edge] - edge to remove.
+     * Output: No return value; updates this graph.
+     */
     fun removeEdge(edge: Edge) {
         val startPoint = edge.getStartPoint()
         val endPoint = edge.getEndPoint()
-        // if edge is in the middle of two other points, none of the points should be removed
         if (edges.all {it.getEndPoint() != startPoint}) {
-            // startpoint needs to be removed because it has no edge attached to it
             points.remove(startPoint)
         }
         if (edges.all {it.getStartPoint() != endPoint}) {
-            // endpoint needs to be removed because it has no edge attached to it
             points.remove(endPoint)
         }
         edges.remove(edge)
 
     }
 
-    // Add a point, if it is not contained in points yet
+    /**
+     * Adds a point if it is not already stored.
+     *
+     * Input: [p] - point to add.
+     * Output: No return value; updates this graph if needed.
+     */
     fun addPoint(p: Point) {
         if (points.contains(p)) return
         points.add(p)
     }
 
+    /**
+     * Removes a point if it is stored.
+     *
+     * Input: [p] - point to remove.
+     * Output: No return value; updates this graph if needed.
+     */
     fun removePoint(p: Point) {
         if (points.contains(p)) {
             points.remove(p)
         }
     }
 
-    fun getBestPath(source: Source): MutableList<Point> {
-        val sinks = getSinks()
-        if (sinks.isEmpty()) throw IllegalStateException(
-            "No sink found in graph – cannot compute path for vehicle at $source"
+    /**
+     * Orients all edges away from the nearest graph points of the given sources.
+     *
+     * Input: [sources] - source positions that are snapped to road graph points.
+     * Output: No return value; edge start/end points are updated in place.
+     */
+    fun orientEdgesFromSources(sources: List<Source>) {
+        if (sources.isEmpty()) {
+            throw IllegalArgumentException("No sources given")
+        }
+
+        val startPoints = sources
+            .map { findNearestGraphPoint(it) }
+            .toSet()
+        val dist = mutableMapOf<Point, Double>()
+        val visited = mutableSetOf<Point>()
+        val queue = PriorityQueue<Pair<Double, Point>>(compareBy { it.first })
+
+        points.forEach { dist[it] = Double.MAX_VALUE }
+        startPoints.forEach { startPoint ->
+            dist[startPoint] = 0.0
+            queue.add(Pair(0.0, startPoint))
+        }
+
+        while (queue.isNotEmpty()) {
+            val (currentDist, current) = queue.poll()
+            if (!visited.add(current)) continue
+
+            edges.forEach { edge ->
+                val neighbor = when (current) {
+                    edge.getStartPoint() -> edge.getEndPoint()
+                    edge.getEndPoint() -> edge.getStartPoint()
+                    else -> null
+                } ?: return@forEach
+
+                val newDist = currentDist + edge.getWeight()
+                if (newDist < (dist[neighbor] ?: Double.MAX_VALUE)) {
+                    dist[neighbor] = newDist
+                    queue.add(Pair(newDist, neighbor))
+                }
+            }
+        }
+
+        edges.forEach { edge ->
+            val startPoint = edge.getStartPoint()
+            val endPoint = edge.getEndPoint()
+            val startDist = dist[startPoint] ?: Double.MAX_VALUE
+            val endDist = dist[endPoint] ?: Double.MAX_VALUE
+
+            if (startDist > endDist) {
+                edge.setStartPoint(endPoint)
+                edge.setEndPoint(startPoint)
+            }
+        }
+    }
+
+    /**
+     * Maps messy crossing areas to one clean graph point.
+     *
+     * Input:
+     * - [kernelSize] - radius in graph units for grouping nearby crossing candidates.
+     * - [minimumOutgoingRoads] - number of distinct outgoing directions needed for a crossing.
+     *
+     * Output: No return value; updates this graph in place.
+     *
+     * Behavior:
+     * - Road points with degree 2 are treated as normal road points.
+     * - Nearby road points with degree != 2 are grouped into crossing clusters.
+     * - A cluster is only accepted when at least [minimumOutgoingRoads] directions leave the cluster.
+     * - Accepted clusters are replaced by one center point and all outside edges are reconnected to it.
+     */
+    fun normalizeIntersections(kernelSize: Double = 1.5, minimumOutgoingRoads: Int = 3) {
+        if (kernelSize <= 0.0) {
+            throw IllegalArgumentException("kernelSize must be greater than 0")
+        }
+        if (minimumOutgoingRoads < 3) {
+            throw IllegalArgumentException("minimumOutgoingRoads must be at least 3")
+        }
+
+        val candidatePoints = points
+            .filter { it !is Source && it !is Sink }
+            .filter { incidentEdges(it).size != 2 }
+            .toMutableSet()
+
+        // Build connected clusters of suspicious road points. A real crossing often appears as several
+        // nearby points after image detection, so each cluster represents one possible intersection area.
+        val clusters = mutableListOf<Set<Point>>()
+        while (candidatePoints.isNotEmpty()) {
+            val start = candidatePoints.first()
+            val cluster = mutableSetOf<Point>()
+            val queue = ArrayDeque<Point>()
+            queue.add(start)
+            candidatePoints.remove(start)
+
+            while (queue.isNotEmpty()) {
+                val current = queue.removeFirst()
+                cluster.add(current)
+
+                val nearbyPoints = candidatePoints.filter {
+                    it.getElevation() == current.getElevation() && it.distanceTo(current) <= kernelSize
+                }
+                nearbyPoints.forEach {
+                    candidatePoints.remove(it)
+                    queue.add(it)
+                }
+            }
+
+            clusters.add(cluster)
+        }
+
+        clusters.forEach { cluster ->
+            val outsideConnections = edges.mapNotNull { it.outsideConnection(cluster) }
+            val sameElevationConnections = outsideConnections
+                .filter { it.outsidePoint.getElevation() == cluster.first().getElevation() }
+
+            // A normal road segment has only two ways out of the kernel. Only clusters with at least three
+            // distinct outgoing directions are treated as real intersections.
+            if (countOutgoingDirections(cluster, sameElevationConnections) < minimumOutgoingRoads) {
+                return@forEach
+            }
+
+            // For four-way intersections, estimateIntersectionPosition tries to place the point at the
+            // geometric crossing of the opposite road axes instead of using the noisy cluster center.
+            val crossingPosition = estimateIntersectionPosition(cluster, sameElevationConnections, kernelSize)
+            val crossingPoint = Point(crossingPosition.x, crossingPosition.y, cluster.first().getElevation(), this)
+
+            val oldEdges = edges
+                .filter { it.getStartPoint() in cluster || it.getEndPoint() in cluster }
+                .toSet()
+            edges.removeAll(oldEdges)
+            points.removeAll(cluster)
+
+            // Reconnect every road that used to enter the cluster to the new intersection point, preserving
+            // the original edge direction so later source-based orientation can still work.
+            outsideConnections
+                .filter { it.edge in oldEdges }
+                .distinctBy { it.outsidePoint }
+                .forEach { connection ->
+                    val outsidePoint = connection.outsidePoint
+                    val weight = crossingPoint.distanceTo(outsidePoint)
+                    val newEdge = if (connection.startsInside) {
+                        Edge(crossingPoint, outsidePoint, weight, this)
+                    } else {
+                        Edge(outsidePoint, crossingPoint, weight, this)
+                    }
+                    addEdge(newEdge)
+                }
+        }
+    }
+
+    private data class OutsideConnection(
+        val edge: Edge,
+        val insidePoint: Point,
+        val outsidePoint: Point,
+        val startsInside: Boolean
+    )
+
+    private data class IntersectionPosition(val x: Double, val y: Double)
+
+    private fun incidentEdges(point: Point): List<Edge> {
+        return edges.filter { it.getStartPoint() === point || it.getEndPoint() === point }
+    }
+
+    private fun Edge.outsideConnection(cluster: Set<Point>): OutsideConnection? {
+        val startInside = getStartPoint() in cluster
+        val endInside = getEndPoint() in cluster
+
+        return when {
+            startInside && !endInside -> OutsideConnection(this, getStartPoint(), getEndPoint(), true)
+            !startInside && endInside -> OutsideConnection(this, getEndPoint(), getStartPoint(), false)
+            else -> null
+        }
+    }
+
+    private fun estimateIntersectionPosition(
+        cluster: Set<Point>,
+        connections: List<OutsideConnection>,
+        kernelSize: Double
+    ): IntersectionPosition {
+        val fallback = clusterCenter(cluster)
+        val distinctConnections = connections.distinctBy { it.outsidePoint }
+
+        // The straight-through placement is only well-defined for four outgoing roads. T-junctions and
+        // irregular crossings keep the robust center-of-cluster fallback.
+        if (distinctConnections.size != 4) return fallback
+
+        // Pair the two roads that point most directly away from each other. The two remaining roads form
+        // the second axis of an approximate 90-degree crossing.
+        val oppositePair = findMostOppositePair(fallback, distinctConnections) ?: return fallback
+        val remainingPair = distinctConnections.filter { it !in oppositePair }
+        if (remainingPair.size != 2) return fallback
+
+        // Insert the crossing point where the two road axes intersect. If the axes are parallel or unstable,
+        // fall back to the cluster center.
+        val intersection = lineIntersection(
+            oppositePair[0].outsidePoint,
+            oppositePair[1].outsidePoint,
+            remainingPair[0].outsidePoint,
+            remainingPair[1].outsidePoint
+        ) ?: return fallback
+
+        // Reject intersections that are too far from the detected kernel; those usually come from noisy or
+        // almost parallel road axes.
+        return if (isPlausibleIntersection(intersection, fallback, kernelSize)) {
+            intersection
+        } else {
+            fallback
+        }
+    }
+
+    private fun clusterCenter(cluster: Set<Point>): IntersectionPosition {
+        return IntersectionPosition(
+            x = cluster.map { it.getX() }.average(),
+            y = cluster.map { it.getY() }.average()
         )
+    }
 
-        val (dist, prev) = runDijkstra(source)
+    private fun findMostOppositePair(
+        center: IntersectionPosition,
+        connections: List<OutsideConnection>
+    ): List<OutsideConnection>? {
+        var bestPair: List<OutsideConnection>? = null
+        var bestScore = Double.MAX_VALUE
 
-        // TODO:
-        //  Cars rigidly take the shortest route.
-        //  Replace minByOrNull to get dynamic path finding
-        val targetSink = sinks
-            .filter { dist[it] != Double.MAX_VALUE }
-            .minByOrNull { dist[it]!! }
-            ?: throw IllegalStateException(
-                "No reachable sink from $source – check graph connectivity"
-            )
+        // The best opposite pair has an angle difference closest to 180 degrees around the cluster center.
+        for (firstIndex in connections.indices) {
+            for (secondIndex in firstIndex + 1 until connections.size) {
+                val first = connections[firstIndex]
+                val second = connections[secondIndex]
+                val firstAngle = atan2(first.outsidePoint.getY() - center.y, first.outsidePoint.getX() - center.x)
+                val secondAngle = atan2(second.outsidePoint.getY() - center.y, second.outsidePoint.getX() - center.x)
+                val angleDifference = abs(normalizeAngle(firstAngle - secondAngle))
+                val oppositeScore = abs(PI - angleDifference)
+
+                if (oppositeScore < bestScore) {
+                    bestScore = oppositeScore
+                    bestPair = listOf(first, second)
+                }
+            }
+        }
+
+        return bestPair
+    }
+
+    private fun lineIntersection(
+        firstStart: Point,
+        firstEnd: Point,
+        secondStart: Point,
+        secondEnd: Point
+    ): IntersectionPosition? {
+        val x1 = firstStart.getX()
+        val y1 = firstStart.getY()
+        val x2 = firstEnd.getX()
+        val y2 = firstEnd.getY()
+        val x3 = secondStart.getX()
+        val y3 = secondStart.getY()
+        val x4 = secondEnd.getX()
+        val y4 = secondEnd.getY()
+
+        // Standard infinite-line intersection. The returned point may lie between or just beyond the
+        // sampled endpoints, which is useful when the detected kernel is slightly shifted from the real crossing.
+        val denominator = (x1 - x2) * (y3 - y4) - (y1 - y2) * (x3 - x4)
+        if (abs(denominator) < 0.000001) return null
+
+        val firstLine = x1 * y2 - y1 * x2
+        val secondLine = x3 * y4 - y3 * x4
+
+        return IntersectionPosition(
+            x = (firstLine * (x3 - x4) - (x1 - x2) * secondLine) / denominator,
+            y = (firstLine * (y3 - y4) - (y1 - y2) * secondLine) / denominator
+        )
+    }
+
+    private fun isPlausibleIntersection(
+        intersection: IntersectionPosition,
+        fallback: IntersectionPosition,
+        kernelSize: Double
+    ): Boolean {
+        val dx = intersection.x - fallback.x
+        val dy = intersection.y - fallback.y
+        val maxDistance = kernelSize * 3.0
+        return dx * dx + dy * dy <= maxDistance * maxDistance
+    }
+
+    private fun countOutgoingDirections(cluster: Set<Point>, connections: List<OutsideConnection>): Int {
+        val centerX = cluster.map { it.getX() }.average()
+        val centerY = cluster.map { it.getY() }.average()
+        val directionTolerance = Math.toRadians(25.0)
+        val directions = mutableListOf<Double>()
+
+        connections.forEach { connection ->
+            val angle = atan2(connection.outsidePoint.getY() - centerY, connection.outsidePoint.getX() - centerX)
+            val isKnownDirection = directions.any { knownAngle ->
+                kotlin.math.abs(normalizeAngle(angle - knownAngle)) <= directionTolerance
+            }
+            if (!isKnownDirection) {
+                directions.add(angle)
+            }
+        }
+
+        return directions.size
+    }
+
+    private fun normalizeAngle(angle: Double): Double {
+        var normalized = angle
+        while (normalized <= -Math.PI) normalized += Math.PI * 2
+        while (normalized > Math.PI) normalized -= Math.PI * 2
+        return normalized
+    }
+
+    /**
+     * Finds the shortest directed path from a source to any sink in the given list.
+     *
+     * Input: [source] - requested source position; [sinks] - possible sink positions.
+     * Output: Best path as road graph points, or an empty list if no sink is reachable.
+     */
+    fun getBestPath(source: Source, sinks: List<Sink>): MutableList<Point> {
+        if (sinks.isEmpty()) return mutableListOf()
+
+        val startPoint = findNearestGraphPointOrNull(source) ?: return mutableListOf()
+        val targetSinks = sinks.mapNotNull { sink -> findNearestGraphPointOrNull(sink) }
+        if (targetSinks.isEmpty()) return mutableListOf()
+
+        val (dist, prev) = runDijkstra(startPoint)
+
+        val targetSink = targetSinks
+            .filter { (dist[it] ?: Double.MAX_VALUE) != Double.MAX_VALUE }
+            .minByOrNull { dist[it] ?: Double.MAX_VALUE }
+            ?: return mutableListOf()
 
         return reconstructPath(prev, targetSink)
     }
 
-    private fun runDijkstra(source: Source): Pair<Map<Point, Double>, Map<Point, Point?>> {
+    /**
+     * Runs Dijkstra's algorithm over the currently directed weighted edges.
+     *
+     * Input: [source] - graph point where the search starts.
+     * Output: Pair of distance map and predecessor map.
+     */
+    private fun runDijkstra(source: Point): Pair<Map<Point, Double>, Map<Point, Point?>> {
         val dist = mutableMapOf<Point, Double>()
         val prev = mutableMapOf<Point, Point?>()
         val visited = mutableSetOf<Point>()
@@ -99,6 +449,160 @@ class Graph(
         return Pair(dist, prev)
     }
 
+    /**
+     * Finds the nearest road graph point for a reference point.
+     *
+     * Input: [referencePoint] - position to match.
+     * Output: Nearest graph point that is not a source or sink.
+     */
+    private fun findNearestGraphPoint(referencePoint: Point): Point {
+        return findNearestGraphPointOrNull(referencePoint)
+            ?: throw IllegalStateException("No road point found in graph")
+    }
+
+    /**
+     * Checks whether every source and sink has a nearby road graph point.
+     *
+     * Input: [sources] and [sinks] - endpoint positions to validate; [maxDistance] - maximum allowed graph distance.
+     * Output: True when all endpoints are close enough to the road graph.
+     */
+    fun areEndpointsCloseToRoad(
+        sources: List<Source>,
+        sinks: List<Sink>,
+        maxDistance: Double
+    ): Boolean {
+        return (sources + sinks).all { endpoint ->
+            val distance = distanceToNearestRoadPoint(endpoint)
+            distance != null && distance <= maxDistance
+        }
+    }
+
+    /**
+     * Checks whether an endpoint is close to a road segment and aligned with that segment direction.
+     *
+     * Input: [endpoint] - source or sink position; [directionDegrees] - expected endpoint direction;
+     * [maxDistance] - maximum allowed graph distance; [maxAngleDifferenceDegrees] - maximum allowed angle difference.
+     * Output: True when the endpoint is close enough and roughly parallel to the nearest road segment.
+     */
+    fun isEndpointCloseToRoadAndAligned(
+        endpoint: Point,
+        directionDegrees: Double,
+        maxDistance: Double,
+        maxAngleDifferenceDegrees: Double
+    ): Boolean {
+        val nearestRoadSegment = findNearestRoadSegment(endpoint) ?: return false
+        if (nearestRoadSegment.distance > maxDistance) return false
+
+        return parallelAngleDifferenceDegrees(directionDegrees, nearestRoadSegment.directionDegrees) <= maxAngleDifferenceDegrees
+    }
+
+    /**
+     * Measures the distance from a reference point to the nearest road graph point.
+     *
+     * Input: [referencePoint] - source or sink position to match.
+     * Output: Distance to the nearest road point, or null if the graph has no road points.
+     */
+    fun distanceToNearestRoadPoint(referencePoint: Point): Double? {
+        return findNearestGraphPointOrNull(referencePoint)?.distanceTo(referencePoint)
+    }
+
+    private data class RoadSegmentMatch(
+        val distance: Double,
+        val directionDegrees: Double
+    )
+
+    /**
+     * Finds the closest road segment to a reference point.
+     *
+     * Input: [referencePoint] - source or sink position to compare with road segments.
+     * Output: Closest road segment distance and direction, or null if no road segment exists.
+     */
+    private fun findNearestRoadSegment(referencePoint: Point): RoadSegmentMatch? {
+        return edges
+            .filter { edge ->
+                edge.getStartPoint() !is Source &&
+                    edge.getStartPoint() !is Sink &&
+                    edge.getEndPoint() !is Source &&
+                    edge.getEndPoint() !is Sink
+            }
+            .map { edge ->
+                RoadSegmentMatch(
+                    distance = distanceToSegment(referencePoint, edge.getStartPoint(), edge.getEndPoint()),
+                    directionDegrees = Math.toDegrees(
+                        atan2(
+                            edge.getEndPoint().getY() - edge.getStartPoint().getY(),
+                            edge.getEndPoint().getX() - edge.getStartPoint().getX()
+                        )
+                    )
+                )
+            }
+            .minByOrNull { it.distance }
+    }
+
+    /**
+     * Calculates the shortest Euclidean distance from a point to a finite line segment.
+     *
+     * Input: [point] - reference point; [start] and [end] - segment endpoints.
+     * Output: Distance from the point to the nearest point on the segment.
+     */
+    private fun distanceToSegment(point: Point, start: Point, end: Point): Double {
+        val segmentX = end.getX() - start.getX()
+        val segmentY = end.getY() - start.getY()
+        val segmentLengthSquared = segmentX * segmentX + segmentY * segmentY
+        if (segmentLengthSquared == 0.0) return point.distanceTo(start)
+
+        val pointX = point.getX() - start.getX()
+        val pointY = point.getY() - start.getY()
+        val projection = ((pointX * segmentX + pointY * segmentY) / segmentLengthSquared).coerceIn(0.0, 1.0)
+        val closestX = start.getX() + projection * segmentX
+        val closestY = start.getY() + projection * segmentY
+        val dx = point.getX() - closestX
+        val dy = point.getY() - closestY
+        return kotlin.math.sqrt(dx * dx + dy * dy)
+    }
+
+    /**
+     * Calculates the smallest angle difference for two directions when opposite segment direction is also valid.
+     *
+     * Input: [first] and [second] - directions in degrees.
+     * Output: Angle difference in degrees in the range 0..90.
+     */
+    private fun parallelAngleDifferenceDegrees(first: Double, second: Double): Double {
+        val difference = angleDifferenceDegrees(first, second)
+        return minOf(difference, 180.0 - difference)
+    }
+
+    /**
+     * Calculates the normalized absolute angle difference between two directions.
+     *
+     * Input: [first] and [second] - directions in degrees.
+     * Output: Angle difference in degrees in the range 0..180.
+     */
+    private fun angleDifferenceDegrees(first: Double, second: Double): Double {
+        var difference = (first - second) % 360.0
+        if (difference <= -180.0) difference += 360.0
+        if (difference > 180.0) difference -= 360.0
+        return abs(difference)
+    }
+
+    /**
+     * Finds the nearest road graph point for a reference point, if available.
+     *
+     * Input: [referencePoint] - position to match.
+     * Output: Nearest road graph point, or null if the graph has no road points.
+     */
+    private fun findNearestGraphPointOrNull(referencePoint: Point): Point? {
+        return points
+            .filter { it !is Source && it !is Sink }
+            .minByOrNull { it.distanceTo(referencePoint) }
+    }
+
+    /**
+     * Reconstructs a path from a predecessor map.
+     *
+     * Input: [prev] - predecessor map from Dijkstra; [target] - target point.
+     * Output: Ordered path from source to target.
+     */
     private fun reconstructPath(prev: Map<Point, Point?>, target: Point): MutableList<Point> {
         val path = mutableListOf<Point>()
         var current: Point? = target
@@ -109,8 +613,12 @@ class Graph(
         return path
     }
 
-    // Getter & Setter
-
+    /**
+     * Returns the linked road network or creates one.
+     *
+     * Input: None.
+     * Output: Existing or newly created road network.
+     */
     fun getRoadNetwork(): RoadNetwork {
         val existingRoadNetwork = roadNetwork
         if (existingRoadNetwork != null) return existingRoadNetwork
@@ -118,6 +626,12 @@ class Graph(
         return RoadNetwork(this)
     }
 
+    /**
+     * Links this graph with a road network and keeps the reverse link consistent.
+     *
+     * Input: [value] - road network to link, or null to unlink.
+     * Output: No return value; updates graph-road-network links.
+     */
     fun setRoadNetwork(value: RoadNetwork?) {
         if (roadNetwork === value) return
         val old = roadNetwork
@@ -130,11 +644,35 @@ class Graph(
         }
     }
 
+    /**
+     * Returns all edges stored in the graph.
+     *
+     * Input: None.
+     * Output: List of directed weighted edges.
+     */
     fun getEdges(): List<Edge> = edges
 
+    /**
+     * Returns all points stored in the graph.
+     *
+     * Input: None.
+     * Output: List of graph points.
+     */
     fun getPoints(): List<Point> = points
 
+    /**
+     * Returns all sink instances stored in the graph.
+     *
+     * Input: None.
+     * Output: List of sinks.
+     */
     fun getSinks(): List<Sink> = points.filterIsInstance<Sink>()
 
+    /**
+     * Returns all source instances stored in the graph.
+     *
+     * Input: None.
+     * Output: List of sources.
+     */
     fun getSources(): List<Source> = points.filterIsInstance<Source>()
 }

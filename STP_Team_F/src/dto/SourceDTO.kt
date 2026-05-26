@@ -8,11 +8,16 @@ import model.Source
 data class SourceDTO(
     val x: Double,
     val y: Double,
-    val elevation:Int,
+    val elevation:Int = 0,
     val direction: Double,
     val spawnRate: Double,
     val color: String,
-    val spawnCount: Int
+    val spawnCount: Int,
+    val maxSpawnCount: Int = spawnCount,
+    val vehicleSpawnQueue: List<VehicleTypeDTO> = emptyList(),
+    val spawnTimer: Double = 0.0,
+    val screenX: Double = -1.0,
+    val screenY: Double = -1.0
 )
 
 // Converts a Source object to a Source DTO.
@@ -24,7 +29,12 @@ fun Source.toDTO(): SourceDTO {
         direction = getDirection(),
         spawnRate = getSpawnRate(),
         color = getColor(),
-        spawnCount = getSpawnCount()
+        spawnCount = getSpawnCount(),
+        maxSpawnCount = getMaxSpawnCount(),
+        vehicleSpawnQueue = getVehicleSpawnQueue().map { it.toDTO() },
+        spawnTimer = getSpawnTimer(),
+        screenX = getScreenX(),
+        screenY = getScreenY()
     )
 }
 
@@ -38,6 +48,11 @@ fun SourceDTO.toDomain(graph: Graph): Source {
         spawnRate = spawnRate,
         color = color,
         spawnCount = spawnCount,
-        graph = graph
+        graph = graph,
+        maxSpawnCount = maxSpawnCount,
+        vehicleSpawnQueue = vehicleSpawnQueue.map { it.toDomain() }.toMutableList(),
+        spawnTimer = spawnTimer,
+        screenX = if (screenX >= 0.0) screenX else x,
+        screenY = if (screenY >= 0.0) screenY else y
     )
 }

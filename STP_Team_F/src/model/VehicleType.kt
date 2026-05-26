@@ -1,37 +1,31 @@
 package model
 
-import utils.Constants.CAR_ACCELERATION
-import utils.Constants.CAR_LENGTH
-import utils.Constants.CAR_SPEED
-import utils.Constants.MOTORCYCLE_ACCELERATION
-import utils.Constants.MOTORCYCLE_LENGTH
-import utils.Constants.MOTORCYCLE_SPEED
-import utils.Constants.TRUCK_ACCELERATION
-import utils.Constants.TRUCK_LENGTH
-import utils.Constants.TRUCK_SPEED
-
-class VehicleType(
-    private val name: String,
-    private var speed: Double,
+enum class VehicleType(
+    private val vehicleName: String,
+    private val speed: Double,
     private val acceleration: Double,
-    private val length: Double
+    private val length: Double,
+    private val color: String
 ) {
+    REDMOTORCYCLE("Motorcycle", 100.0, 10.0, 2.0, "red"),
+    REDTRUCK("Truck", 150.0, 10.0, 8.0, "red"),
+    REDCAR("Car", 130.0, 10.0, 4.0, "red"),
 
-    companion object {
-        val CAR = VehicleType(name = "Car", speed = CAR_SPEED, acceleration = CAR_ACCELERATION, length = CAR_LENGTH)
-        val MOTORCYCLE = VehicleType(name = "Motorcycle", speed = MOTORCYCLE_SPEED, acceleration = MOTORCYCLE_ACCELERATION, length = MOTORCYCLE_LENGTH)
-        val TRUCK = VehicleType(name = "Truck", speed = TRUCK_SPEED, acceleration = TRUCK_ACCELERATION, length = TRUCK_LENGTH)
-    }
+    BLUEMOTORCYCLE("Motorcycle", 100.0, 10.0, 2.0, "blue"),
+    BLUETRUCK("Truck", 150.0, 10.0, 8.0, "blue"),
+    BLUECAR("Car", 130.0, 10.0, 4.0, "blue"),
 
-    // Getter & Setter
+    YELLOWMOTORCYCLE("Motorcycle", 100.0, 10.0, 2.0, "yellow"),
+    YELLOWTRUCK("Truck", 150.0, 10.0, 8.0, "yellow"),
+    YELLOWCAR("Car", 130.0, 10.0, 4.0, "yellow"),
 
-    fun getName(): String = name
+    GREENMOTORCYCLE("Motorcycle", 100.0, 10.0, 2.0, "green"),
+    GREENTRUCK("Truck", 150.0, 10.0, 8.0, "green"),
+    GREENCAR("Car", 130.0, 10.0, 4.0, "green");
 
+    fun getName(): String = vehicleName
     fun getSpeed(): Double = speed
-    fun setSpeed(value: Double) { speed = value }
-
     fun getAcceleration(): Double = acceleration
-
     fun getLength(): Double = length
-
+    fun getColor(): String = color
 }
