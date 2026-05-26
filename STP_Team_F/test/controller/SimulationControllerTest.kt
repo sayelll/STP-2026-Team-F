@@ -23,7 +23,19 @@ class SimulationControllerTest : ViewsForTesting() {
     fun testSimulationLifecycleAndSpawning() = viewsTest {
         val levelGraph = Graph()
         val source =
-            Source(0.0, 0.0, 0, 0.0, 0.1, "red", 0, 2, mutableListOf(VehicleType.BLUECAR, VehicleType.BLUECAR), 0.0, levelGraph)
+            Source(
+                0.0,
+                0.0,
+                0,
+                0.0,
+                0.1,
+                "red",
+                0,
+                2,
+                mutableListOf(VehicleType.BLUECAR, VehicleType.BLUECAR),
+                0.0,
+                levelGraph
+            )
         val sink = Sink(1.0, 0.0, 0, "red", 0, levelGraph)
         val level = Level(1, "Test Level", listOf(sink), source)
 
@@ -63,7 +75,19 @@ class SimulationControllerTest : ViewsForTesting() {
     fun testSpawnLimitIsStrictlyEnforced() = viewsTest {
         val levelGraph = Graph()
         val source =
-            Source(0.0, 0.0, 0, 0.0, 0.1, "red", 0, 2, mutableListOf(VehicleType.BLUECAR, VehicleType.BLUECAR), 0.0, levelGraph)
+            Source(
+                0.0,
+                0.0,
+                0,
+                0.0,
+                0.1,
+                "red",
+                0,
+                2,
+                mutableListOf(VehicleType.BLUECAR, VehicleType.BLUECAR),
+                0.0,
+                levelGraph
+            )
         val sink = Sink(1.0, 0.0, 0, "red", 0, levelGraph)
         val level = Level(1, "Test Level", listOf(sink), source)
 
@@ -193,5 +217,54 @@ class SimulationControllerTest : ViewsForTesting() {
         delay(2000.milliseconds)
 
         assertEquals(listOf(VehicleType.BLUECAR), source.getVehicleSpawnQueue())
+    }
+
+    @Test
+    fun testCollisionAvoidancePreventsOverlap() = viewsTest {
+        val levelGraph = Graph()
+        // Wir nehmen die Geschwindigkeit raus, damit der Test stabiler ist
+        val queue = mutableListOf(VehicleType.BLUECAR, VehicleType.BLUECAR)
+
+        // spawnRate auf 0.5s erhöhen, damit die Autos nicht sofort ineinander spawnen
+        val source = Source(0.0, 0.0, 0, 0.0, 0.5, "red", 0, 2, queue, 0.0, levelGraph)
+        val sink = Sink(100.0, 0.0, 0, "red", 0, levelGraph)
+        val level = Level(1, "Test Level", listOf(sink), source)
+
+        val visualGraph = Graph()
+        val startPoint = Point(0.0, 0.0, 0, visualGraph)
+        val endPoint = Point(100.0, 0.0, 0, visualGraph)
+        visualGraph.addPoint(startPoint)
+        visualGraph.addPoint(endPoint)
+
+        val container = sceneContainer()
+        val simulationLayer = container.container()
+        val transform = createGraphScreenTransform(visualGraph, 800, 600)
+
+        val controller = SimulationController(
+            level = level,
+            simulationLayer = simulationLayer,
+            transform = transform,
+            visualGraph = visualGraph,
+            pathPoints = listOf(startPoint, endPoint),
+            pixelsPerMeter = 4.8
+        )
+
+        controller.startSimulation()
+        delay(1500.milliseconds)
+        val vehicles = controller.getActiveVehicles()
+        assertEquals(2, vehicles.size)
+
+        val car1 = vehicles[0]
+        val car2 = vehicles[1]
+
+        val pos1 = car1.getCurrentPosition()
+        val pos2 = car2.getCurrentPosition()
+
+        val dx = pos1.x - pos2.x
+        val dy = pos1.y - pos2.y
+        val centerDistance = kotlin.math.sqrt(dx * dx + dy * dy)
+        assertTrue(
+            centerDistance > 3.0
+        )
     }
 }
