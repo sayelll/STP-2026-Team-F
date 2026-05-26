@@ -36,16 +36,20 @@ class SimulationController(
         val source = level.getSource()
         val roadNetwork = level.getRoadNetwork()
         // todo: temporary solution to start simulation (source is not spawned yet)
-        val queue = mutableListOf(
-            VehicleType.CAR, VehicleType.TRUCK, VehicleType.CAR, VehicleType.TRUCK,
-            VehicleType.MOTORCYCLE, VehicleType.CAR, VehicleType.TRUCK
-        )
+
+
+//        val queue = mutableListOf(
+//            VehicleType.CAR, VehicleType.TRUCK, VehicleType.CAR, VehicleType.TRUCK,
+//            VehicleType.MOTORCYCLE, VehicleType.CAR, VehicleType.TRUCK
+//        )
 
         source.apply {
-            setMaxSpawnCount(queue.size)
+           // setMaxSpawnCount(queue.size)
             setSpawnCount(0)
-            setSpawnRate(2.0)
-            setVehicleSpawnQueue(queue)
+            setSpawnTimer(getSpawnRate())
+            // setSpawnRate(2.0)
+            // setVehicleSpawnQueue(queue)
+            setMaxSpawnCount(getVehicleSpawnQueue().size)
         }
 
         // start the simulation
@@ -161,13 +165,13 @@ class SimulationController(
             "TRUCK" -> TRUCK_LENGTH / 2
             "CAR" -> CAR_LENGTH / 2
             "MOTORCYCLE" -> MOTORCYCLE_LENGTH / 2
-            else -> (TRUCK_LENGTH + CAR_LENGTH + MOTORCYCLE_LENGTH)/2
+            else -> (TRUCK_LENGTH + CAR_LENGTH + MOTORCYCLE_LENGTH)/3
         }
     }
 
     private fun isSimulationFinished(source: Source) =
         source.getSpawnCount() >= source.getMaxSpawnCount() &&
-            source.getVehicleSpawnQueue().isEmpty() &&
+            //  source.getVehicleSpawnQueue().isEmpty() &&
             activeVehicles.isEmpty()
 
     // ends simulation, stops update loop, clears all vehicleViews, and removes Vehicles from RoadNetwork

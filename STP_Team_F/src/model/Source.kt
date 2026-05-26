@@ -3,7 +3,7 @@ package model
 class Source(
     x: Double,
     y: Double,
-    elevation:Int,
+    elevation: Int,
     private val direction: Double,
     private var spawnRate: Double,
     private val color: String,
@@ -14,34 +14,49 @@ class Source(
     graph: Graph,
     private var screenX: Double = -1.0,
     private var screenY: Double = -1.0,
-) : Point(x, y, elevation,graph) {
+) : Point(x, y, elevation, graph) {
 
     // Getter & Setter
 
     fun getDirection(): Double = direction
 
     fun getSpawnRate(): Double = spawnRate
-    fun setSpawnRate(value: Double) { spawnRate = value }
+    fun setSpawnRate(value: Double) {
+        spawnRate = value
+    }
 
     fun getColor(): String = color
 
     fun getScreenX(): Double = screenX
     fun getScreenY(): Double = screenY
 
-    fun setScreenX(value: Double) { screenX = value }
-    fun setScreenY(value: Double) { screenY = value }
+    fun setScreenX(value: Double) {
+        screenX = value
+    }
+
+    fun setScreenY(value: Double) {
+        screenY = value
+    }
 
     fun getSpawnCount(): Int = spawnCount
-    fun setSpawnCount(value: Int) { spawnCount = value }
+    fun setSpawnCount(value: Int) {
+        spawnCount = value
+    }
 
     fun getMaxSpawnCount(): Int = maxSpawnCount
-    fun setMaxSpawnCount(value: Int) { maxSpawnCount = value }
+    fun setMaxSpawnCount(value: Int) {
+        maxSpawnCount = value
+    }
 
     fun getVehicleSpawnQueue(): MutableList<VehicleType> = vehicleSpawnQueue
-    fun setVehicleSpawnQueue(value: MutableList<VehicleType>){ vehicleSpawnQueue = value }
+    fun setVehicleSpawnQueue(value: MutableList<VehicleType>) {
+        vehicleSpawnQueue = value
+    }
 
     fun getSpawnTimer(): Double = spawnTimer
-    fun setSpawnTimer(value: Double){ spawnTimer = value }
+    fun setSpawnTimer(value: Double) {
+        spawnTimer = value
+    }
 
     // Spawn-Logik
 
@@ -57,7 +72,7 @@ class Source(
     fun canSpawn(): Boolean {
         return spawnTimer >= spawnRate &&
             spawnCount < maxSpawnCount &&
-            vehicleSpawnQueue.isNotEmpty()
+            spawnCount < vehicleSpawnQueue.size
     }
 
     // Provides the next vehicle type to spawn
@@ -67,10 +82,11 @@ class Source(
     // - spawn counter is incremented,
     // - Remove and return the next vehicle type from the queue
     fun provideSpawnData(): VehicleType? {
-        if(!canSpawn()) return null
-
+        if (!canSpawn()) return null
         spawnTimer = 0.0
+        val vehicleToSpawn = vehicleSpawnQueue[spawnCount]
         spawnCount++
-        return vehicleSpawnQueue.removeAt(0)
+
+        return vehicleToSpawn
     }
 }

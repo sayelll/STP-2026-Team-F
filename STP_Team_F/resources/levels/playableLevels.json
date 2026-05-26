@@ -20,12 +20,22 @@
       "x": 13.0,
       "y": 294.0,
       "direction": 0.0,
-      "spawnRate": 10.0,
+      "spawnRate": 2.0,
       "color": "red",
       "spawnCount": 0,
       "maxSpawnCount": 10,
       "vehicleSpawnQueue": [
         {
+          "name": "Car",
+          "speed": 50.0,
+          "acceleration": 2.0,
+          "length": 4.0
+        },{
+          "name": "Truck",
+          "speed": 70.0,
+          "acceleration": 2.0,
+          "length": 4.0
+        },{
           "name": "Car",
           "speed": 50.0,
           "acceleration": 2.0,
