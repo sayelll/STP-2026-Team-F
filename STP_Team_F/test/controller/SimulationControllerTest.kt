@@ -165,7 +165,7 @@ class SimulationControllerTest : ViewsForTesting() {
     @Test
     fun testSimulationUsesWorkingCopyOfSourceQueue() = viewsTest {
         val levelGraph = Graph()
-        val originalQueue = mutableListOf(VehicleType.CAR)
+        val originalQueue = mutableListOf(VehicleType.BLUECAR)
         val source = Source(0.0, 0.0, 0, 0.0, 0.1, "red", 0, 1, originalQueue, 0.0, levelGraph)
         val sink = Sink(1.0, 0.0, 0, "red", 0, levelGraph)
         val level = Level(1, "Test Level", listOf(sink), source)
@@ -192,6 +192,6 @@ class SimulationControllerTest : ViewsForTesting() {
         controller.startSimulation()
         delay(2000.milliseconds)
 
-        assertEquals(listOf(VehicleType.CAR), source.getVehicleSpawnQueue())
+        assertEquals(listOf(VehicleType.BLUECAR), source.getVehicleSpawnQueue())
     }
 }
