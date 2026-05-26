@@ -65,6 +65,7 @@ class RoadViewScene(
                 fun sinkNotReachableNotice(enable : Boolean) { notice.visible = enable }
 
                 var simulationController: SimulationController? = null
+                var isSimulationRunning = false
 
                 // Button logic
                 val simButton = uiButton {
@@ -73,13 +74,29 @@ class RoadViewScene(
                         this.alpha = 0.0
                     }
                 }.clicked {
+                    if (isSimulationRunning) {
+                        println("Simulation läuft bereits. Klick blockiert.")
+                        return@clicked
+                    }
+
                     val path = graph.getBestPath(source, sink)
                     // Sink is not reachable though it exists in the graph
                     if (path.isEmpty()) {
                         sinkNotReachableNotice(true)
                         // Sink is reachable > start simulation
                     } else {
+
+                        println("Simulation wurde gestartet")
+                        enabledButton.visible = false
+                        disabledButton.visible = true
+
+                        if (disabledButton.visible == true) {
+                            println("Spiel kann nicht erneut gestartet werden")}
+
+
                         sinkNotReachableNotice(false)
+                        isSimulationRunning = true
+
                         // simulate vehicle on the simulation layer
                         fun pathWeight(path: List<Point>): Double {
                             return path.zipWithNext().sumOf { (a, b) ->
@@ -100,19 +117,18 @@ class RoadViewScene(
                             transform = transform,
                             visualGraph = pathGraph,
                             pathPoints = path,
-                            pixelsPerMeter = 4.8
+                            pixelsPerMeter = 4.8,
+                            onSimulationFinished = {
+                                isSimulationRunning = false
+                                enabledButton.visible = true
+                                disabledButton.visible = false
+                                println("Simulation beendet. Button zurückgesetzt.")
+                            }
                         )
                         simulationController.startSimulation()
                     }
                 }
 
-                // TODO: preliminary function that can be called in a continuous updater later on,
-                // TODO: whenever the graph doesn't have a sink. (not handled here for performance reasons)
-                fun enableSimButton(enable : Boolean) {
-                    simButton.mouseEnabled = enable
-                    enabledButton.alpha = if (enable) 1.0 else 0.0
-                    disabledButton.alpha = if (enable) 0.0 else 1.0
-                }
             }
 
             // Button to go to the level overview

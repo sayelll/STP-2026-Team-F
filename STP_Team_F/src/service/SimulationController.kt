@@ -22,6 +22,7 @@ class SimulationController(
     private val visualGraph: Graph,
     private val pathPoints: List<Point>,
     pixelsPerMeter: Double = 4.8,
+    private val onSimulationFinished: () -> Unit = {}
 ) {
     private val activeVehicles = mutableListOf<Vehicle>()
     private val vehicleViews = mutableMapOf<Vehicle, Container>()
@@ -172,6 +173,8 @@ class SimulationController(
 
     // ends simulation, stops update loop, clears all vehicleViews, and removes Vehicles from RoadNetwork
     fun stopSimulation() {
+       val wasRunning = updater != null
+
         updater?.cancel()
         updater = null
 
@@ -181,6 +184,10 @@ class SimulationController(
             level.getRoadNetwork().removeVehicle(vehicle)
         }
         activeVehicles.clear()
+
+        if (wasRunning) {
+            onSimulationFinished()
+        }
     }
 
     // eremoves one vehicle from simulation, when iy enters sink, removes from frontend and backend
