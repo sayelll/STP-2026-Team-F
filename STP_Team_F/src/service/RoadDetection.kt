@@ -49,6 +49,7 @@ class RoadDetection(
     private var highGuiAvailable = true
     private val debugOutputDir = Paths.get(System.getProperty("user.dir"), "road-detection-debug")
 
+    /*
     fun addGaussianNoise(source: Mat, sigma: Double): Mat {
         // Select a signed image type so Gaussian noise can be added without clipping intermediate values.
         val signedImageType = when (source.channels()) {
@@ -73,6 +74,8 @@ class RoadDetection(
         signedNoisyImage.convertTo(noisyImage, source.type())
         return noisyImage
     }
+
+     */
 
     /**
      * Shows or stores one intermediate image from the road-detection pipeline.
@@ -451,9 +454,6 @@ class RoadDetection(
         return cleanedMask
     }
 
-    fun extractRedMask(srcImage: Mat, resolutionFactor: Double = 1.0): Mat {
-        return extractRoadMask(srcImage, 0, resolutionFactor)
-    }
 
     /**
      * Computes the minimum connected-component area that is accepted as a road mask part.
@@ -1070,35 +1070,6 @@ class RoadDetection(
         return segmentsWithTransitions
     }
 
-    fun detectRoadSegmentsRed(image: Mat): List<List<RoadPoint>> {
-        val (table, scaleX, scaleY) = extractTable(image)
-
-        val resolutionFactor = 1.5
-        val highResTable = Mat()
-        resize(
-            table,
-            highResTable,
-            Size(0, 0),
-            resolutionFactor,
-            resolutionFactor,
-            INTER_CUBIC
-        )
-
-        val highResScaleX = scaleX / resolutionFactor
-        val highResScaleY = scaleY / resolutionFactor
-        val highResHsvTable = convertToHsv(highResTable)
-
-        val segments = detectRoadSegmentsForElevation(
-            highResTable = highResTable,
-            highResHsvTable = highResHsvTable,
-            highResScaleX = highResScaleX,
-            highResScaleY = highResScaleY,
-            resolutionFactor = resolutionFactor,
-            elevation = 0
-        )
-        drawSegmentsForVisualization(highResTable, segments, highResScaleX, highResScaleY)
-        return segments
-    }
 
     /**
      * Loads an image and detects its red roads as separate graph-ready segments.
