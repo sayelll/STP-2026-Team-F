@@ -5,12 +5,12 @@
     "sinks": [
       {
         "x": 1080.0,
-        "y": 363.0,
+        "y": 355.0,
         "color": "red",
         "receivedCount": 5
       },
       {
-        "x": 596.0,
+        "x": 650.0,
         "y": 0.0,
         "color": "red",
         "receivedCount": 5
@@ -18,20 +18,13 @@
     ],
     "source": {
       "x": 13.0,
-      "y": 294.0,
+      "y": 278.0,
       "direction": 0.0,
       "spawnRate": 1.0,
       "color": "red",
       "spawnCount": 0,
       "maxSpawnCount": 10,
-      "vehicleSpawnQueue": [
-        {
-          "name": "Car",
-          "speed": 50.0,
-          "acceleration": 2.0,
-          "length": 4.0
-        }
-      ],
+      "vehicleSpawnQueue": [],
       "spawnTimer": 5.0
     },
     "roadNetwork": {

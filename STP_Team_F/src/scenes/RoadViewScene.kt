@@ -23,6 +23,7 @@ import model.*
 import service.RoadDetection
 import utils.Constants
 import service.startLevel
+import service.sinkDirectionDegrees
 import kotlin.collections.zipWithNext
 
 // This is the main screen where the building phase and simulation will take place
@@ -59,7 +60,10 @@ class RoadViewScene(
                     visible = false
                 }
 
-                fun sinkNotReachableNotice(enable : Boolean) { notice.visible = enable }
+                fun simulationStartNotice(message: String?) {
+                    notice.text = message ?: ""
+                    notice.visible = message != null
+                }
 
                 // Button visuals
                 renderButton(text = "Starte Simulation")
@@ -76,13 +80,33 @@ class RoadViewScene(
                         return@clicked
                     }
 
+                    val maxEndpointDistance = transform.graphDistance(20.0)
+                    val maxEndpointAngleDifference = 45.0
+                    val sourceIsValid = graph.isEndpointCloseToRoadAndAligned(
+                        endpoint = source,
+                        directionDegrees = source.getDirection(),
+                        maxDistance = maxEndpointDistance,
+                        maxAngleDifferenceDegrees = maxEndpointAngleDifference
+                    )
+                    val sinksAreValid = sink.all { graphSink ->
+                        graph.isEndpointCloseToRoadAndAligned(
+                            endpoint = graphSink,
+                            directionDegrees = sinkDirectionDegrees(graphSink),
+                            maxDistance = maxEndpointDistance,
+                            maxAngleDifferenceDegrees = maxEndpointAngleDifference
+                        )
+                    }
+                    if (!sourceIsValid || !sinksAreValid) {
+                        simulationStartNotice("Source oder Sink passt\nnicht zur Straße")
+                        return@clicked
+                    }
+
                     val path = graph.getBestPath(source, sink)
 
                     // Sink is not reachable though it exists in the graph
                     if (path.isEmpty()) {
-                        sinkNotReachableNotice(true)
-
-                    // Sink is reachable > start simulation
+                        simulationStartNotice("Manche Autos können ihre\nEndpunkte nicht erreichen")
+                        // Sink is reachable > start simulation
                     } else {
                         // Retracts the extension until the Simulation is finished
                         this.parent?.visible = false
@@ -91,7 +115,7 @@ class RoadViewScene(
                         symbol.textSize = 40.0
 
                         simulationRunning = true
-                        sinkNotReachableNotice(false)
+                        simulationStartNotice(null)
 
                         // simulate vehicle on the simulation layer
                         fun pathWeight(path: List<Point>): Double {

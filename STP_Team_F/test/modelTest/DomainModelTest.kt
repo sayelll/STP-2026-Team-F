@@ -351,6 +351,57 @@ class DomainModelTest {
     }
 
     @Test
+    fun endpointsCloseToRoadRequiresEverySourceAndSinkNearRoadPoint() {
+        val graph = Graph()
+        val source = Source(
+            x = 0.0,
+            y = 0.0,
+            direction = 0.0,
+            spawnRate = 1.0,
+            color = "red",
+            spawnCount = 0,
+            graph = graph,
+            elevation = 0,
+            maxSpawnCount = 0,
+            vehicleSpawnQueue = mutableListOf()
+        )
+        val nearSink = Sink(10.0, 0.0, 0, "red", 0, graph)
+        val farSink = Sink(100.0, 0.0, 0, "red", 0, graph)
+
+        Point(1.0, 0.0, 0, graph)
+        Point(11.0, 0.0, 0, graph)
+
+        assertTrue(graph.areEndpointsCloseToRoad(listOf(source), listOf(nearSink), maxDistance = 2.0))
+        assertFalse(graph.areEndpointsCloseToRoad(listOf(source), listOf(nearSink, farSink), maxDistance = 2.0))
+    }
+
+    @Test
+    fun endpointAlignmentRequiresDirectionToMatchNearestRoadPoint() {
+        val graph = Graph()
+        val source = Source(
+            x = 0.0,
+            y = 1.0,
+            direction = 0.0,
+            spawnRate = 1.0,
+            color = "red",
+            spawnCount = 0,
+            graph = graph,
+            elevation = 0,
+            maxSpawnCount = 0,
+            vehicleSpawnQueue = mutableListOf()
+        )
+        val sink = Sink(10.0, 1.0, 0, "red", 0, graph)
+
+        val roadStart = Point(1.0, 0.0, 0, graph)
+        val roadEnd = Point(9.0, 0.0, 0, graph)
+        graph.addEdge(Edge(roadStart, roadEnd, 8.0, graph))
+
+        assertTrue(graph.isEndpointCloseToRoadAndAligned(source, directionDegrees = 0.0, maxDistance = 2.0, maxAngleDifferenceDegrees = 10.0))
+        assertFalse(graph.isEndpointCloseToRoadAndAligned(source, directionDegrees = 90.0, maxDistance = 2.0, maxAngleDifferenceDegrees = 10.0))
+        assertTrue(graph.isEndpointCloseToRoadAndAligned(sink, directionDegrees = 0.0, maxDistance = 2.0, maxAngleDifferenceDegrees = 10.0))
+    }
+
+    @Test
     fun vehicleTest() {
         // Create two RoadNetworks and one vehicle that starts in the first RoadNetwork.
         val level = createTestLevel(
