@@ -107,7 +107,7 @@ private fun Container.drawSource(source: Source) {
     val directionDeg = source.getDirection()
 
     container { drawNearestRoad(source, posX, posY, directionDeg) }
-    container { renderSource(posX, posY, directionDeg) }
+    container { renderSource(posX, posY, directionDeg, source.getColor()) }
 }
 
 // Depending on the type and screen position, choose the right visual for the source or sink
@@ -138,7 +138,7 @@ private fun Container.drawSink(sink: Sink) {
     }
 
     container { drawNearestRoad(sink, posX, posY, directionDeg) }
-    container { renderSink(posX, posY, directionDeg) }
+    container { renderSink(posX, posY, directionDeg, sink.getColor()) }
 }
 
 private fun Container.drawNearestRoad(
