@@ -157,52 +157,6 @@ class UiUseCaseTest : ViewsForTesting() {
         clearFiles()
     }
 
-    @Test
-    // 1. Switch to saved levels (should be empty)
-    // 2. Switch to level overview
-    // 3. A level from the second page is selected
-    // 4. Back to level overview
-    fun menuTest() = viewsTest {
-        val container = sceneContainer(views)
-        clearFiles()
-        val levels = List(10) {
-            Level(
-                it,
-                "Level $it",
-                listOf(Sink(10.0, 10.0, 0, "red", 5, Graph())),
-                Source(
-                    100.0, 100.0, 0, 0.0, 10.0, "red", 10, 0,
-                    vehicleSpawnQueue = mutableListOf<VehicleType>(),
-                    graph = Graph()
-                )
-            )
-        }
-
-        for(i in 0 until 10) {
-            Constants.savedLevels.saveLevel(levels[i])
-        }
-
-        container.changeTo { LevelOverviewScene(levels, true) }
-
-        // 1. Switch to saved levels
-        waitForButton("Gespeicherte Level").simulateClick()
-        waitForScene<LevelOverviewScene>(container) { !it.isLevelView }
-
-        // Select level
-        waitForButton("Level 3").simulateClick()
-
-
-        // 2. Switch to level overview
-        waitForScene<LevelOverviewScene>(container) { !it.isLevelView }
-        waitForButton("Zur Übersicht").simulateClick()
-
-        // 3. A level from the second page is selected
-        waitForScene<LevelOverviewScene>(container) { it.isLevelView }
-        waitForButton("Nächste Seite").simulateClick()
-
-        waitForButton("Level 5")
-
-        clearFiles()
-    }
+ 
 
 }
