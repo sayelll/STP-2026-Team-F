@@ -16,17 +16,40 @@ import java.nio.file.Files
 import java.nio.file.Paths
 import kotlin.math.abs
 import kotlin.math.sqrt
+import kotlin.math.PI
+import kotlin.math.acos
+import kotlin.math.cos
+import kotlin.math.sqrt
 
-data class RoadPoint(val x: Double, val y: Double)
+data class RoadPoint(val x: Double, val y: Double, val elevation: Int = 0)
 
 // Represents one active pixel in the one-pixel-wide skeleton image.
 // The coordinates are still image-space pixel coordinates, not real-world centimeters.
 private data class SkeletonPixel(val x: Int, val y: Int)
+private data class RoadEndpoint(
+    val segmentIndex: Int,
+    val isStart: Boolean,
+    val point: RoadPoint,
+    val directionX: Double,
+    val directionY: Double
+)
+private data class GapCandidate(
+    val first: RoadEndpoint,
+    val second: RoadEndpoint,
+    val score: Double
+)
+private data class RoadColorRange(
+    val lower: Scalar,
+    val upper: Scalar
+)
 
-class RoadDetection {
+class RoadDetection(
+    private val debugEnabled: Boolean = false
+) {
     private var highGuiAvailable = true
     private val debugOutputDir = Paths.get(System.getProperty("user.dir"), "road-detection-debug")
 
+    /*
     fun addGaussianNoise(source: Mat, sigma: Double): Mat {
         // Select a signed image type so Gaussian noise can be added without clipping intermediate values.
         val signedImageType = when (source.channels()) {
@@ -52,6 +75,8 @@ class RoadDetection {
         return noisyImage
     }
 
+     */
+
     /**
      * Shows or stores one intermediate image from the road-detection pipeline.
      *
@@ -69,6 +94,8 @@ class RoadDetection {
      * - Falls back to saving the image as a PNG in road-detection-debug/ and logs the absolute path.
      */
     private fun showProcessingStep(windowName: String, image: Mat) {
+        if (!debugEnabled) return
+
         val threadName = Thread.currentThread().name
         val isKorgeRenderThread = threadName.contains("Java2D") || threadName.contains("AWT")
 
@@ -304,11 +331,16 @@ class RoadDetection {
         // visual reference when checking whether graph edges match the detected road network.
         for (segment in segments) {
             segment.zipWithNext { startPoint, endPoint ->
+                val color = when (startPoint.elevation) {
+                    1 -> Scalar(0.0, 255.0, 0.0, 0.0)
+                    2 -> Scalar(255.0, 0.0, 0.0, 0.0)
+                    else -> Scalar(0.0, 0.0, 255.0, 0.0)
+                }
                 line(
                     segmentImage,
                     Point((startPoint.x / scaleX).toInt(), (startPoint.y / scaleY).toInt()),
                     Point((endPoint.x / scaleX).toInt(), (endPoint.y / scaleY).toInt()),
-                    Scalar(0.0, 0.0, 255.0, 0.0),
+                    color,
                     3,
                     8,
                     0
@@ -319,38 +351,172 @@ class RoadDetection {
         showProcessingStep("10 Graph Segment Result", segmentImage)
     }
 
-    // 6. Convert to HSV and segment RED line
-    // Segments the red roads using HSV color space.
-    // Red spans two hue ranges (0–10 and 170–180), so two masks are combined.
-    // A morphological closing operation is applied to bridge small gaps in the road.
-    fun extractRedMask(srcImage: Mat, resolutionFactor: Double = 1.0): Mat {
+    /**
+     * Builds a binary road mask for one elevation level from a BGR image.
+     *
+     * Arguments:
+     * - srcImage: Source image in BGR color space.
+     * - elevation: Road level to extract. Level 0 is red, level 1 is green, and level 2 is blue.
+     * - resolutionFactor: Image upscaling factor used before color segmentation.
+     *
+     * Returns:
+     * - One-channel binary mask containing only the requested road level.
+     *
+     * Behavior:
+     * - Converts the image to HSV.
+     * - Delegates color thresholding and mask cleanup to [extractRoadMaskFromHsv].
+     * - Kept as a public convenience method for callers that only need one road level.
+     */
+    fun extractRoadMask(srcImage: Mat, elevation: Int, resolutionFactor: Double = 1.0): Mat {
+        val hsvImage = convertToHsv(srcImage)
+        return extractRoadMaskFromHsv(hsvImage, elevation, resolutionFactor)
+    }
+
+    /**
+     * Converts one BGR image to HSV exactly once for reuse across elevation masks.
+     *
+     * Arguments:
+     * - srcImage: Source image in BGR color space.
+     *
+     * Returns:
+     * - HSV image with the same dimensions as the source.
+     *
+     * Behavior:
+     * - Uses OpenCV's BGR-to-HSV conversion.
+     * - Sends the HSV image to the optional debug output.
+     * - Avoids repeated HSV conversion when all elevation levels are processed from the same image.
+     */
+    private fun convertToHsv(srcImage: Mat): Mat {
         val hsvImage = Mat()
         cvtColor(srcImage, hsvImage, COLOR_BGR2HSV)
         showProcessingStep("07 HSV Image", hsvImage)
-        // Extract red regions from the HSV image.
-        val lowerRedMask = Mat()
-        val upperRedMask = Mat()
+        return hsvImage
+    }
 
-        val lowerRedRange1 = Mat(hsvImage.size(), hsvImage.type(), Scalar(0.0, 80.0, 80.0, 0.0))
-        val upperRedRange1 = Mat(hsvImage.size(), hsvImage.type(), Scalar(10.0, 255.0, 255.0, 0.0))
+    /**
+     * Builds and cleans a binary road mask for one elevation level from a precomputed HSV image.
+     *
+     * Arguments:
+     * - hsvImage: Source image in HSV color space.
+     * - elevation: Road level to extract. Level 0 is red, level 1 is green, and level 2 is blue.
+     * - resolutionFactor: Image upscaling factor used before color segmentation.
+     *
+     * Returns:
+     * - Cleaned one-channel binary mask for the requested road level.
+     *
+     * Behavior:
+     * - Applies elevation-specific HSV ranges. Red uses two hue ranges because it wraps around the hue axis.
+     * - Applies a small opening for blue roads to suppress isolated blue artifacts.
+     * - Applies closing to bridge small gaps in detected road paint.
+     * - Removes tiny connected components before skeletonization so noise does not become graph segments.
+     */
+    private fun extractRoadMaskFromHsv(hsvImage: Mat, elevation: Int, resolutionFactor: Double = 1.0): Mat {
+        val colorRanges = when (elevation) {
+            0 -> listOf(
+                RoadColorRange(Scalar(0.0, 80.0, 80.0, 0.0), Scalar(10.0, 255.0, 255.0, 0.0)),
+                RoadColorRange(Scalar(170.0, 80.0, 80.0, 0.0), Scalar(180.0, 255.0, 255.0, 0.0))
+            )
+            1 -> listOf(
+                RoadColorRange(Scalar(35.0, 70.0, 70.0, 0.0), Scalar(85.0, 255.0, 255.0, 0.0))
+            )
+            2 -> listOf(
+                RoadColorRange(Scalar(95.0, 100.0, 80.0, 0.0), Scalar(125.0, 255.0, 255.0, 0.0))
+            )
+            else -> throw IllegalArgumentException("Unsupported road elevation: $elevation")
+        }
 
-        val lowerRedRange2 = Mat(hsvImage.size(), hsvImage.type(), Scalar(170.0, 80.0, 80.0, 0.0))
-        val upperRedRange2 = Mat(hsvImage.size(), hsvImage.type(), Scalar(180.0, 255.0, 255.0, 0.0))
+        val roadMask = Mat(hsvImage.rows(), hsvImage.cols(), CV_8UC1, Scalar(0.0, 0.0, 0.0, 0.0))
+        for (range in colorRanges) {
+            val lowerRange = Mat(hsvImage.size(), hsvImage.type(), range.lower)
+            val upperRange = Mat(hsvImage.size(), hsvImage.type(), range.upper)
+            val currentMask = Mat()
+            inRange(hsvImage, lowerRange, upperRange, currentMask)
+            add(roadMask, currentMask, roadMask)
+        }
 
-        inRange(hsvImage, lowerRedRange1, upperRedRange1, lowerRedMask)
-        inRange(hsvImage, lowerRedRange2, upperRedRange2, upperRedMask)
-
-        val redMask = Mat(hsvImage.rows(), hsvImage.cols(), CV_8UC1)
-        add(lowerRedMask, upperRedMask, redMask)
+        if (elevation == 2) {
+            val noiseKernel = getStructuringElement(MORPH_ELLIPSE, Size(3, 3))
+            morphologyEx(roadMask, roadMask, MORPH_OPEN, noiseKernel)
+        }
 
         // Used to bridge gaps caused by highlights, shadows, and white chain links in real camera images.
         val scaledKernelSize = (11 * resolutionFactor).toInt().coerceAtLeast(3)
         val kernelSize = if (scaledKernelSize % 2 == 0) scaledKernelSize + 1 else scaledKernelSize
         val roadKernel = getStructuringElement(MORPH_RECT, Size(kernelSize, kernelSize))
-        morphologyEx(redMask, redMask, MORPH_CLOSE, roadKernel)
-        showProcessingStep("08 Red Mask", redMask)
+        morphologyEx(roadMask, roadMask, MORPH_CLOSE, roadKernel)
 
-        return redMask
+        val cleanedMask = removeSmallMaskComponents(
+            roadMask,
+            minArea = minimumRoadComponentArea(elevation, resolutionFactor)
+        )
+        showProcessingStep("08 Level $elevation Road Mask", cleanedMask)
+
+        return cleanedMask
+    }
+
+
+    /**
+     * Computes the minimum connected-component area that is accepted as a road mask part.
+     *
+     * Arguments:
+     * - elevation: Road level of the currently processed mask.
+     * - resolutionFactor: Image upscaling factor used before color segmentation.
+     *
+     * Returns:
+     * - Minimum contour area in mask pixels.
+     *
+     * Behavior:
+     * - Uses a stricter threshold for blue level-2 roads because blue detection is more prone to isolated
+     *   artifacts in the current images.
+     * - Scales the area threshold with the squared resolution factor so the same physical road size is kept
+     *   when the image is processed at a higher resolution.
+     */
+    private fun minimumRoadComponentArea(elevation: Int, resolutionFactor: Double): Double {
+        val baseArea = if (elevation == 2) 80.0 else 40.0
+        return baseArea * resolutionFactor * resolutionFactor
+    }
+
+    /**
+     * Removes tiny disconnected blobs from a binary road mask before skeletonization.
+     *
+     * Arguments:
+     * - mask: One-channel binary mask where road pixels are white and background pixels are black.
+     * - minArea: Minimum contour area that should be preserved.
+     *
+     * Returns:
+     * - A cleaned binary mask containing only connected components whose contour area is at least [minArea].
+     *
+     * Behavior:
+     * - Detects external contours in the mask.
+     * - Discards contours below the area threshold because they are usually color noise, reflections, or
+     *   isolated pixels that would otherwise become false skeleton segments.
+     * - Draws all accepted contours into a fresh mask, preserving only plausible road regions.
+     */
+    private fun removeSmallMaskComponents(mask: Mat, minArea: Double): Mat {
+        val contours = MatVector()
+        findContours(mask.clone(), contours, RETR_EXTERNAL, CHAIN_APPROX_SIMPLE)
+
+        val cleanedMask = Mat(mask.rows(), mask.cols(), CV_8UC1, Scalar(0.0, 0.0, 0.0, 0.0))
+        for (i in 0 until contours.size().toInt()) {
+            val contour = contours[i.toLong()]
+            if (contourArea(contour) < minArea) continue
+
+            val acceptedContour = MatVector(1)
+            acceptedContour.put(0, contour)
+            drawContours(
+                cleanedMask,
+                acceptedContour,
+                -1,
+                Scalar(255.0, 255.0, 255.0, 0.0),
+                FILLED,
+                LINE_8,
+                Mat(),
+                Int.MAX_VALUE,
+                Point(0, 0)
+            )
+        }
+
+        return cleanedMask
     }
 
     // Finds all contours in the skeleton image and filters out short fragments.
@@ -501,7 +667,7 @@ class RoadDetection {
      * - Keeps endpoints and only adds intermediate points when the segment bends more than epsilon.
      * - This avoids creating hundreds of graph points while still keeping curves recognizable.
      */
-    private fun simplifyRoadSegment(points: List<RoadPoint>, epsilon: Double = 0.1): List<RoadPoint> {
+    private fun simplifyRoadSegment(points: List<RoadPoint>, epsilon: Double = 0.05): List<RoadPoint> {
         if (points.size <= 2) return points
 
         val start = points.first()
@@ -538,40 +704,174 @@ class RoadDetection {
     }
 
     /**
-     * Detects a red road network and returns graph-ready road segments.
+     * Adds short bridge segments between broken road ends that point toward each other.
      *
      * Arguments:
-     * - image: Source BGR image loaded with OpenCV.
+     * - segments: Detected road segments in world/table coordinates.
+     * - maxGapDistance: Maximum bridge length in centimeters.
+     * - maxForwardAngleDegrees: Search cone angle at the current endpoint.
+     * - maxDirectionMismatchDegrees: Maximum mismatch for the candidate endpoint facing back.
      *
      * Returns:
-     * - A list of road segments. Each segment is an ordered list of RoadPoint values in centimeters.
+     * - Original segments plus extra two-point bridge segments for accepted gaps.
      *
      * Behavior:
-     * - Extracts the table and computes pixel-to-centimeter scaling.
-     * - Builds a red mask and skeletonizes it to a one-pixel-wide centerline.
-     * - Treats skeleton pixels with degree != 2 as graph nodes. These are endpoints, crossings, and branches.
-     * - Walks from node to node through degree-2 pixels to extract individual road segments.
-     * - Simplifies each segment before returning it so RoadViewScene can create clean graph edges.
+     * - Only endpoints that occur once are considered. This avoids bridging from real crossings, where several
+     *   segments share the same endpoint.
+     * - A gap is accepted when both segment ends face each other within the configured angles.
+     * - Each endpoint can be used in at most one bridge; the closest and best-aligned candidate wins.
      */
-    fun detectRoadSegmentsRed(image: Mat): List<List<RoadPoint>> {
-        val (table, scaleX, scaleY) = extractTable(image)
+    fun bridgeSegmentGaps(
+        segments: List<List<RoadPoint>>,
+        maxGapDistance: Double = 3.0,
+        maxForwardAngleDegrees: Double = 60.0,
+        maxDirectionMismatchDegrees: Double = 45.0
+    ): List<List<RoadPoint>> {
+        if (maxGapDistance <= 0.0) return segments
+        if (segments.isEmpty()) return segments
 
-        val resolutionFactor = 1.5
-        val highResTable = Mat()
-        resize(
-            table,
-            highResTable,
-            Size(0, 0),
-            resolutionFactor,
-            resolutionFactor,
-            INTER_CUBIC
-        )
+        val endpoints = segmentEndpoints(segments)
+        val endpointCounts = endpoints
+            .groupingBy { endpointKey(it.point) }
+            .eachCount()
+        val deadEnds = endpoints.filter { endpointCounts[endpointKey(it.point)] == 1 }
+        val maxDistanceSquared = maxGapDistance * maxGapDistance
+        val minForwardDot = cos(maxForwardAngleDegrees.toRadians())
+        val minDirectionDot = cos(maxDirectionMismatchDegrees.toRadians())
 
-        val highResScaleX = scaleX / resolutionFactor
-        val highResScaleY = scaleY / resolutionFactor
+        val candidates = mutableListOf<GapCandidate>()
+        for (firstIndex in deadEnds.indices) {
+            for (secondIndex in firstIndex + 1 until deadEnds.size) {
+                val first = deadEnds[firstIndex]
+                val second = deadEnds[secondIndex]
+                if (first.segmentIndex == second.segmentIndex) continue
 
-        val redMask = extractRedMask(highResTable, resolutionFactor)
-        val skelImage = skeletonize(redMask)
+                val dx = second.point.x - first.point.x
+                val dy = second.point.y - first.point.y
+                val distanceSquared = dx * dx + dy * dy
+                if (distanceSquared > maxDistanceSquared) continue
+
+                val distance = sqrt(distanceSquared)
+                if (distance == 0.0) continue
+
+                val directionToSecondX = dx / distance
+                val directionToSecondY = dy / distance
+                val firstForwardDot = first.directionX * directionToSecondX + first.directionY * directionToSecondY
+                val secondForwardDot = second.directionX * -directionToSecondX + second.directionY * -directionToSecondY
+
+                if (firstForwardDot < minForwardDot || secondForwardDot < minDirectionDot) continue
+
+                val firstAnglePenalty = acos(firstForwardDot.coerceIn(-1.0, 1.0))
+                val secondAnglePenalty = acos(secondForwardDot.coerceIn(-1.0, 1.0))
+                candidates.add(GapCandidate(first, second, distance + firstAnglePenalty + secondAnglePenalty))
+            }
+        }
+
+        val usedEndpoints = mutableSetOf<Pair<Int, Boolean>>()
+        val bridgeSegments = mutableListOf<List<RoadPoint>>()
+
+        candidates
+            .sortedBy { it.score }
+            .forEach { candidate ->
+                val firstKey = candidate.first.segmentIndex to candidate.first.isStart
+                val secondKey = candidate.second.segmentIndex to candidate.second.isStart
+                if (firstKey in usedEndpoints || secondKey in usedEndpoints) return@forEach
+
+                usedEndpoints.add(firstKey)
+                usedEndpoints.add(secondKey)
+                bridgeSegments.add(listOf(candidate.first.point, candidate.second.point))
+            }
+
+        return segments + bridgeSegments
+    }
+
+    private fun segmentEndpoints(segments: List<List<RoadPoint>>): List<RoadEndpoint> {
+        val endpoints = mutableListOf<RoadEndpoint>()
+
+        segments.forEachIndexed { segmentIndex, segment ->
+            if (segment.size < 2) return@forEachIndexed
+
+            val start = segment.first()
+            val afterStart = segment[1]
+            normalizedDirection(afterStart, start)?.let { direction ->
+                endpoints.add(RoadEndpoint(segmentIndex, true, start, direction.first, direction.second))
+            }
+
+            val end = segment.last()
+            val beforeEnd = segment[segment.lastIndex - 1]
+            normalizedDirection(beforeEnd, end)?.let { direction ->
+                endpoints.add(RoadEndpoint(segmentIndex, false, end, direction.first, direction.second))
+            }
+        }
+
+        return endpoints
+    }
+
+    private fun normalizedDirection(from: RoadPoint, to: RoadPoint): Pair<Double, Double>? {
+        val dx = to.x - from.x
+        val dy = to.y - from.y
+        val length = sqrt(dx * dx + dy * dy)
+        if (length == 0.0) return null
+        return Pair(dx / length, dy / length)
+    }
+
+    private fun endpointKey(point: RoadPoint): Pair<Int, Int> {
+        return Pair((point.x * 1000).toInt(), (point.y * 1000).toInt())
+    }
+
+    /**
+     * Creates a stable grouping key for a road endpoint including its elevation.
+     *
+     * Arguments:
+     * - point: Endpoint in world/table coordinates.
+     *
+     * Returns:
+     * - A quantized x/y/elevation key.
+     *
+     * Behavior:
+     * - Uses millimeter-like x/y quantization to match existing endpoint grouping behavior.
+     * - Includes elevation so overlapping roads on different levels are not treated as the same endpoint.
+     */
+    private fun endpointElevationKey(point: RoadPoint): Triple<Int, Int, Int> {
+        return Triple((point.x * 1000).toInt(), (point.y * 1000).toInt(), point.elevation)
+    }
+
+    private fun Double.toRadians(): Double {
+        return this / 180.0 * PI
+    }
+
+    /**
+     * Extracts graph-ready road segments for exactly one elevation level.
+     *
+     * Arguments:
+     * - highResTable: Cropped table image in high-resolution BGR coordinates, used for debug visualization.
+     * - highResHsvTable: HSV version of [highResTable], precomputed by the caller for reuse.
+     * - highResScaleX: Conversion factor from high-resolution image pixels to centimeters on the x-axis.
+     * - highResScaleY: Conversion factor from high-resolution image pixels to centimeters on the y-axis.
+     * - resolutionFactor: Image upscaling factor used before color segmentation.
+     * - elevation: Road level to extract.
+     *
+     * Returns:
+     * - Ordered road segments for the requested elevation. Each point stores the same elevation.
+     *
+     * Behavior:
+     * - Builds the binary mask for the requested level from the shared HSV image.
+     * - Skeletonizes the mask and treats skeleton pixels with degree != 2 as graph nodes.
+     * - Walks between graph nodes through degree-2 pixels to produce individual road segments.
+     * - Simplifies each segment and bridges small same-level gaps before returning.
+     */
+    private fun detectRoadSegmentsForElevation(
+        highResTable: Mat,
+        highResHsvTable: Mat,
+        highResScaleX: Double,
+        highResScaleY: Double,
+        resolutionFactor: Double,
+        elevation: Int
+    ): List<List<RoadPoint>> {
+        val roadMask = extractRoadMaskFromHsv(highResHsvTable, elevation, resolutionFactor)
+        if (countNonZero(roadMask) == 0) return emptyList()
+
+        val skelImage = skeletonize(roadMask)
         val nodes = mutableSetOf<SkeletonPixel>()
         val visitedEdges = mutableSetOf<Long>()
 
@@ -595,7 +895,7 @@ class RoadDetection {
             val polyline = Mat()
             approxPolyDP(mergedAllRoad, polyline, 5.0, false)
             Draw_polyline_for_visualization(highResTable, polyline)
-            return listOf(convertToWorld(polyline, highResScaleX, highResScaleY))
+            return listOf(convertToWorld(polyline, highResScaleX, highResScaleY).map { it.copy(elevation = elevation) })
         }
 
         val segments = mutableListOf<List<RoadPoint>>()
@@ -622,19 +922,154 @@ class RoadDetection {
                 // Convert from image pixels into centimeters before simplification, because the Graph model
                 // works in world/table coordinates rather than raw image coordinates.
                 if (pixelPath.size >= 2) {
-                    val worldPath = pixelPath.map { RoadPoint(it.x * highResScaleX, it.y * highResScaleY) }
-                    //println("worldPath before simplify: ${worldPath.size}")
-                    //val simplified = simplifyRoadSegment(worldPath)
-                    //println("worldPath after simplify: ${simplified.size}")
-                    println("worldPath: ${worldPath.size}")
-                    segments.add(worldPath)
+                    val worldPath = pixelPath.map {
+                        RoadPoint(it.x * highResScaleX, it.y * highResScaleY, elevation)
+                    }
+                    val simplified = simplifyRoadSegment(worldPath)
+                    segments.add(simplified)
                 }
             }
         }
 
-        drawSegmentsForVisualization(highResTable, segments, highResScaleX, highResScaleY)
-        return segments
+        return bridgeSegmentGaps(segments)
     }
+
+    /**
+     * Adds transition segments between matching road ends on neighboring elevation levels.
+     *
+     * Arguments:
+     * - segments: Detected road segments from all supported elevation levels.
+     * - maxGapDistance: Maximum allowed transition length in centimeters.
+     * - maxForwardAngleDegrees: Search cone angle at the first endpoint.
+     * - maxDirectionMismatchDegrees: Maximum mismatch for the second endpoint facing back.
+     *
+     * Returns:
+     * - Original segments plus two-point transition segments between neighboring levels.
+     *
+     * Behavior:
+     * - Considers only endpoints that occur once, so normal crossings and branches are ignored.
+     * - Connects only neighboring elevation levels, for example 0 to 1 or 1 to 2.
+     * - Scores candidates by distance and angle, then assigns each endpoint to at most one transition.
+     */
+    fun connectElevationTransitions(
+        segments: List<List<RoadPoint>>,
+        maxGapDistance: Double = 3.0,
+        maxForwardAngleDegrees: Double = 75.0,
+        maxDirectionMismatchDegrees: Double = 60.0
+    ): List<List<RoadPoint>> {
+        if (maxGapDistance <= 0.0 || segments.isEmpty()) return segments
+
+        val endpoints = segmentEndpoints(segments)
+        val endpointCounts = endpoints
+            .groupingBy { endpointElevationKey(it.point) }
+            .eachCount()
+        val deadEnds = endpoints.filter { endpointCounts[endpointElevationKey(it.point)] == 1 }
+        val maxDistanceSquared = maxGapDistance * maxGapDistance
+        val minForwardDot = cos(maxForwardAngleDegrees.toRadians())
+        val minDirectionDot = cos(maxDirectionMismatchDegrees.toRadians())
+
+        val candidates = mutableListOf<GapCandidate>()
+        for (firstIndex in deadEnds.indices) {
+            for (secondIndex in firstIndex + 1 until deadEnds.size) {
+                val first = deadEnds[firstIndex]
+                val second = deadEnds[secondIndex]
+                if (first.segmentIndex == second.segmentIndex) continue
+                if (first.point.elevation == second.point.elevation) continue
+                if (abs(first.point.elevation - second.point.elevation) != 1) continue
+
+                val dx = second.point.x - first.point.x
+                val dy = second.point.y - first.point.y
+                val distanceSquared = dx * dx + dy * dy
+                if (distanceSquared > maxDistanceSquared) continue
+
+                val distance = sqrt(distanceSquared)
+                if (distance == 0.0) {
+                    candidates.add(GapCandidate(first, second, 0.0))
+                    continue
+                }
+
+                val directionToSecondX = dx / distance
+                val directionToSecondY = dy / distance
+                val firstForwardDot = first.directionX * directionToSecondX + first.directionY * directionToSecondY
+                val secondForwardDot = second.directionX * -directionToSecondX + second.directionY * -directionToSecondY
+
+                if (firstForwardDot < minForwardDot || secondForwardDot < minDirectionDot) continue
+
+                val firstAnglePenalty = acos(firstForwardDot.coerceIn(-1.0, 1.0))
+                val secondAnglePenalty = acos(secondForwardDot.coerceIn(-1.0, 1.0))
+                candidates.add(GapCandidate(first, second, distance + firstAnglePenalty + secondAnglePenalty))
+            }
+        }
+
+        val usedEndpoints = mutableSetOf<Pair<Int, Boolean>>()
+        val transitionSegments = mutableListOf<List<RoadPoint>>()
+
+        candidates
+            .sortedBy { it.score }
+            .forEach { candidate ->
+                val firstKey = candidate.first.segmentIndex to candidate.first.isStart
+                val secondKey = candidate.second.segmentIndex to candidate.second.isStart
+                if (firstKey in usedEndpoints || secondKey in usedEndpoints) return@forEach
+
+                usedEndpoints.add(firstKey)
+                usedEndpoints.add(secondKey)
+                transitionSegments.add(listOf(candidate.first.point, candidate.second.point))
+            }
+
+        return segments + transitionSegments
+    }
+
+    /**
+     * Detects a multi-level road network and returns graph-ready road segments.
+     *
+     * Arguments:
+     * - image: Source BGR image loaded with OpenCV.
+     *
+     * Returns:
+     * - A list of road segments. Each segment is an ordered list of RoadPoint values in centimeters.
+     *
+     * Behavior:
+     * - Extracts the table and computes pixel-to-centimeter scaling.
+     * - Builds one mask per supported road color and skeletonizes it to a one-pixel-wide centerline.
+     * - Treats skeleton pixels with degree != 2 as graph nodes. These are endpoints, crossings, and branches.
+     * - Walks from node to node through degree-2 pixels to extract individual road segments.
+     * - Simplifies each segment before returning it so RoadViewScene can create clean graph edges.
+     * - Adds short transition edges between matching dead ends of neighboring elevation levels.
+     */
+    fun detectRoadSegments(image: Mat): List<List<RoadPoint>> {
+        val (table, scaleX, scaleY) = extractTable(image)
+
+        val resolutionFactor = 1.0
+        val highResTable = Mat()
+        resize(
+            table,
+            highResTable,
+            Size(0, 0),
+            resolutionFactor,
+            resolutionFactor,
+            INTER_CUBIC
+        )
+
+        val highResScaleX = scaleX / resolutionFactor
+        val highResScaleY = scaleY / resolutionFactor
+        val highResHsvTable = convertToHsv(highResTable)
+
+        val segments = (0..2).flatMap { elevation ->
+            detectRoadSegmentsForElevation(
+                highResTable = highResTable,
+                highResHsvTable = highResHsvTable,
+                highResScaleX = highResScaleX,
+                highResScaleY = highResScaleY,
+                resolutionFactor = resolutionFactor,
+                elevation = elevation
+            )
+        }
+
+        val segmentsWithTransitions = connectElevationTransitions(segments)
+        drawSegmentsForVisualization(highResTable, segmentsWithTransitions, highResScaleX, highResScaleY)
+        return segmentsWithTransitions
+    }
+
 
     /**
      * Loads an image and detects its red roads as separate graph-ready segments.
@@ -647,12 +1082,12 @@ class RoadDetection {
      *
      * Behavior:
      * - Reads the image with OpenCV imread.
-     * - Delegates the image-processing work to RoadDetection.detectRoadSegmentsRed.
+     * - Delegates the image-processing work to RoadDetection.detectRoadSegments.
      * - Keeps crossings and branches as separate segment endpoints instead of forcing all roads into one path.
      */
     private fun detectRoadSegmentsFromImage(imagePath: String): List<List<RoadPoint>> {
         val image = imread(imagePath)
-        return detectRoadSegmentsRed(image)
+        return detectRoadSegments(image)
     }
 
     /**
@@ -691,12 +1126,12 @@ class RoadDetection {
             val existingPoint = graphPoints.firstOrNull { point ->
                 val dx = point.getX() - roadPoint.x
                 val dy = point.getY() - roadPoint.y
-                sqrt(dx * dx + dy * dy) <= 1.0
+                point.getElevation() == roadPoint.elevation && sqrt(dx * dx + dy * dy) <= 1.0
             }
 
             if (existingPoint != null) return existingPoint
 
-            val graphPoint = Point(roadPoint.x, roadPoint.y, 0, graph)
+            val graphPoint = Point(roadPoint.x, roadPoint.y, roadPoint.elevation, graph)
             graphPoints.add(graphPoint)
             return graphPoint
         }

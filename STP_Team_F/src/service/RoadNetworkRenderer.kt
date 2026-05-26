@@ -34,9 +34,15 @@ import kotlin.math.max
 import kotlin.math.sin
 import kotlin.math.sqrt
 
-const val TEST_IMG_PATH = "resources/roadExamples/road_level1.png"
+const val TEST_IMG_PATH = "resources/roadExamples/road_with_levels4.png"
 const val ROAD_STROKE_WIDTH = 7.0
 const val ENDPOINT_LENGTH = 40.0
+private val LEVEL_ZERO_ROAD_COLOR = Colors.BLACK
+private val LEVEL_ONE_ROAD_COLOR = Colors["#2e6b4f"]
+private val LEVEL_TWO_ROAD_COLOR = Colors["#2e5f8f"]
+private val COLORBLIND_LEVEL_ZERO_ROAD_COLOR = Colors["#202020"]
+private val COLORBLIND_LEVEL_ONE_ROAD_COLOR = Colors["#666666"]
+private val COLORBLIND_LEVEL_TWO_ROAD_COLOR = Colors["#b0b0b0"]
 
 data class GraphScreenTransform(
     private val minX: Double,
@@ -419,8 +425,10 @@ private fun Container.drawNearestRoad(
         val c1x = if (point is Source) linkPos + tension else -linkPos - tension
         val c2x = if (point is Source) localX - tension else localX + tension
 
+        val roadColor = roadColorForElevation(maxOf(point.getElevation(), nearestPoint.getElevation()))
+
         graphics {
-            stroke(Colors.BLACK, StrokeInfo(thickness = streetWidth)) {
+            stroke(roadColor, StrokeInfo(thickness = streetWidth)) {
                 moveTo(moveX, 0.0)
                 cubicTo(
                     c1x, 0.0,
@@ -488,24 +496,49 @@ fun drawGraphToBitmap(graph: Graph, width: Int, height: Int): Bitmap {
         lineWidth = streetWidth
         lineCap = LineCap.ROUND
         lineJoin = LineJoin.ROUND
-        strokeStyle = Colors.BLACK
 
-        // Create one big path.
-        beginPath()
         // For every edge in the graph
         for (edge in graph.getEdges()) {
             // get the coordinates of the start- and endpoint
             val startPoint = edge.getStartPoint()
             val target = edge.getEndPoint()
+            strokeStyle = roadColorForElevation(maxOf(startPoint.getElevation(), target.getElevation()))
 
             // and add a line between them to the path.
+            beginPath()
             moveTo(transform.screenX(startPoint.getX()), transform.screenY(startPoint.getY()))
             lineTo(transform.screenX(target.getX()), transform.screenY(target.getY()))
+            stroke()
         }
-        // Finally draw the path that contains all edges.
-        stroke()
     }
     return bitmapImg
+}
+
+/**
+ * Selects the visible road color for a graph edge elevation.
+ *
+ * Arguments:
+ * - elevation: Highest elevation of the edge endpoints.
+ *
+ * Returns:
+ * - A subtle road color for the current UI color mode.
+ *
+ * Behavior:
+ * - Keeps elevated roads distinguishable in both colorful and colorblind mode.
+ * - Falls back to the level-0 color for unsupported or unknown elevations.
+ */
+private fun roadColorForElevation(elevation: Int) = if (UI.colorBlind) {
+    when (elevation) {
+        1 -> COLORBLIND_LEVEL_ONE_ROAD_COLOR
+        2 -> COLORBLIND_LEVEL_TWO_ROAD_COLOR
+        else -> COLORBLIND_LEVEL_ZERO_ROAD_COLOR
+    }
+} else {
+    when (elevation) {
+        1 -> LEVEL_ONE_ROAD_COLOR
+        2 -> LEVEL_TWO_ROAD_COLOR
+        else -> LEVEL_ZERO_ROAD_COLOR
+    }
 }
 
 // Uses the levels graph instead of constructors graph, if it isn't empty.
