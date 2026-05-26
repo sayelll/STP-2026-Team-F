@@ -128,7 +128,7 @@ class DomainModelTest {
 
         // Check that removeVehicle updates the stored vehicle list.
         val vehicle = Vehicle(
-            type = VehicleType.CAR,
+            type = VehicleType.BLUECAR,
             currentPoint = Point(0.0, 0.0, 0, secondGraph),
             color = "black",
             id = 99,
@@ -351,6 +351,57 @@ class DomainModelTest {
     }
 
     @Test
+    fun endpointsCloseToRoadRequiresEverySourceAndSinkNearRoadPoint() {
+        val graph = Graph()
+        val source = Source(
+            x = 0.0,
+            y = 0.0,
+            direction = 0.0,
+            spawnRate = 1.0,
+            color = "red",
+            spawnCount = 0,
+            graph = graph,
+            elevation = 0,
+            maxSpawnCount = 0,
+            vehicleSpawnQueue = mutableListOf()
+        )
+        val nearSink = Sink(10.0, 0.0, 0, "red", 0, graph)
+        val farSink = Sink(100.0, 0.0, 0, "red", 0, graph)
+
+        Point(1.0, 0.0, 0, graph)
+        Point(11.0, 0.0, 0, graph)
+
+        assertTrue(graph.areEndpointsCloseToRoad(listOf(source), listOf(nearSink), maxDistance = 2.0))
+        assertFalse(graph.areEndpointsCloseToRoad(listOf(source), listOf(nearSink, farSink), maxDistance = 2.0))
+    }
+
+    @Test
+    fun endpointAlignmentRequiresDirectionToMatchNearestRoadPoint() {
+        val graph = Graph()
+        val source = Source(
+            x = 0.0,
+            y = 1.0,
+            direction = 0.0,
+            spawnRate = 1.0,
+            color = "red",
+            spawnCount = 0,
+            graph = graph,
+            elevation = 0,
+            maxSpawnCount = 0,
+            vehicleSpawnQueue = mutableListOf()
+        )
+        val sink = Sink(10.0, 1.0, 0, "red", 0, graph)
+
+        val roadStart = Point(1.0, 0.0, 0, graph)
+        val roadEnd = Point(9.0, 0.0, 0, graph)
+        graph.addEdge(Edge(roadStart, roadEnd, 8.0, graph))
+
+        assertTrue(graph.isEndpointCloseToRoadAndAligned(source, directionDegrees = 0.0, maxDistance = 2.0, maxAngleDifferenceDegrees = 10.0))
+        assertFalse(graph.isEndpointCloseToRoadAndAligned(source, directionDegrees = 90.0, maxDistance = 2.0, maxAngleDifferenceDegrees = 10.0))
+        assertTrue(graph.isEndpointCloseToRoadAndAligned(sink, directionDegrees = 0.0, maxDistance = 2.0, maxAngleDifferenceDegrees = 10.0))
+    }
+
+    @Test
     fun vehicleTest() {
         // Create two RoadNetworks and one vehicle that starts in the first RoadNetwork.
         val level = createTestLevel(
@@ -362,7 +413,7 @@ class DomainModelTest {
             description = "Second level with vehicle"
         )
         val graph = Graph()
-        val vehicleType = VehicleType.CAR
+        val vehicleType = VehicleType.BLUECAR
         val targetPoint = Point(10.0, 10.0, 0, graph)
         val vehicle = Vehicle(
             type = vehicleType,
@@ -399,7 +450,7 @@ class DomainModelTest {
 
         // Create another vehicle with a path to test movement with update.
         val movingVehicle = Vehicle(
-            type = VehicleType.CAR,
+            type = VehicleType.BLUECAR,
             currentPoint = Point(0.0, 0.0, 0, graph),
             color = "red",
             id = 2,
@@ -434,7 +485,7 @@ class DomainModelTest {
             description = "Level for point"
         )
         val vehicle = Vehicle(
-            type = VehicleType.CAR,
+            type = VehicleType.BLUECAR,
             currentPoint = point,
             color = "yellow",
             id = 3,
@@ -559,7 +610,7 @@ class DomainModelTest {
     @Test
     fun vehicleTypeTest() {
         // Create a vehicle type with speed, name, and acceleration.
-        val vehicleType = VehicleType.CAR
+        val vehicleType = VehicleType.BLUECAR
 
         // Check all vehicle type values.
         assertEquals(130.0, vehicleType.getSpeed())

@@ -45,6 +45,16 @@ class Source(
 
     // Spawn-Logik
 
+    fun addVehicle(type: VehicleType){
+        vehicleSpawnQueue.add(type)
+    }
+
+    fun removeVehicle(type: VehicleType) {
+        val index = vehicleSpawnQueue.indexOfFirst { it == type }
+        if (index != -1) {
+            vehicleSpawnQueue.removeAt(index)
+        }
+    }
     // Increases the internal spawn timer by the elapsed delta time.
     fun updateTimer(dt: Double) {
         spawnTimer += dt

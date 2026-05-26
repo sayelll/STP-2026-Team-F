@@ -70,11 +70,11 @@ class LevelJsonStoreTest {
         val loadedVehicle = loadedVehicles.first()
         assertEquals(1, loadedVehicle.getId())
         assertEquals("blue", loadedVehicle.getColor())
-        assertEquals(VehicleType.CAR, loadedVehicle.getType())
-        assertEquals(VehicleType.CAR.getName(), loadedVehicle.getType().getName())
-        assertEquals(VehicleType.CAR.getSpeed(), loadedVehicle.getType().getSpeed())
-        assertEquals(VehicleType.CAR.getAcceleration(), loadedVehicle.getType().getAcceleration())
-        assertEquals(VehicleType.CAR.getLength(), loadedVehicle.getType().getLength())
+        assertEquals(VehicleType.BLUECAR, loadedVehicle.getType())
+        assertEquals(VehicleType.BLUECAR.getName(), loadedVehicle.getType().getName())
+        assertEquals(VehicleType.BLUECAR.getSpeed(), loadedVehicle.getType().getSpeed())
+        assertEquals(VehicleType.BLUECAR.getAcceleration(), loadedVehicle.getType().getAcceleration())
+        assertEquals(VehicleType.BLUECAR.getLength(), loadedVehicle.getType().getLength())
         assertEquals(10.0, loadedVehicle.getCurrentPoint().getX())
         assertEquals(20.0, loadedVehicle.getCurrentPoint().getY())
         // Compares variables from the loaded Vehicle path to those set in createTestLevel().
@@ -102,7 +102,7 @@ class LevelJsonStoreTest {
         graph.addEdge(Edge(source, sink, 15.0, graph))
 
         Vehicle(
-            type = VehicleType.CAR,
+            type = VehicleType.BLUECAR,
             currentPoint = source,
             color = "blue",
             id = 1,
