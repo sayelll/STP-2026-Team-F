@@ -4,11 +4,18 @@ import korlibs.image.bitmap.Bitmap
 import korlibs.image.bitmap.NativeImage
 import korlibs.image.bitmap.context2d
 import korlibs.image.color.Colors
+import korlibs.korge.input.onClick
 import korlibs.korge.view.Container
+import korlibs.korge.view.circle
 import korlibs.korge.view.container
 import korlibs.korge.view.graphics
 import korlibs.korge.view.image
+import korlibs.korge.view.position
+import korlibs.korge.view.roundRect
+import korlibs.korge.view.xy
 import korlibs.math.geom.Angle
+import korlibs.math.geom.RectCorners
+import korlibs.math.geom.Size2D
 import korlibs.math.geom.vector.LineCap
 import korlibs.math.geom.vector.LineJoin
 import korlibs.math.geom.vector.StrokeInfo
@@ -17,6 +24,7 @@ import model.Level
 import model.Point
 import model.Sink
 import model.Source
+import model.VehicleType
 import utils.UI
 import utils.renderSink
 import utils.renderSource
@@ -62,7 +70,8 @@ data class GraphVals(
     val graph: Graph,
     val graphSource: Source,
     val graphSinks: List<Sink>,
-    val simulationLayer: Container
+    val simulationLayer: Container,
+    var conts: Pair<Container,Container>
 )
 
 fun Container.startLevel(
@@ -109,19 +118,254 @@ fun Container.startLevel(
     val simulationLayer = container()
 
     // Draw source and sink from level
-    drawSource(level.getSource())
+    var drawContainer = drawSource(level.getSource())
     sinks.forEach { sink -> drawSink(sink)}
 
-    return GraphVals(transform, graph, graphSource, graphSinks, simulationLayer)
+    return GraphVals(transform, graph, graphSource, graphSinks, simulationLayer,drawContainer)
 }
 
-private fun Container.drawSource(source: Source) {
+private fun Container.drawSource(source: Source): Pair<Container,Container> {
     val posX = source.getScreenX()
     val posY = source.getScreenY()
     val directionDeg = source.getDirection()
 
+    val spawnConfig= SourceConfigService(source,"Spawnrate").apply {
+        xy(5,25)
+    }
+    ///
+    /// RED
+    ///
+
+    val redCarConfig= SourceConfigService(source,"Red Cars", VehicleType.REDCAR).apply{
+        xy(5,10)
+    }
+    val redBikeConfig= SourceConfigService(source,"Red Bikes", VehicleType.REDMOTORCYCLE).apply{
+        xy(5,30)
+    }
+    val redTruckConfig= SourceConfigService(source,"Red Trucks", VehicleType.REDTRUCK).apply{
+        xy(5,50)
+    }
+
+    ///
+    /// BLUE
+    ///
+    val blueCarConfig= SourceConfigService(source,"Blue Cars", VehicleType.BLUECAR).apply{
+        xy(5,10)
+    }
+    val blueBikeConfig= SourceConfigService(source,"Blue Bikes", VehicleType.BLUEMOTORCYCLE).apply{
+        xy(5,30)
+    }
+    val blueTruckConfig= SourceConfigService(source,"Blue Trucks", VehicleType.BLUETRUCK).apply{
+        xy(5,50)
+    }
+    ///
+    /// YELLOW
+    ///
+    val yellowCarConfig= SourceConfigService(source,"Yellow Cars", VehicleType.YELLOWCAR).apply{
+        xy(5,10)
+    }
+    val yellowBikeConfig= SourceConfigService(source,"Yellow Bikes", VehicleType.YELLOWMOTORCYCLE).apply{
+        xy(5,30)
+    }
+    val yellowTruckConfig= SourceConfigService(source,"Yellow Trucks", VehicleType.YELLOWTRUCK).apply{
+        xy(5,50)
+    }
+    ///
+    /// GREEN
+    ///
+    val greenCarConfig= SourceConfigService(source,"Green Cars", VehicleType.GREENCAR).apply{
+        xy(5,10)
+    }
+    val greenBikeConfig= SourceConfigService(source,"Green Bikes", VehicleType.GREENMOTORCYCLE).apply{
+        xy(5,30)
+    }
+    val greenTruckConfig= SourceConfigService(source,"Green Trucks", VehicleType.GREENTRUCK).apply{
+        xy(5,50)
+    }
+    ///
+    /// Window - Red
+    ///
+    val configWindowRed = container {
+        position(source.getX(),source.getY()-90.0)
+        roundRect(
+            Size2D(160.0, 70.0),
+            RectCorners(8.0, 8.0,8.0,8.0),
+            Colors.LIGHTGRAY
+        )
+
+        addChild(redCarConfig)
+        addChild(redBikeConfig)
+        addChild(redTruckConfig)
+
+        visible = false
+    }
+    ///
+    /// Window - Blue
+    ///
+    val configWindowBlue = container {
+        position(source.getX(),source.getY()-90.0)
+        roundRect(
+            Size2D(160.0, 70.0),
+            RectCorners(8.0, 8.0,8.0,8.0),
+            Colors.LIGHTGRAY
+        )
+        addChild(blueCarConfig)
+        addChild(blueBikeConfig)
+        addChild(blueTruckConfig)
+
+        visible = false
+    }
+    ///
+    /// Window - Yellow
+    ///
+    val configWindowYellow = container {
+        position(source.getX(),source.getY()-90.0)
+        roundRect(
+            Size2D(160.0, 70.0),
+            RectCorners(8.0, 8.0,8.0,8.0),
+            Colors.LIGHTGRAY
+        )
+        addChild(yellowCarConfig)
+        addChild(yellowBikeConfig)
+        addChild(yellowTruckConfig)
+
+        visible = false
+    }
+    ///
+    /// Window - Green
+    ///
+    val configWindowGreen = container {
+        position(source.getX(),source.getY()-90.0)
+        roundRect(
+            Size2D(160.0, 70.0),
+            RectCorners(8.0, 8.0,8.0,8.0),
+            Colors.LIGHTGRAY
+        )
+        addChild(greenCarConfig)
+        addChild(greenBikeConfig)
+        addChild(greenTruckConfig)
+
+        visible = false
+    }
+
+    ///
+    ///
+    ///
+
+    val configWindowColors = container {
+        position(source.getX(),source.getY()-140.0)
+        roundRect(
+            Size2D(160.0, 45.0),
+            RectCorners(8.0, 8.0,8.0,8.0),
+            Colors.LIGHTGRAY
+        )
+        addChild(spawnConfig)
+
+        // Kreis 1
+        circle(radius = 8.0) {
+            x = 20.0
+            y = 5.5
+            fill = Colors.RED
+
+            onClick {
+                configWindowRed.visible = !configWindowRed.visible
+                configWindowBlue.visible = false
+                configWindowGreen.visible = false
+                configWindowYellow.visible = false
+            }
+        }
+
+        // Kreis 2
+        circle(radius = 8.0) {
+            x = 55.0
+            y = 5.5
+            fill = Colors.BLUE
+
+            onClick {
+                configWindowBlue.visible = !configWindowBlue.visible
+                configWindowRed.visible = false
+                configWindowGreen.visible = false
+                configWindowYellow.visible = false
+            }
+        }
+
+        // Kreis 3
+        circle(radius = 8.0) {
+            x = 90.0
+            y = 5.5
+            fill = Colors.YELLOW
+
+            onClick {
+                configWindowYellow.visible = !configWindowYellow.visible
+                configWindowRed.visible = false
+                configWindowGreen.visible = false
+                configWindowBlue.visible = false
+            }
+        }
+
+        // Kreis 4
+        circle(radius = 8.0) {
+            x = 125.0
+            y = 5.5
+            fill = Colors.GREEN
+
+            onClick {
+                configWindowGreen.visible = !configWindowGreen.visible
+                configWindowRed.visible = false
+                configWindowBlue.visible = false
+                configWindowYellow.visible = false
+            }
+        }
+
+        visible = false
+    }
+
+
     container { drawNearestRoad(source, posX, posY, directionDeg) }
-    container { renderSource(posX, posY, directionDeg, source.getColor()) }
+    container {
+        renderSource(posX, posY, directionDeg, source.getColor())
+        onClick {
+            configWindowColors.visible=!configWindowColors.visible
+            configWindowGreen.visible = false
+            configWindowRed.visible = false
+            configWindowBlue.visible = false
+            configWindowYellow.visible = false
+
+            redCarConfig.update()
+            redCarConfig.update(0)
+            redBikeConfig.update()
+            redBikeConfig.update(0)
+            redTruckConfig.update()
+            redTruckConfig.update(0)
+
+            blueCarConfig.update()
+            blueCarConfig.update(0)
+            blueBikeConfig.update()
+            blueBikeConfig.update(0)
+            blueTruckConfig.update()
+            blueTruckConfig.update(0)
+
+            yellowCarConfig.update()
+            yellowCarConfig.update(0)
+            yellowBikeConfig.update()
+            yellowBikeConfig.update(0)
+            yellowTruckConfig.update()
+            yellowTruckConfig.update(0)
+
+            greenCarConfig.update()
+            greenCarConfig.update(0)
+            greenBikeConfig.update()
+            greenBikeConfig.update(0)
+            greenTruckConfig.update()
+            greenTruckConfig.update(0)
+        }
+    }
+    val root =container {  }
+    root.addChild(configWindowRed)
+    root.addChild(configWindowBlue)
+    root.addChild(configWindowYellow)
+    root.addChild(configWindowGreen)
+    return Pair(root,configWindowColors)
 }
 
 // Depending on the type and screen position, choose the right visual for the source or sink

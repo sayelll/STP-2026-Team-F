@@ -307,7 +307,7 @@ class VehicleLogicTest {
 }
 
 private fun testVehicleType(speed: Double = 36.0, acceleration: Double = 100.0): VehicleType {
-    return VehicleType.CAR
+    return VehicleType.BLUECAR
 }
 
 private fun createTestLevel(graph: Graph, description: String): Level {

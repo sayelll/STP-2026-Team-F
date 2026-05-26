@@ -128,7 +128,7 @@ class DomainModelTest {
 
         // Check that removeVehicle updates the stored vehicle list.
         val vehicle = Vehicle(
-            type = VehicleType.CAR,
+            type = VehicleType.BLUECAR,
             currentPoint = Point(0.0, 0.0, 0, secondGraph),
             color = "black",
             id = 99,
@@ -413,7 +413,7 @@ class DomainModelTest {
             description = "Second level with vehicle"
         )
         val graph = Graph()
-        val vehicleType = VehicleType.CAR
+        val vehicleType = VehicleType.BLUECAR
         val targetPoint = Point(10.0, 10.0, 0, graph)
         val vehicle = Vehicle(
             type = vehicleType,
@@ -450,7 +450,7 @@ class DomainModelTest {
 
         // Create another vehicle with a path to test movement with update.
         val movingVehicle = Vehicle(
-            type = VehicleType.CAR,
+            type = VehicleType.BLUECAR,
             currentPoint = Point(0.0, 0.0, 0, graph),
             color = "red",
             id = 2,
@@ -485,7 +485,7 @@ class DomainModelTest {
             description = "Level for point"
         )
         val vehicle = Vehicle(
-            type = VehicleType.CAR,
+            type = VehicleType.BLUECAR,
             currentPoint = point,
             color = "yellow",
             id = 3,
@@ -610,7 +610,7 @@ class DomainModelTest {
     @Test
     fun vehicleTypeTest() {
         // Create a vehicle type with speed, name, and acceleration.
-        val vehicleType = VehicleType.CAR
+        val vehicleType = VehicleType.BLUECAR
 
         // Check all vehicle type values.
         assertEquals(130.0, vehicleType.getSpeed())

@@ -18,9 +18,14 @@ import korlibs.math.geom.*
 import kotlinx.coroutines.launch
 import utils.UI
 import utils.renderButton
-import model.Point
+import korlibs.korge.view.container
+import korlibs.korge.view.roundRect
+import korlibs.korge.view.xy
 import model.*
+import model.Point
 import service.RoadDetection
+import service.SourceConfigService
+import service.VehicleRenderer
 import utils.Constants
 import service.startLevel
 import service.sinkDirectionDegrees
@@ -33,7 +38,7 @@ class RoadViewScene(
 ) : Scene() {
     override suspend fun SContainer.sceneMain() {
         // Starts graph logic, including drawing sinks, sources and the graph
-        val (transform, graph, source, sink, simulationLayer) = startLevel(level, graph)
+        val (transform, graph, source, sink, simulationLayer,drawContainer) = startLevel(level, graph)
 
         val xDist = 30.0                                        // Distance from the edges of the screen on the x-Axis
         val extenderWidth = 70.0                                // Width of the +/- button
@@ -116,6 +121,11 @@ class RoadViewScene(
 
                         simulationRunning = true
                         simulationStartNotice(null)
+                        drawContainer.first.children.forEach {
+                            it.visible = false
+                        }
+                        drawContainer.second.visible=false
+
 
                         // simulate vehicle on the simulation layer
                         fun pathWeight(path: List<Point>): Double {

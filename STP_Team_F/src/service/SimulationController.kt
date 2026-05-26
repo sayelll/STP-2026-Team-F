@@ -55,7 +55,7 @@ class SimulationController(
                     val vehicle = Vehicle(
                         type = type,
                         currentPoint = path.first(),
-                        color = source.getColor(),
+                        color = type.getColor(),
                         id = nextVehicleId++,
                         roadNetwork = roadNetwork,
                         path = path.drop(1).toMutableList()

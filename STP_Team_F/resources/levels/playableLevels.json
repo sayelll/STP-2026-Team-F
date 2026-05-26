@@ -59,7 +59,8 @@
           "name": "Car",
           "speed": 50.0,
           "acceleration": 2.0,
-          "length": 4.0
+          "length": 4.0,
+          "color": "red"
         }
       ],
       "spawnTimer": 5.0
@@ -96,7 +97,8 @@
           "name": "Car",
           "speed": 50.0,
           "acceleration": 2.0,
-          "length": 4.0
+          "length": 4.0,
+          "color": "red"
         }
       ],
       "spawnTimer": 5.0
@@ -133,7 +135,8 @@
           "name": "Car",
           "speed": 50.0,
           "acceleration": 2.0,
-          "length": 4.0
+          "length": 4.0,
+          "color": "red"
         }
       ],
       "spawnTimer": 5.0
@@ -170,7 +173,8 @@
           "name": "Car",
           "speed": 50.0,
           "acceleration": 2.0,
-          "length": 4.0
+          "length": 4.0,
+          "color": "red"
         }
       ],
       "spawnTimer": 5.0
@@ -207,7 +211,8 @@
           "name": "Car",
           "speed": 50.0,
           "acceleration": 2.0,
-          "length": 4.0
+          "length": 4.0,
+          "color": "red"
         }
       ],
       "spawnTimer": 5.0
@@ -244,7 +249,8 @@
           "name": "Car",
           "speed": 50.0,
           "acceleration": 2.0,
-          "length": 4.0
+          "length": 4.0,
+          "color": "red"
         }
       ],
       "spawnTimer": 5.0
@@ -281,7 +287,8 @@
           "name": "Car",
           "speed": 50.0,
           "acceleration": 2.0,
-          "length": 4.0
+          "length": 4.0,
+          "color": "red"
         }
       ],
       "spawnTimer": 5.0
@@ -318,7 +325,8 @@
           "name": "Car",
           "speed": 50.0,
           "acceleration": 2.0,
-          "length": 4.0
+          "length": 4.0,
+          "color": "red"
         }
       ],
       "spawnTimer": 5.0
@@ -355,7 +363,8 @@
           "name": "Car",
           "speed": 50.0,
           "acceleration": 2.0,
-          "length": 4.0
+          "length": 4.0,
+          "color": "red"
         }
       ],
       "spawnTimer": 5.0
