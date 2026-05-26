@@ -86,7 +86,6 @@ class SettingsScene (
                         }.clicked {
                             UI.colorBlind = !UI.colorBlind
                             text.text = if (UI.colorBlind) "Ausschalten" else "Anschalten"
-                            print("colorblind is $UI.colorBlind")
                         }
                     }
                 }
