@@ -17,26 +17,90 @@ import service.ROAD_STROKE_WIDTH
 
 // A collection of static values, used all around the utils.UI
 object UI {
-    const val SCALE = 1.0                                                                   // Changes the size of the entire window and fits the utils.UI to it, keeping all of its ratios [default = 1.0]
-    const val HIDE_BUTTONS = true                                                           // Hides uiButtons to have fancier buttons [default = true]
+    const val SCALE = 1.0                                           // Changes the size of the entire window and fits the utils.UI to it, keeping all of its ratios [default = 1.0]
+    const val HIDE_BUTTONS = true                                   // Hides uiButtons to have fancier buttons [default = true]
 
-    const val WINDOW_WIDTH = 1080                                                           // Size of the entire window on the x-Axis [default = 1080]
-    const val WINDOW_HEIGHT = 600                                                           // Size of the entire window on the y-Axis [default = 600]
-    val BACKGROUND_COLOR = Colors["#a2a2a2"]
+    const val WINDOW_WIDTH = 1080                                   // Size of the entire window on the x-Axis [default = 1080]
+    const val WINDOW_HEIGHT = 600                                   // Size of the entire window on the y-Axis [default = 600]
+    val BACKGROUND_COLOR = Colors["#a2a2a2"]                        // Background color of all scenes
 
-    const val BUTTON_HEIGHT = 30                                                            // Height of all buttons
-    const val BUTTON_WIDTH = 240                                                            // Width of the standard buttons
-    val DEFAULT_BUTTON_SIZE = Size(BUTTON_WIDTH, BUTTON_HEIGHT)                             // Size of the default buttons used in all scenes
+    const val BUTTON_HEIGHT = 30.0                                  // Height of all buttons
+    const val BUTTON_WIDTH = 240.0                                  // Width of the standard buttons
+    val DEFAULT_BUTTON_SIZE = Size(BUTTON_WIDTH, BUTTON_HEIGHT)     // Size of the default buttons used in all scenes
     const val BUTTON_TEXT_SIZE = 18
+    const val Y_POS = 560.0                                         // Position of all buttons on the y-Axis
 
-    const val Y_POS = 560.0                                                                 // Position of all buttons on the y-Axis
+    var colorBlind = false
 }
 
+// The Colors used for level objects like vehicles, sinks and sources
+object LevelColors {
+    val RED = Colors.RED
+    val BLUE = Colors.BLUE
+    val GREEN = Colors.GREEN
+    val YELLOW = Colors.YELLOW
+    val PURPLE = Colors.PURPLE
+    val CYAN = Colors.CYAN
+}
+
+/**
+ * Converts a color name String to the RGBA value
+ *
+ * Arguments:
+ * - called on a String variable
+ *
+ * Returns:
+ * - RGBA value
+ */
+fun String.toRGBA(): RGBA {
+    return when (lowercase()) {
+        "red" -> LevelColors.RED
+        "blue" -> LevelColors.BLUE
+        "green" -> LevelColors.GREEN
+        "yellow" -> LevelColors.YELLOW
+        "purple" -> LevelColors.PURPLE
+        "cyan" -> LevelColors.CYAN
+        else -> Colors[this]
+    }
+}
+
+/**
+ * Converts an RGBA (like Colors.*) value to the colorblind letter
+ *
+ * Arguments:
+ * - called on an RGBA variable
+ *
+ * Returns:
+ * - single letter in form of a String
+ */
+fun RGBA.toLetter(): String {
+    return when (this) {
+        LevelColors.RED -> "A"
+        LevelColors.BLUE -> "B"
+        LevelColors.GREEN -> "C"
+        LevelColors.YELLOW -> "D"
+        LevelColors.PURPLE -> "E"
+        LevelColors.CYAN -> "F"
+        else -> toString()
+    }
+}
+
+/**
+ * Renders a button overlay, to replace uiButton appearance
+ *
+ * Arguments:
+ * - width, height: size of the button
+ * - text: takes a String and puts it as text in the middle of the button
+ * - color: changes the color of the button, the alpha stays somewhat transparent though
+ *
+ * Returns:
+ * - Nothing, just visualizes the button
+ */
 fun Container.renderButton(
-    width : Int = UI.BUTTON_WIDTH,
-    height : Int = UI.BUTTON_HEIGHT,
-    text : String = "",
-    color : RGBA = Colors.BLACK,) {
+    width: Double = UI.BUTTON_WIDTH,
+    height: Double = UI.BUTTON_HEIGHT,
+    text: String = "",
+    color: RGBA = Colors.BLACK,) {
 
     roundRect(Size(width, height), RectCorners(15), color) {
         alpha = 0.4
@@ -48,10 +112,24 @@ fun Container.renderButton(
     }
 }
 
+/**
+ * Render a rectangle for vehicles to come out of.
+ * with a colored arrow indicating the color of the required vehicle color.
+ * When using colorblind mode, the arrow is replaced by a letter, corresponding to the vehicle 'color'
+ *
+ * Arguments:
+ * - posX, posY: coordinates of the source
+ * - directionDeg: angle (degree) the source is facing
+ * - colorBlind: current setting off colorblind mode (true = on)
+ *
+ * Returns:
+ * - Nothing, just visualizes the source
+ */
 fun Container.renderSource(
-    posX : Double,
-    posY : Double,
-    directionDeg : Double
+    posX: Double,
+    posY: Double,
+    directionDeg: Double,
+    symbolColor: String
 ) {
     x = posX
     y = posY
@@ -61,30 +139,27 @@ fun Container.renderSource(
     solidRect(ENDPOINT_LENGTH / 1.5, ROAD_STROKE_WIDTH * 3.5, Colors.BLACK) {
         centered
     }
-
-
-    // Colored triangle shows which color the sinks requires
-    val arrow = graphics {
-        fill(Colors.RED) {
-            moveTo(4.0, 0.0)
-            lineTo(-4.0, -5.0)
-            lineTo(-4.0, 5.0)
-            close()
-        }
-    }
-
-    // Letter to replace color as an indicator
-    val letter = text("A", 20, alignment = TextAlignment.MIDDLE_CENTER)
-    arrow.alpha = 1.0
-    letter.alpha = 0.0  // temp
-
-    // TODO: if colorblind mode is active turn on letter and turn off arrow and vice versa
+    renderSymbol(directionDeg, symbolColor)
 }
 
+/**
+ * Renders a funnel for vehicles to drive into,
+ * with a colored arrow indicating the color of the required vehicle color.
+ * When using colorblind mode, the arrow is replaced by a letter, corresponding to the vehicle 'color'
+ *
+ * Arguments:
+ * - posX, posY: coordinates of the source
+ * - directionDeg: angle (degree) the source is facing
+ * - colorBlind: current setting off colorblind mode (true = on)
+ *
+ * Returns:
+ * - Nothing, just visualizes the sink
+ */
 fun Container.renderSink(
-    posX : Double,
-    posY : Double,
-    directionDeg : Double
+    posX: Double,
+    posY: Double,
+    directionDeg: Double,
+    symbolColor: String,
 ) {
     rotation = Angle.fromDegrees(directionDeg)
 
@@ -118,21 +193,31 @@ fun Container.renderSink(
             close()
         }
     }
+    renderSymbol(directionDeg, symbolColor)
+}
 
-    // Colored triangle shows which color the sinks requires
-    val arrow = graphics {
-        fill(Colors.RED) {
-            moveTo(4.0, 0.0)
-            lineTo(-4.0, -5.0)
-            lineTo(-4.0, 5.0)
-            close()
+private fun Container.renderSymbol(
+    directionDeg: Double,
+    color: String,
+) {
+    val rgbaColor = color.toRGBA()
+    val letterText = rgbaColor.toLetter()
+
+    // Colored triangle shows which color the sinks requires (colorful mode)
+    if (!UI.colorBlind) {
+        graphics {
+            fill(rgbaColor) {
+                moveTo(4.0, 0.0)
+                lineTo(-4.0, -5.0)
+                lineTo(-4.0, 5.0)
+                close()
+            }
+        }
+    // Letter to replace color as an indicator (colorblind mode)
+    } else {
+        text(letterText, 20, alignment = TextAlignment.MIDDLE_CENTER) {
+            rotation = Angle.fromDegrees(-directionDeg)
+            y = 2.0
         }
     }
-
-    // Letter to replace color as an indicator
-    val letter = text("A", 20, alignment = TextAlignment.MIDDLE_CENTER)
-    arrow.alpha = 1.0
-    letter.alpha = 0.0  // temp
-
-    // TODO: if colorblind mode is active turn on letter and turn off arrow and vice versa
 }
