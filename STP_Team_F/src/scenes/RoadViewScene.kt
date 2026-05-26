@@ -19,23 +19,11 @@ import kotlinx.coroutines.launch
 import utils.UI
 import utils.renderButton
 import model.Point
-import model.Sink
-import model.Source
-import org.bytedeco.opencv.global.opencv_imgcodecs.imread
-import service.GraphScreenTransform
-import service.createGraphScreenTransform
-import service.drawGraphToBitmap
-import korlibs.korge.view.graphics
-import korlibs.math.geom.vector.StrokeInfo
-import korlibs.korge.view.container
 import model.*
 import service.RoadDetection
 import utils.Constants
 import service.startLevel
-import kotlin.math.*
 import kotlin.collections.zipWithNext
-import kotlin.math.*
-
 
 // This is the main screen where the building phase and simulation will take place
 class RoadViewScene(
@@ -46,8 +34,11 @@ class RoadViewScene(
         // Starts graph logic, including drawing sinks, sources and the graph
         val (transform, graph, source, sink, simulationLayer) = startLevel(level, graph)
 
-        val xDist = 30.0  // Distance from the edges of the screen on the x-Axis
-        val extenderWidth = 70.0
+        val xDist = 30.0                                        // Distance from the edges of the screen on the x-Axis
+        val extenderWidth = 70.0                                // Width of the +/- button
+        var simulationController: SimulationController? = null  // Initiate but don't yet start the Simulation Controller
+        var simulationRunning = false
+        var symbol = text("")
 
         // Extendable buttons via logic below
         val extension = uiContainer {
@@ -61,11 +52,6 @@ class RoadViewScene(
                 size = UI.DEFAULT_BUTTON_SIZE
                 position(xDist, UI.Y_POS)
 
-                // Button visuals
-                val enabledButton = container { renderButton(text = "Starte Simulation") }
-                val disabledButton = container { renderButton(text = "Simulation nicht startbar", color = Colors.RED) }
-                disabledButton.visible = false
-
                 // Error message that shows up when the sim button is pressed but getBestPath doesn't find a path
                 val notice = text("Manche Autos können ihre\nEndpunkte nicht erreichen", color = Colors.RED) {
                     centerXBetween(0.0, UI.BUTTON_WIDTH)
@@ -75,38 +61,37 @@ class RoadViewScene(
 
                 fun sinkNotReachableNotice(enable : Boolean) { notice.visible = enable }
 
-                var simulationController: SimulationController? = null
-                var isSimulationRunning = false
+                // Button visuals
+                renderButton(text = "Starte Simulation")
 
                 // Button logic
-                val simButton = uiButton {
+                uiButton {
                     size = parent?.size!!
                     if (UI.HIDE_BUTTONS) {
                         this.alpha = 0.0
                     }
                 }.clicked {
-                    if (isSimulationRunning) {
+                    if (simulationRunning) {
                         println("Simulation läuft bereits. Klick blockiert.")
                         return@clicked
                     }
 
                     val path = graph.getBestPath(source, sink)
+
                     // Sink is not reachable though it exists in the graph
                     if (path.isEmpty()) {
                         sinkNotReachableNotice(true)
-                        // Sink is reachable > start simulation
+
+                    // Sink is reachable > start simulation
                     } else {
+                        // Retracts the extension until the Simulation is finished
+                        this.parent?.visible = false
+                        this.parent?.mouseEnabled = false
+                        symbol.text = "+"
+                        symbol.textSize = 40.0
 
-                        println("Simulation wurde gestartet")
-                        enabledButton.visible = false
-                        disabledButton.visible = true
-
-                        if (disabledButton.visible == true) {
-                            println("Spiel kann nicht erneut gestartet werden")}
-
-
+                        simulationRunning = true
                         sinkNotReachableNotice(false)
-                        isSimulationRunning = true
 
                         // simulate vehicle on the simulation layer
                         fun pathWeight(path: List<Point>): Double {
@@ -130,17 +115,14 @@ class RoadViewScene(
                             pathPoints = path,
                             pixelsPerMeter = 4.8,
                             onSimulationFinished = {
-                                isSimulationRunning = false
-                                enabledButton.visible = true
-                                disabledButton.visible = false
-                                println("Simulation beendet. Button zurückgesetzt.")
+                                simulationRunning = false
                             }
                         )
                         simulationController.startSimulation()
                     }
                 }
-
             }
+
 
             // Button to go to the level overview
             uiContainer {
@@ -209,6 +191,7 @@ class RoadViewScene(
             }
         }
 
+
         // Button and logic for extending and retracting the additional buttons above
         uiContainer {
             this.scale = UI.SCALE
@@ -218,7 +201,7 @@ class RoadViewScene(
 
             // Button visuals
             renderButton(extenderWidth)
-            val symbol = text("+", 45, Colors.WHITE, alignment = TextAlignment.MIDDLE_CENTER) {
+            symbol = text("+", 45, Colors.WHITE, alignment = TextAlignment.MIDDLE_CENTER) {
                 x = extenderWidth / 2.0
                 y = UI.BUTTON_HEIGHT / 2.0 + 5
             }
@@ -228,19 +211,19 @@ class RoadViewScene(
                 size = parent?.size!!
                 if (UI.HIDE_BUTTONS) { this.alpha = 0.0 }
             }.clicked {
-                // Extend
-                if (extension.visible) {
+                if (simulationRunning) {
+                    return@clicked
+                } else if (extension.visible) {
                     extension.visible = false
                     extension.mouseEnabled = false
                     symbol.text = "+"
                     symbol.textSize = 40.0
-
-                    // Retract
                 } else {
                     extension.visible = true
                     extension.mouseEnabled = true
                     symbol.text = "-"
                     symbol.textSize = 52.0
+
                 }
             }
         }

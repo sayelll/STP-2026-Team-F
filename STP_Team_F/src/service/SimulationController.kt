@@ -72,7 +72,7 @@ class SimulationController(
                 }
             }
 
-            // check physicaly rules and street rules
+            // check physical rules and street rules
             applyRules(activeVehicles, dtSec)
             activeVehicles.toList().forEach { vehicle ->
                 // drive or brake
@@ -157,7 +157,7 @@ class SimulationController(
     }
 
     // * calculates a vehicle's collision radius based on its type.
-    private fun getVehicleRadius(vehicle: model.Vehicle): Double {
+    private fun getVehicleRadius(vehicle: Vehicle): Double {
         return when (vehicle.getType().getName().uppercase()) {
             "TRUCK" -> TRUCK_LENGTH / 2
             "CAR" -> CAR_LENGTH / 2
@@ -190,7 +190,7 @@ class SimulationController(
         }
     }
 
-    // eremoves one vehicle from simulation, when iy enters sink, removes from frontend and backend
+    // removes one vehicle from simulation, when iy enters sink, removes from frontend and backend
     fun removeVehicle(vehicle: Vehicle) {
         activeVehicles.remove(vehicle)
         println("Vehicle removed! ID: ${vehicle.getId()}. Remaining vehicles: ${activeVehicles.size}")
