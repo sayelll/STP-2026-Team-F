@@ -1,6 +1,9 @@
 package model
 
 import java.util.PriorityQueue
+import kotlin.math.PI
+import kotlin.math.abs
+import kotlin.math.atan2
 
 /**
  * Directed weighted graph that represents the road network.
@@ -130,6 +133,260 @@ class Graph(
                 edge.setEndPoint(startPoint)
             }
         }
+    }
+
+    /**
+     * Maps messy crossing areas to one clean graph point.
+     *
+     * Input:
+     * - [kernelSize] - radius in graph units for grouping nearby crossing candidates.
+     * - [minimumOutgoingRoads] - number of distinct outgoing directions needed for a crossing.
+     *
+     * Output: No return value; updates this graph in place.
+     *
+     * Behavior:
+     * - Road points with degree 2 are treated as normal road points.
+     * - Nearby road points with degree != 2 are grouped into crossing clusters.
+     * - A cluster is only accepted when at least [minimumOutgoingRoads] directions leave the cluster.
+     * - Accepted clusters are replaced by one center point and all outside edges are reconnected to it.
+     */
+    fun normalizeIntersections(kernelSize: Double = 1.5, minimumOutgoingRoads: Int = 3) {
+        if (kernelSize <= 0.0) {
+            throw IllegalArgumentException("kernelSize must be greater than 0")
+        }
+        if (minimumOutgoingRoads < 3) {
+            throw IllegalArgumentException("minimumOutgoingRoads must be at least 3")
+        }
+
+        val candidatePoints = points
+            .filter { it !is Source && it !is Sink }
+            .filter { incidentEdges(it).size != 2 }
+            .toMutableSet()
+
+        // Build connected clusters of suspicious road points. A real crossing often appears as several
+        // nearby points after image detection, so each cluster represents one possible intersection area.
+        val clusters = mutableListOf<Set<Point>>()
+        while (candidatePoints.isNotEmpty()) {
+            val start = candidatePoints.first()
+            val cluster = mutableSetOf<Point>()
+            val queue = ArrayDeque<Point>()
+            queue.add(start)
+            candidatePoints.remove(start)
+
+            while (queue.isNotEmpty()) {
+                val current = queue.removeFirst()
+                cluster.add(current)
+
+                val nearbyPoints = candidatePoints.filter {
+                    it.getElevation() == current.getElevation() && it.distanceTo(current) <= kernelSize
+                }
+                nearbyPoints.forEach {
+                    candidatePoints.remove(it)
+                    queue.add(it)
+                }
+            }
+
+            clusters.add(cluster)
+        }
+
+        clusters.forEach { cluster ->
+            val outsideConnections = edges.mapNotNull { it.outsideConnection(cluster) }
+            val sameElevationConnections = outsideConnections
+                .filter { it.outsidePoint.getElevation() == cluster.first().getElevation() }
+
+            // A normal road segment has only two ways out of the kernel. Only clusters with at least three
+            // distinct outgoing directions are treated as real intersections.
+            if (countOutgoingDirections(cluster, sameElevationConnections) < minimumOutgoingRoads) {
+                return@forEach
+            }
+
+            // For four-way intersections, estimateIntersectionPosition tries to place the point at the
+            // geometric crossing of the opposite road axes instead of using the noisy cluster center.
+            val crossingPosition = estimateIntersectionPosition(cluster, sameElevationConnections, kernelSize)
+            val crossingPoint = Point(crossingPosition.x, crossingPosition.y, cluster.first().getElevation(), this)
+
+            val oldEdges = edges
+                .filter { it.getStartPoint() in cluster || it.getEndPoint() in cluster }
+                .toSet()
+            edges.removeAll(oldEdges)
+            points.removeAll(cluster)
+
+            // Reconnect every road that used to enter the cluster to the new intersection point, preserving
+            // the original edge direction so later source-based orientation can still work.
+            outsideConnections
+                .filter { it.edge in oldEdges }
+                .distinctBy { it.outsidePoint }
+                .forEach { connection ->
+                    val outsidePoint = connection.outsidePoint
+                    val weight = crossingPoint.distanceTo(outsidePoint)
+                    val newEdge = if (connection.startsInside) {
+                        Edge(crossingPoint, outsidePoint, weight, this)
+                    } else {
+                        Edge(outsidePoint, crossingPoint, weight, this)
+                    }
+                    addEdge(newEdge)
+                }
+        }
+    }
+
+    private data class OutsideConnection(
+        val edge: Edge,
+        val insidePoint: Point,
+        val outsidePoint: Point,
+        val startsInside: Boolean
+    )
+
+    private data class IntersectionPosition(val x: Double, val y: Double)
+
+    private fun incidentEdges(point: Point): List<Edge> {
+        return edges.filter { it.getStartPoint() === point || it.getEndPoint() === point }
+    }
+
+    private fun Edge.outsideConnection(cluster: Set<Point>): OutsideConnection? {
+        val startInside = getStartPoint() in cluster
+        val endInside = getEndPoint() in cluster
+
+        return when {
+            startInside && !endInside -> OutsideConnection(this, getStartPoint(), getEndPoint(), true)
+            !startInside && endInside -> OutsideConnection(this, getEndPoint(), getStartPoint(), false)
+            else -> null
+        }
+    }
+
+    private fun estimateIntersectionPosition(
+        cluster: Set<Point>,
+        connections: List<OutsideConnection>,
+        kernelSize: Double
+    ): IntersectionPosition {
+        val fallback = clusterCenter(cluster)
+        val distinctConnections = connections.distinctBy { it.outsidePoint }
+
+        // The straight-through placement is only well-defined for four outgoing roads. T-junctions and
+        // irregular crossings keep the robust center-of-cluster fallback.
+        if (distinctConnections.size != 4) return fallback
+
+        // Pair the two roads that point most directly away from each other. The two remaining roads form
+        // the second axis of an approximate 90-degree crossing.
+        val oppositePair = findMostOppositePair(fallback, distinctConnections) ?: return fallback
+        val remainingPair = distinctConnections.filter { it !in oppositePair }
+        if (remainingPair.size != 2) return fallback
+
+        // Insert the crossing point where the two road axes intersect. If the axes are parallel or unstable,
+        // fall back to the cluster center.
+        val intersection = lineIntersection(
+            oppositePair[0].outsidePoint,
+            oppositePair[1].outsidePoint,
+            remainingPair[0].outsidePoint,
+            remainingPair[1].outsidePoint
+        ) ?: return fallback
+
+        // Reject intersections that are too far from the detected kernel; those usually come from noisy or
+        // almost parallel road axes.
+        return if (isPlausibleIntersection(intersection, fallback, kernelSize)) {
+            intersection
+        } else {
+            fallback
+        }
+    }
+
+    private fun clusterCenter(cluster: Set<Point>): IntersectionPosition {
+        return IntersectionPosition(
+            x = cluster.map { it.getX() }.average(),
+            y = cluster.map { it.getY() }.average()
+        )
+    }
+
+    private fun findMostOppositePair(
+        center: IntersectionPosition,
+        connections: List<OutsideConnection>
+    ): List<OutsideConnection>? {
+        var bestPair: List<OutsideConnection>? = null
+        var bestScore = Double.MAX_VALUE
+
+        // The best opposite pair has an angle difference closest to 180 degrees around the cluster center.
+        for (firstIndex in connections.indices) {
+            for (secondIndex in firstIndex + 1 until connections.size) {
+                val first = connections[firstIndex]
+                val second = connections[secondIndex]
+                val firstAngle = atan2(first.outsidePoint.getY() - center.y, first.outsidePoint.getX() - center.x)
+                val secondAngle = atan2(second.outsidePoint.getY() - center.y, second.outsidePoint.getX() - center.x)
+                val angleDifference = abs(normalizeAngle(firstAngle - secondAngle))
+                val oppositeScore = abs(PI - angleDifference)
+
+                if (oppositeScore < bestScore) {
+                    bestScore = oppositeScore
+                    bestPair = listOf(first, second)
+                }
+            }
+        }
+
+        return bestPair
+    }
+
+    private fun lineIntersection(
+        firstStart: Point,
+        firstEnd: Point,
+        secondStart: Point,
+        secondEnd: Point
+    ): IntersectionPosition? {
+        val x1 = firstStart.getX()
+        val y1 = firstStart.getY()
+        val x2 = firstEnd.getX()
+        val y2 = firstEnd.getY()
+        val x3 = secondStart.getX()
+        val y3 = secondStart.getY()
+        val x4 = secondEnd.getX()
+        val y4 = secondEnd.getY()
+
+        // Standard infinite-line intersection. The returned point may lie between or just beyond the
+        // sampled endpoints, which is useful when the detected kernel is slightly shifted from the real crossing.
+        val denominator = (x1 - x2) * (y3 - y4) - (y1 - y2) * (x3 - x4)
+        if (abs(denominator) < 0.000001) return null
+
+        val firstLine = x1 * y2 - y1 * x2
+        val secondLine = x3 * y4 - y3 * x4
+
+        return IntersectionPosition(
+            x = (firstLine * (x3 - x4) - (x1 - x2) * secondLine) / denominator,
+            y = (firstLine * (y3 - y4) - (y1 - y2) * secondLine) / denominator
+        )
+    }
+
+    private fun isPlausibleIntersection(
+        intersection: IntersectionPosition,
+        fallback: IntersectionPosition,
+        kernelSize: Double
+    ): Boolean {
+        val dx = intersection.x - fallback.x
+        val dy = intersection.y - fallback.y
+        val maxDistance = kernelSize * 3.0
+        return dx * dx + dy * dy <= maxDistance * maxDistance
+    }
+
+    private fun countOutgoingDirections(cluster: Set<Point>, connections: List<OutsideConnection>): Int {
+        val centerX = cluster.map { it.getX() }.average()
+        val centerY = cluster.map { it.getY() }.average()
+        val directionTolerance = Math.toRadians(25.0)
+        val directions = mutableListOf<Double>()
+
+        connections.forEach { connection ->
+            val angle = atan2(connection.outsidePoint.getY() - centerY, connection.outsidePoint.getX() - centerX)
+            val isKnownDirection = directions.any { knownAngle ->
+                kotlin.math.abs(normalizeAngle(angle - knownAngle)) <= directionTolerance
+            }
+            if (!isKnownDirection) {
+                directions.add(angle)
+            }
+        }
+
+        return directions.size
+    }
+
+    private fun normalizeAngle(angle: Double): Double {
+        var normalized = angle
+        while (normalized <= -Math.PI) normalized += Math.PI * 2
+        while (normalized > Math.PI) normalized -= Math.PI * 2
+        return normalized
     }
 
     /**
