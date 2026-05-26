@@ -6,28 +6,26 @@ enum class VehicleType(
     private val acceleration: Double,
     private val length: Double
 ) {
-
     MOTORCYCLE(
         vehicleName = "Motorcycle",
-        speed = 180.0,
-        acceleration = 4.5,
-        length = 2.2
+        speed = 100.0,
+        acceleration = 10.0,
+        length = 2.0
     ),
 
     TRUCK(
         vehicleName = "Truck",
-        speed = 90.0,
-        acceleration = 12.0,
-        length = 12.0
+        speed = 150.0,
+        acceleration = 10.0,
+        length = 8.0
     ),
 
     CAR(
         vehicleName = "Car",
-        speed = 220.0,
-        acceleration = 6.5,
-        length = 4.5
+        speed = 130.0,
+        acceleration = 10.0,
+        length = 4.0
     );
-
     fun getName(): String = vehicleName
     fun getSpeed(): Double = speed
     fun getAcceleration(): Double = acceleration
