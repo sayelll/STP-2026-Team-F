@@ -34,7 +34,7 @@ import kotlin.math.max
 import kotlin.math.sin
 import kotlin.math.sqrt
 
-const val TEST_IMG_PATH = "resources/roadExamples/road_with_levels4.png"
+const val TEST_IMG_PATH = "resources/roadExamples/road_with_levels2.png"
 const val ROAD_STROKE_WIDTH = 7.0
 const val ENDPOINT_LENGTH = 40.0
 private val LEVEL_ZERO_ROAD_COLOR = Colors.BLACK
@@ -55,6 +55,14 @@ data class GraphScreenTransform(
     fun screenY(worldY: Double): Double = offsetY + (worldY - minY) * scale
     fun graphX(screenX: Double): Double = (screenX - offsetX) / scale + minX
     fun graphY(screenY: Double): Double = (screenY - offsetY) / scale + minY
+
+    /**
+     * Converts a distance from screen pixels into graph coordinate units.
+     *
+     * Input: [screenDistance] - distance measured in screen pixels.
+     * Output: Equivalent distance in graph coordinates.
+     */
+    fun graphDistance(screenDistance: Double): Double = screenDistance / scale
 }
 
 data class GraphVals(
@@ -364,11 +372,24 @@ private fun Container.drawSource(source: Source): Pair<Container,Container> {
 private fun Container.drawSink(sink: Sink) {
     val posX = sink.getScreenX()
     val posY = sink.getScreenY()
+    val directionDeg = sinkDirectionDegrees(sink)
+
+    container { drawNearestRoad(sink, posX, posY, directionDeg) }
+    container { renderSink(posX, posY, directionDeg, sink.getColor()) }
+}
+
+/**
+ * Determines the outward-facing direction of a sink from its screen-edge position.
+ *
+ * Input: [sink] - sink with screen coordinates on one of the window edges.
+ * Output: Direction in degrees used for drawing and endpoint alignment checks.
+ */
+fun sinkDirectionDegrees(sink: Sink): Double {
+    val posX = sink.getScreenX()
+    val posY = sink.getScreenY()
     val screenWidth = UI.WINDOW_WIDTH * UI.SCALE
     val screenHeight = UI.WINDOW_HEIGHT * UI.SCALE
-    var directionDeg = 0.0
 
-    // Throw Exception if position is not on screen edge
     val onEdge = posX == 0.0 || posX == screenWidth
         || posY == 0.0 || posY == screenHeight
 
@@ -376,19 +397,12 @@ private fun Container.drawSink(sink: Sink) {
         "Position ($posX, $posY) is not on screen Edge"
     )
 
-    // init the angle depending on screen side
-    if (posX == 0.0) { // Left Screen
-        directionDeg = 180.0
-    } else if (posX == UI.WINDOW_WIDTH * UI.SCALE) { // Right Screen
-
-    } else if (posY == 0.0) { // Top Screen
-        directionDeg = 270.0
-    } else { // Bot Screen
-        directionDeg = 90.0
+    return when {
+        posX == 0.0 -> 180.0
+        posX == screenWidth -> 0.0
+        posY == 0.0 -> 270.0
+        else -> 90.0
     }
-
-    container { drawNearestRoad(sink, posX, posY, directionDeg) }
-    container { renderSink(posX, posY, directionDeg, sink.getColor()) }
 }
 
 private fun Container.drawNearestRoad(

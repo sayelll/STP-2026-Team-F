@@ -461,6 +461,131 @@ class Graph(
     }
 
     /**
+     * Checks whether every source and sink has a nearby road graph point.
+     *
+     * Input: [sources] and [sinks] - endpoint positions to validate; [maxDistance] - maximum allowed graph distance.
+     * Output: True when all endpoints are close enough to the road graph.
+     */
+    fun areEndpointsCloseToRoad(
+        sources: List<Source>,
+        sinks: List<Sink>,
+        maxDistance: Double
+    ): Boolean {
+        return (sources + sinks).all { endpoint ->
+            val distance = distanceToNearestRoadPoint(endpoint)
+            distance != null && distance <= maxDistance
+        }
+    }
+
+    /**
+     * Checks whether an endpoint is close to a road segment and aligned with that segment direction.
+     *
+     * Input: [endpoint] - source or sink position; [directionDegrees] - expected endpoint direction;
+     * [maxDistance] - maximum allowed graph distance; [maxAngleDifferenceDegrees] - maximum allowed angle difference.
+     * Output: True when the endpoint is close enough and roughly parallel to the nearest road segment.
+     */
+    fun isEndpointCloseToRoadAndAligned(
+        endpoint: Point,
+        directionDegrees: Double,
+        maxDistance: Double,
+        maxAngleDifferenceDegrees: Double
+    ): Boolean {
+        val nearestRoadSegment = findNearestRoadSegment(endpoint) ?: return false
+        if (nearestRoadSegment.distance > maxDistance) return false
+
+        return parallelAngleDifferenceDegrees(directionDegrees, nearestRoadSegment.directionDegrees) <= maxAngleDifferenceDegrees
+    }
+
+    /**
+     * Measures the distance from a reference point to the nearest road graph point.
+     *
+     * Input: [referencePoint] - source or sink position to match.
+     * Output: Distance to the nearest road point, or null if the graph has no road points.
+     */
+    fun distanceToNearestRoadPoint(referencePoint: Point): Double? {
+        return findNearestGraphPointOrNull(referencePoint)?.distanceTo(referencePoint)
+    }
+
+    private data class RoadSegmentMatch(
+        val distance: Double,
+        val directionDegrees: Double
+    )
+
+    /**
+     * Finds the closest road segment to a reference point.
+     *
+     * Input: [referencePoint] - source or sink position to compare with road segments.
+     * Output: Closest road segment distance and direction, or null if no road segment exists.
+     */
+    private fun findNearestRoadSegment(referencePoint: Point): RoadSegmentMatch? {
+        return edges
+            .filter { edge ->
+                edge.getStartPoint() !is Source &&
+                    edge.getStartPoint() !is Sink &&
+                    edge.getEndPoint() !is Source &&
+                    edge.getEndPoint() !is Sink
+            }
+            .map { edge ->
+                RoadSegmentMatch(
+                    distance = distanceToSegment(referencePoint, edge.getStartPoint(), edge.getEndPoint()),
+                    directionDegrees = Math.toDegrees(
+                        atan2(
+                            edge.getEndPoint().getY() - edge.getStartPoint().getY(),
+                            edge.getEndPoint().getX() - edge.getStartPoint().getX()
+                        )
+                    )
+                )
+            }
+            .minByOrNull { it.distance }
+    }
+
+    /**
+     * Calculates the shortest Euclidean distance from a point to a finite line segment.
+     *
+     * Input: [point] - reference point; [start] and [end] - segment endpoints.
+     * Output: Distance from the point to the nearest point on the segment.
+     */
+    private fun distanceToSegment(point: Point, start: Point, end: Point): Double {
+        val segmentX = end.getX() - start.getX()
+        val segmentY = end.getY() - start.getY()
+        val segmentLengthSquared = segmentX * segmentX + segmentY * segmentY
+        if (segmentLengthSquared == 0.0) return point.distanceTo(start)
+
+        val pointX = point.getX() - start.getX()
+        val pointY = point.getY() - start.getY()
+        val projection = ((pointX * segmentX + pointY * segmentY) / segmentLengthSquared).coerceIn(0.0, 1.0)
+        val closestX = start.getX() + projection * segmentX
+        val closestY = start.getY() + projection * segmentY
+        val dx = point.getX() - closestX
+        val dy = point.getY() - closestY
+        return kotlin.math.sqrt(dx * dx + dy * dy)
+    }
+
+    /**
+     * Calculates the smallest angle difference for two directions when opposite segment direction is also valid.
+     *
+     * Input: [first] and [second] - directions in degrees.
+     * Output: Angle difference in degrees in the range 0..90.
+     */
+    private fun parallelAngleDifferenceDegrees(first: Double, second: Double): Double {
+        val difference = angleDifferenceDegrees(first, second)
+        return minOf(difference, 180.0 - difference)
+    }
+
+    /**
+     * Calculates the normalized absolute angle difference between two directions.
+     *
+     * Input: [first] and [second] - directions in degrees.
+     * Output: Angle difference in degrees in the range 0..180.
+     */
+    private fun angleDifferenceDegrees(first: Double, second: Double): Double {
+        var difference = (first - second) % 360.0
+        if (difference <= -180.0) difference += 360.0
+        if (difference > 180.0) difference -= 360.0
+        return abs(difference)
+    }
+
+    /**
      * Finds the nearest road graph point for a reference point, if available.
      *
      * Input: [referencePoint] - position to match.

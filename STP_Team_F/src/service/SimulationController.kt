@@ -30,22 +30,27 @@ class SimulationController(
     private var updater: CloseableCancellable? = null
     private var nextVehicleId = 1
     private val waitingTimers = mutableMapOf<Int, Double>()
+    private var simulationSpawnTimer = 0.0
+    private var simulationSpawnCount = 0
+    private var simulationMaxSpawnCount = 0
+    private var simulationVehicleQueue = mutableListOf<VehicleType>()
 
     fun startSimulation() {
         // end the current simulation
         stopSimulation()
         val source = level.getSource()
         val roadNetwork = level.getRoadNetwork()
-        // todo: temporary solution to start simulation (source is not spawned yet)
-
-
+        simulationSpawnTimer = 0.0
+        simulationSpawnCount = 0
+        simulationMaxSpawnCount = source.getMaxSpawnCount()
+        simulationVehicleQueue = source.getVehicleSpawnQueue().toMutableList()
 
         // start the simulation
         updater = simulationLayer.addUpdater { dt ->
             val dtSec = dt.toDouble(DurationUnit.SECONDS)
-            source.updateTimer(dtSec)
+            simulationSpawnTimer += dtSec
             // spawn vehicles, if timer is over
-            source.provideSpawnData()?.let { type ->
+            provideSimulationSpawnData(source)?.let { type ->
                 pathPoints.takeIf { it.isNotEmpty() }?.let { path ->
                     val vehicle = Vehicle(
                         type = type,
@@ -79,7 +84,21 @@ class SimulationController(
                     vehicleViews[vehicle]?.let { view -> renderer.updateView(view, vehicle) }
                 }
             }
-            if (isSimulationFinished(source)) stopSimulation() }
+            if (isSimulationFinished()) stopSimulation() }
+    }
+
+    private fun provideSimulationSpawnData(source: Source): VehicleType? {
+        if (simulationSpawnTimer < source.getSpawnRate() ||
+            simulationSpawnCount >= simulationMaxSpawnCount ||
+            simulationVehicleQueue.isEmpty()
+        ) {
+            return null
+        }
+
+        simulationSpawnTimer = 0.0
+        simulationSpawnCount++
+        source.setSpawnCount(simulationSpawnCount)
+        return simulationVehicleQueue.removeAt(0)
     }
 
     // here all logical checks are applied to the vehicles one after the other.
@@ -157,9 +176,9 @@ class SimulationController(
         }
     }
 
-    private fun isSimulationFinished(source: Source) =
-        source.getSpawnCount() >= source.getMaxSpawnCount() &&
-            source.getVehicleSpawnQueue().isEmpty() &&
+    private fun isSimulationFinished() =
+        (simulationSpawnCount >= simulationMaxSpawnCount ||
+            simulationVehicleQueue.isEmpty()) &&
             activeVehicles.isEmpty()
 
     // ends simulation, stops update loop, clears all vehicleViews, and removes Vehicles from RoadNetwork
