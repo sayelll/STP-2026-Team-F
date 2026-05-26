@@ -43,6 +43,15 @@ object LevelColors {
     val CYAN = Colors.CYAN
 }
 
+/**
+ * Converts a color name String to the RGBA value
+ *
+ * Arguments:
+ * - called on a String variable
+ *
+ * Returns:
+ * - RGBA value
+ */
 fun String.toRGBA(): RGBA {
     return when (lowercase()) {
         "red" -> LevelColors.RED
@@ -55,6 +64,15 @@ fun String.toRGBA(): RGBA {
     }
 }
 
+/**
+ * Converts an RGBA (like Colors.*) value to the colorblind letter
+ *
+ * Arguments:
+ * - called on an RGBA variable
+ *
+ * Returns:
+ * - single letter in form of a String
+ */
 fun RGBA.toLetter(): String {
     return when (this) {
         LevelColors.RED -> "A"
@@ -178,7 +196,7 @@ fun Container.renderSink(
     renderSymbol(directionDeg, symbolColor)
 }
 
-fun Container.renderSymbol(
+private fun Container.renderSymbol(
     directionDeg: Double,
     color: String,
 ) {
