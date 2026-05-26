@@ -18,13 +18,24 @@ import korlibs.math.geom.*
 import kotlinx.coroutines.launch
 import utils.UI
 import utils.renderButton
+import model.Point
+import model.Sink
+import model.Source
+import org.bytedeco.opencv.global.opencv_imgcodecs.imread
+import service.GraphScreenTransform
+import service.createGraphScreenTransform
+import service.drawGraphToBitmap
+import korlibs.korge.view.graphics
+import korlibs.math.geom.vector.StrokeInfo
 import korlibs.korge.view.container
 import model.*
-import model.Point
 import service.RoadDetection
 import utils.Constants
 import service.startLevel
+import kotlin.math.*
 import kotlin.collections.zipWithNext
+import kotlin.math.*
+
 
 // This is the main screen where the building phase and simulation will take place
 class RoadViewScene(
@@ -36,7 +47,7 @@ class RoadViewScene(
         val (transform, graph, source, sink, simulationLayer) = startLevel(level, graph)
 
         val xDist = 30.0  // Distance from the edges of the screen on the x-Axis
-        val extenderWidth = 70
+        val extenderWidth = 70.0
 
         // Extendable buttons via logic below
         val extension = uiContainer {
@@ -57,7 +68,7 @@ class RoadViewScene(
 
                 // Error message that shows up when the sim button is pressed but getBestPath doesn't find a path
                 val notice = text("Manche Autos können ihre\nEndpunkte nicht erreichen", color = Colors.RED) {
-                    centerXBetween(0, UI.BUTTON_WIDTH)
+                    centerXBetween(0.0, UI.BUTTON_WIDTH)
                     y = -40.0
                     visible = false
                 }
