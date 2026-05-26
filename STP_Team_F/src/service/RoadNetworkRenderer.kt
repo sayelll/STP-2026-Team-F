@@ -4,11 +4,18 @@ import korlibs.image.bitmap.Bitmap
 import korlibs.image.bitmap.NativeImage
 import korlibs.image.bitmap.context2d
 import korlibs.image.color.Colors
+import korlibs.korge.input.onClick
 import korlibs.korge.view.Container
+import korlibs.korge.view.circle
 import korlibs.korge.view.container
 import korlibs.korge.view.graphics
 import korlibs.korge.view.image
+import korlibs.korge.view.position
+import korlibs.korge.view.roundRect
+import korlibs.korge.view.xy
 import korlibs.math.geom.Angle
+import korlibs.math.geom.RectCorners
+import korlibs.math.geom.Size2D
 import korlibs.math.geom.vector.LineCap
 import korlibs.math.geom.vector.LineJoin
 import korlibs.math.geom.vector.StrokeInfo
@@ -17,6 +24,7 @@ import model.Level
 import model.Point
 import model.Sink
 import model.Source
+import model.VehicleType
 import utils.UI
 import utils.renderSink
 import utils.renderSource
@@ -26,12 +34,15 @@ import kotlin.math.max
 import kotlin.math.sin
 import kotlin.math.sqrt
 
-const val TEST_IMG_PATH = "resources/roadExamples/road_with_levels4.png"
+const val TEST_IMG_PATH = "resources/roadExamples/road_with_levels2.png"
 const val ROAD_STROKE_WIDTH = 7.0
 const val ENDPOINT_LENGTH = 40.0
 private val LEVEL_ZERO_ROAD_COLOR = Colors.BLACK
 private val LEVEL_ONE_ROAD_COLOR = Colors["#2e6b4f"]
 private val LEVEL_TWO_ROAD_COLOR = Colors["#2e5f8f"]
+private val COLORBLIND_LEVEL_ZERO_ROAD_COLOR = Colors["#202020"]
+private val COLORBLIND_LEVEL_ONE_ROAD_COLOR = Colors["#666666"]
+private val COLORBLIND_LEVEL_TWO_ROAD_COLOR = Colors["#b0b0b0"]
 
 data class GraphScreenTransform(
     private val minX: Double,
@@ -44,6 +55,14 @@ data class GraphScreenTransform(
     fun screenY(worldY: Double): Double = offsetY + (worldY - minY) * scale
     fun graphX(screenX: Double): Double = (screenX - offsetX) / scale + minX
     fun graphY(screenY: Double): Double = (screenY - offsetY) / scale + minY
+
+    /**
+     * Converts a distance from screen pixels into graph coordinate units.
+     *
+     * Input: [screenDistance] - distance measured in screen pixels.
+     * Output: Equivalent distance in graph coordinates.
+     */
+    fun graphDistance(screenDistance: Double): Double = screenDistance / scale
 }
 
 data class GraphVals(
@@ -51,7 +70,8 @@ data class GraphVals(
     val graph: Graph,
     val graphSource: Source,
     val graphSinks: List<Sink>,
-    val simulationLayer: Container
+    val simulationLayer: Container,
+    var conts: Pair<Container,Container>
 )
 
 fun Container.startLevel(
@@ -98,30 +118,278 @@ fun Container.startLevel(
     val simulationLayer = container()
 
     // Draw source and sink from level
-    drawSource(level.getSource())
+    var drawContainer = drawSource(level.getSource())
     sinks.forEach { sink -> drawSink(sink)}
 
-    return GraphVals(transform, graph, graphSource, graphSinks, simulationLayer)
+    return GraphVals(transform, graph, graphSource, graphSinks, simulationLayer,drawContainer)
 }
 
-private fun Container.drawSource(source: Source) {
+private fun Container.drawSource(source: Source): Pair<Container,Container> {
     val posX = source.getScreenX()
     val posY = source.getScreenY()
     val directionDeg = source.getDirection()
 
+    val spawnConfig= SourceConfigService(source,"Spawnrate").apply {
+        xy(5,25)
+    }
+    ///
+    /// RED
+    ///
+
+    val redCarConfig= SourceConfigService(source,"Red Cars", VehicleType.REDCAR).apply{
+        xy(5,10)
+    }
+    val redBikeConfig= SourceConfigService(source,"Red Bikes", VehicleType.REDMOTORCYCLE).apply{
+        xy(5,30)
+    }
+    val redTruckConfig= SourceConfigService(source,"Red Trucks", VehicleType.REDTRUCK).apply{
+        xy(5,50)
+    }
+
+    ///
+    /// BLUE
+    ///
+    val blueCarConfig= SourceConfigService(source,"Blue Cars", VehicleType.BLUECAR).apply{
+        xy(5,10)
+    }
+    val blueBikeConfig= SourceConfigService(source,"Blue Bikes", VehicleType.BLUEMOTORCYCLE).apply{
+        xy(5,30)
+    }
+    val blueTruckConfig= SourceConfigService(source,"Blue Trucks", VehicleType.BLUETRUCK).apply{
+        xy(5,50)
+    }
+    ///
+    /// YELLOW
+    ///
+    val yellowCarConfig= SourceConfigService(source,"Yellow Cars", VehicleType.YELLOWCAR).apply{
+        xy(5,10)
+    }
+    val yellowBikeConfig= SourceConfigService(source,"Yellow Bikes", VehicleType.YELLOWMOTORCYCLE).apply{
+        xy(5,30)
+    }
+    val yellowTruckConfig= SourceConfigService(source,"Yellow Trucks", VehicleType.YELLOWTRUCK).apply{
+        xy(5,50)
+    }
+    ///
+    /// GREEN
+    ///
+    val greenCarConfig= SourceConfigService(source,"Green Cars", VehicleType.GREENCAR).apply{
+        xy(5,10)
+    }
+    val greenBikeConfig= SourceConfigService(source,"Green Bikes", VehicleType.GREENMOTORCYCLE).apply{
+        xy(5,30)
+    }
+    val greenTruckConfig= SourceConfigService(source,"Green Trucks", VehicleType.GREENTRUCK).apply{
+        xy(5,50)
+    }
+    ///
+    /// Window - Red
+    ///
+    val configWindowRed = container {
+        position(source.getX(),source.getY()-90.0)
+        roundRect(
+            Size2D(160.0, 70.0),
+            RectCorners(8.0, 8.0,8.0,8.0),
+            Colors.LIGHTGRAY
+        )
+
+        addChild(redCarConfig)
+        addChild(redBikeConfig)
+        addChild(redTruckConfig)
+
+        visible = false
+    }
+    ///
+    /// Window - Blue
+    ///
+    val configWindowBlue = container {
+        position(source.getX(),source.getY()-90.0)
+        roundRect(
+            Size2D(160.0, 70.0),
+            RectCorners(8.0, 8.0,8.0,8.0),
+            Colors.LIGHTGRAY
+        )
+        addChild(blueCarConfig)
+        addChild(blueBikeConfig)
+        addChild(blueTruckConfig)
+
+        visible = false
+    }
+    ///
+    /// Window - Yellow
+    ///
+    val configWindowYellow = container {
+        position(source.getX(),source.getY()-90.0)
+        roundRect(
+            Size2D(160.0, 70.0),
+            RectCorners(8.0, 8.0,8.0,8.0),
+            Colors.LIGHTGRAY
+        )
+        addChild(yellowCarConfig)
+        addChild(yellowBikeConfig)
+        addChild(yellowTruckConfig)
+
+        visible = false
+    }
+    ///
+    /// Window - Green
+    ///
+    val configWindowGreen = container {
+        position(source.getX(),source.getY()-90.0)
+        roundRect(
+            Size2D(160.0, 70.0),
+            RectCorners(8.0, 8.0,8.0,8.0),
+            Colors.LIGHTGRAY
+        )
+        addChild(greenCarConfig)
+        addChild(greenBikeConfig)
+        addChild(greenTruckConfig)
+
+        visible = false
+    }
+
+    ///
+    ///
+    ///
+
+    val configWindowColors = container {
+        position(source.getX(),source.getY()-140.0)
+        roundRect(
+            Size2D(160.0, 45.0),
+            RectCorners(8.0, 8.0,8.0,8.0),
+            Colors.LIGHTGRAY
+        )
+        addChild(spawnConfig)
+
+        // Kreis 1
+        circle(radius = 8.0) {
+            x = 20.0
+            y = 5.5
+            fill = Colors.RED
+
+            onClick {
+                configWindowRed.visible = !configWindowRed.visible
+                configWindowBlue.visible = false
+                configWindowGreen.visible = false
+                configWindowYellow.visible = false
+            }
+        }
+
+        // Kreis 2
+        circle(radius = 8.0) {
+            x = 55.0
+            y = 5.5
+            fill = Colors.BLUE
+
+            onClick {
+                configWindowBlue.visible = !configWindowBlue.visible
+                configWindowRed.visible = false
+                configWindowGreen.visible = false
+                configWindowYellow.visible = false
+            }
+        }
+
+        // Kreis 3
+        circle(radius = 8.0) {
+            x = 90.0
+            y = 5.5
+            fill = Colors.YELLOW
+
+            onClick {
+                configWindowYellow.visible = !configWindowYellow.visible
+                configWindowRed.visible = false
+                configWindowGreen.visible = false
+                configWindowBlue.visible = false
+            }
+        }
+
+        // Kreis 4
+        circle(radius = 8.0) {
+            x = 125.0
+            y = 5.5
+            fill = Colors.GREEN
+
+            onClick {
+                configWindowGreen.visible = !configWindowGreen.visible
+                configWindowRed.visible = false
+                configWindowBlue.visible = false
+                configWindowYellow.visible = false
+            }
+        }
+
+        visible = false
+    }
+
+
     container { drawNearestRoad(source, posX, posY, directionDeg) }
-    container { renderSource(posX, posY, directionDeg, source.getColor()) }
+    container {
+        renderSource(posX, posY, directionDeg, source.getColor())
+        onClick {
+            configWindowColors.visible=!configWindowColors.visible
+            configWindowGreen.visible = false
+            configWindowRed.visible = false
+            configWindowBlue.visible = false
+            configWindowYellow.visible = false
+
+            redCarConfig.update()
+            redCarConfig.update(0)
+            redBikeConfig.update()
+            redBikeConfig.update(0)
+            redTruckConfig.update()
+            redTruckConfig.update(0)
+
+            blueCarConfig.update()
+            blueCarConfig.update(0)
+            blueBikeConfig.update()
+            blueBikeConfig.update(0)
+            blueTruckConfig.update()
+            blueTruckConfig.update(0)
+
+            yellowCarConfig.update()
+            yellowCarConfig.update(0)
+            yellowBikeConfig.update()
+            yellowBikeConfig.update(0)
+            yellowTruckConfig.update()
+            yellowTruckConfig.update(0)
+
+            greenCarConfig.update()
+            greenCarConfig.update(0)
+            greenBikeConfig.update()
+            greenBikeConfig.update(0)
+            greenTruckConfig.update()
+            greenTruckConfig.update(0)
+        }
+    }
+    val root =container {  }
+    root.addChild(configWindowRed)
+    root.addChild(configWindowBlue)
+    root.addChild(configWindowYellow)
+    root.addChild(configWindowGreen)
+    return Pair(root,configWindowColors)
 }
 
 // Depending on the type and screen position, choose the right visual for the source or sink
 private fun Container.drawSink(sink: Sink) {
     val posX = sink.getScreenX()
     val posY = sink.getScreenY()
+    val directionDeg = sinkDirectionDegrees(sink)
+
+    container { drawNearestRoad(sink, posX, posY, directionDeg) }
+    container { renderSink(posX, posY, directionDeg, sink.getColor()) }
+}
+
+/**
+ * Determines the outward-facing direction of a sink from its screen-edge position.
+ *
+ * Input: [sink] - sink with screen coordinates on one of the window edges.
+ * Output: Direction in degrees used for drawing and endpoint alignment checks.
+ */
+fun sinkDirectionDegrees(sink: Sink): Double {
+    val posX = sink.getScreenX()
+    val posY = sink.getScreenY()
     val screenWidth = UI.WINDOW_WIDTH * UI.SCALE
     val screenHeight = UI.WINDOW_HEIGHT * UI.SCALE
-    var directionDeg = 0.0
 
-    // Throw Exception if position is not on screen edge
     val onEdge = posX == 0.0 || posX == screenWidth
         || posY == 0.0 || posY == screenHeight
 
@@ -129,19 +397,12 @@ private fun Container.drawSink(sink: Sink) {
         "Position ($posX, $posY) is not on screen Edge"
     )
 
-    // init the angle depending on screen side
-    if (posX == 0.0) { // Left Screen
-        directionDeg = 180.0
-    } else if (posX == UI.WINDOW_WIDTH * UI.SCALE) { // Right Screen
-
-    } else if (posY == 0.0) { // Top Screen
-        directionDeg = 270.0
-    } else { // Bot Screen
-        directionDeg = 90.0
+    return when {
+        posX == 0.0 -> 180.0
+        posX == screenWidth -> 0.0
+        posY == 0.0 -> 270.0
+        else -> 90.0
     }
-
-    container { drawNearestRoad(sink, posX, posY, directionDeg) }
-    container { renderSink(posX, posY, directionDeg, sink.getColor()) }
 }
 
 private fun Container.drawNearestRoad(
@@ -178,8 +439,10 @@ private fun Container.drawNearestRoad(
         val c1x = if (point is Source) linkPos + tension else -linkPos - tension
         val c2x = if (point is Source) localX - tension else localX + tension
 
+        val roadColor = roadColorForElevation(maxOf(point.getElevation(), nearestPoint.getElevation()))
+
         graphics {
-            stroke(Colors.BLACK, StrokeInfo(thickness = streetWidth)) {
+            stroke(roadColor, StrokeInfo(thickness = streetWidth)) {
                 moveTo(moveX, 0.0)
                 cubicTo(
                     c1x, 0.0,
@@ -272,16 +535,24 @@ fun drawGraphToBitmap(graph: Graph, width: Int, height: Int): Bitmap {
  * - elevation: Highest elevation of the edge endpoints.
  *
  * Returns:
- * - A subtle road color. Level 0 stays black, level 1 is dark green, and level 2 is dark blue.
+ * - A subtle road color for the current UI color mode.
  *
  * Behavior:
- * - Keeps elevated roads close to the normal road color while still making bridges distinguishable.
+ * - Keeps elevated roads distinguishable in both colorful and colorblind mode.
  * - Falls back to the level-0 color for unsupported or unknown elevations.
  */
-private fun roadColorForElevation(elevation: Int) = when (elevation) {
-    1 -> LEVEL_ONE_ROAD_COLOR
-    2 -> LEVEL_TWO_ROAD_COLOR
-    else -> LEVEL_ZERO_ROAD_COLOR
+private fun roadColorForElevation(elevation: Int) = if (UI.colorBlind) {
+    when (elevation) {
+        1 -> COLORBLIND_LEVEL_ONE_ROAD_COLOR
+        2 -> COLORBLIND_LEVEL_TWO_ROAD_COLOR
+        else -> COLORBLIND_LEVEL_ZERO_ROAD_COLOR
+    }
+} else {
+    when (elevation) {
+        1 -> LEVEL_ONE_ROAD_COLOR
+        2 -> LEVEL_TWO_ROAD_COLOR
+        else -> LEVEL_ZERO_ROAD_COLOR
+    }
 }
 
 // Uses the levels graph instead of constructors graph, if it isn't empty.

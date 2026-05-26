@@ -22,6 +22,7 @@ class SimulationController(
     private val visualGraph: Graph,
     private val pathPoints: List<Point>,
     pixelsPerMeter: Double = 4.8,
+    private val onSimulationFinished: () -> Unit = {}
 ) {
     private val activeVehicles = mutableListOf<Vehicle>()
     private val vehicleViews = mutableMapOf<Vehicle, Container>()
@@ -29,40 +30,32 @@ class SimulationController(
     private var updater: CloseableCancellable? = null
     private var nextVehicleId = 1
     private val waitingTimers = mutableMapOf<Int, Double>()
+    private var simulationSpawnTimer = 0.0
+    private var simulationSpawnCount = 0
+    private var simulationMaxSpawnCount = 0
+    private var simulationVehicleQueue = mutableListOf<VehicleType>()
 
     fun startSimulation() {
         // end the current simulation
         stopSimulation()
         val source = level.getSource()
         val roadNetwork = level.getRoadNetwork()
-        // todo: temporary solution to start simulation (source is not spawned yet)
-
-
-//        val queue = mutableListOf(
-//            VehicleType.CAR, VehicleType.TRUCK, VehicleType.CAR, VehicleType.TRUCK,
-//            VehicleType.MOTORCYCLE, VehicleType.CAR, VehicleType.TRUCK
-//        )
-
-        source.apply {
-           // setMaxSpawnCount(queue.size)
-            setSpawnCount(0)
-            setSpawnTimer(getSpawnRate())
-            // setSpawnRate(2.0)
-            // setVehicleSpawnQueue(queue)
-            setMaxSpawnCount(getVehicleSpawnQueue().size)
-        }
+        simulationSpawnTimer = 0.0
+        simulationSpawnCount = 0
+        simulationMaxSpawnCount = source.getMaxSpawnCount()
+        simulationVehicleQueue = source.getVehicleSpawnQueue().toMutableList()
 
         // start the simulation
         updater = simulationLayer.addUpdater { dt ->
             val dtSec = dt.toDouble(DurationUnit.SECONDS)
-            source.updateTimer(dtSec)
+            simulationSpawnTimer += dtSec
             // spawn vehicles, if timer is over
-            source.provideSpawnData()?.let { type ->
+            provideSimulationSpawnData(source)?.let { type ->
                 pathPoints.takeIf { it.isNotEmpty() }?.let { path ->
                     val vehicle = Vehicle(
                         type = type,
                         currentPoint = path.first(),
-                        color = source.getColor(),
+                        color = type.getColor(),
                         id = nextVehicleId++,
                         roadNetwork = roadNetwork,
                         path = path.drop(1).toMutableList()
@@ -75,7 +68,7 @@ class SimulationController(
                 }
             }
 
-            // check physicaly rules and street rules
+            // check physical rules and street rules
             applyRules(activeVehicles, dtSec)
             activeVehicles.toList().forEach { vehicle ->
                 // drive or brake
@@ -91,7 +84,21 @@ class SimulationController(
                     vehicleViews[vehicle]?.let { view -> renderer.updateView(view, vehicle) }
                 }
             }
-            if (isSimulationFinished(source)) stopSimulation() }
+            if (isSimulationFinished()) stopSimulation() }
+    }
+
+    private fun provideSimulationSpawnData(source: Source): VehicleType? {
+        if (simulationSpawnTimer < source.getSpawnRate() ||
+            simulationSpawnCount >= simulationMaxSpawnCount ||
+            simulationVehicleQueue.isEmpty()
+        ) {
+            return null
+        }
+
+        simulationSpawnTimer = 0.0
+        simulationSpawnCount++
+        source.setSpawnCount(simulationSpawnCount)
+        return simulationVehicleQueue.removeAt(0)
     }
 
     // here all logical checks are applied to the vehicles one after the other.
@@ -160,22 +167,24 @@ class SimulationController(
     }
 
     // * calculates a vehicle's collision radius based on its type.
-    private fun getVehicleRadius(vehicle: model.Vehicle): Double {
+    private fun getVehicleRadius(vehicle: Vehicle): Double {
         return when (vehicle.getType().getName().uppercase()) {
             "TRUCK" -> TRUCK_LENGTH / 2
             "CAR" -> CAR_LENGTH / 2
             "MOTORCYCLE" -> MOTORCYCLE_LENGTH / 2
-            else -> (TRUCK_LENGTH + CAR_LENGTH + MOTORCYCLE_LENGTH)/3
+            else -> (TRUCK_LENGTH + CAR_LENGTH + MOTORCYCLE_LENGTH)/2
         }
     }
 
-    private fun isSimulationFinished(source: Source) =
-        source.getSpawnCount() >= source.getMaxSpawnCount() &&
-            //  source.getVehicleSpawnQueue().isEmpty() &&
+    private fun isSimulationFinished() =
+        (simulationSpawnCount >= simulationMaxSpawnCount ||
+            simulationVehicleQueue.isEmpty()) &&
             activeVehicles.isEmpty()
 
     // ends simulation, stops update loop, clears all vehicleViews, and removes Vehicles from RoadNetwork
     fun stopSimulation() {
+       val wasRunning = updater != null
+
         updater?.cancel()
         updater = null
 
@@ -185,9 +194,13 @@ class SimulationController(
             level.getRoadNetwork().removeVehicle(vehicle)
         }
         activeVehicles.clear()
+
+        if (wasRunning) {
+            onSimulationFinished()
+        }
     }
 
-    // eremoves one vehicle from simulation, when iy enters sink, removes from frontend and backend
+    // removes one vehicle from simulation, when iy enters sink, removes from frontend and backend
     fun removeVehicle(vehicle: Vehicle) {
         activeVehicles.remove(vehicle)
         println("Vehicle removed! ID: ${vehicle.getId()}. Remaining vehicles: ${activeVehicles.size}")
