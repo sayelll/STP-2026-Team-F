@@ -185,21 +185,21 @@ fun Container.renderSymbol(
     val rgbaColor = color.toRGBA()
     val letterText = rgbaColor.toLetter()
 
-    // Colored triangle shows which color the sinks requires
-    val arrow = graphics {
-        fill(rgbaColor) {
-            moveTo(4.0, 0.0)
-            lineTo(-4.0, -5.0)
-            lineTo(-4.0, 5.0)
-            close()
+    // Colored triangle shows which color the sinks requires (colorful mode)
+    if (!UI.colorBlind) {
+        graphics {
+            fill(rgbaColor) {
+                moveTo(4.0, 0.0)
+                lineTo(-4.0, -5.0)
+                lineTo(-4.0, 5.0)
+                close()
+            }
+        }
+    // Letter to replace color as an indicator (colorblind mode)
+    } else {
+        text(letterText, 20, alignment = TextAlignment.MIDDLE_CENTER) {
+            rotation = Angle.fromDegrees(-directionDeg)
+            y = 2.0
         }
     }
-
-    // Letter to replace color as an indicator
-    val letter = text(letterText, 20, alignment = TextAlignment.MIDDLE_CENTER) {
-        rotation = Angle.fromDegrees(-directionDeg)
-        y = 2.0
-    }
-    arrow.alpha = if (UI.colorBlind) 0.0 else 1.0
-    letter.alpha = if (UI.colorBlind) 1.0 else 0.0
 }
