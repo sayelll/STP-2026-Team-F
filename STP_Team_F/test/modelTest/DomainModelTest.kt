@@ -213,6 +213,64 @@ class DomainModelTest {
     }
 
     @Test
+    fun graphNormalizeIntersectionsCollapsesCrossingCluster() {
+        val graph = Graph()
+        val north = Point(10.0, 0.0, 0, graph)
+        val east = Point(20.0, 10.0, 0, graph)
+        val south = Point(10.0, 20.0, 0, graph)
+        val west = Point(0.0, 10.0, 0, graph)
+        val centerA = Point(8.5, 10.0, 0, graph)
+        val centerB = Point(9.0, 10.0, 0, graph)
+
+        listOf(
+            Edge(north, centerA, 10.0, graph),
+            Edge(centerA, west, 10.0, graph),
+            Edge(centerA, centerB, 0.6, graph),
+            Edge(centerB, east, 10.0, graph),
+            Edge(centerB, south, 10.0, graph)
+        ).forEach { graph.addEdge(it) }
+
+        graph.normalizeIntersections(kernelSize = 1.0)
+
+        val roadPoints = graph.getPoints().filter { it !is Source && it !is Sink }
+        val crossing = roadPoints.first { point ->
+            point !== north && point !== east && point !== south && point !== west
+        }
+
+        assertEquals(5, roadPoints.size)
+        assertEquals(10.0, crossing.getX(), 0.0001)
+        assertEquals(10.0, crossing.getY(), 0.0001)
+        assertEquals(4, graph.getEdges().count {
+            it.getStartPoint() === crossing || it.getEndPoint() === crossing
+        })
+        assertTrue(graph.getEdges().none {
+            it.getStartPoint() === centerA || it.getEndPoint() === centerA ||
+                it.getStartPoint() === centerB || it.getEndPoint() === centerB
+        })
+    }
+
+    @Test
+    fun graphNormalizeIntersectionsKeepsNormalRoadCluster() {
+        val graph = Graph()
+        val start = Point(0.0, 0.0, 0, graph)
+        val middleA = Point(10.0, 0.0, 0, graph)
+        val middleB = Point(10.5, 0.0, 0, graph)
+        val end = Point(20.0, 0.0, 0, graph)
+
+        listOf(
+            Edge(start, middleA, 10.0, graph),
+            Edge(middleA, middleB, 0.5, graph),
+            Edge(middleB, end, 9.5, graph)
+        ).forEach { graph.addEdge(it) }
+
+        graph.normalizeIntersections(kernelSize = 1.0)
+
+        assertTrue(graph.getPoints().contains(middleA))
+        assertTrue(graph.getPoints().contains(middleB))
+        assertEquals(3, graph.getEdges().size)
+    }
+
+    @Test
     fun getBestPathTest() {
         val graph = Graph()
         val source = Source(
