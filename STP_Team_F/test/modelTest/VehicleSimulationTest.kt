@@ -30,7 +30,7 @@ class VehicleSimulationTest {
         val start = Point(0.0, 0.0, 0, graph)
         val targetEast = Point(10.0, 0.0, 0, graph)
         val level = testLevel(graph)
-        val type = VehicleType("Vehicle1", 50.0, 2.0, 4.0)
+        val type = VehicleType.CAR
 
 
         val vehicle = Vehicle(
@@ -53,7 +53,7 @@ class VehicleSimulationTest {
         val targetSouth = Point(0.0, 10.0, 0, graph)
 
         val level = testLevel(graph)
-        val type = VehicleType("Vehicle1", 50.0, 2.0, 4.0)
+        val type = VehicleType.CAR
 
         val vehicle = Vehicle(
             type = type,
@@ -75,7 +75,7 @@ class VehicleSimulationTest {
         val start = Point(0.0, 0.0, 0, graph)
         val target = Point(100.0, 0.0, 0, graph)
         val level = testLevel(graph)
-        val type = VehicleType("Vehicle1", 50.0, 2.0, 4.0)
+        val type = VehicleType.CAR
 
         val vehicle = Vehicle(
             type = type,
@@ -89,10 +89,10 @@ class VehicleSimulationTest {
         assertEquals(0.0, vehicle.getCurrentSpeed(), 0.001)
 
         vehicle.update(1.0)
-        assertEquals(2.0, vehicle.getCurrentSpeed(), 0.001)
+        assertEquals(10.0, vehicle.getCurrentSpeed(), 0.001)
 
         vehicle.update(1.5)
-        assertEquals(5.0, vehicle.getCurrentSpeed(), 0.001)
+        assertEquals(25.0, vehicle.getCurrentSpeed(), 0.001)
     }
 
     @Test
@@ -102,27 +102,13 @@ class VehicleSimulationTest {
         val target = Point(1000.0, 0.0, 0, graph)
         val level = testLevel(graph)
 
-        val type = VehicleType("Vehicle1", 50.0, 10.0, 4.0)
+        val type = VehicleType.CAR
         val vehicle = Vehicle(type, start, "red", 1, level.getRoadNetwork(), mutableListOf(target))
 
         repeat(10) { vehicle.update(1.0) }
 
-        val maxSpeedMs = 50.0 / 3.6
+        val maxSpeedMs = 130.0 / 3.6
         assertEquals(maxSpeedMs, vehicle.getCurrentSpeed(), 0.001)
-    }
-
-    @Test
-    fun vehicleBrakingTest() {
-        val graph = Graph()
-        val start = Point(0.0, 0.0, 0, graph)
-        val target = Point(100.0, 0.0, 0, graph)
-        val level = testLevel(graph)
-
-        val type = VehicleType("Vehicle1", 50.0, -2.0, 4.0)
-        val vehicle = Vehicle(type, start, "red", 1, level.getRoadNetwork(), mutableListOf(target))
-
-        vehicle.update(1.0)
-        assertTrue(vehicle.getCurrentSpeed() < 0.0)
     }
 
     // test, if vehicle turns correctly in 190 degrees
@@ -133,7 +119,7 @@ class VehicleSimulationTest {
         val targetWest = Point(0.0, 0.0, 0, graph)
 
         val level = testLevel(graph)
-        val type = VehicleType("Vehicle1", 50.0, 2.0, 4.0)
+        val type = VehicleType.CAR
         val vehicle = Vehicle(type, start, "red", 1, level.getRoadNetwork(), mutableListOf(targetWest))
 
         vehicle.update(0.1)
@@ -149,10 +135,10 @@ class VehicleSimulationTest {
         val target = Point(10.0, 0.0, 0, graph)
 
         val level = testLevel(graph)
-        val type = VehicleType("Vehicle1", 100.0, 50.0, 4.0)
+        val type = VehicleType.CAR
         val vehicle = Vehicle(type, start, "red", 1, level.getRoadNetwork(), mutableListOf(target))
 
-        vehicle.update(1.0)
+        vehicle.update(10.0)
 
         assertEquals(target.getX(), vehicle.getCurrentPoint().getX(), 0.001)
         assertTrue(vehicle.getPath().isEmpty())
@@ -161,7 +147,7 @@ class VehicleSimulationTest {
     // test, if vehicle length is correct
     @Test
     fun vehicleLengthConsistencyTest() {
-        val type = VehicleType("Truck", 30.0, 1.0, 8.0)
+        val type = VehicleType.TRUCK
 
         assertEquals(8.0, type.getLength(), 0.001)
     }
