@@ -83,6 +83,8 @@ class SourceConfigService(
 
     fun update(key: Int) {
         entryText.text = "$label: " + source.getVehicleSpawnQueue().count { it == vehicleType }
+
+        println(vehicleType.toString())
     }
 
 }

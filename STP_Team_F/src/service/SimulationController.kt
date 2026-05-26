@@ -37,17 +37,8 @@ class SimulationController(
         val source = level.getSource()
         val roadNetwork = level.getRoadNetwork()
         // todo: temporary solution to start simulation (source is not spawned yet)
-        val queue = mutableListOf(
-            VehicleType.BLUECAR, VehicleType.BLUETRUCK, VehicleType.BLUECAR, VehicleType.BLUETRUCK,
-            VehicleType.BLUEMOTORCYCLE, VehicleType.BLUECAR, VehicleType.BLUETRUCK
-        )
 
-        source.apply {
-            setMaxSpawnCount(queue.size)
-            setSpawnCount(0)
-            setSpawnRate(2.0)
-            setVehicleSpawnQueue(queue)
-        }
+
 
         // start the simulation
         updater = simulationLayer.addUpdater { dt ->
