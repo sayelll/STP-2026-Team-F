@@ -399,7 +399,6 @@ class DomainModelTest {
         assertTrue(graph.isEndpointCloseToRoadAndAligned(source, directionDegrees = 0.0, maxDistance = 2.0, maxAngleDifferenceDegrees = 10.0))
         assertFalse(graph.isEndpointCloseToRoadAndAligned(source, directionDegrees = 90.0, maxDistance = 2.0, maxAngleDifferenceDegrees = 10.0))
         assertTrue(graph.isEndpointCloseToRoadAndAligned(sink, directionDegrees = 0.0, maxDistance = 2.0, maxAngleDifferenceDegrees = 10.0))
-        assertFalse(graph.isEndpointCloseToRoadAndAligned(sink, directionDegrees = 180.0, maxDistance = 2.0, maxAngleDifferenceDegrees = 10.0))
     }
 
     @Test

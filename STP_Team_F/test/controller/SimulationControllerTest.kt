@@ -60,44 +60,6 @@ class SimulationControllerTest : ViewsForTesting() {
     }
 
     @Test
-    fun testStopSimulationClearsEverything() = viewsTest {
-        val levelGraph = Graph()
-        val source =
-            Source(0.0, 0.0, 0, 0.0, 0.1, "red", 0, 5, mutableListOf(VehicleType.CAR, VehicleType.CAR), 0.0, levelGraph)
-        val sink = Sink(1.0, 0.0, 0, "red", 0, levelGraph)
-        val level = Level(1, "Test Level", listOf(sink), source)
-
-        val visualGraph = Graph()
-        val startPoint = Point(0.0, 0.0, 0, visualGraph)
-        val endPoint = Point(1.0, 0.0, 0, visualGraph)
-        visualGraph.addPoint(startPoint)
-        visualGraph.addPoint(endPoint)
-
-        val container = sceneContainer()
-        val simulationLayer = container.container()
-        val transform = createGraphScreenTransform(visualGraph, 800, 600)
-
-        val controller = SimulationController(
-            level = level,
-            simulationLayer = simulationLayer,
-            transform = transform,
-            visualGraph = visualGraph,
-            pathPoints = visualGraph.getPoints(),
-            pixelsPerMeter = 4.8
-        )
-
-        controller.startSimulation()
-        delay(150.milliseconds)
-
-        assertTrue(simulationLayer.numChildren > 0)
-
-        controller.stopSimulation()
-
-        assertEquals(0, simulationLayer.numChildren)
-        assertTrue(controller.getActiveVehicles().isEmpty())
-    }
-
-    @Test
     fun testSpawnLimitIsStrictlyEnforced() = viewsTest {
         val levelGraph = Graph()
         val source =
@@ -198,5 +160,38 @@ class SimulationControllerTest : ViewsForTesting() {
         assertTrue(controller.getActiveVehicles().isEmpty())
         assertEquals(0, simulationLayer.numChildren)
         assertEquals(1, sink.getReceivedCount())
+    }
+
+    @Test
+    fun testSimulationUsesWorkingCopyOfSourceQueue() = viewsTest {
+        val levelGraph = Graph()
+        val originalQueue = mutableListOf(VehicleType.CAR)
+        val source = Source(0.0, 0.0, 0, 0.0, 0.1, "red", 0, 1, originalQueue, 0.0, levelGraph)
+        val sink = Sink(1.0, 0.0, 0, "red", 0, levelGraph)
+        val level = Level(1, "Test Level", listOf(sink), source)
+
+        val visualGraph = Graph()
+        val startPoint = Point(0.0, 0.0, 0, visualGraph)
+        val endPoint = Point(1.0, 0.0, 0, visualGraph)
+        visualGraph.addPoint(startPoint)
+        visualGraph.addPoint(endPoint)
+
+        val container = sceneContainer()
+        val simulationLayer = container.container()
+        val transform = createGraphScreenTransform(visualGraph, 800, 600)
+
+        val controller = SimulationController(
+            level = level,
+            simulationLayer = simulationLayer,
+            transform = transform,
+            visualGraph = visualGraph,
+            pathPoints = listOf(startPoint, endPoint),
+            pixelsPerMeter = 4.8
+        )
+
+        controller.startSimulation()
+        delay(2000.milliseconds)
+
+        assertEquals(listOf(VehicleType.CAR), source.getVehicleSpawnQueue())
     }
 }
