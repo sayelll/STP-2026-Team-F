@@ -38,7 +38,7 @@ class SimulationController(
                 setSpawnRate(2.0)
                 setVehicleSpawnQueue(
                     mutableListOf(
-                        VehicleType.CAR, VehicleType.TRUCK, VehicleType.MOTORCYCLE, VehicleType.CAR, VehicleType.TRUCK
+                        VehicleType.BLUECAR, VehicleType.BLUETRUCK, VehicleType.BLUEMOTORCYCLE, VehicleType.BLUECAR, VehicleType.BLUETRUCK
                     )
                 )
             }
@@ -52,7 +52,7 @@ class SimulationController(
                     val vehicle = Vehicle(
                         type = type,
                         currentPoint = path.first(),
-                        color = source.getColor(),
+                        color = type.getColor(),
                         id = nextVehicleId++,
                         roadNetwork = roadNetwork,
                         path = path.drop(1).toMutableList()

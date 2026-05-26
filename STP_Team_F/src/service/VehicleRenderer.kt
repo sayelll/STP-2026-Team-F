@@ -30,19 +30,69 @@ class VehicleRenderer(
 
         return container {
             when (type) {
-                VehicleType.MOTORCYCLE -> {
+                VehicleType.REDCAR -> {
+                    solidRect(len, width * 0.8, color).position(-len / 2, -width * 0.4)
+                    solidRect(len * 0.5, width * 0.7, Colors.BLACK.withAd(0.5)).position(-len * 0.15, -width * 0.35)
+                }
+                VehicleType.REDMOTORCYCLE -> {
                     val bikeWidth = width * 0.3
                     solidRect(len, bikeWidth, color).position(-len / 2, -bikeWidth / 2)
                     solidRect(len * 0.2, bikeWidth * 0.8, Colors.DARKSLATEGRAY).position(0.0, -bikeWidth / 2.5)
                 }
 
-                VehicleType.TRUCK -> {
+                VehicleType.REDTRUCK -> {
                     solidRect(len * 0.75, width, color).position(-len / 2, -width / 2)
                     solidRect(len * 0.2, width * 0.9, Colors.DIMGRAY).position(len / 4, -width * 0.45)
                     solidRect(len * 0.05, width * 0.8, Colors.LIGHTCYAN).position(len * 0.4, -width * 0.4)
                 }
 
-                else -> {
+                VehicleType.BLUEMOTORCYCLE -> {
+                    val bikeWidth = width * 0.3
+                    solidRect(len, bikeWidth, color).position(-len / 2, -bikeWidth / 2)
+                    solidRect(len * 0.2, bikeWidth * 0.8, Colors.DARKSLATEGRAY).position(0.0, -bikeWidth / 2.5)
+                }
+
+                VehicleType.BLUETRUCK -> {
+                    solidRect(len * 0.75, width, color).position(-len / 2, -width / 2)
+                    solidRect(len * 0.2, width * 0.9, Colors.DIMGRAY).position(len / 4, -width * 0.45)
+                    solidRect(len * 0.05, width * 0.8, Colors.LIGHTCYAN).position(len * 0.4, -width * 0.4)
+                }
+
+                VehicleType.BLUECAR -> {
+                    solidRect(len, width * 0.8, color).position(-len / 2, -width * 0.4)
+                    solidRect(len * 0.5, width * 0.7, Colors.BLACK.withAd(0.5)).position(-len * 0.15, -width * 0.35)
+                }
+
+                VehicleType.YELLOWMOTORCYCLE -> {
+                    val bikeWidth = width * 0.3
+                    solidRect(len, bikeWidth, color).position(-len / 2, -bikeWidth / 2)
+                    solidRect(len * 0.2, bikeWidth * 0.8, Colors.DARKSLATEGRAY).position(0.0, -bikeWidth / 2.5)
+                }
+
+                VehicleType.YELLOWTRUCK -> {
+                    solidRect(len * 0.75, width, color).position(-len / 2, -width / 2)
+                    solidRect(len * 0.2, width * 0.9, Colors.DIMGRAY).position(len / 4, -width * 0.45)
+                    solidRect(len * 0.05, width * 0.8, Colors.LIGHTCYAN).position(len * 0.4, -width * 0.4)
+                }
+
+                VehicleType.YELLOWCAR -> {
+                    solidRect(len, width * 0.8, color).position(-len / 2, -width * 0.4)
+                    solidRect(len * 0.5, width * 0.7, Colors.BLACK.withAd(0.5)).position(-len * 0.15, -width * 0.35)
+                }
+
+                VehicleType.GREENMOTORCYCLE -> {
+                    val bikeWidth = width * 0.3
+                    solidRect(len, bikeWidth, color).position(-len / 2, -bikeWidth / 2)
+                    solidRect(len * 0.2, bikeWidth * 0.8, Colors.DARKSLATEGRAY).position(0.0, -bikeWidth / 2.5)
+                }
+
+                VehicleType.GREENTRUCK -> {
+                    solidRect(len * 0.75, width, color).position(-len / 2, -width / 2)
+                    solidRect(len * 0.2, width * 0.9, Colors.DIMGRAY).position(len / 4, -width * 0.45)
+                    solidRect(len * 0.05, width * 0.8, Colors.LIGHTCYAN).position(len * 0.4, -width * 0.4)
+                }
+
+                VehicleType.GREENCAR -> {
                     solidRect(len, width * 0.8, color).position(-len / 2, -width * 0.4)
                     solidRect(len * 0.5, width * 0.7, Colors.BLACK.withAd(0.5)).position(-len * 0.15, -width * 0.35)
                 }

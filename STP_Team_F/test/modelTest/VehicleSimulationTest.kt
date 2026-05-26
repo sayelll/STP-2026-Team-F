@@ -30,7 +30,7 @@ class VehicleSimulationTest {
         val start = Point(0.0, 0.0, 0, graph)
         val targetEast = Point(10.0, 0.0, 0, graph)
         val level = testLevel(graph)
-        val type = VehicleType.CAR
+        val type = VehicleType.BLUECAR
 
 
         val vehicle = Vehicle(
@@ -53,7 +53,7 @@ class VehicleSimulationTest {
         val targetSouth = Point(0.0, 10.0, 0, graph)
 
         val level = testLevel(graph)
-        val type = VehicleType.CAR
+        val type = VehicleType.BLUECAR
 
         val vehicle = Vehicle(
             type = type,
@@ -75,7 +75,7 @@ class VehicleSimulationTest {
         val start = Point(0.0, 0.0, 0, graph)
         val target = Point(100.0, 0.0, 0, graph)
         val level = testLevel(graph)
-        val type = VehicleType.CAR
+        val type = VehicleType.BLUECAR
 
         val vehicle = Vehicle(
             type = type,
@@ -102,7 +102,7 @@ class VehicleSimulationTest {
         val target = Point(1000.0, 0.0, 0, graph)
         val level = testLevel(graph)
 
-        val type = VehicleType.CAR
+        val type = VehicleType.BLUECAR
         val vehicle = Vehicle(type, start, "red", 1, level.getRoadNetwork(), mutableListOf(target))
 
         repeat(10) { vehicle.update(1.0) }
@@ -119,7 +119,7 @@ class VehicleSimulationTest {
         val targetWest = Point(0.0, 0.0, 0, graph)
 
         val level = testLevel(graph)
-        val type = VehicleType.CAR
+        val type = VehicleType.BLUECAR
         val vehicle = Vehicle(type, start, "red", 1, level.getRoadNetwork(), mutableListOf(targetWest))
 
         vehicle.update(0.1)
@@ -135,7 +135,7 @@ class VehicleSimulationTest {
         val target = Point(10.0, 0.0, 0, graph)
 
         val level = testLevel(graph)
-        val type = VehicleType.CAR
+        val type = VehicleType.BLUECAR
         val vehicle = Vehicle(type, start, "red", 1, level.getRoadNetwork(), mutableListOf(target))
 
         vehicle.update(10.0)
@@ -147,7 +147,7 @@ class VehicleSimulationTest {
     // test, if vehicle length is correct
     @Test
     fun vehicleLengthConsistencyTest() {
-        val type = VehicleType.TRUCK
+        val type = VehicleType.BLUETRUCK
 
         assertEquals(8.0, type.getLength(), 0.001)
     }
