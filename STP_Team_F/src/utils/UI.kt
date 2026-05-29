@@ -12,8 +12,6 @@ import korlibs.korge.view.solidRect
 import korlibs.korge.view.text
 import korlibs.math.geom.Angle
 import korlibs.math.geom.RectCorners
-import service.ENDPOINT_LENGTH
-import service.ROAD_STROKE_WIDTH
 
 // A collection of static values, used all around the utils.UI
 object UI {
@@ -136,7 +134,11 @@ fun Container.renderSource(
     rotation = Angle.fromDegrees(directionDeg)
 
     // Draw Rectangle
-    solidRect(ENDPOINT_LENGTH / 1.5, ROAD_STROKE_WIDTH * 3.5, Colors.BLACK) {
+    solidRect(
+        Constants.ROAD_RENDERER_ENDPOINT_LENGTH / 1.5,
+        Constants.ROAD_RENDERER_STROKE_WIDTH * 3.5,
+        Colors.BLACK
+    ) {
         centered
     }
     renderSymbol(directionDeg, symbolColor)

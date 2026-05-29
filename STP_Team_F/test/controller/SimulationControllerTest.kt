@@ -220,6 +220,45 @@ class SimulationControllerTest : ViewsForTesting() {
     }
 
     @Test
+    fun testSimulationSpawnsFromMultipleSources() = viewsTest {
+        val levelGraph = Graph()
+        val firstSource = Source(0.0, 0.0, 0, 0.0, 0.1, "red", 0, 1, mutableListOf(VehicleType.BLUECAR), 0.0, levelGraph)
+        val secondSource = Source(0.0, 10.0, 0, 0.0, 0.1, "blue", 0, 1, mutableListOf(VehicleType.REDCAR), 0.0, levelGraph)
+        val sink = Sink(100.0, 0.0, 0, "red", 0, levelGraph)
+        val level = Level(1, "Multi Source Test Level", listOf(sink), listOf(firstSource, secondSource))
+
+        val visualGraph = Graph()
+        val firstStartPoint = Point(0.0, 0.0, 0, visualGraph)
+        val firstEndPoint = Point(100.0, 0.0, 0, visualGraph)
+        val secondStartPoint = Point(0.0, 10.0, 0, visualGraph)
+        val secondEndPoint = Point(100.0, 10.0, 0, visualGraph)
+        listOf(firstStartPoint, firstEndPoint, secondStartPoint, secondEndPoint).forEach { visualGraph.addPoint(it) }
+
+        val container = sceneContainer()
+        val simulationLayer = container.container()
+        val transform = createGraphScreenTransform(visualGraph, 800, 600)
+
+        val controller = SimulationController(
+            level = level,
+            simulationLayer = simulationLayer,
+            transform = transform,
+            visualGraph = visualGraph,
+            sourcePaths = linkedMapOf(
+                firstSource to listOf(firstStartPoint, firstEndPoint),
+                secondSource to listOf(secondStartPoint, secondEndPoint)
+            ),
+            pixelsPerMeter = 4.8
+        )
+
+        controller.startSimulation()
+        delay(150.milliseconds)
+
+        assertEquals(2, controller.getActiveVehicles().size)
+        assertEquals(1, firstSource.getSpawnCount())
+        assertEquals(1, secondSource.getSpawnCount())
+    }
+
+    @Test
     fun testCollisionAvoidancePreventsOverlap() = viewsTest {
         val levelGraph = Graph()
         // Wir nehmen die Geschwindigkeit raus, damit der Test stabiler ist
