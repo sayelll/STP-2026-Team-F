@@ -150,6 +150,24 @@ class RoadViewScene(
                             pixelsPerMeter = 4.8,
                             onSimulationFinished = {
                                 simulationRunning = false
+
+                                // TODO: Task #98 - Linking with Logic (Replace mock data with real simulation stats)
+                                val mockStats = SimpleSimulationResult(
+                                    totalVehicles = 123,
+                                    // set isCongested or isDeadlocked true, so failure result is shown
+                                    isCongested = false,
+                                    isDeadlocked = false
+                                )
+
+                                launch {
+                                    sceneContainer.changeTo {
+                                        ResultScene(
+                                            result = mockStats,
+                                            roadGraph = this@RoadViewScene.graph,
+                                            roadLevel = this@RoadViewScene.level
+                                        )
+                                    }
+                                }
                             }
                         )
                         simulationController.startSimulation()
@@ -257,7 +275,6 @@ class RoadViewScene(
                     extension.mouseEnabled = true
                     symbol.text = "-"
                     symbol.textSize = 52.0
-
                 }
             }
         }

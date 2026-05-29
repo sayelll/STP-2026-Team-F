@@ -34,6 +34,9 @@ class SimulationController(
     private var simulationSpawnCount = 0
     private var simulationMaxSpawnCount = 0
     private var simulationVehicleQueue = mutableListOf<VehicleType>()
+    private var congestionOccurred = false
+    private var deadlockOccurred = false
+
 
     fun startSimulation() {
         // end the current simulation
