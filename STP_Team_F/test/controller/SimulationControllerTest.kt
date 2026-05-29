@@ -222,10 +222,8 @@ class SimulationControllerTest : ViewsForTesting() {
     @Test
     fun testCollisionAvoidancePreventsOverlap() = viewsTest {
         val levelGraph = Graph()
-        // Wir nehmen die Geschwindigkeit raus, damit der Test stabiler ist
         val queue = mutableListOf(VehicleType.BLUECAR, VehicleType.BLUECAR)
 
-        // spawnRate auf 0.5s erhöhen, damit die Autos nicht sofort ineinander spawnen
         val source = Source(0.0, 0.0, 0, 0.0, 0.5, "red", 0, 2, queue, 0.0, levelGraph)
         val sink = Sink(100.0, 0.0, 0, "red", 0, levelGraph)
         val level = Level(1, "Test Level", listOf(sink), source)
