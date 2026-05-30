@@ -29,7 +29,6 @@ class SimulationControllerTest : ViewsForTesting() {
                 0,
                 0.0,
                 0.1,
-                "red",
                 0,
                 2,
                 mutableListOf(VehicleType.BLUECAR, VehicleType.BLUECAR),
@@ -81,7 +80,6 @@ class SimulationControllerTest : ViewsForTesting() {
                 0,
                 0.0,
                 0.1,
-                "red",
                 0,
                 2,
                 mutableListOf(VehicleType.BLUECAR, VehicleType.BLUECAR),
@@ -120,7 +118,7 @@ class SimulationControllerTest : ViewsForTesting() {
     @Test
     fun testManualVehicleRemoval() = viewsTest {
         val levelGraph = Graph()
-        val source = Source(0.0, 0.0, 0, 0.0, 0.1, "red", 0, 2, mutableListOf(VehicleType.BLUECAR), 0.0, levelGraph)
+        val source = Source(0.0, 0.0, 0, 0.0, 0.1, 0, 2, mutableListOf(VehicleType.BLUECAR), 0.0, levelGraph)
         val sink = Sink(1.0, 0.0, 0, "red", 0, levelGraph)
         val level = Level(1, "Test Level", listOf(sink), source)
 
@@ -150,7 +148,7 @@ class SimulationControllerTest : ViewsForTesting() {
     @Test
     fun testVehicleReachesSinkAndIncreasesCount() = viewsTest {
         val levelGraph = Graph()
-        val source = Source(0.0, 0.0, 0, 0.0, 0.1, "red", 0, 1, mutableListOf(VehicleType.BLUECAR), 0.0, levelGraph)
+        val source = Source(0.0, 0.0, 0, 0.0, 0.1, 0, 1, mutableListOf(VehicleType.BLUECAR), 0.0, levelGraph)
 
         val sink = Sink(1.0, 0.0, 0, "red", 0, levelGraph)
         val level = Level(1, "Test Level", listOf(sink), source)
@@ -190,7 +188,7 @@ class SimulationControllerTest : ViewsForTesting() {
     fun testSimulationUsesWorkingCopyOfSourceQueue() = viewsTest {
         val levelGraph = Graph()
         val originalQueue = mutableListOf(VehicleType.BLUECAR)
-        val source = Source(0.0, 0.0, 0, 0.0, 0.1, "red", 0, 1, originalQueue, 0.0, levelGraph)
+        val source = Source(0.0, 0.0, 0, 0.0, 0.1, 0, 1, originalQueue, 0.0, levelGraph)
         val sink = Sink(1.0, 0.0, 0, "red", 0, levelGraph)
         val level = Level(1, "Test Level", listOf(sink), source)
 
@@ -222,8 +220,8 @@ class SimulationControllerTest : ViewsForTesting() {
     @Test
     fun testSimulationSpawnsFromMultipleSources() = viewsTest {
         val levelGraph = Graph()
-        val firstSource = Source(0.0, 0.0, 0, 0.0, 0.1, "red", 0, 1, mutableListOf(VehicleType.BLUECAR), 0.0, levelGraph)
-        val secondSource = Source(0.0, 10.0, 0, 0.0, 0.1, "blue", 0, 1, mutableListOf(VehicleType.REDCAR), 0.0, levelGraph)
+        val firstSource = Source(0.0, 0.0, 0, 0.0, 0.1, 0, 1, mutableListOf(VehicleType.BLUECAR), 0.0, levelGraph)
+        val secondSource = Source(0.0, 10.0, 0, 0.0, 0.1, 0, 1, mutableListOf(VehicleType.REDCAR), 0.0, levelGraph)
         val sink = Sink(100.0, 0.0, 0, "red", 0, levelGraph)
         val level = Level(1, "Multi Source Test Level", listOf(sink), listOf(firstSource, secondSource))
 
@@ -265,7 +263,7 @@ class SimulationControllerTest : ViewsForTesting() {
         val queue = mutableListOf(VehicleType.BLUECAR, VehicleType.BLUECAR)
 
         // spawnRate auf 0.5s erhöhen, damit die Autos nicht sofort ineinander spawnen
-        val source = Source(0.0, 0.0, 0, 0.0, 0.5, "red", 0, 2, queue, 0.0, levelGraph)
+        val source = Source(0.0, 0.0, 0, 0.0, 0.5, 0, 2, queue, 0.0, levelGraph)
         val sink = Sink(100.0, 0.0, 0, "red", 0, levelGraph)
         val level = Level(1, "Test Level", listOf(sink), source)
 

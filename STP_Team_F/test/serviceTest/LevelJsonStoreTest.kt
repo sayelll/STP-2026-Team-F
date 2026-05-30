@@ -43,7 +43,6 @@ class LevelJsonStoreTest {
         assertEquals(level.getSource().getY(), loadedLevel.getSource().getY())
         assertEquals(level.getSource().getDirection(), loadedLevel.getSource().getDirection())
         assertEquals(level.getSource().getSpawnRate(), loadedLevel.getSource().getSpawnRate())
-        assertEquals(level.getSource().getColor(), loadedLevel.getSource().getColor())
         assertEquals(level.getSource().getSpawnCount(), loadedLevel.getSource().getSpawnCount())
 
         // Compares Sink variables from "level" (saved) to "loadedLevel" (loaded).
@@ -92,12 +91,12 @@ class LevelJsonStoreTest {
 
         val graph = Graph()
         val firstSource = Source(
-            10.0, 20.0, 0, 0.0, 1.0, "red", 0, 1,
+            10.0, 20.0, 0, 0.0, 1.0, 0, 1,
             vehicleSpawnQueue = mutableListOf(VehicleType.BLUECAR),
             graph = graph
         )
         val secondSource = Source(
-            30.0, 40.0, 0, 90.0, 2.0, "blue", 0, 2,
+            30.0, 40.0, 0, 90.0, 2.0, 0, 2,
             vehicleSpawnQueue = mutableListOf(VehicleType.REDCAR, VehicleType.REDCAR),
             graph = graph
         )
@@ -111,7 +110,6 @@ class LevelJsonStoreTest {
 
         assertEquals(2, loadedLevel.getSources().size)
         assertEquals(firstSource.getX(), loadedLevel.getSources()[0].getX())
-        assertEquals(firstSource.getColor(), loadedLevel.getSources()[0].getColor())
         assertEquals(secondSource.getX(), loadedLevel.getSources()[1].getX())
         assertEquals(secondSource.getDirection(), loadedLevel.getSources()[1].getDirection())
         assertEquals(secondSource.getVehicleSpawnQueue(), loadedLevel.getSources()[1].getVehicleSpawnQueue())
@@ -121,7 +119,7 @@ class LevelJsonStoreTest {
     private fun createTestLevel(): Level {
         val graph = Graph()
         val source = Source(
-            10.0, 20.0, 0, 0.0, 1.0, "red", 0, 0,
+            10.0, 20.0, 0, 0.0, 1.0, 0, 0,
             vehicleSpawnQueue = mutableListOf<VehicleType>(),
             graph = graph
         )

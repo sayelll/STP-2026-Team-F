@@ -16,7 +16,7 @@ class VehicleSimulationTest {
 
     private fun testLevel(graph: Graph): Level {
         val testSource = Source(
-            0.0, 0.0, 0, 0.0, 1.0, "red", 1, 0,
+            0.0, 0.0, 0, 0.0, 1.0, 1, 0,
             vehicleSpawnQueue = mutableListOf<VehicleType>(),
             graph = graph
         )
@@ -157,7 +157,7 @@ class VehicleSimulationTest {
     fun simulationFinishedCountTest() {
         val graph = Graph()
         val source = Source(
-            0.0, 0.0, 0, 0.0, 1.0, "blue", 5, 0,
+            0.0, 0.0, 0, 0.0, 1.0, 5, 0,
             vehicleSpawnQueue = mutableListOf<VehicleType>(),
             graph = graph
         )
