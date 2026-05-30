@@ -55,7 +55,7 @@ class ResultScene(
 
                 val hasFailed = result.isCongested || result.isDeadlocked
                 val titleText = if (hasFailed) "Simulation Fehlgeschlagen :("
-                    else "Simulation Erfolgreich"
+                else "Simulation Erfolgreich"
 
                 // 1. title
                 text(titleText, 32.0, Colors.BLACK, alignment = TextAlignment.MIDDLE_LEFT) {
@@ -83,14 +83,26 @@ class ResultScene(
                         position(paddingX, 390.0)
                     }
 
-                    val errorDetail = when {
-                        result.isCongested -> "„Quelle blockiert“"
-                        result.isDeadlocked -> "„Kreuzung blockiert (Verklemmung)“"
-                        else -> "Unbekannter Fehler"
+                    var currentY = 390.0
+
+                    if (result.isCongested) {
+                        text("„Quelle blockiert“", 24.0, Colors.BLACK, alignment = TextAlignment.MIDDLE_LEFT) {
+                            position(paddingX + 150.0, currentY)
+                        }
+                        currentY += 35.0
                     }
 
-                    text(errorDetail, 24.0, Colors.BLACK, alignment = TextAlignment.MIDDLE_LEFT) {
-                        position(paddingX + 150.0, 390.0)
+                    if (result.isDeadlocked) {
+                        text("„Kreuzung blockiert (Verklemmung)“", 24.0, Colors.BLACK, alignment = TextAlignment.MIDDLE_LEFT) {
+                            position(paddingX + 150.0, currentY)
+                        }
+                        currentY += 35.0
+                    }
+
+                    if (!result.isCongested && !result.isDeadlocked) {
+                        text("Unbekannter Fehler", 24.0, Colors.BLACK, alignment = TextAlignment.MIDDLE_LEFT) {
+                            position(paddingX + 150.0, currentY)
+                        }
                     }
                 }
             }
