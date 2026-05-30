@@ -85,6 +85,38 @@ class LevelJsonStoreTest {
         assertEquals(120.0, loadedVehicle.getPath()[1].getY())
     }
 
+    @Test
+    fun savesAndLoadsMultipleSources() {
+        val saveFile = File("build/tmp/test-levels-multiple-sources.json")
+        saveFile.delete()
+
+        val graph = Graph()
+        val firstSource = Source(
+            10.0, 20.0, 0, 0.0, 1.0, "red", 0, 1,
+            vehicleSpawnQueue = mutableListOf(VehicleType.BLUECAR),
+            graph = graph
+        )
+        val secondSource = Source(
+            30.0, 40.0, 0, 90.0, 2.0, "blue", 0, 2,
+            vehicleSpawnQueue = mutableListOf(VehicleType.REDCAR, VehicleType.REDCAR),
+            graph = graph
+        )
+        val sink = Sink(100.0, 120.0, 0, "red", 0, graph)
+        val level = Level(2, "Saved multi-source level", listOf(sink), listOf(firstSource, secondSource))
+
+        val store = LevelJsonStore(saveFile.path)
+        store.saveLevel(level)
+
+        val loadedLevel = assertNotNull(LevelJsonStore(saveFile.path).loadLevelById(level.getId()))
+
+        assertEquals(2, loadedLevel.getSources().size)
+        assertEquals(firstSource.getX(), loadedLevel.getSources()[0].getX())
+        assertEquals(firstSource.getColor(), loadedLevel.getSources()[0].getColor())
+        assertEquals(secondSource.getX(), loadedLevel.getSources()[1].getX())
+        assertEquals(secondSource.getDirection(), loadedLevel.getSources()[1].getDirection())
+        assertEquals(secondSource.getVehicleSpawnQueue(), loadedLevel.getSources()[1].getVehicleSpawnQueue())
+    }
+
     // Creates an example Level object, makes test more readable.
     private fun createTestLevel(): Level {
         val graph = Graph()

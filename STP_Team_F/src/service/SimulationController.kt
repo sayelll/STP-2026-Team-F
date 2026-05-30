@@ -20,51 +20,76 @@ class SimulationController(
     private val simulationLayer: Container,
     transform: GraphScreenTransform,
     private val visualGraph: Graph,
-    private val pathPoints: List<Point>,
+    private val pathPoints: List<Point> = emptyList(),
     pixelsPerMeter: Double = 4.8,
+    private val sourcePaths: Map<Source, List<Point>> = emptyMap(),
     private val onSimulationFinished: () -> Unit = {}
 ) {
+    private data class SourceSimulationState(
+        val source: Source,
+        val path: List<Point>,
+        var spawnTimer: Double,
+        var spawnCount: Int,
+        val maxSpawnCount: Int,
+        val vehicleQueue: MutableList<VehicleType>
+    )
+
     private val activeVehicles = mutableListOf<Vehicle>()
     private val vehicleViews = mutableMapOf<Vehicle, Container>()
     private val renderer = VehicleRenderer(pixelsPerMeter, transform)
     private var updater: CloseableCancellable? = null
     private var nextVehicleId = 1
     private val waitingTimers = mutableMapOf<Int, Double>()
-    private var simulationSpawnTimer = 0.0
-    private var simulationSpawnCount = 0
-    private var simulationMaxSpawnCount = 0
-    private var simulationVehicleQueue = mutableListOf<VehicleType>()
+    private val sourceStates = mutableListOf<SourceSimulationState>()
 
     fun startSimulation() {
         // end the current simulation
         stopSimulation()
-        val source = level.getSource()
         val roadNetwork = level.getRoadNetwork()
-        simulationSpawnTimer = 0.0
-        simulationSpawnCount = 0
-        simulationMaxSpawnCount = source.getMaxSpawnCount()
-        simulationVehicleQueue = source.getVehicleSpawnQueue().toMutableList()
+        sourceStates.clear()
+
+        val configuredSources = level.getSources()
+        val pathsBySourceIndex = when {
+            sourcePaths.isNotEmpty() -> sourcePaths.values.toList()
+            pathPoints.isNotEmpty() -> listOf(pathPoints)
+            else -> emptyList()
+        }
+
+        configuredSources.forEachIndexed { index, source ->
+            sourceStates.add(
+                SourceSimulationState(
+                    source = source,
+                    path = pathsBySourceIndex.getOrNull(index).orEmpty(),
+                    spawnTimer = 0.0,
+                    spawnCount = 0,
+                    maxSpawnCount = source.getMaxSpawnCount(),
+                    vehicleQueue = source.getVehicleSpawnQueue().toMutableList()
+                )
+            )
+        }
 
         // start the simulation
         updater = simulationLayer.addUpdater { dt ->
             val dtSec = dt.toDouble(DurationUnit.SECONDS)
-            simulationSpawnTimer += dtSec
             // spawn vehicles, if timer is over
-            provideSimulationSpawnData(source)?.let { type ->
-                pathPoints.takeIf { it.isNotEmpty() }?.let { path ->
-                    val vehicle = Vehicle(
-                        type = type,
-                        currentPoint = path.first(),
-                        color = type.getColor(),
-                        id = nextVehicleId++,
-                        roadNetwork = roadNetwork,
-                        path = path.drop(1).toMutableList()
-                    )
-                    activeVehicles.add(vehicle)
-                    roadNetwork.addVehicle(vehicle)
-                    vehicleViews[vehicle] = renderer.run { simulationLayer.createVehicleView(vehicle) }
+            sourceStates.forEach { sourceState ->
+                sourceState.spawnTimer += dtSec
+                provideSimulationSpawnData(sourceState)?.let { type ->
+                    sourceState.path.takeIf { it.isNotEmpty() }?.let { path ->
+                        val vehicle = Vehicle(
+                            type = type,
+                            currentPoint = path.first(),
+                            color = type.getColor(),
+                            id = nextVehicleId++,
+                            roadNetwork = roadNetwork,
+                            path = path.drop(1).toMutableList()
+                        )
+                        activeVehicles.add(vehicle)
+                        roadNetwork.addVehicle(vehicle)
+                        vehicleViews[vehicle] = renderer.run { simulationLayer.createVehicleView(vehicle) }
 
-                    println("${type.getName()} spawned with ID ${vehicle.getId()}. actice vehicles. ${activeVehicles.size}")
+                        println("${type.getName()} spawned with ID ${vehicle.getId()}. actice vehicles. ${activeVehicles.size}")
+                    }
                 }
             }
 
@@ -87,18 +112,19 @@ class SimulationController(
             if (isSimulationFinished()) stopSimulation() }
     }
 
-    private fun provideSimulationSpawnData(source: Source): VehicleType? {
-        if (simulationSpawnTimer < source.getSpawnRate() ||
-            simulationSpawnCount >= simulationMaxSpawnCount ||
-            simulationVehicleQueue.isEmpty()
+    private fun provideSimulationSpawnData(sourceState: SourceSimulationState): VehicleType? {
+        if (sourceState.spawnTimer < sourceState.source.getSpawnRate() ||
+            sourceState.spawnCount >= sourceState.maxSpawnCount ||
+            sourceState.vehicleQueue.isEmpty() ||
+            sourceState.path.isEmpty()
         ) {
             return null
         }
 
-        simulationSpawnTimer = 0.0
-        simulationSpawnCount++
-        source.setSpawnCount(simulationSpawnCount)
-        return simulationVehicleQueue.removeAt(0)
+        sourceState.spawnTimer = 0.0
+        sourceState.spawnCount++
+        sourceState.source.setSpawnCount(sourceState.spawnCount)
+        return sourceState.vehicleQueue.removeAt(0)
     }
 
     // here all logical checks are applied to the vehicles one after the other.
@@ -177,8 +203,9 @@ class SimulationController(
     }
 
     private fun isSimulationFinished() =
-        (simulationSpawnCount >= simulationMaxSpawnCount ||
-            simulationVehicleQueue.isEmpty()) &&
+        sourceStates.all { sourceState ->
+            sourceState.spawnCount >= sourceState.maxSpawnCount || sourceState.vehicleQueue.isEmpty()
+        } &&
             activeVehicles.isEmpty()
 
     // ends simulation, stops update loop, clears all vehicleViews, and removes Vehicles from RoadNetwork
