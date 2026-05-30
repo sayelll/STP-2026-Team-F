@@ -38,10 +38,10 @@ class RoadViewScene(
 ) : Scene() {
     override suspend fun SContainer.sceneMain() {
         // Starts graph logic, including drawing sinks, sources and the graph
-        val (transform, graph, source, sink, simulationLayer,drawContainer) = startLevel(level, graph)
+        val (transform, graph, sources, sink, simulationLayer, drawContainers) = startLevel(level, graph)
 
-        val xDist = 30.0                                        // Distance from the edges of the screen on the x-Axis
-        val extenderWidth = 70.0                                // Width of the +/- button
+        val xDist = Constants.ROAD_VIEW_EDGE_DISTANCE            // Distance from the edges of the screen on the x-Axis
+        val extenderWidth = Constants.ROAD_VIEW_EXTENDER_WIDTH   // Width of the +/- button
         var simulationController: SimulationController? = null  // Initiate but don't yet start the Simulation Controller
         var simulationRunning = false
         var symbol = text("")
@@ -51,7 +51,7 @@ class RoadViewScene(
             this.visible = false
             this.mouseEnabled = false
             this.scale = UI.SCALE
-            val buttonDist = 80
+            val buttonDist = Constants.ROAD_VIEW_BUTTON_DISTANCE
 
             // Button to start the Simulation
             uiContainer {
@@ -85,14 +85,18 @@ class RoadViewScene(
                         return@clicked
                     }
 
-                    val maxEndpointDistance = transform.graphDistance(20.0)
-                    val maxEndpointAngleDifference = 45.0
-                    val sourceIsValid = graph.isEndpointCloseToRoadAndAligned(
-                        endpoint = source,
-                        directionDegrees = source.getDirection(),
-                        maxDistance = maxEndpointDistance,
-                        maxAngleDifferenceDegrees = maxEndpointAngleDifference
+                    val maxEndpointDistance = transform.graphDistance(
+                        Constants.ROAD_VIEW_ENDPOINT_ALIGNMENT_SCREEN_DISTANCE
                     )
+                    val maxEndpointAngleDifference = Constants.ROAD_VIEW_ENDPOINT_ALIGNMENT_MAX_ANGLE_DEGREES
+                    val sourcesAreValid = sources.all { source ->
+                        graph.isEndpointCloseToRoadAndAligned(
+                            endpoint = source,
+                            directionDegrees = source.getDirection(),
+                            maxDistance = maxEndpointDistance,
+                            maxAngleDifferenceDegrees = maxEndpointAngleDifference
+                        )
+                    }
                     val sinksAreValid = sink.all { graphSink ->
                         graph.isEndpointCloseToRoadAndAligned(
                             endpoint = graphSink,
@@ -101,15 +105,15 @@ class RoadViewScene(
                             maxAngleDifferenceDegrees = maxEndpointAngleDifference
                         )
                     }
-                    if (!sourceIsValid || !sinksAreValid) {
+                    if (!sourcesAreValid || !sinksAreValid) {
                         simulationStartNotice("Source oder Sink passt\nnicht zur Straße")
                         return@clicked
                     }
 
-                    val path = graph.getBestPath(source, sink)
+                    val sourcePaths = sources.associateWith { source -> graph.getBestPath(source, sink) }
 
                     // Sink is not reachable though it exists in the graph
-                    if (path.isEmpty()) {
+                    if (sourcePaths.values.any { path -> path.isEmpty() }) {
                         simulationStartNotice("Manche Autos können ihre\nEndpunkte nicht erreichen")
                         // Sink is reachable > start simulation
                     } else {
@@ -121,10 +125,12 @@ class RoadViewScene(
 
                         simulationRunning = true
                         simulationStartNotice(null)
-                        drawContainer.first.children.forEach {
-                            it.visible = false
+                        drawContainers.forEach { drawContainer ->
+                            drawContainer.first.children.forEach {
+                                it.visible = false
+                            }
+                            drawContainer.second.visible = false
                         }
-                        drawContainer.second.visible=false
 
 
                         // simulate vehicle on the simulation layer
@@ -135,10 +141,12 @@ class RoadViewScene(
                                     .getWeight()
                             }
                         }
-                        println("path weight: ${pathWeight(path)}")
+                        sourcePaths.values.forEach { path ->
+                            println("path weight: ${pathWeight(path)}")
+                        }
 
                         val pathGraph = Graph().apply {
-                            path.forEach { addPoint(it) }
+                            sourcePaths.values.flatten().distinct().forEach { addPoint(it) }
                         }
                         simulationController?.stopSimulation()
                         simulationController = SimulationController(
@@ -146,8 +154,8 @@ class RoadViewScene(
                             simulationLayer = simulationLayer,
                             transform = transform,
                             visualGraph = pathGraph,
-                            pathPoints = path,
-                            pixelsPerMeter = 4.8,
+                            sourcePaths = sourcePaths,
+                            pixelsPerMeter = Constants.ROAD_VIEW_SIMULATION_PIXELS_PER_METER,
                             onSimulationFinished = {
                                 simulationRunning = false
 
@@ -218,7 +226,7 @@ class RoadViewScene(
             // Button to open an options and accessibility menu
             uiContainer {
                 scale = UI.SCALE
-                val cogDist = 30
+                val cogDist = Constants.ROAD_VIEW_SETTINGS_ICON_INSET
                 size = Size(extenderWidth, extenderWidth)
                 position(UI.WINDOW_WIDTH - xDist - extenderWidth, UI.Y_POS - UI.BUTTON_HEIGHT - extenderWidth)
 
