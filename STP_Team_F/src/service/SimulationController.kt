@@ -41,10 +41,18 @@ class SimulationController(
     private var nextVehicleId = 1
     private val waitingTimers = mutableMapOf<Int, Double>()
     private val sourceStates = mutableListOf<SourceSimulationState>()
+    private var simulationSpawnTimer = 0.0
+    private var simulationSpawnCount = 0
+    private var simulationMaxSpawnCount = 0
+    private var simulationVehicleQueue = mutableListOf<VehicleType>()
+    private var congestionOccurred = false
+    private var deadlockOccurred = false
+
 
     fun startSimulation() {
         // end the current simulation
         stopSimulation()
+        val source = level.getSource()
         val roadNetwork = level.getRoadNetwork()
         sourceStates.clear()
 
@@ -71,6 +79,7 @@ class SimulationController(
         // start the simulation
         updater = simulationLayer.addUpdater { dt ->
             val dtSec = dt.toDouble(DurationUnit.SECONDS)
+            simulationSpawnTimer += dtSec
             // spawn vehicles, if timer is over
             sourceStates.forEach { sourceState ->
                 sourceState.spawnTimer += dtSec
