@@ -4,8 +4,10 @@ import korlibs.image.bitmap.Bitmap
 import korlibs.image.bitmap.NativeImage
 import korlibs.image.bitmap.context2d
 import korlibs.image.color.Colors
+import korlibs.image.text.TextAlignment
 import korlibs.korge.input.onClick
 import korlibs.korge.view.Container
+import korlibs.korge.view.text
 import korlibs.korge.view.circle
 import korlibs.korge.view.container
 import korlibs.korge.view.graphics
@@ -117,6 +119,19 @@ fun Container.startLevel(
     // Draw sources and sinks from level
     val drawContainers = sources.map { source -> drawSource(source) }
     sinks.forEach { sink -> drawSink(sink)}
+
+    // Highlight endpoints that have no valid directed path to/from a counterpart
+    val (unconnectedSources, unreachableSinks) = graph.getUnconnectedEndpoints(graphSources, graphSinks)
+    graphSources.forEachIndexed { i, graphSource ->
+        if (graphSource in unconnectedSources) {
+            drawConnectionWarning(sources[i].getScreenX(), sources[i].getScreenY())
+        }
+    }
+    graphSinks.forEachIndexed { j, graphSink ->
+        if (graphSink in unreachableSinks) {
+            drawConnectionWarning(sinks[j].getScreenX(), sinks[j].getScreenY())
+        }
+    }
 
     return GraphVals(transform, graph, graphSources, graphSinks, simulationLayer, drawContainers)
 }
@@ -368,6 +383,12 @@ private fun Container.drawSource(source: Source): SourceDrawContainers {
             configWindowGreen
         )
     )
+}
+
+private fun Container.drawConnectionWarning(posX: Double, posY: Double) {
+    text("!", 16, Colors.RED, alignment = TextAlignment.MIDDLE_CENTER) {
+        xy(posX, posY)
+    }
 }
 
 // Depending on the type and screen position, choose the right visual for the source or sink
