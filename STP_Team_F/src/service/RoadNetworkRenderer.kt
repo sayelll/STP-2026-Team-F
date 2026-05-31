@@ -62,7 +62,12 @@ data class GraphVals(
     val graphSources: List<Source>,
     val graphSinks: List<Sink>,
     val simulationLayer: Container,
-    var conts: List<Pair<Container, Container>>
+    var conts: List<SourceDrawContainers>
+)
+
+data class SourceDrawContainers(
+    val root: Container,
+    val configWindows: List<Container>
 )
 
 fun Container.startLevel(
@@ -117,7 +122,7 @@ fun Container.startLevel(
     return GraphVals(transform, graph, graphSources, graphSinks, simulationLayer, drawContainers)
 }
 
-private fun Container.drawSource(source: Source): Pair<Container,Container> {
+private fun Container.drawSource(source: Source): SourceDrawContainers {
     val posX = source.getScreenX()
     val posY = source.getScreenY()
     val directionDeg = source.getDirection()
@@ -354,7 +359,16 @@ private fun Container.drawSource(source: Source): Pair<Container,Container> {
             greenTruckConfig.update(0)
         }
     }
-    return Pair(root,configWindowColors)
+    return SourceDrawContainers(
+        root = root,
+        configWindows = listOf(
+            configWindowColors,
+            configWindowRed,
+            configWindowBlue,
+            configWindowYellow,
+            configWindowGreen
+        )
+    )
 }
 
 // Depending on the type and screen position, choose the right visual for the source or sink

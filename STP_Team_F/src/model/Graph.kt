@@ -150,7 +150,7 @@ class Graph(
      * - A cluster is only accepted when at least [minimumOutgoingRoads] directions leave the cluster.
      * - Accepted clusters are replaced by one center point and all outside edges are reconnected to it.
      */
-    fun normalizeIntersections(kernelSize: Double = 1.5, minimumOutgoingRoads: Int = 3) {
+    fun normalizeIntersections(kernelSize: Double = 1.0, minimumOutgoingRoads: Int = 3) {
         if (kernelSize <= 0.0) {
             throw IllegalArgumentException("kernelSize must be greater than 0")
         }
