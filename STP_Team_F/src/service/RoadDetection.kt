@@ -47,7 +47,7 @@ class RoadDetection(
     private val debugEnabled: Boolean = true
 ) {
     private var highGuiAvailable = true
-    private val debugOutputDir = Paths.get(System.getProperty("user.dir"), "road-detection-debug")
+    private val debugOutputDir = Paths.get(System.getProperty("user.dir"), "resources/road-detection-debug")
 
     /*
     fun addGaussianNoise(source: Mat, sigma: Double): Mat {

@@ -18,14 +18,9 @@ import korlibs.math.geom.*
 import kotlinx.coroutines.launch
 import utils.UI
 import utils.renderButton
-import korlibs.korge.view.container
-import korlibs.korge.view.roundRect
-import korlibs.korge.view.xy
 import model.*
 import model.Point
 import service.RoadDetection
-import service.SourceConfigService
-import service.VehicleRenderer
 import utils.Constants
 import service.startLevel
 import service.sinkDirectionDegrees
@@ -33,7 +28,7 @@ import kotlin.collections.zipWithNext
 
 // This is the main screen where the building phase and simulation will take place
 class RoadViewScene(
-    private var graph : Graph = RoadDetection().createRoadDetectionLevelFromImage(),
+    private var graph : Graph = RoadDetection(false).createRoadDetectionLevelFromImage(),
     private val level : Level
 ) : Scene() {
     override suspend fun SContainer.sceneMain() {
