@@ -15,6 +15,8 @@ import service.SimulationController
 import service.createGraphScreenTransform
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
+import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
 class SimulationControllerTest : ViewsForTesting() {
@@ -302,5 +304,69 @@ class SimulationControllerTest : ViewsForTesting() {
         assertTrue(
             centerDistance > 3.0
         )
+    }
+
+    @Test
+    fun testColorBasedPathSelectionUsesMatchingPathForSpawnedVehicle() = viewsTest {
+        val levelGraph = Graph()
+        val source = Source(
+            0.0, 0.0, 0, 0.0,
+            0.1, 0, 2,
+            mutableListOf(VehicleType.REDCAR, VehicleType.BLUECAR),
+            0.0, levelGraph
+        )
+        val redSink = Sink(1200.0, 0.0, 0, "red", 0, levelGraph)
+        val blueSink = Sink(1200.0, 10.0, 0, "blue", 0, levelGraph)
+        val level = Level(1, "Color Path Test", listOf(redSink, blueSink), source)
+
+        val visualGraph = Graph()
+        val redStart = Point(0.0, 0.0, 0, visualGraph)
+        val redTarget = Sink(1200.0, 0.0, 0, "red", 0, visualGraph)
+        val blueStart = Point(0.0, 10.0, 0, visualGraph)
+        val blueTarget = Sink(1200.0, 10.0, 0, "blue", 0, visualGraph)
+        listOf(redStart, redTarget, blueStart, blueTarget).forEach { visualGraph.addPoint(it) }
+
+        val container = sceneContainer()
+        val simulationLayer = container.container()
+        val transform = createGraphScreenTransform(visualGraph, 800, 600)
+
+        val controller = SimulationController(
+            level = level,
+            simulationLayer = simulationLayer,
+            transform = transform,
+            visualGraph = visualGraph,
+            sourcePathsByColor = mapOf(
+                source to mapOf(
+                    "red" to listOf(redStart, redTarget),
+                    "blue" to listOf(blueStart, blueTarget)
+                )
+            ),
+            pixelsPerMeter = 4.8
+        )
+
+        controller.startSimulation()
+        delay(150.milliseconds)
+
+        // Checks if the red car is heading to the red sink.
+        assertEquals(1, controller.getActiveVehicles().size)
+        val spawnedVehicle = controller.getActiveVehicles().first()
+        assertEquals("red", spawnedVehicle.getColor())
+        assertSame(redStart, spawnedVehicle.getCurrentPoint())
+        assertEquals(1, spawnedVehicle.getPath().size)
+        assertSame(redTarget, spawnedVehicle.getPath().first())
+
+        // Waits for the blue car to be spawned.
+        var blueVehicle = controller.getActiveVehicles().firstOrNull { it.getColor() == "blue" }
+        repeat(20) {
+            if (blueVehicle != null) return@repeat
+            delay(100.milliseconds)
+            blueVehicle = controller.getActiveVehicles().firstOrNull { it.getColor() == "blue" }
+        }
+
+        // Checks if the blue car is heading to the blue sink.
+        val spawnedBlueVehicle = assertNotNull(blueVehicle)
+        assertSame(blueStart, spawnedBlueVehicle.getCurrentPoint())
+        assertEquals(1, spawnedBlueVehicle.getPath().size)
+        assertSame(blueTarget, spawnedBlueVehicle.getPath().first())
     }
 }

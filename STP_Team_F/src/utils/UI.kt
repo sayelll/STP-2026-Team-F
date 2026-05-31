@@ -199,7 +199,7 @@ fun Container.renderSink(
 
 private fun Container.renderSourceSymbolGray() {
     graphics {
-        fill(Colors["#8A8A8A"]) {
+        fill(UI.BACKGROUND_COLOR) {
             moveTo(4.0, 0.0)
             lineTo(-4.0, -5.0)
             lineTo(-4.0, 5.0)
