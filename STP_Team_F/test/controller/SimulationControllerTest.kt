@@ -241,9 +241,9 @@ class SimulationControllerTest : ViewsForTesting() {
             simulationLayer = simulationLayer,
             transform = transform,
             visualGraph = visualGraph,
-            sourcePaths = linkedMapOf(
-                firstSource to listOf(firstStartPoint, firstEndPoint),
-                secondSource to listOf(secondStartPoint, secondEndPoint)
+            sourcePathsByColor = linkedMapOf(
+                firstSource to mapOf("blue" to listOf(firstStartPoint, firstEndPoint)),
+                secondSource to mapOf("red" to listOf(secondStartPoint, secondEndPoint))
             ),
             pixelsPerMeter = 4.8
         )
