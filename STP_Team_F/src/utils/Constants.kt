@@ -28,7 +28,7 @@ object Constants {
     val savedLevels: LevelJsonStore = LevelJsonStore("resources/levels/savedLevels.json")
 
     // default image used when no road-detection input is supplied
-    const val ROAD_DETECTION_DEFAULT_IMAGE_PATH = "resources/roadExamples/road_with_levels2.png"
+    const val ROAD_DETECTION_DEFAULT_IMAGE_PATH = "resources/roadExamples/road_with_levels.png"
 
     // real table size in centimeters; used to convert detected pixels into graph coordinates
     const val ROAD_DETECTION_TABLE_WIDTH_CM = 90.0
@@ -77,7 +77,7 @@ object Constants {
     // transition bridging between neighboring elevation levels
     const val ROAD_DETECTION_MAX_ELEVATION_TRANSITION_DISTANCE_CM = 3.0
     const val ROAD_DETECTION_MAX_ELEVATION_TRANSITION_FORWARD_ANGLE_DEGREES = 75.0
-    const val ROAD_DETECTION_MAX_ELEVATION_TRANSITION_DIRECTION_MISMATCH_DEGREES = 60.0
+    const val ROAD_DETECTION_MAX_ELEVATION_TRANSITION_DIRECTION_MISMATCH_DEGREES = 90.0
 
     // current road-detection resolution multiplier
     const val ROAD_DETECTION_RESOLUTION_FACTOR = 1.0

@@ -126,10 +126,9 @@ class RoadViewScene(
                         simulationRunning = true
                         simulationStartNotice(null)
                         drawContainers.forEach { drawContainer ->
-                            drawContainer.first.children.forEach {
-                                it.visible = false
+                            drawContainer.configWindows.forEach { configWindow ->
+                                configWindow.visible = false
                             }
-                            drawContainer.second.visible = false
                         }
 
 
