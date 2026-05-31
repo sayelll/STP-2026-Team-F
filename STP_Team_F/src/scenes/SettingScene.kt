@@ -20,10 +20,10 @@ import utils.UI
 import utils.renderButton
 
 // This screen comes up after saving a level successfully
-class SettingsScene (
+class SettingsScene(
     val roadGraph: Graph,
     val roadLevel: Level
-): Scene() {
+) : Scene() {
     override suspend fun SContainer.sceneInit() {
         uiContainer {
             this.scale = UI.SCALE
@@ -82,7 +82,9 @@ class SettingsScene (
                         // Button logic
                         uiButton {
                             size = parent!!.size
-                            if (UI.HIDE_BUTTONS) { this.alpha = 0.0 }
+                            if (UI.HIDE_BUTTONS) {
+                                this.alpha = 0.0
+                            }
                         }.clicked {
                             UI.colorBlind = !UI.colorBlind
                             text.text = if (UI.colorBlind) "Ausschalten" else "Anschalten"
@@ -103,7 +105,9 @@ class SettingsScene (
                 // Button logic
                 uiButton {
                     size = parent?.size!!
-                    if (UI.HIDE_BUTTONS) { this.alpha = 0.0 }
+                    if (UI.HIDE_BUTTONS) {
+                        this.alpha = 0.0
+                    }
                 }.clicked {
                     launch {
                         sceneContainer.changeTo { RoadViewScene(roadGraph, roadLevel) }
@@ -112,5 +116,4 @@ class SettingsScene (
             }
         }
     }
-
 }
