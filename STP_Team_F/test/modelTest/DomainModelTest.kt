@@ -604,7 +604,7 @@ class DomainModelTest {
         val graph = Graph()
         val source = Source(
             x = 0.0, y = 0.0, elevation = 0, direction = 0.0, spawnRate = 1.0,
-            color = "red", spawnCount = 0, graph = graph, maxSpawnCount = 0,
+            spawnCount = 0, graph = graph, maxSpawnCount = 0,
             vehicleSpawnQueue = mutableListOf()
         )
         val roadA = Point(1.0, 0.0, 0, graph)
@@ -624,13 +624,13 @@ class DomainModelTest {
         // Source near roadA, which is the directed edge's start — can reach the sink
         val connectedSource = Source(
             x = 0.0, y = 0.0, elevation = 0, direction = 0.0, spawnRate = 1.0,
-            color = "red", spawnCount = 0, graph = graph, maxSpawnCount = 0,
+            spawnCount = 0, graph = graph, maxSpawnCount = 0,
             vehicleSpawnQueue = mutableListOf()
         )
         // Source near roadB, which is the directed edge's end — no outgoing edges, cannot reach the sink
         val disconnectedSource = Source(
             x = 7.0, y = 0.0, elevation = 0, direction = 0.0, spawnRate = 1.0,
-            color = "blue", spawnCount = 0, graph = graph, maxSpawnCount = 0,
+            spawnCount = 0, graph = graph, maxSpawnCount = 0,
             vehicleSpawnQueue = mutableListOf()
         )
         val roadA = Point(1.0, 0.0, 0, graph)
@@ -651,7 +651,7 @@ class DomainModelTest {
         val graph = Graph()
         val source = Source(
             x = 0.0, y = 0.0, elevation = 0, direction = 0.0, spawnRate = 1.0,
-            color = "red", spawnCount = 0, graph = graph, maxSpawnCount = 0,
+            spawnCount = 0, graph = graph, maxSpawnCount = 0,
             vehicleSpawnQueue = mutableListOf()
         )
         val roadA = Point(1.0, 0.0, 0, graph)
