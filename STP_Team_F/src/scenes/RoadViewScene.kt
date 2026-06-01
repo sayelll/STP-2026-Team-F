@@ -81,8 +81,12 @@ class RoadViewScene(
                         println("Simulation läuft bereits. Klick blockiert.")
                         return@clicked
                     }
-
                     warningLayer.refreshConnectionWarnings(graphSources, sink, graph)
+                    val (unconnectedSources, unreachableSinks) = graph.getUnconnectedEndpoints(graphSources, sink)
+                    if (unconnectedSources.isNotEmpty() || unreachableSinks.isNotEmpty()) {
+                        return@clicked
+                    }
+
 
                     val maxEndpointDistance = transform.graphDistance(
                         Constants.ROAD_VIEW_ENDPOINT_ALIGNMENT_SCREEN_DISTANCE
