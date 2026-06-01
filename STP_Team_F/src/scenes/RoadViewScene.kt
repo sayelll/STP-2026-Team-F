@@ -24,6 +24,7 @@ import service.RoadDetection
 import utils.Constants
 import service.startLevel
 import service.sinkDirectionDegrees
+import service.refreshConnectionWarnings
 import kotlin.collections.zipWithNext
 
 // This is the main screen where the building phase and simulation will take place
@@ -33,7 +34,7 @@ class RoadViewScene(
 ) : Scene() {
     override suspend fun SContainer.sceneMain() {
         // Starts graph logic, including drawing sinks, sources and the graph
-        val (transform, graph, graphSources, sink, simulationLayer, drawContainers) = startLevel(level, graph)
+        val (transform, graph, graphSources, sink, simulationLayer, drawContainers, warningLayer) = startLevel(level, graph)
         val levelSources = level.getSources()
 
         val xDist = Constants.ROAD_VIEW_EDGE_DISTANCE            // Distance from the edges of the screen on the x-Axis
@@ -80,6 +81,8 @@ class RoadViewScene(
                         println("Simulation läuft bereits. Klick blockiert.")
                         return@clicked
                     }
+
+                    warningLayer.refreshConnectionWarnings(graphSources, sink, graph)
 
                     val maxEndpointDistance = transform.graphDistance(
                         Constants.ROAD_VIEW_ENDPOINT_ALIGNMENT_SCREEN_DISTANCE
