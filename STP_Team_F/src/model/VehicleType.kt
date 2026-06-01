@@ -16,7 +16,7 @@ enum class VehicleType(
     BLUECAR("Car", 130.0, 10.0, 4.0, "blue"),
 
     YELLOWMOTORCYCLE("Motorcycle", 100.0, 10.0, 2.0, "yellow"),
-    YELLOWTRUCK("Truck", 150.0, 10.0, 8.0, "yellow"),
+    YELLOWTRUCK("Truck", 20.0, 10.0, 8.0, "yellow"),
     YELLOWCAR("Car", 130.0, 10.0, 4.0, "yellow"),
 
     GREENMOTORCYCLE("Motorcycle", 100.0, 10.0, 2.0, "green"),

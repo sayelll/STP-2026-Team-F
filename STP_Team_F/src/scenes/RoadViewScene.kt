@@ -161,21 +161,13 @@ class RoadViewScene(
                             visualGraph = pathGraph,
                             sourcePathsByColor = sourcePathsByColor,
                             pixelsPerMeter = Constants.ROAD_VIEW_SIMULATION_PIXELS_PER_METER,
-                            onSimulationFinished = { result ->
+                            onSimulationFinished = {
                                 simulationRunning = false
-
-                                launch {
-                                    sceneContainer.changeTo {
-                                        ResultScene(
-                                            result = result,
-                                            roadGraph = this@RoadViewScene.graph,
-                                            roadLevel = this@RoadViewScene.level
-                                        )
-                                    }
-                                }
+                                simulationRunning = false
+                                println("Simulation beendet! Stau: ${simulationController?.isCongested()}, Deadlock: ${simulationController?.isDeadlocked()}")
                             }
                         )
-                        simulationController.startSimulation()
+                        simulationController?.startSimulation()
                     }
                 }
             }

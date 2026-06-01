@@ -4,6 +4,7 @@ import korlibs.io.lang.CloseableCancellable
 import korlibs.io.lang.cancel
 import korlibs.korge.view.Container
 import korlibs.korge.view.addUpdater
+import model.Edge
 import model.Graph
 import model.Level
 import model.Point
@@ -11,7 +12,6 @@ import model.Position
 import model.Source
 import model.Vehicle
 import model.VehicleType
-import scenes.SimpleSimulationResult
 import utils.Constants.CAR_LENGTH
 import utils.Constants.MOTORCYCLE_LENGTH
 import utils.Constants.TRUCK_LENGTH
@@ -25,7 +25,7 @@ class SimulationController(
     private val pathPoints: List<Point> = emptyList(),
     pixelsPerMeter: Double = 4.8,
     private val sourcePathsByColor: Map<Source, Map<String, List<Point>>> = emptyMap(),
-    private val onSimulationFinished: (SimpleSimulationResult) -> Unit = {}
+    private val onSimulationFinished: () -> Unit = {}
 ) {
     private data class SourceSimulationState(
         val source: Source,
@@ -55,11 +55,8 @@ class SimulationController(
     private val DEADLOCK_THRESHOLD_SECONDS = 5.0
     private val MIN_PROGRESS_PER_SECOND = 0.5
 
-
     fun startSimulation() {
-        // end the current simulation
         stopSimulation()
-        val source = level.getSource()
         val roadNetwork = level.getRoadNetwork()
         sourceStates.clear()
 
@@ -87,11 +84,10 @@ class SimulationController(
             )
         }
 
-        // start the simulation
         updater = simulationLayer.addUpdater { dt ->
             val dtSec = dt.toDouble(DurationUnit.SECONDS)
             simulationSpawnTimer += dtSec
-            // spawn vehicles, if timer is over
+
             sourceStates.forEach { sourceState ->
                 sourceState.spawnTimer += dtSec
                 provideSimulationSpawnData(sourceState)?.let { type ->
@@ -107,22 +103,18 @@ class SimulationController(
                         activeVehicles.add(vehicle)
                         roadNetwork.addVehicle(vehicle)
                         vehicleViews[vehicle] = renderer.run { simulationLayer.createVehicleView(vehicle) }
-
-                        println("${type.getName()} spawned with ID ${vehicle.getId()}. actice vehicles. ${activeVehicles.size}")
                     }
                 }
             }
 
-            // check physical rules and street rules
             applyRules(activeVehicles, dtSec)
             activeVehicles.toList().forEach { vehicle ->
-                // drive or brake
                 if (waitingTimers.containsKey(vehicle.getId())) {
-                    vehicle.forceStop() // brake
+                    vehicle.forceStop()
                 } else {
-                    vehicle.update(dtSec) // drive
+                    vehicle.update(dtSec)
                 }
-                // check, if sink is reached
+
                 if (vehicle.getPath().isEmpty()) {
                     removeVehicle(vehicle)
                 } else {
@@ -153,11 +145,13 @@ class SimulationController(
             val dy = pos.y - spawnPoint.getY()
             kotlin.math.sqrt(dx * dx + dy * dy) < minSpawnDistance
         }
+
         if (blocked) {
             congestionOccurred = true
             stopSimulation()
             return null
         }
+
         sourceState.spawnTimer = 0.0
         sourceState.spawnCount++
         totalVehiclesSpawned++
@@ -165,17 +159,12 @@ class SimulationController(
         return sourceState.vehicleQueue.removeAt(0)
     }
 
-    // here all logical checks are applied to the vehicles one after the other.
     private fun applyRules(activeVehicles: List<Vehicle>, dtSec: Double) {
         updateWaitingTimers(dtSec)
         checkAndAvoidCollisions(activeVehicles)
         checkDeadlock(dtSec)
-
-        // TODO: checkRightBeforeLeftRules(activeVehicles)
-        // TODO: checkTrafficRules(activeVehicles)
     }
 
-    // helper function for applyRules: Counts down the vehicles lockout periods.
     private fun updateWaitingTimers(dtSec: Double) {
         val timerIterator = waitingTimers.entries.iterator()
         while (timerIterator.hasNext()) {
@@ -183,30 +172,47 @@ class SimulationController(
             val remainingTime = entry.value - dtSec
             if (remainingTime <= 0.0) {
                 timerIterator.remove()
-                println("(Almost crashed) Stop Vehicle  ${entry.key} for 1 sec.")
             } else {
                 entry.setValue(remainingTime)
             }
         }
     }
 
-    // Check the distances along the path and slow stop vehicles.
     private fun checkAndAvoidCollisions(activeVehicles: List<Vehicle>) {
         for (i in activeVehicles.indices) {
             val vehicleA = activeVehicles[i]
             val vehicleID = vehicleA.getId()
 
-            // Vehicle is already waiting  THEN no further inspection necessary
             if (waitingTimers.containsKey(vehicleID)) continue
 
+            val aNextPoint = vehicleA.getPath().firstOrNull() ?: continue
             val horizonPoints = vehicleA.getPath().take(3)
 
             for (j in activeVehicles.indices) {
                 if (i == j) continue
                 val vehicleB = activeVehicles[j]
 
-                // Is car B really driving in our lane directly in front of us?
-                val isAheadOnTrack = horizonPoints.contains(vehicleB.getCurrentPoint())
+                val bNextPoint = vehicleB.getPath().firstOrNull()
+                val bCurrentPoint = vehicleB.getCurrentPoint()
+
+                var isAheadOnTrack = false
+
+                if (aNextPoint === bNextPoint) {
+                    val posA = vehicleA.getCurrentPosition()
+                    val posB = vehicleB.getCurrentPosition()
+                    val dxA = aNextPoint.getX() - posA.x
+                    val dyA = aNextPoint.getY() - posA.y
+                    val distA = dxA * dxA + dyA * dyA
+                    val dxB = aNextPoint.getX() - posB.x
+                    val dyB = aNextPoint.getY() - posB.y
+                    val distB = dxB * dxB + dyB * dyB
+                    if (distB < distA) {
+                        isAheadOnTrack = true
+                    }
+                }
+                else if (horizonPoints.contains(bCurrentPoint)) {
+                    isAheadOnTrack = true
+                }
 
                 if (isAheadOnTrack) {
                     val radiusA = getVehicleRadius(vehicleA)
@@ -220,11 +226,9 @@ class SimulationController(
 
                     val edgeDistance = centerDistance - (radiusA + radiusB)
 
-                    println("Vehicle $vehicleID is behind ${vehicleB.getId()} | distance: ${"%.2f".format(edgeDistance)} meter.")
-                    if (edgeDistance < 2) {
-                        println("Brake Vehicle $vehicleID")
+                    if (edgeDistance < 3.0) {
                         if (!waitingTimers.containsKey(vehicleID)) {
-                            waitingTimers[vehicleID] = 1.0 // stop for one second
+                            waitingTimers[vehicleID] = 0.5
                         }
                         break
                     }
@@ -233,7 +237,6 @@ class SimulationController(
         }
     }
 
-    // * calculates a vehicle's collision radius based on its type.
     private fun getVehicleRadius(vehicle: Vehicle): Double {
         return when (vehicle.getType().getName().uppercase()) {
             "TRUCK" -> TRUCK_LENGTH / 2
@@ -246,10 +249,8 @@ class SimulationController(
     private fun isSimulationFinished() =
         sourceStates.all { sourceState ->
             sourceState.spawnCount >= sourceState.maxSpawnCount || sourceState.vehicleQueue.isEmpty()
-        } &&
-            activeVehicles.isEmpty()
+        } && activeVehicles.isEmpty()
 
-    // ends simulation, stops update loop, clears all vehicleViews, and removes Vehicles from RoadNetwork
     fun stopSimulation() {
         val wasRunning = updater != null
 
@@ -264,13 +265,7 @@ class SimulationController(
         activeVehicles.clear()
 
         if (wasRunning) {
-            onSimulationFinished(
-                SimpleSimulationResult(
-                    totalVehicles = totalVehiclesSpawned,
-                    isCongested = congestionOccurred,
-                    isDeadlocked = deadlockOccurred
-                )
-            )
+            onSimulationFinished()
         }
     }
 
@@ -292,6 +287,27 @@ class SimulationController(
                 }
 
                 if ((vehicleStuckTimers[id] ?: 0.0) >= DEADLOCK_THRESHOLD_SECONDS) {
+                    val currentPoint = vehicle.getCurrentPoint()
+                    val nextPoint = vehicle.getPath().firstOrNull()
+
+                    if (nextPoint != null) {
+                        blockRoadSegment(currentPoint, nextPoint)
+
+                        val validSinks = level.getSinks().filter { it.getColor() == vehicle.getColor() }
+                        val dummySource = Source(
+                            currentPoint.getX(), currentPoint.getY(), currentPoint.getElevation(),
+                            0.0, 1.0, 0, 1, mutableListOf(), 0.0, visualGraph
+                        )
+
+                        val newPath = visualGraph.getBestPath(dummySource, validSinks)
+
+                        if (newPath.isNotEmpty() && newPath.size > 1 && newPath[1] != nextPoint) {
+                            vehicle.setPath(newPath.drop(1).toMutableList())
+                            vehicleStuckTimers[id] = 0.0
+                            continue
+                        }
+                    }
+
                     deadlockOccurred = true
                     stopSimulation()
                     return
@@ -301,21 +317,25 @@ class SimulationController(
         }
     }
 
-    // removes one vehicle from simulation, when iy enters sink, removes from frontend and backend
-    fun removeVehicle(vehicle: Vehicle) {
-        activeVehicles.remove(vehicle)
-        println("Vehicle removed! ID: ${vehicle.getId()}. Remaining vehicles: ${activeVehicles.size}")
-
-        // removes the vehicle correctly from the RoadNetword.
-        level.getRoadNetwork().removeVehicle(vehicle)
-
-        // removes the vehicle from the list of active vehicles.
-
-        // makes sure that the vehicle is neither rendered nor updated anymore.
-        vehicleViews.remove(vehicle)?.removeFromParent()
+    fun blockRoadSegment(start: Point, end: Point) {
+        val edge = visualGraph.getEdges().find { it.getStartPoint() == start && it.getEndPoint() == end }
+        if (edge != null) {
+            visualGraph.removeEdge(edge)
+            visualGraph.addEdge(Edge(start, end, 999.0, visualGraph))
+        }
     }
 
+    fun removeVehicle(vehicle: Vehicle) {
+        activeVehicles.remove(vehicle)
+        level.getRoadNetwork().removeVehicle(vehicle)
+        vehicleViews.remove(vehicle)?.removeFromParent()
+        vehicleStuckTimers.remove(vehicle.getId())
+        vehicleLastPositions.remove(vehicle.getId())
+    }
 
-    // Getter & Setter
     fun getActiveVehicles(): List<Vehicle> = activeVehicles
+
+    fun isCongested(): Boolean = congestionOccurred
+    fun isDeadlocked(): Boolean = deadlockOccurred
+    fun getTotalVehiclesSpawned(): Int = totalVehiclesSpawned
 }
