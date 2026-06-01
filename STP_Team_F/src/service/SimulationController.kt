@@ -7,9 +7,11 @@ import korlibs.korge.view.addUpdater
 import model.Graph
 import model.Level
 import model.Point
+import model.Position
 import model.Source
 import model.Vehicle
 import model.VehicleType
+import scenes.SimpleSimulationResult
 import utils.Constants.CAR_LENGTH
 import utils.Constants.MOTORCYCLE_LENGTH
 import utils.Constants.TRUCK_LENGTH
@@ -23,7 +25,7 @@ class SimulationController(
     private val pathPoints: List<Point> = emptyList(),
     pixelsPerMeter: Double = 4.8,
     private val sourcePaths: Map<Source, List<Point>> = emptyMap(),
-    private val onSimulationFinished: () -> Unit = {}
+    private val onSimulationFinished: (SimpleSimulationResult) -> Unit = {}
 ) {
     private data class SourceSimulationState(
         val source: Source,
@@ -47,6 +49,11 @@ class SimulationController(
     private var simulationVehicleQueue = mutableListOf<VehicleType>()
     private var congestionOccurred = false
     private var deadlockOccurred = false
+    private var totalVehiclesSpawned = 0
+    private val vehicleLastPositions = mutableMapOf<Int, Position>()
+    private val vehicleStuckTimers = mutableMapOf<Int, Double>()
+    private val DEADLOCK_THRESHOLD_SECONDS = 5.0
+    private val MIN_PROGRESS_PER_SECOND = 0.5
 
 
     fun startSimulation() {
@@ -118,7 +125,8 @@ class SimulationController(
                     vehicleViews[vehicle]?.let { view -> renderer.updateView(view, vehicle) }
                 }
             }
-            if (isSimulationFinished()) stopSimulation() }
+            if (isSimulationFinished()) stopSimulation()
+        }
     }
 
     private fun provideSimulationSpawnData(sourceState: SourceSimulationState): VehicleType? {
@@ -126,12 +134,27 @@ class SimulationController(
             sourceState.spawnCount >= sourceState.maxSpawnCount ||
             sourceState.vehicleQueue.isEmpty() ||
             sourceState.path.isEmpty()
-        ) {
+        ) return null
+
+        val spawnPoint = sourceState.path.first()
+        val nextVehicleLength = sourceState.vehicleQueue.firstOrNull()?.getLength() ?: CAR_LENGTH
+        val minSpawnDistance = 2.0 + nextVehicleLength / 2.0
+
+        val blocked = activeVehicles.any { vehicle ->
+            val pos = vehicle.getCurrentPosition()
+            val dx = pos.x - spawnPoint.getX()
+            val dy = pos.y - spawnPoint.getY()
+            kotlin.math.sqrt(dx * dx + dy * dy) < minSpawnDistance
+        }
+        if (blocked) {
+            congestionOccurred = true
+            stopSimulation()
             return null
         }
 
         sourceState.spawnTimer = 0.0
         sourceState.spawnCount++
+        totalVehiclesSpawned++
         sourceState.source.setSpawnCount(sourceState.spawnCount)
         return sourceState.vehicleQueue.removeAt(0)
     }
@@ -140,6 +163,8 @@ class SimulationController(
     private fun applyRules(activeVehicles: List<Vehicle>, dtSec: Double) {
         updateWaitingTimers(dtSec)
         checkAndAvoidCollisions(activeVehicles)
+        checkDeadlock(dtSec)
+
         // TODO: checkRightBeforeLeftRules(activeVehicles)
         // TODO: checkTrafficRules(activeVehicles)
     }
@@ -158,6 +183,7 @@ class SimulationController(
             }
         }
     }
+
     // Check the distances along the path and slow stop vehicles.
     private fun checkAndAvoidCollisions(activeVehicles: List<Vehicle>) {
         for (i in activeVehicles.indices) {
@@ -207,7 +233,7 @@ class SimulationController(
             "TRUCK" -> TRUCK_LENGTH / 2
             "CAR" -> CAR_LENGTH / 2
             "MOTORCYCLE" -> MOTORCYCLE_LENGTH / 2
-            else -> (TRUCK_LENGTH + CAR_LENGTH + MOTORCYCLE_LENGTH)/2
+            else -> (TRUCK_LENGTH + CAR_LENGTH + MOTORCYCLE_LENGTH) / 3
         }
     }
 
@@ -219,7 +245,7 @@ class SimulationController(
 
     // ends simulation, stops update loop, clears all vehicleViews, and removes Vehicles from RoadNetwork
     fun stopSimulation() {
-       val wasRunning = updater != null
+        val wasRunning = updater != null
 
         updater?.cancel()
         updater = null
@@ -232,7 +258,40 @@ class SimulationController(
         activeVehicles.clear()
 
         if (wasRunning) {
-            onSimulationFinished()
+            onSimulationFinished(
+                SimpleSimulationResult(
+                    totalVehicles = totalVehiclesSpawned,
+                    isCongested = congestionOccurred,
+                    isDeadlocked = deadlockOccurred
+                )
+            )
+        }
+    }
+
+    private fun checkDeadlock(dtSec: Double) {
+        for (vehicle in activeVehicles) {
+            val id = vehicle.getId()
+            val pos = vehicle.getCurrentPosition()
+            val last = vehicleLastPositions[id]
+
+            if (last != null) {
+                val dx = pos.x - last.x
+                val dy = pos.y - last.y
+                val moved = kotlin.math.sqrt(dx * dx + dy * dy)
+
+                if (moved < MIN_PROGRESS_PER_SECOND * dtSec) {
+                    vehicleStuckTimers[id] = (vehicleStuckTimers[id] ?: 0.0) + dtSec
+                } else {
+                    vehicleStuckTimers[id] = 0.0
+                }
+
+                if ((vehicleStuckTimers[id] ?: 0.0) >= DEADLOCK_THRESHOLD_SECONDS) {
+                    deadlockOccurred = true
+                    stopSimulation()
+                    return
+                }
+            }
+            vehicleLastPositions[id] = pos
         }
     }
 
@@ -248,6 +307,9 @@ class SimulationController(
 
         // makes sure that the vehicle is neither rendered nor updated anymore.
         vehicleViews.remove(vehicle)?.removeFromParent()
+
+        vehicleStuckTimers.remove(vehicle.getId())
+        vehicleLastPositions.remove(vehicle.getId())
     }
 
 

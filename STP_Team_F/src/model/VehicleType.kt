@@ -20,7 +20,7 @@ enum class VehicleType(
     YELLOWCAR("Car", 130.0, 10.0, 4.0, "yellow"),
 
     GREENMOTORCYCLE("Motorcycle", 100.0, 10.0, 2.0, "green"),
-    GREENTRUCK("Truck", 150.0, 10.0, 8.0, "green"),
+    GREENTRUCK("Truck", 30.0, 10.0, 8.0, "green"),
     GREENCAR("Car", 130.0, 10.0, 4.0, "green");
 
     fun getName(): String = vehicleName

@@ -16,6 +16,7 @@ import korlibs.math.geom.Size
 import kotlinx.coroutines.launch
 import model.Graph
 import model.Level
+import utils.Constants.TIMER
 import utils.UI
 import utils.renderButton
 
@@ -93,7 +94,7 @@ class ResultScene(
                     }
 
                     if (result.isDeadlocked) {
-                        text("„Kreuzung blockiert (Verklemmung)“", 24.0, Colors.BLACK, alignment = TextAlignment.MIDDLE_LEFT) {
+                        text("Verkehr blockiert (Verklemmung). Der Verkehr war " + TIMER + " Sekunden im Stillstand.", 24.0, Colors.BLACK, alignment = TextAlignment.MIDDLE_LEFT) {
                             position(paddingX + 150.0, currentY)
                         }
                         currentY += 35.0
