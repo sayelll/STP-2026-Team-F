@@ -64,8 +64,7 @@ data class GraphVals(
     val graphSources: List<Source>,
     val graphSinks: List<Sink>,
     val simulationLayer: Container,
-    var conts: List<SourceDrawContainers>,
-    val warningLayer: Container
+    var conts: List<SourceDrawContainers>
 )
 
 data class SourceDrawContainers(
@@ -121,10 +120,20 @@ fun Container.startLevel(
     val drawContainers = sources.map { source -> drawSource(source) }
     sinks.forEach { sink -> drawSink(sink)}
 
-    val warningLayer = container()
-    warningLayer.refreshConnectionWarnings(graphSources, graphSinks, graph)
+    // Highlight endpoints that have no valid directed path to/from a counterpart
+    val (unconnectedSources, unreachableSinks) = graph.getUnconnectedEndpoints(graphSources, graphSinks)
+    graphSources.forEachIndexed { i, graphSource ->
+        if (graphSource in unconnectedSources) {
+            drawConnectionWarning(sources[i].getScreenX(), sources[i].getScreenY())
+        }
+    }
+    graphSinks.forEachIndexed { j, graphSink ->
+        if (graphSink in unreachableSinks) {
+            drawConnectionWarning(sinks[j].getScreenX(), sinks[j].getScreenY())
+        }
+    }
 
-    return GraphVals(transform, graph, graphSources, graphSinks, simulationLayer, drawContainers, warningLayer)
+    return GraphVals(transform, graph, graphSources, graphSinks, simulationLayer, drawContainers)
 }
 
 private fun Container.drawSource(source: Source): SourceDrawContainers {
@@ -374,21 +383,6 @@ private fun Container.drawSource(source: Source): SourceDrawContainers {
             configWindowGreen
         )
     )
-}
-
-fun Container.refreshConnectionWarnings(
-    graphSources: List<Source>,
-    graphSinks: List<Sink>,
-    graph: Graph
-) {
-    removeChildren()
-    val (unconnectedSources, unreachableSinks) = graph.getUnconnectedEndpoints(graphSources, graphSinks)
-    graphSources.forEach { graphSource ->
-        if (graphSource in unconnectedSources) drawConnectionWarning(graphSource.getScreenX(), graphSource.getScreenY())
-    }
-    graphSinks.forEach { graphSink ->
-        if (graphSink in unreachableSinks) drawConnectionWarning(graphSink.getScreenX(), graphSink.getScreenY())
-    }
 }
 
 private fun Container.drawConnectionWarning(posX: Double, posY: Double) {
