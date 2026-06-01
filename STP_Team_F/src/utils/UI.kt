@@ -126,8 +126,7 @@ fun Container.renderButton(
 fun Container.renderSource(
     posX: Double,
     posY: Double,
-    directionDeg: Double,
-    symbolColor: String
+    directionDeg: Double
 ) {
     x = posX
     y = posY
@@ -141,7 +140,7 @@ fun Container.renderSource(
     ) {
         centered
     }
-    renderSymbol(directionDeg, symbolColor)
+    renderSourceSymbolGray()
 }
 
 /**
@@ -196,6 +195,17 @@ fun Container.renderSink(
         }
     }
     renderSymbol(directionDeg, symbolColor)
+}
+
+private fun Container.renderSourceSymbolGray() {
+    graphics {
+        fill(UI.BACKGROUND_COLOR) {
+            moveTo(4.0, 0.0)
+            lineTo(-4.0, -5.0)
+            lineTo(-4.0, 5.0)
+            close()
+        }
+    }
 }
 
 private fun Container.renderSymbol(

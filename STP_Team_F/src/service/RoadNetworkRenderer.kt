@@ -86,7 +86,6 @@ fun Container.startLevel(
             elevation = source.getElevation(),
             direction = source.getDirection(),
             spawnRate = source.getSpawnRate(),
-            color = source.getColor(),
             spawnCount = source.getSpawnCount(),
             maxSpawnCount = source.getMaxSpawnCount(),
             vehicleSpawnQueue = source.getVehicleSpawnQueue().toMutableList(),
@@ -322,7 +321,7 @@ private fun Container.drawSource(source: Source): SourceDrawContainers {
 
     root.container { drawNearestRoad(source, posX, posY, directionDeg) }
     root.container {
-        renderSource(posX, posY, directionDeg, source.getColor())
+        renderSource(posX, posY, directionDeg)
         onClick {
             configWindowColors.visible=!configWindowColors.visible
             configWindowGreen.visible = false

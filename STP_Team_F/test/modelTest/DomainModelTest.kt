@@ -39,7 +39,6 @@ class DomainModelTest {
                 elevation = 0,
                 direction = 0.0,
                 spawnRate = 1.0,
-                color = "red",
                 spawnCount = 0,
                 graph = graph,
                 maxSpawnCount = 0,
@@ -58,7 +57,6 @@ class DomainModelTest {
             elevation = 0,
             direction = 90.0,
             spawnRate = 1.0,
-            color = "red",
             spawnCount = 0,
             graph = graph,
             maxSpawnCount = 0,
@@ -278,7 +276,6 @@ class DomainModelTest {
             y = 0.0,
             direction = 0.0,
             spawnRate = 1.0,
-            color = "red",
             spawnCount = 0,
             elevation = 0,
             graph = graph,
@@ -319,7 +316,6 @@ class DomainModelTest {
             y = 0.0,
             direction = 0.0,
             spawnRate = 1.0,
-            color = "red",
             spawnCount = 0,
             graph = graph,
             elevation = 0,
@@ -358,7 +354,6 @@ class DomainModelTest {
             y = 0.0,
             direction = 0.0,
             spawnRate = 1.0,
-            color = "red",
             spawnCount = 0,
             graph = graph,
             elevation = 0,
@@ -383,7 +378,6 @@ class DomainModelTest {
             y = 1.0,
             direction = 0.0,
             spawnRate = 1.0,
-            color = "red",
             spawnCount = 0,
             graph = graph,
             elevation = 0,
@@ -565,7 +559,6 @@ class DomainModelTest {
             elevation = 0,
             direction = 180.0,
             spawnRate = 0.5,
-            color = "red",
             spawnCount = 3,
             graph = graph,
             maxSpawnCount = 0,
@@ -579,7 +572,6 @@ class DomainModelTest {
         assertEquals(2.0, source.getY())
         assertEquals(180.0, source.getDirection())
         assertEquals(0.5, source.getSpawnRate())
-        assertEquals("red", source.getColor())
         assertEquals(5, source.getSpawnCount())
         assertSame(graph, source.getGraph())
     }
