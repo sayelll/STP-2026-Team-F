@@ -8,11 +8,11 @@ enum class VehicleType(
     private val color: String
 ) {
     REDMOTORCYCLE("Motorcycle", 100.0, 10.0, 2.0, "red"),
-    REDTRUCK("Truck", 150.0, 10.0, 8.0, "red"),
+    REDTRUCK("Truck", 30.0, 10.0, 8.0, "red"),
     REDCAR("Car", 130.0, 10.0, 4.0, "red"),
 
     BLUEMOTORCYCLE("Motorcycle", 100.0, 10.0, 2.0, "blue"),
-    BLUETRUCK("Truck", 150.0, 10.0, 8.0, "blue"),
+    BLUETRUCK("Truck", 30.0, 10.0, 8.0, "blue"),
     BLUECAR("Car", 130.0, 10.0, 4.0, "blue"),
 
     YELLOWMOTORCYCLE("Motorcycle", 100.0, 10.0, 2.0, "yellow"),

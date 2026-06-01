@@ -75,7 +75,7 @@ class UiUseCaseTest : ViewsForTesting() {
                 "This is Level $it",
                 listOf(Sink(10.0, 10.0, 0, "red", 5, Graph())),
                 Source(
-                    100.0, 100.0, 0, 0.0, 10.0, "red", 10, 0,
+                    100.0, 100.0, 0, 0.0, 10.0, 10, 0,
                     vehicleSpawnQueue = mutableListOf<VehicleType>(),
                     graph = Graph()
                 )
@@ -120,7 +120,7 @@ class UiUseCaseTest : ViewsForTesting() {
                 "Level $it",
                 listOf(Sink(10.0, 10.0, 0, "red", 5, Graph())),
                 Source(
-                    100.0, 100.0, 0, 0.0, 10.0, "red", 10, 0,
+                    100.0, 100.0, 0, 0.0, 10.0, 10, 0,
                     vehicleSpawnQueue = mutableListOf<VehicleType>(),
                     graph = Graph()
                 )

@@ -33,7 +33,8 @@ class RoadViewScene(
 ) : Scene() {
     override suspend fun SContainer.sceneMain() {
         // Starts graph logic, including drawing sinks, sources and the graph
-        val (transform, graph, sources, sink, simulationLayer, drawContainers) = startLevel(level, graph)
+        val (transform, graph, graphSources, sink, simulationLayer, drawContainers) = startLevel(level, graph)
+        val levelSources = level.getSources()
 
         val xDist = Constants.ROAD_VIEW_EDGE_DISTANCE            // Distance from the edges of the screen on the x-Axis
         val extenderWidth = Constants.ROAD_VIEW_EXTENDER_WIDTH   // Width of the +/- button
@@ -84,7 +85,7 @@ class RoadViewScene(
                         Constants.ROAD_VIEW_ENDPOINT_ALIGNMENT_SCREEN_DISTANCE
                     )
                     val maxEndpointAngleDifference = Constants.ROAD_VIEW_ENDPOINT_ALIGNMENT_MAX_ANGLE_DEGREES
-                    val sourcesAreValid = sources.all { source ->
+                    val sourcesAreValid = graphSources.all { source ->
                         graph.isEndpointCloseToRoadAndAligned(
                             endpoint = source,
                             directionDegrees = source.getDirection(),
@@ -105,10 +106,20 @@ class RoadViewScene(
                         return@clicked
                     }
 
-                    val sourcePaths = sources.associateWith { source -> graph.getBestPath(source, sink) }
+                    val sinksByColor = sink.groupBy { it.getColor() }
+                    val sourcePairs = levelSources.zip(graphSources)
+                    val sourcePathsByColor: Map<Source, Map<String, List<Point>>> = sourcePairs.associate { (levelSource, graphSource) ->
+                        val pathsByColor = levelSource.getVehicleSpawnQueue()
+                            .map { it.getColor() }
+                            .distinct()
+                            .associateWith { color ->
+                                graph.getBestPath(graphSource, sinksByColor[color].orEmpty())
+                            }
+                        levelSource to pathsByColor
+                    }
 
                     // Sink is not reachable though it exists in the graph
-                    if (sourcePaths.values.any { path -> path.isEmpty() }) {
+                    if (sourcePathsByColor.values.any { pathsByColor -> pathsByColor.values.any { path -> path.isEmpty() } }) {
                         simulationStartNotice("Manche Autos können ihre\nEndpunkte nicht erreichen")
                         // Sink is reachable > start simulation
                     } else {
@@ -135,12 +146,12 @@ class RoadViewScene(
                                     .getWeight()
                             }
                         }
-                        sourcePaths.values.forEach { path ->
+                        sourcePathsByColor.values.flatMap { it.values }.forEach { path ->
                             println("path weight: ${pathWeight(path)}")
                         }
 
                         val pathGraph = Graph().apply {
-                            sourcePaths.values.flatten().distinct().forEach { addPoint(it) }
+                            sourcePathsByColor.values.flatMap { it.values }.flatten().distinct().forEach { addPoint(it) }
                         }
                         simulationController?.stopSimulation()
                         simulationController = SimulationController(
@@ -148,7 +159,7 @@ class RoadViewScene(
                             simulationLayer = simulationLayer,
                             transform = transform,
                             visualGraph = pathGraph,
-                            sourcePaths = sourcePaths,
+                            sourcePathsByColor = sourcePathsByColor,
                             pixelsPerMeter = Constants.ROAD_VIEW_SIMULATION_PIXELS_PER_METER,
                             onSimulationFinished = { result ->
                                 simulationRunning = false

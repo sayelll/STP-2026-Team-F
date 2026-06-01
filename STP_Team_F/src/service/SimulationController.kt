@@ -24,12 +24,12 @@ class SimulationController(
     private val visualGraph: Graph,
     private val pathPoints: List<Point> = emptyList(),
     pixelsPerMeter: Double = 4.8,
-    private val sourcePaths: Map<Source, List<Point>> = emptyMap(),
+    private val sourcePathsByColor: Map<Source, Map<String, List<Point>>> = emptyMap(),
     private val onSimulationFinished: (SimpleSimulationResult) -> Unit = {}
 ) {
     private data class SourceSimulationState(
         val source: Source,
-        val path: List<Point>,
+        val pathsByColor: Map<String, List<Point>>,
         var spawnTimer: Double,
         var spawnCount: Int,
         val maxSpawnCount: Int,
@@ -64,17 +64,21 @@ class SimulationController(
         sourceStates.clear()
 
         val configuredSources = level.getSources()
-        val pathsBySourceIndex = when {
-            sourcePaths.isNotEmpty() -> sourcePaths.values.toList()
-            pathPoints.isNotEmpty() -> listOf(pathPoints)
-            else -> emptyList()
-        }
 
-        configuredSources.forEachIndexed { index, source ->
+        configuredSources.forEach { source ->
+            val fallbackPathsByColor = source.getVehicleSpawnQueue()
+                .map { it.getColor() }
+                .distinct()
+                .associateWith { pathPoints }
+            val pathsForSource = when {
+                sourcePathsByColor.isNotEmpty() -> sourcePathsByColor[source].orEmpty()
+                pathPoints.isNotEmpty() -> fallbackPathsByColor
+                else -> emptyMap()
+            }
             sourceStates.add(
                 SourceSimulationState(
                     source = source,
-                    path = pathsBySourceIndex.getOrNull(index).orEmpty(),
+                    pathsByColor = pathsForSource,
                     spawnTimer = 0.0,
                     spawnCount = 0,
                     maxSpawnCount = source.getMaxSpawnCount(),
@@ -91,7 +95,7 @@ class SimulationController(
             sourceStates.forEach { sourceState ->
                 sourceState.spawnTimer += dtSec
                 provideSimulationSpawnData(sourceState)?.let { type ->
-                    sourceState.path.takeIf { it.isNotEmpty() }?.let { path ->
+                    sourceState.pathsByColor[type.getColor()]?.takeIf { it.isNotEmpty() }?.let { path ->
                         val vehicle = Vehicle(
                             type = type,
                             currentPoint = path.first(),
@@ -130,13 +134,16 @@ class SimulationController(
     }
 
     private fun provideSimulationSpawnData(sourceState: SourceSimulationState): VehicleType? {
+        val nextType = sourceState.vehicleQueue.firstOrNull() ?: return null
+        val nextPath = sourceState.pathsByColor[nextType.getColor()]
+
         if (sourceState.spawnTimer < sourceState.source.getSpawnRate() ||
             sourceState.spawnCount >= sourceState.maxSpawnCount ||
             sourceState.vehicleQueue.isEmpty() ||
-            sourceState.path.isEmpty()
+            nextPath.isNullOrEmpty()
         ) return null
 
-        val spawnPoint = sourceState.path.first()
+        val spawnPoint = nextPath.first()
         val nextVehicleLength = sourceState.vehicleQueue.firstOrNull()?.getLength() ?: CAR_LENGTH
         val minSpawnDistance = 2.0 + nextVehicleLength / 2.0
 
@@ -151,7 +158,6 @@ class SimulationController(
             stopSimulation()
             return null
         }
-
         sourceState.spawnTimer = 0.0
         sourceState.spawnCount++
         totalVehiclesSpawned++
@@ -307,9 +313,6 @@ class SimulationController(
 
         // makes sure that the vehicle is neither rendered nor updated anymore.
         vehicleViews.remove(vehicle)?.removeFromParent()
-
-        vehicleStuckTimers.remove(vehicle.getId())
-        vehicleLastPositions.remove(vehicle.getId())
     }
 
 

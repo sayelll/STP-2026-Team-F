@@ -5,6 +5,7 @@ import service.LevelJsonStore
 import org.bytedeco.opencv.opencv_core.Scalar
 
 object Constants {
+
     // car details
     const val CAR_SPEED = 110.0
     const val CAR_ACCELERATION = 6.0
