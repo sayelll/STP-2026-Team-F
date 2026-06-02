@@ -22,11 +22,12 @@ import utils.renderButton
 // Data container for passing simulation results to this scene
 data class SimpleSimulationResult(
     val totalVehicles: Int,
-    val isCongested: Boolean,
-    val isDeadlocked: Boolean,
+    val isCongested: Boolean,  // is blocked source
+    val isDeadlocked: Boolean, // traffic jam
 )
 
 class ResultScene(
+    // Constructor
     private val result: SimpleSimulationResult,
     private val roadGraph: Graph,
     private val roadLevel: Level

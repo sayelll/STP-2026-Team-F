@@ -150,21 +150,24 @@ class RoadViewScene(
                             println("path weight: ${pathWeight(path)}")
                         }
 
-                        val pathGraph = Graph().apply {
-                            sourcePathsByColor.values.flatMap { it.values }.flatten().distinct().forEach { addPoint(it) }
-                        }
+                        val graphSourcesByLevelSource = levelSources.zip(graphSources).toMap()
+
                         simulationController?.stopSimulation()
                         simulationController = SimulationController(
                             level = level,
                             simulationLayer = simulationLayer,
                             transform = transform,
-                            visualGraph = pathGraph,
+                            visualGraph = graph,
                             sourcePathsByColor = sourcePathsByColor,
+                            graphSourcesByLevelSource = graphSourcesByLevelSource,
+                            graphSinks = sink,
                             pixelsPerMeter = Constants.ROAD_VIEW_SIMULATION_PIXELS_PER_METER,
                             onSimulationFinished = {
                                 simulationRunning = false
-                                simulationRunning = false
-                                println("Simulation beendet! Stau: ${simulationController?.isCongested()}, Deadlock: ${simulationController?.isDeadlocked()}")
+                                println(
+                                    "Simulation beendet! Stau: ${simulationController?.isCongested()}, " +
+                                        "Deadlock: ${simulationController?.isDeadlocked()}"
+                                )
                             }
                         )
                         simulationController?.startSimulation()
