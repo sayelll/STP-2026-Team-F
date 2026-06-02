@@ -290,7 +290,11 @@ class SimulationController(
             for (j in activeVehicles.indices) {
                 if (i == j) continue
                 val vehicleB = activeVehicles[j]
-                val centerDistance = distanceAlongRouteToPosition(vehicleA, vehicleB.getCurrentPosition()) ?: continue
+                val centerDistance = distanceAlongPathToPosition(
+                    startPosition = vehicleA.getCurrentPosition(),
+                    path = vehicleA.getPath(),
+                    targetPosition = vehicleB.getCurrentPosition()
+                ) ?: continue
                 if (centerDistance <= 0.0) continue
 
                 val edgeDistance = centerDistance - (getVehicleRadius(vehicleA) + getVehicleRadius(vehicleB))
@@ -319,7 +323,11 @@ class SimulationController(
             for (j in activeVehicles.indices) {
                 if (i == j) continue
                 val vehicleB = activeVehicles[j]
-                val centerDistance = distanceAlongRouteToPosition(vehicleA, vehicleB.getCurrentPosition()) ?: continue
+                val centerDistance = distanceAlongPathToPosition(
+                    startPosition = vehicleA.getCurrentPosition(),
+                    path = vehicleA.getPath(),
+                    targetPosition = vehicleB.getCurrentPosition()
+                ) ?: continue
                 if (centerDistance <= 0.0) continue
 
                 val edgeDistance = centerDistance - (getVehicleRadius(vehicleA) + getVehicleRadius(vehicleB))
@@ -346,14 +354,6 @@ class SimulationController(
             val edgeDistance = centerDistance - (spawnRadius + getVehicleRadius(vehicle))
             edgeDistance < minFollowingDistance()
         }
-    }
-
-    private fun distanceAlongRouteToPosition(vehicle: Vehicle, targetPosition: Position): Double? {
-        return distanceAlongPathToPosition(
-            startPosition = vehicle.getCurrentPosition(),
-            path = vehicle.getPath(),
-            targetPosition = targetPosition
-        )
     }
 
     private fun distanceAlongPathToPosition(
