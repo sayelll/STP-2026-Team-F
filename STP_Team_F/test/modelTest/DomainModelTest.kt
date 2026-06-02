@@ -347,6 +347,60 @@ class DomainModelTest {
     }
 
     @Test
+    fun orientEdgesFromMultipleSourcesAndSinksKeepsCrossingReachable() {
+        val graph = Graph()
+        val leftRoad = Point(0.0, 1.0, 0, graph)
+        val bottomRoad = Point(1.0, 0.0, 0, graph)
+        val crossing = Point(1.0, 1.0, 0, graph)
+        val rightRoad = Point(2.0, 1.0, 0, graph)
+        val topRoad = Point(1.0, 2.0, 0, graph)
+
+        val leftSource = Source(
+            x = -0.2,
+            y = 1.0,
+            elevation = 0,
+            direction = 0.0,
+            spawnRate = 1.0,
+            spawnCount = 0,
+            maxSpawnCount = 1,
+            vehicleSpawnQueue = mutableListOf(VehicleType.REDCAR),
+            graph = graph
+        )
+        val bottomSource = Source(
+            x = 1.0,
+            y = -0.2,
+            elevation = 0,
+            direction = 270.0,
+            spawnRate = 1.0,
+            spawnCount = 0,
+            maxSpawnCount = 1,
+            vehicleSpawnQueue = mutableListOf(VehicleType.BLUECAR),
+            graph = graph
+        )
+        val rightSink = Sink(2.2, 1.0, 0, "red", 0, graph)
+        val topSink = Sink(1.0, 2.2, 0, "blue", 0, graph)
+
+        val leftArm = Edge(crossing, leftRoad, 1.0, graph)
+        val bottomArm = Edge(crossing, bottomRoad, 1.0, graph)
+        val rightArm = Edge(rightRoad, crossing, 1.0, graph)
+        val topArm = Edge(topRoad, crossing, 1.0, graph)
+        listOf(leftArm, bottomArm, rightArm, topArm).forEach { graph.addEdge(it) }
+
+        graph.orientEdgesFromSources(listOf(leftSource, bottomSource), listOf(rightSink, topSink))
+
+        assertSame(leftRoad, leftArm.getStartPoint())
+        assertSame(crossing, leftArm.getEndPoint())
+        assertSame(bottomRoad, bottomArm.getStartPoint())
+        assertSame(crossing, bottomArm.getEndPoint())
+        assertSame(crossing, rightArm.getStartPoint())
+        assertSame(rightRoad, rightArm.getEndPoint())
+        assertSame(crossing, topArm.getStartPoint())
+        assertSame(topRoad, topArm.getEndPoint())
+        assertEquals(listOf(leftRoad, crossing, rightRoad), graph.getBestPath(leftSource, listOf(rightSink)))
+        assertEquals(listOf(bottomRoad, crossing, topRoad), graph.getBestPath(bottomSource, listOf(topSink)))
+    }
+
+    @Test
     fun endpointsCloseToRoadRequiresEverySourceAndSinkNearRoadPoint() {
         val graph = Graph()
         val source = Source(

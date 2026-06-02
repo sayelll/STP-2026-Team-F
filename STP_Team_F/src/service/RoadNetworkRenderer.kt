@@ -107,7 +107,7 @@ fun Container.startLevel(
             screenY = sink.getScreenY()
         )
     }
-    graph.orientEdgesFromSources(graphSources)
+    graph.orientEdgesFromSources(graphSources, graphSinks)
 
     // Draw the level graph
     image(drawGraphToBitmap(graph, UI.WINDOW_WIDTH, UI.WINDOW_HEIGHT))

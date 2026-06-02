@@ -12,6 +12,9 @@ class Vehicle(
     private var roadNetwork: RoadNetwork,
     private val path: MutableList<Point> = mutableListOf()
 ) {
+    companion object {
+        private const val INTERSECTION_CLEARANCE_TIME_SECONDS = 0.1
+    }
 
     // Attributes
 
@@ -27,17 +30,25 @@ class Vehicle(
 
     private var currentAngle: Double = 0.0
     private var currentSpeed: Double = 0.0
+    private var occupiedIntersection: Point? = null
 
     // Functions
 
-    fun update(dt: Double, speedLimit: Double? = null) {
+    fun update(
+        dt: Double,
+        speedLimit: Double? = null,
+        simulationTime: Double = 0.0,
+        intersectionStopDistance: Double = 0.0,
+        intersectionExitDistance: Double = 0.0,
+        maxTravelDistance: Double? = null
+    ) {
         if (path.isEmpty()) {
             currentSpeed = 0.0
             return
         }
 
         updateSpeed(dt, speedLimit)
-        moveAlongPath(dt)
+        moveAlongPath(dt, simulationTime, intersectionStopDistance, intersectionExitDistance, maxTravelDistance)
         checkArrivalAtDestination()
     }
     /*
@@ -72,24 +83,72 @@ class Vehicle(
         }
     }
 
-    private fun moveAlongPath(dt: Double) {
-        var distanceToTravel = currentSpeed * dt
+    private fun moveAlongPath(
+        dt: Double,
+        simulationTime: Double,
+        intersectionStopDistance: Double,
+        intersectionExitDistance: Double,
+        maxTravelDistance: Double?
+    ) {
+        val requestedDistance = currentSpeed * dt
+        var distanceToTravel = min(requestedDistance, maxTravelDistance ?: Double.MAX_VALUE)
+        if (distanceToTravel < requestedDistance) {
+            currentSpeed = if (dt > 0.0) distanceToTravel / dt else 0.0
+        }
 
         while (distanceToTravel > 0 && path.isNotEmpty()) {
             val nextWaypoint = path.first()
             currentAngle = calculateAngleTo(nextWaypoint)
             val distToNext = currentPosition.distanceTo(nextWaypoint)
+            if (roadNetwork.isVehicleWaitingForIntersection(this, nextWaypoint) &&
+                roadNetwork.isFirstWaitingVehicle(this, currentGraphPoint, nextWaypoint) &&
+                !roadNetwork.canEnterIntersection(this, currentGraphPoint, nextWaypoint, simulationTime)
+            ) {
+                val distanceToStopLine = distToNext - intersectionStopDistance
+                if (distanceToTravel >= distanceToStopLine) {
+                    if (distanceToStopLine > 0.0 && distToNext > 0.0) {
+                        val t = distanceToStopLine / distToNext
+                        currentPosition = currentPosition.interpolateTo(nextWaypoint, t)
+                    }
+                    currentSpeed = 0.0
+                    return
+                }
+            }
 
             if (distanceToTravel >= distToNext) {
+                if (!roadNetwork.requestIntersectionAccess(this, currentGraphPoint, nextWaypoint, simulationTime)) {
+                    currentSpeed = 0.0
+                    return
+                }
+
                 distanceToTravel -= distToNext
+                val enteredIntersection = roadNetwork.isIntersection(nextWaypoint)
                 currentGraphPoint = path.removeAt(0)
                 currentPosition = currentGraphPoint.toPosition()
+                if (enteredIntersection) {
+                    occupiedIntersection = currentGraphPoint
+                }
+                releaseOccupiedIntersectionIfCleared(simulationTime, intersectionExitDistance)
             } else {
                 val t = distanceToTravel / distToNext
                 currentPosition = currentPosition.interpolateTo(nextWaypoint, t)
+                releaseOccupiedIntersectionIfCleared(simulationTime, intersectionExitDistance)
                 distanceToTravel = 0.0
             }
         }
+    }
+
+    private fun releaseOccupiedIntersectionIfCleared(simulationTime: Double, intersectionExitDistance: Double) {
+        val intersection = occupiedIntersection ?: return
+        if (currentPosition.distanceTo(intersection) < intersectionExitDistance) return
+
+        roadNetwork.releaseIntersection(
+            this,
+            intersection,
+            simulationTime,
+            INTERSECTION_CLEARANCE_TIME_SECONDS
+        )
+        occupiedIntersection = null
     }
 
     fun forceStop() {
