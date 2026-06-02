@@ -3,7 +3,12 @@
     "id": 0,
     "description": "Let’s get started! Hier lernst du das Spiel kennen und machst dich mit den Funktionen vertraut.",
     "sinks": [
-
+      {
+        "x": 1080.0,
+        "y": 310.0,
+        "color": "red",
+        "receivedCount": 5
+      },
       {
         "x": 590.0,
         "y": 0.0,
@@ -16,6 +21,17 @@
         "x": 13.0,
         "y": 318.0,
         "direction": 0.0,
+        "spawnRate": 1.0,
+        "color": "red",
+        "spawnCount": 0,
+        "maxSpawnCount": 10,
+        "vehicleSpawnQueue": [],
+        "spawnTimer": 5.0
+      },
+      {
+        "x": 730.0,
+        "y": 587.0,
+        "direction": 270.0,
         "spawnRate": 1.0,
         "color": "red",
         "spawnCount": 0,
