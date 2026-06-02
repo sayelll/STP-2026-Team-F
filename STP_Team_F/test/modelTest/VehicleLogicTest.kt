@@ -209,6 +209,35 @@ class VehicleLogicTest {
     }
 
     @Test
+    fun vehicleSlowsSmoothlyTowardsTemporarySpeedLimit() {
+        val graph = Graph()
+        val start = Point(0.0, 0.0, 0, graph)
+        val target = Point(100.0, 0.0, 0, graph)
+        val level = createTestLevel(graph, "Temporary Speed Limit Test")
+
+        val vehicle = Vehicle(
+            type = VehicleType.BLUECAR,
+            currentPoint = start,
+            color = "blue",
+            id = 15,
+            roadNetwork = level.getRoadNetwork(),
+            path = mutableListOf(target)
+        )
+
+        vehicle.update(1.0)
+        assertEquals(10.0, vehicle.getCurrentSpeed(), 0.0001)
+
+        vehicle.update(0.5, speedLimit = 3.0)
+
+        assertEquals(5.0, vehicle.getCurrentSpeed(), 0.0001)
+        assertEquals(12.5, vehicle.getCurrentPosition().x, 0.0001)
+
+        vehicle.update(0.5, speedLimit = 3.0)
+        assertEquals(3.0, vehicle.getCurrentSpeed(), 0.0001)
+        assertEquals(14.0, vehicle.getCurrentPosition().x, 0.0001)
+    }
+
+    @Test
     fun vehicleUpdatesAngleTowardsCurrentTarget() {
         val graph = Graph()
         val start = Point(0.0, 0.0, 0, graph)
