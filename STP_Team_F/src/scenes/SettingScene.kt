@@ -106,6 +106,12 @@ class SettingsScene(
                     var rainButtonVisual = container { }
                     var snowButtonVisual = container { }
 
+                    fun updateWeatherButtonSelection() {
+                        sunButtonVisual.alpha = if (Constants.weather == Constants.WEATHER_SUN) 0.5 else 1.0
+                        rainButtonVisual.alpha = if (Constants.weather == Constants.WEATHER_RAIN) 0.5 else 1.0
+                        snowButtonVisual.alpha = if (Constants.weather == Constants.WEATHER_SNOW) 0.5 else 1.0
+                    }
+
                     // Sun
                     uiContainer {
                         size = Size(Constants.SETTINGS_WEATHER_BUTTON_WIDTH, UI.BUTTON_HEIGHT)
@@ -120,14 +126,9 @@ class SettingsScene(
                             if (UI.HIDE_BUTTONS) {
                                 this.alpha = 0.0
                             }
-                            if (Constants.weather == Constants.WEATHER_SUN) {
-                                sunButtonVisual.alpha = 1.0
-                            }
                         }.clicked {
                             Constants.weather = Constants.WEATHER_SUN
-                            sunButtonVisual.alpha = 0.5
-                            rainButtonVisual.alpha = 1.0
-                            snowButtonVisual.alpha = 1.0
+                            updateWeatherButtonSelection()
                         }
                     }
 
@@ -145,14 +146,9 @@ class SettingsScene(
                             if (UI.HIDE_BUTTONS) {
                                 this.alpha = 0.0
                             }
-                            if (Constants.weather == Constants.WEATHER_RAIN) {
-                                sunButtonVisual.alpha = 1.0
-                            }
                         }.clicked {
                             Constants.weather = Constants.WEATHER_RAIN
-                            sunButtonVisual.alpha = 1.0
-                            rainButtonVisual.alpha = 0.5
-                            snowButtonVisual.alpha = 1.0
+                            updateWeatherButtonSelection()
                         }
                     }
 
@@ -170,16 +166,13 @@ class SettingsScene(
                             if (UI.HIDE_BUTTONS) {
                                 this.alpha = 0.0
                             }
-                            if (Constants.weather == Constants.WEATHER_SNOW) {
-                                sunButtonVisual.alpha = 1.0
-                            }
                         }.clicked {
-                            Constants.weather = Constants.WEATHER_SUN
-                            sunButtonVisual.alpha = 1.0
-                            rainButtonVisual.alpha = 1.0
-                            snowButtonVisual.alpha = 0.5
+                            Constants.weather = Constants.WEATHER_SNOW
+                            updateWeatherButtonSelection()
                         }
                     }
+
+                    updateWeatherButtonSelection()
 
                 }
             }
