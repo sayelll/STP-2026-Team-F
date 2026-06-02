@@ -1,6 +1,7 @@
 package model
 
 import kotlin.math.atan2
+import kotlin.math.max
 import kotlin.math.min
 
 class Vehicle(
@@ -29,13 +30,13 @@ class Vehicle(
 
     // Functions
 
-    fun update(dt: Double) {
+    fun update(dt: Double, speedLimit: Double? = null) {
         if (path.isEmpty()) {
             currentSpeed = 0.0
             return
         }
 
-        updateSpeed(dt)
+        updateSpeed(dt, speedLimit)
         moveAlongPath(dt)
         checkArrivalAtDestination()
     }
@@ -61,10 +62,14 @@ class Vehicle(
         return vehicleView
     }
 */
-    private fun updateSpeed(dt: Double) {
-        val maxSpeedMs = type.getSpeed() / 3.6
+    private fun updateSpeed(dt: Double, speedLimit: Double?) {
+        val maxSpeedMs = min(type.getSpeed() / 3.6, speedLimit ?: Double.MAX_VALUE)
         val acceleration = type.getAcceleration()
-        currentSpeed = min(maxSpeedMs, currentSpeed + acceleration * dt)
+        currentSpeed = if (currentSpeed > maxSpeedMs) {
+            max(maxSpeedMs, currentSpeed - acceleration * dt)
+        } else {
+            min(maxSpeedMs, currentSpeed + acceleration * dt)
+        }
     }
 
     private fun moveAlongPath(dt: Double) {

@@ -7,21 +7,22 @@ import korlibs.korge.view.addUpdater
 import model.Graph
 import model.Level
 import model.Point
+import model.Position
 import model.Source
 import model.Vehicle
 import model.VehicleType
-import utils.Constants.CAR_LENGTH
-import utils.Constants.MOTORCYCLE_LENGTH
-import utils.Constants.TRUCK_LENGTH
+import model.toPosition
+import kotlin.math.min
+import kotlin.math.sqrt
 import kotlin.time.DurationUnit
 
 class SimulationController(
     private val level: Level,
     private val simulationLayer: Container,
-    transform: GraphScreenTransform,
+    private val transform: GraphScreenTransform,
     private val visualGraph: Graph,
     private val pathPoints: List<Point> = emptyList(),
-    pixelsPerMeter: Double = 4.8,
+    private val pixelsPerMeter: Double = 4.8,
     private val sourcePathsByColor: Map<Source, Map<String, List<Point>>> = emptyMap(),
     private val onSimulationFinished: () -> Unit = {}
 ) {
@@ -39,7 +40,6 @@ class SimulationController(
     private val renderer = VehicleRenderer(pixelsPerMeter, transform)
     private var updater: CloseableCancellable? = null
     private var nextVehicleId = 1
-    private val waitingTimers = mutableMapOf<Int, Double>()
     private val sourceStates = mutableListOf<SourceSimulationState>()
     private var simulationSpawnTimer = 0.0
     private var simulationSpawnCount = 0
@@ -47,6 +47,11 @@ class SimulationController(
     private var simulationVehicleQueue = mutableListOf<VehicleType>()
     private var congestionOccurred = false
     private var deadlockOccurred = false
+
+    companion object {
+        private const val MIN_FOLLOWING_DISTANCE_IN_METERS = 2.0
+        private const val POSITION_TOLERANCE_IN_METERS = 0.01
+    }
 
 
     fun startSimulation() {
@@ -107,14 +112,9 @@ class SimulationController(
             }
 
             // check physical rules and street rules
-            applyRules(activeVehicles, dtSec)
+            val speedLimits = applyRules(activeVehicles, dtSec)
             activeVehicles.toList().forEach { vehicle ->
-                // drive or brake
-                if (waitingTimers.containsKey(vehicle.getId())) {
-                    vehicle.forceStop() // brake
-                } else {
-                    vehicle.update(dtSec) // drive
-                }
+                vehicle.update(dtSec, speedLimits[vehicle.getId()])
                 // check, if sink is reached
                 if (vehicle.getPath().isEmpty()) {
                     removeVehicle(vehicle)
@@ -131,7 +131,8 @@ class SimulationController(
 
         if (sourceState.spawnTimer < sourceState.source.getSpawnRate() ||
             sourceState.spawnCount >= sourceState.maxSpawnCount ||
-            nextPath.isNullOrEmpty()
+            nextPath.isNullOrEmpty() ||
+            !hasMinimumSpawnDistance(nextType, nextPath)
         ) {
             return null
         }
@@ -143,78 +144,141 @@ class SimulationController(
     }
 
     // here all logical checks are applied to the vehicles one after the other.
-    private fun applyRules(activeVehicles: List<Vehicle>, dtSec: Double) {
-        updateWaitingTimers(dtSec)
-        checkAndAvoidCollisions(activeVehicles)
+    private fun applyRules(activeVehicles: List<Vehicle>, dtSec: Double): Map<Int, Double> {
+        val speedLimits = calculateFollowingSpeedLimits(activeVehicles, dtSec)
         // TODO: checkRightBeforeLeftRules(activeVehicles)
         // TODO: checkTrafficRules(activeVehicles)
+        return speedLimits
     }
 
-    // helper function for applyRules: Counts down the vehicles lockout periods.
-    private fun updateWaitingTimers(dtSec: Double) {
-        val timerIterator = waitingTimers.entries.iterator()
-        while (timerIterator.hasNext()) {
-            val entry = timerIterator.next()
-            val remainingTime = entry.value - dtSec
-            if (remainingTime <= 0.0) {
-                timerIterator.remove()
-                println("(Almost crashed) Stop Vehicle  ${entry.key} for 1 sec.")
-            } else {
-                entry.setValue(remainingTime)
-            }
-        }
-    }
-    // Check the distances along the path and slow stop vehicles.
-    private fun checkAndAvoidCollisions(activeVehicles: List<Vehicle>) {
+    // Checks distances along the route and limits follower speed to keep a 2m gap.
+    private fun calculateFollowingSpeedLimits(activeVehicles: List<Vehicle>, dtSec: Double): Map<Int, Double> {
+        if (dtSec <= 0.0) return emptyMap()
+
+        val speedLimits = mutableMapOf<Int, Double>()
         for (i in activeVehicles.indices) {
             val vehicleA = activeVehicles[i]
             val vehicleID = vehicleA.getId()
 
-            // Vehicle is already waiting  THEN no further inspection necessary
-            if (waitingTimers.containsKey(vehicleID)) continue
-
-            val horizonPoints = vehicleA.getPath().take(3)
-
             for (j in activeVehicles.indices) {
                 if (i == j) continue
                 val vehicleB = activeVehicles[j]
+                val centerDistance = distanceAlongRouteToPosition(vehicleA, vehicleB.getCurrentPosition()) ?: continue
+                if (centerDistance <= 0.0) continue
 
-                // Is car B really driving in our lane directly in front of us?
-                val isAheadOnTrack = horizonPoints.contains(vehicleB.getCurrentPoint())
-
-                if (isAheadOnTrack) {
-                    val radiusA = getVehicleRadius(vehicleA)
-                    val radiusB = getVehicleRadius(vehicleB)
-
-                    val posA = vehicleA.getCurrentPosition()
-                    val posB = vehicleB.getCurrentPosition()
-                    val dx = posB.x - posA.x
-                    val dy = posB.y - posA.y
-                    val centerDistance = kotlin.math.sqrt(dx * dx + dy * dy)
-
-                    val edgeDistance = centerDistance - (radiusA + radiusB)
-
-                    println("Vehicle $vehicleID is behind ${vehicleB.getId()} | distance: ${"%.2f".format(edgeDistance)} meter.")
-                    if (edgeDistance < 2) {
-                        println("Brake Vehicle $vehicleID")
-                        if (!waitingTimers.containsKey(vehicleID)) {
-                            waitingTimers[vehicleID] = 1.0 // stop for one second
-                        }
-                        break
-                    }
+                val edgeDistance = centerDistance - (getVehicleRadius(vehicleA) + getVehicleRadius(vehicleB))
+                val availableClosingDistance = edgeDistance - minFollowingDistance()
+                val leaderSpeed = vehicleB.getCurrentSpeed()
+                val brakingDeceleration = vehicleA.getType().getAcceleration()
+                val speedLimit = if (availableClosingDistance <= 0.0) {
+                    leaderSpeed
+                } else {
+                    sqrt(leaderSpeed * leaderSpeed + 2.0 * brakingDeceleration * availableClosingDistance)
                 }
+
+                val currentLimit = speedLimits[vehicleID]
+                speedLimits[vehicleID] = min(currentLimit ?: speedLimit, speedLimit)
             }
         }
+        return speedLimits
+    }
+
+    private fun hasMinimumSpawnDistance(type: VehicleType, path: List<Point>): Boolean {
+        val spawnPosition = path.first().toPosition()
+        val remainingPath = path.drop(1)
+        val spawnRadius = getVehicleRadius(type)
+
+        return activeVehicles.none { vehicle ->
+            val centerDistance = distanceAlongPathToPosition(
+                startPosition = spawnPosition,
+                path = remainingPath,
+                targetPosition = vehicle.getCurrentPosition()
+            ) ?: return@none false
+
+            val edgeDistance = centerDistance - (spawnRadius + getVehicleRadius(vehicle))
+            edgeDistance < minFollowingDistance()
+        }
+    }
+
+    private fun distanceAlongRouteToPosition(vehicle: Vehicle, targetPosition: Position): Double? {
+        return distanceAlongPathToPosition(
+            startPosition = vehicle.getCurrentPosition(),
+            path = vehicle.getPath(),
+            targetPosition = targetPosition
+        )
+    }
+
+    private fun distanceAlongPathToPosition(
+        startPosition: Position,
+        path: List<Point>,
+        targetPosition: Position
+    ): Double? {
+        var traveledDistance = 0.0
+        var segmentStart = startPosition
+
+        path.forEach { waypoint ->
+            val distanceOnSegment = distanceFromSegmentStartIfOnSegment(segmentStart, waypoint, targetPosition)
+            if (distanceOnSegment != null) {
+                return traveledDistance + distanceOnSegment
+            }
+
+            traveledDistance += segmentStart.distanceTo(waypoint)
+            segmentStart = waypoint.toPosition()
+        }
+
+        return null
+    }
+
+    private fun distanceFromSegmentStartIfOnSegment(
+        segmentStart: Position,
+        segmentEnd: Point,
+        targetPosition: Position
+    ): Double? {
+        val segmentX = segmentEnd.getX() - segmentStart.x
+        val segmentY = segmentEnd.getY() - segmentStart.y
+        val segmentLengthSquared = segmentX * segmentX + segmentY * segmentY
+        if (segmentLengthSquared == 0.0) return null
+        val segmentLength = sqrt(segmentLengthSquared)
+
+        val targetX = targetPosition.x - segmentStart.x
+        val targetY = targetPosition.y - segmentStart.y
+        val projection = (targetX * segmentX + targetY * segmentY) / segmentLengthSquared
+        val positionTolerance = metersToGraphDistance(POSITION_TOLERANCE_IN_METERS)
+        val projectionTolerance = positionTolerance / segmentLength
+        if (projection < -projectionTolerance || projection > 1.0 + projectionTolerance) {
+            return null
+        }
+
+        val clampedProjection = projection.coerceIn(0.0, 1.0)
+        val projectedX = segmentStart.x + clampedProjection * segmentX
+        val projectedY = segmentStart.y + clampedProjection * segmentY
+        val perpendicularDistance = sqrt(
+            (targetPosition.x - projectedX) * (targetPosition.x - projectedX) +
+                (targetPosition.y - projectedY) * (targetPosition.y - projectedY)
+        )
+        if (perpendicularDistance > positionTolerance) return null
+
+        return sqrt(
+            (projectedX - segmentStart.x) * (projectedX - segmentStart.x) +
+                (projectedY - segmentStart.y) * (projectedY - segmentStart.y)
+        )
     }
 
     // * calculates a vehicle's collision radius based on its type.
     private fun getVehicleRadius(vehicle: Vehicle): Double {
-        return when (vehicle.getType().getName().uppercase()) {
-            "TRUCK" -> TRUCK_LENGTH / 2
-            "CAR" -> CAR_LENGTH / 2
-            "MOTORCYCLE" -> MOTORCYCLE_LENGTH / 2
-            else -> (TRUCK_LENGTH + CAR_LENGTH + MOTORCYCLE_LENGTH)/2
-        }
+        return getVehicleRadius(vehicle.getType())
+    }
+
+    private fun getVehicleRadius(type: VehicleType): Double {
+        return metersToGraphDistance(type.getLength()) / 2
+    }
+
+    private fun minFollowingDistance(): Double {
+        return metersToGraphDistance(MIN_FOLLOWING_DISTANCE_IN_METERS)
+    }
+
+    private fun metersToGraphDistance(meters: Double): Double {
+        return transform.graphDistance(meters * pixelsPerMeter)
     }
 
     private fun isSimulationFinished() =

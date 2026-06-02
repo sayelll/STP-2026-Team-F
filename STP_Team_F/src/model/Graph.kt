@@ -675,4 +675,20 @@ class Graph(
      * Output: List of sources.
      */
     fun getSources(): List<Source> = points.filterIsInstance<Source>()
+
+    /**
+     * Finds sources that cannot reach any sink and sinks that cannot be reached from any source.
+     *
+     * Input: [sources] - source positions to check; [sinks] - sink positions to check.
+     * Output: Pair of (sources with no directed path to any sink, sinks not reachable from any source).
+     */
+    fun getUnconnectedEndpoints(sources: List<Source>, sinks: List<Sink>): Pair<List<Source>, List<Sink>> {
+        val unconnectedSources = sources.filter { source ->
+            getBestPath(source, sinks).isEmpty()
+        }
+        val unreachableSinks = sinks.filter { sink ->
+            sources.none { source -> getBestPath(source, listOf(sink)).isNotEmpty() }
+        }
+        return Pair(unconnectedSources, unreachableSinks)
+    }
 }
