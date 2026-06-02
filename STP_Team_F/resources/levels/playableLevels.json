@@ -52,25 +52,44 @@
   {
     "id": 1,
     "description": "Hier geht`s richtig los! Mehr Autos, mehr Arbeit für dich!",
-    "sink": {
-      "x": 1080.0,
-      "y": 295.0,
-      "elevation": 0,
-      "color": "red",
-      "receivedCount": 5
-    },
-    "source": {
-      "x": 13.0,
-      "y": 294.0,
-      "elevation": 0,
-      "direction": 0.0,
-      "spawnRate": 10.0,
-      "color": "blue",
-      "spawnCount": 0,
-      "maxSpawnCount": 10,
-      "vehicleSpawnQueue": [],
-      "spawnTimer": 5.0
-    },
+    "sinks": [
+      {
+        "x": 1080.0,
+        "y": 305.0,
+        "color": "red",
+        "receivedCount": 5
+      },
+      {
+        "x": 540.0,
+        "y": 0.0,
+        "color": "red",
+        "receivedCount": 5
+      }
+    ],
+    "sources": [
+      {
+        "x": 13.0,
+        "y": 300.0,
+        "direction": 0.0,
+        "spawnRate": 1.0,
+        "color": "red",
+        "spawnCount": 0,
+        "maxSpawnCount": 10,
+        "vehicleSpawnQueue": [],
+        "spawnTimer": 5.0
+      },
+      {
+        "x": 540.0,
+        "y": 587.0,
+        "direction": 270.0,
+        "spawnRate": 1.0,
+        "color": "red",
+        "spawnCount": 0,
+        "maxSpawnCount": 10,
+        "vehicleSpawnQueue": [],
+        "spawnTimer": 5.0
+      }
+    ],
     "roadNetwork": {
       "graph": {
         "points": [],
@@ -82,33 +101,44 @@
   {
     "id": 2,
     "description": "Hier gibt es mehr Quellen, die gleichzeitig Autos produzieren.",
-    "sink": {
-      "x": 1080.0,
-      "y": 295.0,
-      "elevation": 0,
-      "color": "red",
-      "receivedCount": 5
-    },
-    "source": {
-      "x": 13.0,
-      "y": 294.0,
-      "elevation": 0,
-      "direction": 0.0,
-      "spawnRate": 10.0,
-      "color": "blue",
-      "spawnCount": 0,
-      "maxSpawnCount": 10,
-      "vehicleSpawnQueue": [
-        {
-          "name": "Car",
-          "speed": 50.0,
-          "acceleration": 2.0,
-          "length": 4.0,
-          "color": "red"
-        }
-      ],
-      "spawnTimer": 5.0
-    },
+    "sinks": [
+      {
+        "x": 1080.0,
+        "y": 305.0,
+        "color": "red",
+        "receivedCount": 5
+      },
+      {
+        "x": 540.0,
+        "y": 0.0,
+        "color": "red",
+        "receivedCount": 5
+      }
+    ],
+    "sources": [
+      {
+        "x": 13.0,
+        "y": 300.0,
+        "direction": 0.0,
+        "spawnRate": 1.0,
+        "color": "red",
+        "spawnCount": 0,
+        "maxSpawnCount": 10,
+        "vehicleSpawnQueue": [],
+        "spawnTimer": 5.0
+      },
+      {
+        "x": 540.0,
+        "y": 587.0,
+        "direction": 270.0,
+        "spawnRate": 1.0,
+        "color": "red",
+        "spawnCount": 0,
+        "maxSpawnCount": 10,
+        "vehicleSpawnQueue": [],
+        "spawnTimer": 5.0
+      }
+    ],
     "roadNetwork": {
       "graph": {
         "points": [],
