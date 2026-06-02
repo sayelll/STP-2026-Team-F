@@ -11,12 +11,10 @@ object Constants {
     const val CAR_ACCELERATION = 6.0
     const val CAR_LENGTH = 4.0
 
-
     // motorcycle details
     const val MOTORCYCLE_SPEED = 110.0
     const val MOTORCYCLE_ACCELERATION = 10.0
     const val MOTORCYCLE_LENGTH = 2.0
-
 
     // truck details
     const val TRUCK_SPEED = 100.0
@@ -105,5 +103,20 @@ object Constants {
     const val ROAD_VIEW_ENDPOINT_ALIGNMENT_SCREEN_DISTANCE = 20.0
     const val ROAD_VIEW_ENDPOINT_ALIGNMENT_MAX_ANGLE_DEGREES = 45.0
     const val ROAD_VIEW_SIMULATION_PIXELS_PER_METER = 4.8
+
+    // Settings layout constants
+    const val SETTINGS_PADDING_X = 50.0
+    const val SETTINGS_PADDING_Y = 30.0
+    const val SETTINGS_TEXT_SIZE = 26.0
+    const val SETTINGS_LINE_HEIGHT = 4.0
+    const val SETTINGS_COLORBLIND_BUTTON_WIDTH = UI.BUTTON_WIDTH / 1.5
+    const val SETTINGS_WEATHER_BUTTON_WIDTH = UI.BUTTON_WIDTH / 3
+    const val SETTINGS_BUTTON_DIST = 15.0
+
+    // Friction coefficient
+    const val WEATHER_SUN = 1.0     // temp value
+    const val WEATHER_RAIN = 2.0    // temp value
+    const val WEATHER_SNOW = 3.0    // temp value
+    var weather = WEATHER_SUN
 
 }
