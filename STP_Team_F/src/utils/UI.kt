@@ -126,8 +126,7 @@ fun Container.renderButton(
 fun Container.renderSource(
     posX: Double,
     posY: Double,
-    directionDeg: Double,
-    symbolColor: String
+    directionDeg: Double
 ) {
     x = posX
     y = posY
@@ -141,7 +140,7 @@ fun Container.renderSource(
     ) {
         centered
     }
-    renderSymbol(directionDeg, symbolColor)
+    renderSymbol(directionDeg, "white")
 }
 
 /**

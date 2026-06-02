@@ -24,8 +24,6 @@ import korlibs.korge.view.xy
 import model.*
 import model.Point
 import service.RoadDetection
-import service.SourceConfigService
-import service.VehicleRenderer
 import utils.Constants
 import service.startLevel
 import service.sinkDirectionDegrees
