@@ -13,7 +13,8 @@ data class LevelDTO(
     val sources: List<SourceDTO> = emptyList(),
     val source: SourceDTO? = null,
     val roadNetwork: RoadNetworkDTO,
-    val savedAt: String? = null
+    val savedAt: String? = null,
+    val saveStateId: String? = null
 )
 
 // Converts a Level object to a Level DTO.
@@ -25,7 +26,8 @@ fun Level.toDTO(): LevelDTO {
         sources = getSources().map { source -> source.toDTO() },
         source = getSources().firstOrNull()?.toDTO(),
         roadNetwork = getRoadNetwork().toDTO(),
-        savedAt = getSavedAt()
+        savedAt = getSavedAt(),
+        saveStateId = getSaveStateId()
     )
 }
 
@@ -54,6 +56,7 @@ fun LevelDTO.toDomain(): Level {
         level.getRoadNetwork().addVehicle(vehicle)
     }
     level.setSavedAt(savedAt)
+    level.setSaveStateId(saveStateId)
 
     return level
 }
