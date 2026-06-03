@@ -21,9 +21,9 @@ import utils.renderButton
 
 // Data container for passing simulation results to this scene
 data class SimpleSimulationResult(
-    val totalVehicles: Int,
     val isCongested: Boolean,  // is blocked source
     val isDeadlocked: Boolean, // traffic jam
+    val totalVehiclesSpawned: Int
 )
 
 class ResultScene(
@@ -64,7 +64,7 @@ class ResultScene(
                 }
 
                 // 2. statistic
-                text("Fahrzeuge insgesamt: ${result.totalVehicles}", 24.0, Colors.BLACK, alignment = TextAlignment.MIDDLE_LEFT) {
+                text("Fahrzeuge insgesamt: ${result.totalVehiclesSpawned}", 24.0, Colors.BLACK, alignment = TextAlignment.MIDDLE_LEFT) {
                     position(paddingX, 160.0)
                 }
 

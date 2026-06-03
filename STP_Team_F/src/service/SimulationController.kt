@@ -14,6 +14,7 @@ import model.Source
 import model.Vehicle
 import model.VehicleType
 import model.toPosition
+import scenes.SimpleSimulationResult
 import kotlin.math.min
 import kotlin.math.sqrt
 import kotlin.time.DurationUnit
@@ -29,8 +30,7 @@ class SimulationController(
     private val sourcePathsByColor: Map<Source, Map<String, List<Point>>> = emptyMap(),
     private val graphSourcesByLevelSource: Map<Source, Source> = emptyMap(),
     private val graphSinks: List<Sink> = emptyList(),
-    private val onSimulationFinished: () -> Unit = {}
-) {
+    private val onSimulationFinished: (SimpleSimulationResult) -> Unit = {}) {
 
     private data class SourceSimulationState(
         val source: Source,
@@ -730,7 +730,13 @@ class SimulationController(
         vehicleStuckTimers.clear()
 
         if (wasRunning) {
-            onSimulationFinished()
+            onSimulationFinished(
+                SimpleSimulationResult(
+                    isCongested = congestionOccurred,
+                    isDeadlocked = deadlockOccurred,
+                    totalVehiclesSpawned = totalVehiclesSpawned
+                )
+            )
         }
     }
 
