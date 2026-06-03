@@ -15,6 +15,7 @@ import model.toPosition
 import kotlin.math.min
 import kotlin.math.sqrt
 import kotlin.time.DurationUnit
+import utils.Constants.mu
 
 class SimulationController(
     private val level: Level,
@@ -57,6 +58,10 @@ class SimulationController(
         private const val INTERSECTION_EXIT_DISTANCE_IN_METERS = 4.0
         private const val INTERSECTION_BRAKING_BUFFER_IN_METERS = 20.0
         private const val INTERSECTION_QUEUE_JOIN_DISTANCE_IN_METERS = 5.0
+        private const val GRAVITY = 9.81
+        private const val CAR_BRAKING_DECELERATION = 9.0
+        private const val MOTORCYCLE_BRAKING_DECELERATION = 8.0
+        private const val TRUCK_BRAKING_DECELERATION = 6.5
     }
 
 
@@ -183,6 +188,20 @@ class SimulationController(
         val distance: Double
     )
 
+    // Calculates the maximum braking deceleration either limited by the VehicleType or the weather
+    private fun brakingDeceleration(vehicle: Vehicle): Double {
+        return min(vehicleBrakingLimit(vehicle.getType()), mu * GRAVITY)
+    }
+
+    // Returns the VehicleType-dependent braking limit
+    private fun vehicleBrakingLimit(type: VehicleType): Double {
+        return when (type.getName()) {
+            "Truck" -> TRUCK_BRAKING_DECELERATION
+            "Motorcycle" -> MOTORCYCLE_BRAKING_DECELERATION
+            else -> CAR_BRAKING_DECELERATION
+        }
+    }
+
     private fun calculateIntersectionSpeedLimits(activeVehicles: List<Vehicle>): Map<Int, Double> {
         val roadNetwork = level.getRoadNetwork()
         val stopDistanceBeforeIntersection = metersToGraphDistance(INTERSECTION_STOP_DISTANCE_IN_METERS)
@@ -208,7 +227,7 @@ class SimulationController(
             }
 
             val availableStoppingDistance = upcomingIntersection.distance - stopDistanceBeforeIntersection
-            val brakingDeceleration = vehicle.getType().getAcceleration()
+            val brakingDeceleration = brakingDeceleration(vehicle)
             speedLimits[vehicle.getId()] = if (availableStoppingDistance <= 0.0) {
                 0.0
             } else {
@@ -242,7 +261,7 @@ class SimulationController(
     }
 
     private fun intersectionApproachDistance(vehicle: Vehicle): Double {
-        val brakingDeceleration = vehicle.getType().getAcceleration()
+        val brakingDeceleration = brakingDeceleration(vehicle)
         val brakingDistance = if (brakingDeceleration <= 0.0) {
             0.0
         } else {
@@ -300,7 +319,7 @@ class SimulationController(
                 val edgeDistance = centerDistance - (getVehicleRadius(vehicleA) + getVehicleRadius(vehicleB))
                 val availableClosingDistance = edgeDistance - minFollowingDistance()
                 val leaderSpeed = vehicleB.getCurrentSpeed()
-                val brakingDeceleration = vehicleA.getType().getAcceleration()
+                val brakingDeceleration = brakingDeceleration(vehicleA)
                 val speedLimit = if (availableClosingDistance <= 0.0) {
                     leaderSpeed
                 } else {
