@@ -113,10 +113,10 @@ object Constants {
     const val SETTINGS_WEATHER_BUTTON_WIDTH = UI.BUTTON_WIDTH / 3
     const val SETTINGS_BUTTON_DIST = 15.0
 
-    // Friction coefficient
-    const val WEATHER_SUN = 1.0     // temp value
-    const val WEATHER_RAIN = 2.0    // temp value
-    const val WEATHER_SNOW = 3.0    // temp value
-    var weather = WEATHER_SUN
+    // Friction coefficient named mu to stay consistent with mechanics
+    const val WEATHER_SUN = 1.0
+    const val WEATHER_RAIN = 0.5
+    const val WEATHER_SNOW = 0.2
+    var mu = WEATHER_SUN
 
 }

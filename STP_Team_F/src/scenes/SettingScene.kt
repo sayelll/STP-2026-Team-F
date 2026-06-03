@@ -107,9 +107,9 @@ class SettingsScene(
                     var snowButtonVisual = container { }
 
                     fun updateWeatherButtonSelection() {
-                        sunButtonVisual.alpha = if (Constants.weather == Constants.WEATHER_SUN) 0.5 else 1.0
-                        rainButtonVisual.alpha = if (Constants.weather == Constants.WEATHER_RAIN) 0.5 else 1.0
-                        snowButtonVisual.alpha = if (Constants.weather == Constants.WEATHER_SNOW) 0.5 else 1.0
+                        sunButtonVisual.alpha = if (Constants.mu == Constants.WEATHER_SUN) 0.5 else 1.0
+                        rainButtonVisual.alpha = if (Constants.mu == Constants.WEATHER_RAIN) 0.5 else 1.0
+                        snowButtonVisual.alpha = if (Constants.mu == Constants.WEATHER_SNOW) 0.5 else 1.0
                     }
 
                     // Sun
@@ -127,7 +127,7 @@ class SettingsScene(
                                 this.alpha = 0.0
                             }
                         }.clicked {
-                            Constants.weather = Constants.WEATHER_SUN
+                            Constants.mu = Constants.WEATHER_SUN
                             updateWeatherButtonSelection()
                         }
                     }
@@ -147,7 +147,7 @@ class SettingsScene(
                                 this.alpha = 0.0
                             }
                         }.clicked {
-                            Constants.weather = Constants.WEATHER_RAIN
+                            Constants.mu = Constants.WEATHER_RAIN
                             updateWeatherButtonSelection()
                         }
                     }
@@ -167,7 +167,7 @@ class SettingsScene(
                                 this.alpha = 0.0
                             }
                         }.clicked {
-                            Constants.weather = Constants.WEATHER_SNOW
+                            Constants.mu = Constants.WEATHER_SNOW
                             updateWeatherButtonSelection()
                         }
                     }
