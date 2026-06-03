@@ -134,7 +134,8 @@ class SimulationController(
                     simulationElapsedTime,
                     intersectionStopDistance,
                     intersectionExitDistance,
-                    ruleLimits.maxTravelDistances[vehicle.getId()]
+                    ruleLimits.maxTravelDistances[vehicle.getId()],
+                    brakingDeceleration(vehicle)
                 )
                 // check, if sink is reached
                 if (vehicle.getPath().isEmpty()) {
