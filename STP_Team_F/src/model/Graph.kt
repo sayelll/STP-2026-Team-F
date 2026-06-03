@@ -79,20 +79,131 @@ class Graph(
         }
     }
 
+    private data class DirectedEdge(
+        val start: Point,
+        val end: Point
+    )
+
     /**
-     * Orients all edges away from the nearest graph points of the given sources.
+     * Orients the road graph for multiple sources and sinks.
      *
-     * Input: [sources] - source positions that are snapped to road graph points.
+     * Input:
+     * - [sources] - source positions that are snapped to road graph points.
+     * - [sinks] - sink positions that are snapped to road graph points.
+     *
      * Output: No return value; edge start/end points are updated in place.
+     *
+     * Behavior:
+     * - Source arms point away from each source until the first intersection.
+     * - Sink arms point from the last intersection toward each sink.
+     * - Remaining edges point toward the nearest sink by undirected distance.
      */
-    fun orientEdgesFromSources(sources: List<Source>) {
+    fun orientEdgesFromSources(sources: List<Source>, sinks: List<Sink> = emptyList()) {
         if (sources.isEmpty()) {
             throw IllegalArgumentException("No sources given")
         }
 
-        val startPoints = sources
+        val orientations = mutableMapOf<Edge, DirectedEdge>()
+
+        sources
             .map { findNearestGraphPoint(it) }
-            .toSet()
+            .distinct()
+            .forEach { sourceStart ->
+                orientAwayUntilFirstIntersection(sourceStart, orientations)
+            }
+
+        sinks
+            .mapNotNull { findNearestGraphPointOrNull(it) }
+            .distinct()
+            .forEach { sinkEnd ->
+                orientTowardUntilFirstIntersection(sinkEnd, orientations)
+            }
+
+        if (sinks.isNotEmpty()) {
+            orientRemainingEdgesTowardNearestSink(sinks, orientations)
+        }
+
+        orientations.forEach { (edge, orientation) ->
+            setEdgeDirection(edge, orientation.start, orientation.end)
+        }
+    }
+
+    private fun orientAwayUntilFirstIntersection(
+        start: Point,
+        orientations: MutableMap<Edge, DirectedEdge>
+    ) {
+        val queue = ArrayDeque<Point>()
+        val visitedEdges = mutableSetOf<Edge>()
+        queue.add(start)
+
+        while (queue.isNotEmpty()) {
+            val current = queue.removeFirst()
+            if (current !== start && isIntersection(current)) continue
+
+            incidentEdges(current).forEach { edge ->
+                if (!visitedEdges.add(edge)) return@forEach
+
+                val neighbor = edge.otherPoint(current) ?: return@forEach
+                orientations.putIfAbsent(edge, DirectedEdge(current, neighbor))
+
+                if (!isIntersection(neighbor)) {
+                    queue.add(neighbor)
+                }
+            }
+        }
+    }
+
+    private fun orientTowardUntilFirstIntersection(
+        sinkEnd: Point,
+        orientations: MutableMap<Edge, DirectedEdge>
+    ) {
+        val queue = ArrayDeque<Point>()
+        val visitedEdges = mutableSetOf<Edge>()
+        queue.add(sinkEnd)
+
+        while (queue.isNotEmpty()) {
+            val current = queue.removeFirst()
+            if (current !== sinkEnd && isIntersection(current)) continue
+
+            incidentEdges(current).forEach { edge ->
+                if (!visitedEdges.add(edge)) return@forEach
+
+                val neighbor = edge.otherPoint(current) ?: return@forEach
+                orientations[edge] = DirectedEdge(neighbor, current)
+
+                if (!isIntersection(neighbor)) {
+                    queue.add(neighbor)
+                }
+            }
+        }
+    }
+
+    private fun orientRemainingEdgesTowardNearestSink(
+        sinks: List<Sink>,
+        orientations: MutableMap<Edge, DirectedEdge>
+    ) {
+        val sinkPoints = sinks.mapNotNull { findNearestGraphPointOrNull(it) }.distinct()
+        if (sinkPoints.isEmpty()) return
+
+        val sinkDistances = calculateUndirectedDistances(sinkPoints)
+
+        edges
+            .filter { it !in orientations }
+            .forEach { edge ->
+                val startPoint = edge.getStartPoint()
+                val endPoint = edge.getEndPoint()
+                val startDistance = sinkDistances[startPoint] ?: Double.MAX_VALUE
+                val endDistance = sinkDistances[endPoint] ?: Double.MAX_VALUE
+
+                orientations[edge] = if (startDistance >= endDistance) {
+                    DirectedEdge(startPoint, endPoint)
+                } else {
+                    DirectedEdge(endPoint, startPoint)
+                }
+            }
+    }
+
+    private fun calculateUndirectedDistances(startPoints: List<Point>): Map<Point, Double> {
         val dist = mutableMapOf<Point, Double>()
         val visited = mutableSetOf<Point>()
         val queue = PriorityQueue<Pair<Double, Point>>(compareBy { it.first })
@@ -122,17 +233,25 @@ class Graph(
             }
         }
 
-        edges.forEach { edge ->
-            val startPoint = edge.getStartPoint()
-            val endPoint = edge.getEndPoint()
-            val startDist = dist[startPoint] ?: Double.MAX_VALUE
-            val endDist = dist[endPoint] ?: Double.MAX_VALUE
+        return dist
+    }
 
-            if (startDist > endDist) {
-                edge.setStartPoint(endPoint)
-                edge.setEndPoint(startPoint)
-            }
+    private fun Edge.otherPoint(point: Point): Point? {
+        return when (point) {
+            getStartPoint() -> getEndPoint()
+            getEndPoint() -> getStartPoint()
+            else -> null
         }
+    }
+
+    private fun isIntersection(point: Point): Boolean {
+        return point !is Source && point !is Sink && incidentEdges(point).size >= 3
+    }
+
+    private fun setEdgeDirection(edge: Edge, start: Point, end: Point) {
+        if (edge.getStartPoint() === start && edge.getEndPoint() === end) return
+        edge.setStartPoint(start)
+        edge.setEndPoint(end)
     }
 
     /**
@@ -675,4 +794,20 @@ class Graph(
      * Output: List of sources.
      */
     fun getSources(): List<Source> = points.filterIsInstance<Source>()
+
+    /**
+     * Finds sources that cannot reach any sink and sinks that cannot be reached from any source.
+     *
+     * Input: [sources] - source positions to check; [sinks] - sink positions to check.
+     * Output: Pair of (sources with no directed path to any sink, sinks not reachable from any source).
+     */
+    fun getUnconnectedEndpoints(sources: List<Source>, sinks: List<Sink>): Pair<List<Source>, List<Sink>> {
+        val unconnectedSources = sources.filter { source ->
+            getBestPath(source, sinks).isEmpty()
+        }
+        val unreachableSinks = sinks.filter { sink ->
+            sources.none { source -> getBestPath(source, listOf(sink)).isNotEmpty() }
+        }
+        return Pair(unconnectedSources, unreachableSinks)
+    }
 }

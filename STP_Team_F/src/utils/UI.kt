@@ -3,6 +3,7 @@ package utils
 import korlibs.image.color.Colors
 import korlibs.image.color.RGBA
 import korlibs.image.text.TextAlignment
+import korlibs.korge.ui.uiContainer
 import korlibs.math.geom.Size
 import korlibs.korge.view.Container
 import korlibs.korge.view.centered
@@ -98,15 +99,17 @@ fun Container.renderButton(
     width: Double = UI.BUTTON_WIDTH,
     height: Double = UI.BUTTON_HEIGHT,
     text: String = "",
-    color: RGBA = Colors.BLACK,) {
+    color: RGBA = Colors.BLACK,) : Container {
 
-    roundRect(Size(width, height), RectCorners(15), color) {
-        alpha = 0.4
-    }
+    return uiContainer {
+        roundRect(Size(width, height), RectCorners(15), color) {
+            alpha = 0.4
+        }
 
-    text(text, UI.BUTTON_TEXT_SIZE, Colors.WHITE, alignment = TextAlignment.MIDDLE_CENTER) {
-        x = width / 2.0
-        y = height / 2.0 + 2
+        text(text, UI.BUTTON_TEXT_SIZE, Colors.WHITE, alignment = TextAlignment.MIDDLE_CENTER) {
+            x = width / 2.0
+            y = height / 2.0 + 2
+        }
     }
 }
 

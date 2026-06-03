@@ -88,7 +88,16 @@ class LevelOverviewScene (val levelList : List<Level>, val isLevelView : Boolean
                         }.clicked {
                             launch {
                                 // Decide which view to switch to, depending on which one we are on right now
-                                val level = if(isLevelView) Constants.playableLevels.loadLevelById(level.getId()) else Constants.savedLevels.loadLevelById(level.getId())
+                                val level = if (isLevelView) {
+                                    Constants.playableLevels.loadLevelById(level.getId())
+                                } else {
+                                    val saveStateId = level.getSaveStateId()
+                                    if (saveStateId != null) {
+                                        Constants.savedLevels.loadLevelBySaveStateId(saveStateId)
+                                    } else {
+                                        Constants.savedLevels.loadLevelById(level.getId())
+                                    }
+                                }
                                 if(level != null){
                                     sceneContainer.changeTo { RoadViewScene(level = level) }
                                 } else {

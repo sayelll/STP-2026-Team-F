@@ -106,4 +106,19 @@ object Constants {
     const val ROAD_VIEW_ENDPOINT_ALIGNMENT_MAX_ANGLE_DEGREES = 45.0
     const val ROAD_VIEW_SIMULATION_PIXELS_PER_METER = 4.8
 
+    // Settings layout constants
+    const val SETTINGS_PADDING_X = 50.0
+    const val SETTINGS_PADDING_Y = 30.0
+    const val SETTINGS_TEXT_SIZE = 26.0
+    const val SETTINGS_LINE_HEIGHT = 4.0
+    const val SETTINGS_COLORBLIND_BUTTON_WIDTH = UI.BUTTON_WIDTH / 1.5
+    const val SETTINGS_WEATHER_BUTTON_WIDTH = UI.BUTTON_WIDTH / 3
+    const val SETTINGS_BUTTON_DIST = 15.0
+
+    // Friction coefficient named mu to stay consistent with mechanics
+    const val WEATHER_SUN = 1.0
+    const val WEATHER_RAIN = 0.5
+    const val WEATHER_SNOW = 0.2
+    var mu = WEATHER_SUN
+
 }

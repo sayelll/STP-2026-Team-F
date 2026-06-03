@@ -1,12 +1,15 @@
 package modelTest
 
+import model.Edge
 import model.Graph
 import model.Level
 import model.Point
+import model.RoadNetwork
 import model.Sink
 import model.Source
 import model.Vehicle
 import model.VehicleType
+import utils.Constants
 import kotlin.math.PI
 import kotlin.math.sqrt
 import kotlin.test.Test
@@ -209,6 +212,117 @@ class VehicleLogicTest {
     }
 
     @Test
+    fun vehicleSlowsSmoothlyTowardsTemporarySpeedLimit() {
+        val graph = Graph()
+        val start = Point(0.0, 0.0, 0, graph)
+        val target = Point(100.0, 0.0, 0, graph)
+        val level = createTestLevel(graph, "Temporary Speed Limit Test")
+
+        val vehicle = Vehicle(
+            type = VehicleType.BLUECAR,
+            currentPoint = start,
+            color = "blue",
+            id = 15,
+            roadNetwork = level.getRoadNetwork(),
+            path = mutableListOf(target)
+        )
+
+        vehicle.update(1.0)
+        assertEquals(10.0, vehicle.getCurrentSpeed(), 0.0001)
+
+        vehicle.update(0.5, speedLimit = 3.0)
+
+        assertEquals(5.0, vehicle.getCurrentSpeed(), 0.0001)
+        assertEquals(12.5, vehicle.getCurrentPosition().x, 0.0001)
+
+        vehicle.update(0.5, speedLimit = 3.0)
+        assertEquals(3.0, vehicle.getCurrentSpeed(), 0.0001)
+        assertEquals(14.0, vehicle.getCurrentPosition().x, 0.0001)
+    }
+
+    @Test
+    fun vehicleUsesExplicitBrakingDecelerationWhenSlowingDown() {
+        val graph = Graph()
+        val start = Point(0.0, 0.0, 0, graph)
+        val target = Point(100.0, 0.0, 0, graph)
+        val level = createTestLevel(graph, "Explicit Braking Deceleration Test")
+
+        val vehicle = Vehicle(
+            type = VehicleType.BLUECAR,
+            currentPoint = start,
+            color = "blue",
+            id = 30,
+            roadNetwork = level.getRoadNetwork(),
+            path = mutableListOf(target)
+        )
+
+        vehicle.update(1.0)
+        assertEquals(10.0, vehicle.getCurrentSpeed(), 0.0001)
+
+        // Explicitly lowers the speed limit to force the vehicle to slow down
+        vehicle.update(
+            dt = 0.5,
+            speedLimit = 3.0,
+            brakingDeceleration = 2.0
+        )
+
+        assertEquals(9.0, vehicle.getCurrentSpeed(), 0.0001)
+        assertEquals(14.5, vehicle.getCurrentPosition().x, 0.0001)
+    }
+
+    @Test
+    fun vehicleDefaultBrakingDecelerationStillUsesVehicleAcceleration() {
+        val graph = Graph()
+        val start = Point(0.0, 0.0, 0, graph)
+        val target = Point(100.0, 0.0, 0, graph)
+        val level = createTestLevel(graph, "Default Braking Deceleration Test")
+
+        val vehicle = Vehicle(
+            type = VehicleType.BLUECAR,
+            currentPoint = start,
+            color = "blue",
+            id = 31,
+            roadNetwork = level.getRoadNetwork(),
+            path = mutableListOf(target)
+        )
+
+        vehicle.update(1.0)
+        // Explicitly lowers the speed limit to force the vehicle to slow down
+        vehicle.update(0.5, speedLimit = 3.0)
+
+        assertEquals(5.0, vehicle.getCurrentSpeed(), 0.0001)
+        assertEquals(12.5, vehicle.getCurrentPosition().x, 0.0001)
+    }
+
+    @Test
+    fun vehicleCanBrakeWithDecelerationFromFrictionCoefficient() {
+        val graph = Graph()
+        val start = Point(0.0, 0.0, 0, graph)
+        val target = Point(100.0, 0.0, 0, graph)
+        val level = createTestLevel(graph, "Friction Braking Test")
+
+        val vehicle = Vehicle(
+            type = VehicleType.BLUECAR,
+            currentPoint = start,
+            color = "blue",
+            id = 32,
+            roadNetwork = level.getRoadNetwork(),
+            path = mutableListOf(target)
+        )
+
+        vehicle.update(1.0)
+        // Explicitly lowers the speed limit to force the vehicle to slow down
+        vehicle.update(
+            dt = 0.5,
+            speedLimit = 3.0,
+            brakingDeceleration = Constants.WEATHER_SNOW * 9.81
+        )
+
+        assertEquals(9.019, vehicle.getCurrentSpeed(), 0.0001)
+        assertEquals(14.5095, vehicle.getCurrentPosition().x, 0.0001)
+    }
+
+    @Test
     fun vehicleUpdatesAngleTowardsCurrentTarget() {
         val graph = Graph()
         val start = Point(0.0, 0.0, 0, graph)
@@ -304,6 +418,160 @@ class VehicleLogicTest {
         assertNull(vehicle.getPoint())
         assertNull(point.getVehicle())
     }
+
+    @Test
+    fun roadNetworkAlternatesIntersectionAccessBetweenIncomingRoads() {
+        val graph = Graph()
+        val west = Point(-10.0, 0.0, 0, graph)
+        val north = Point(0.0, -10.0, 0, graph)
+        val south = Point(0.0, 10.0, 0, graph)
+        val intersection = Point(0.0, 0.0, 0, graph)
+        val east = Point(10.0, 0.0, 0, graph)
+        listOf(
+            Edge(west, intersection, 10.0, graph),
+            Edge(north, intersection, 10.0, graph),
+            Edge(south, intersection, 10.0, graph),
+            Edge(intersection, east, 10.0, graph)
+        ).forEach { graph.addEdge(it) }
+        val level = createTestLevel(graph, "Intersection Alternation Test")
+        val roadNetwork = level.getRoadNetwork()
+        val westVehicle = testVehicle(21, west, roadNetwork)
+        val northVehicle = testVehicle(22, north, roadNetwork)
+        val southVehicle = testVehicle(23, south, roadNetwork)
+
+        roadNetwork.registerIntersectionWait(westVehicle, west, intersection)
+        roadNetwork.registerIntersectionWait(northVehicle, north, intersection)
+        roadNetwork.registerIntersectionWait(southVehicle, south, intersection)
+
+        assertTrue(roadNetwork.requestIntersectionAccess(westVehicle, west, intersection, 0.0))
+        roadNetwork.releaseIntersection(westVehicle, intersection, 0.0, 0.0)
+
+        assertFalse(roadNetwork.requestIntersectionAccess(westVehicle, west, intersection, 0.0))
+        assertTrue(roadNetwork.requestIntersectionAccess(northVehicle, north, intersection, 0.0))
+        roadNetwork.releaseIntersection(northVehicle, intersection, 0.0, 0.0)
+
+        assertTrue(roadNetwork.requestIntersectionAccess(southVehicle, south, intersection, 0.0))
+    }
+
+    @Test
+    fun roadNetworkKeepsIntersectionBlockedDuringClearanceTime() {
+        val graph = Graph()
+        val west = Point(-10.0, 0.0, 0, graph)
+        val north = Point(0.0, -10.0, 0, graph)
+        val south = Point(0.0, 10.0, 0, graph)
+        val intersection = Point(0.0, 0.0, 0, graph)
+        listOf(
+            Edge(west, intersection, 10.0, graph),
+            Edge(north, intersection, 10.0, graph),
+            Edge(south, intersection, 10.0, graph)
+        ).forEach { graph.addEdge(it) }
+        val level = createTestLevel(graph, "Intersection Clearance Test")
+        val roadNetwork = level.getRoadNetwork()
+        val westVehicle = testVehicle(24, west, roadNetwork)
+        val northVehicle = testVehicle(25, north, roadNetwork)
+
+        assertTrue(roadNetwork.requestIntersectionAccess(westVehicle, west, intersection, 0.0))
+        roadNetwork.releaseIntersection(westVehicle, intersection, 0.0, 0.8)
+
+        assertFalse(roadNetwork.requestIntersectionAccess(northVehicle, north, intersection, 0.4))
+        assertTrue(roadNetwork.requestIntersectionAccess(northVehicle, north, intersection, 0.81))
+    }
+
+    @Test
+    fun roadNetworkResetIntersectionStatesClearsOldClearanceTime() {
+        val graph = Graph()
+        val west = Point(-10.0, 0.0, 0, graph)
+        val north = Point(0.0, -10.0, 0, graph)
+        val south = Point(0.0, 10.0, 0, graph)
+        val intersection = Point(0.0, 0.0, 0, graph)
+        listOf(
+            Edge(west, intersection, 10.0, graph),
+            Edge(north, intersection, 10.0, graph),
+            Edge(south, intersection, 10.0, graph)
+        ).forEach { graph.addEdge(it) }
+        val level = createTestLevel(graph, "Intersection Reset Test")
+        val roadNetwork = level.getRoadNetwork()
+        val westVehicle = testVehicle(30, west, roadNetwork)
+        val northVehicle = testVehicle(31, north, roadNetwork)
+
+        assertTrue(roadNetwork.requestIntersectionAccess(westVehicle, west, intersection, 10.0))
+        roadNetwork.releaseIntersection(westVehicle, intersection, 10.0, 5.0)
+        assertFalse(roadNetwork.requestIntersectionAccess(northVehicle, north, intersection, 0.0))
+
+        roadNetwork.resetIntersectionStates()
+
+        assertTrue(roadNetwork.requestIntersectionAccess(northVehicle, north, intersection, 0.0))
+    }
+
+    @Test
+    fun vehicleWaitingForBlockedIntersectionStopsBeforeIntersection() {
+        val graph = Graph()
+        val west = Point(0.0, 0.0, 0, graph)
+        val north = Point(10.0, -10.0, 0, graph)
+        val south = Point(10.0, 10.0, 0, graph)
+        val intersection = Point(10.0, 0.0, 0, graph)
+        listOf(
+            Edge(west, intersection, 10.0, graph),
+            Edge(north, intersection, 10.0, graph),
+            Edge(south, intersection, 10.0, graph)
+        ).forEach { graph.addEdge(it) }
+        val level = createTestLevel(graph, "Intersection Stop Line Test")
+        val roadNetwork = level.getRoadNetwork()
+        val blockingVehicle = testVehicle(26, north, roadNetwork)
+        val waitingVehicle = Vehicle(
+            type = testVehicleType(),
+            currentPoint = west,
+            color = "blue",
+            id = 27,
+            roadNetwork = roadNetwork,
+            path = mutableListOf(intersection)
+        )
+
+        assertTrue(roadNetwork.requestIntersectionAccess(blockingVehicle, north, intersection, 0.0))
+        roadNetwork.registerIntersectionWait(waitingVehicle, west, intersection)
+
+        waitingVehicle.update(1.0, simulationTime = 0.0, intersectionStopDistance = 2.0)
+
+        assertEquals(8.0, waitingVehicle.getCurrentPosition().x, 0.0001)
+        assertEquals(0.0, waitingVehicle.getCurrentPosition().y, 0.0001)
+        assertEquals(west, waitingVehicle.getCurrentPoint())
+        assertEquals(listOf(intersection), waitingVehicle.getPath())
+    }
+
+    @Test
+    fun vehicleReleasesIntersectionAfterExitDistanceBeforeNextWaypoint() {
+        val graph = Graph()
+        val west = Point(0.0, 0.0, 0, graph)
+        val north = Point(10.0, -10.0, 0, graph)
+        val south = Point(10.0, 10.0, 0, graph)
+        val intersection = Point(10.0, 0.0, 0, graph)
+        val east = Point(100.0, 0.0, 0, graph)
+        listOf(
+            Edge(west, intersection, 10.0, graph),
+            Edge(north, intersection, 10.0, graph),
+            Edge(south, intersection, 10.0, graph),
+            Edge(intersection, east, 90.0, graph)
+        ).forEach { graph.addEdge(it) }
+        val level = createTestLevel(graph, "Intersection Exit Distance Test")
+        val roadNetwork = level.getRoadNetwork()
+        val crossingVehicle = Vehicle(
+            type = testVehicleType(),
+            currentPoint = west,
+            color = "blue",
+            id = 28,
+            roadNetwork = roadNetwork,
+            path = mutableListOf(intersection, east)
+        )
+        val waitingVehicle = testVehicle(29, north, roadNetwork)
+
+        crossingVehicle.update(1.0, simulationTime = 0.0, intersectionExitDistance = 1.0)
+        assertFalse(roadNetwork.requestIntersectionAccess(waitingVehicle, north, intersection, 100.0))
+
+        crossingVehicle.update(0.2, simulationTime = 1.0, intersectionExitDistance = 1.0)
+
+        assertTrue(crossingVehicle.getPath().contains(east))
+        assertTrue(roadNetwork.requestIntersectionAccess(waitingVehicle, north, intersection, 100.0))
+    }
 }
 
 private fun testVehicleType(speed: Double = 36.0, acceleration: Double = 100.0): VehicleType {
@@ -318,4 +586,14 @@ private fun createTestLevel(graph: Graph, description: String): Level {
     )
     val sink = Sink(20.0, 0.0, 0, "red", 0, graph)
     return Level(1, description, listOf(sink), source)
+}
+
+private fun testVehicle(id: Int, start: Point, roadNetwork: RoadNetwork): Vehicle {
+    return Vehicle(
+        type = testVehicleType(),
+        currentPoint = start,
+        color = "blue",
+        id = id,
+        roadNetwork = roadNetwork
+    )
 }
