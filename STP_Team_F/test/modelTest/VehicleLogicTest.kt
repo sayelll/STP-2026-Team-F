@@ -9,6 +9,7 @@ import model.Sink
 import model.Source
 import model.Vehicle
 import model.VehicleType
+import utils.Constants
 import kotlin.math.PI
 import kotlin.math.sqrt
 import kotlin.test.Test
@@ -237,6 +238,88 @@ class VehicleLogicTest {
         vehicle.update(0.5, speedLimit = 3.0)
         assertEquals(3.0, vehicle.getCurrentSpeed(), 0.0001)
         assertEquals(14.0, vehicle.getCurrentPosition().x, 0.0001)
+    }
+
+    @Test
+    fun vehicleUsesExplicitBrakingDecelerationWhenSlowingDown() {
+        val graph = Graph()
+        val start = Point(0.0, 0.0, 0, graph)
+        val target = Point(100.0, 0.0, 0, graph)
+        val level = createTestLevel(graph, "Explicit Braking Deceleration Test")
+
+        val vehicle = Vehicle(
+            type = VehicleType.BLUECAR,
+            currentPoint = start,
+            color = "blue",
+            id = 30,
+            roadNetwork = level.getRoadNetwork(),
+            path = mutableListOf(target)
+        )
+
+        vehicle.update(1.0)
+        assertEquals(10.0, vehicle.getCurrentSpeed(), 0.0001)
+
+        // Explicitly lowers the speed limit to force the vehicle to slow down
+        vehicle.update(
+            dt = 0.5,
+            speedLimit = 3.0,
+            brakingDeceleration = 2.0
+        )
+
+        assertEquals(9.0, vehicle.getCurrentSpeed(), 0.0001)
+        assertEquals(14.5, vehicle.getCurrentPosition().x, 0.0001)
+    }
+
+    @Test
+    fun vehicleDefaultBrakingDecelerationStillUsesVehicleAcceleration() {
+        val graph = Graph()
+        val start = Point(0.0, 0.0, 0, graph)
+        val target = Point(100.0, 0.0, 0, graph)
+        val level = createTestLevel(graph, "Default Braking Deceleration Test")
+
+        val vehicle = Vehicle(
+            type = VehicleType.BLUECAR,
+            currentPoint = start,
+            color = "blue",
+            id = 31,
+            roadNetwork = level.getRoadNetwork(),
+            path = mutableListOf(target)
+        )
+
+        vehicle.update(1.0)
+        // Explicitly lowers the speed limit to force the vehicle to slow down
+        vehicle.update(0.5, speedLimit = 3.0)
+
+        assertEquals(5.0, vehicle.getCurrentSpeed(), 0.0001)
+        assertEquals(12.5, vehicle.getCurrentPosition().x, 0.0001)
+    }
+
+    @Test
+    fun vehicleCanBrakeWithDecelerationFromFrictionCoefficient() {
+        val graph = Graph()
+        val start = Point(0.0, 0.0, 0, graph)
+        val target = Point(100.0, 0.0, 0, graph)
+        val level = createTestLevel(graph, "Friction Braking Test")
+
+        val vehicle = Vehicle(
+            type = VehicleType.BLUECAR,
+            currentPoint = start,
+            color = "blue",
+            id = 32,
+            roadNetwork = level.getRoadNetwork(),
+            path = mutableListOf(target)
+        )
+
+        vehicle.update(1.0)
+        // Explicitly lowers the speed limit to force the vehicle to slow down
+        vehicle.update(
+            dt = 0.5,
+            speedLimit = 3.0,
+            brakingDeceleration = Constants.WEATHER_SNOW * 9.81
+        )
+
+        assertEquals(9.019, vehicle.getCurrentSpeed(), 0.0001)
+        assertEquals(14.5095, vehicle.getCurrentPosition().x, 0.0001)
     }
 
     @Test
