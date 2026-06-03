@@ -28,7 +28,7 @@ class DeadEndTest {
     @Test
     fun emptyGraphHasNoDeadEnds() {
         val graph = Graph()
-        assertTrue(graph.getDeadEnds().isEmpty())
+        assertTrue(graph.getDeadEndsPoints(emptyList(), emptyList()).isEmpty())
     }
 
     // Einzelner isolierter Punkt ohne Edges → Sackgasse
@@ -36,7 +36,7 @@ class DeadEndTest {
     fun isolatedPointIsDeadEnd() {
         val graph = Graph()
         val isolated = Point(10.0, 10.0, 0, graph)
-        assertTrue(graph.getDeadEnds().contains(isolated))
+        assertTrue(graph.getDeadEndsPoints(emptyList(), emptyList()).contains(isolated))
     }
 
     // Lineare Straße A→B→C: C hat keine weiterführende Edge → Sackgasse
@@ -49,7 +49,7 @@ class DeadEndTest {
         Edge(a, b, 10.0, graph)
         Edge(b, c, 10.0, graph)
 
-        val deadEnds = graph.getDeadEnds()
+        val deadEnds = graph.getDeadEndsPoints(emptyList(), emptyList())
         assertTrue(deadEnds.contains(c))
     }
 
@@ -63,7 +63,7 @@ class DeadEndTest {
         Edge(a, b, 10.0, graph)
         Edge(b, c, 10.0, graph)
 
-        assertFalse(graph.getDeadEnds().contains(b))
+        assertFalse(graph.getDeadEndsPoints(emptyList(), emptyList()).contains(b))
     }
 
     // Startpunkt einer Kette (nur eine Edge) → Sackgasse
@@ -76,7 +76,7 @@ class DeadEndTest {
         Edge(a, b, 10.0, graph)
         Edge(b, c, 10.0, graph)
 
-        assertTrue(graph.getDeadEnds().contains(a))
+        assertTrue(graph.getDeadEndsPoints(emptyList(), emptyList()).contains(a))
     }
 
     // Geschlossene Schleife → keine Sackgassen
@@ -90,7 +90,7 @@ class DeadEndTest {
         Edge(b, c, 10.0, graph)
         Edge(c, a, 10.0, graph)
 
-        assertTrue(graph.getDeadEnds().isEmpty())
+        assertTrue(graph.getDeadEndsPoints(emptyList(), emptyList()).isEmpty())
     }
 
     // Verzweigung: Ast-Endpunkte sind Sackgassen, Kreuzung nicht
@@ -105,7 +105,7 @@ class DeadEndTest {
         Edge(junction, tip2, 10.0, graph)
         Edge(junction, tip3, 10.0, graph)
 
-        val deadEnds = graph.getDeadEnds()
+        val deadEnds = graph.getDeadEndsPoints(emptyList(), emptyList())
         assertTrue(deadEnds.contains(tip1))
         assertTrue(deadEnds.contains(tip2))
         assertTrue(deadEnds.contains(tip3))
@@ -124,7 +124,7 @@ class DeadEndTest {
         Edge(junction, tip2, 10.0, graph)
         Edge(junction, tip3, 10.0, graph)
 
-        assertEquals(3, graph.getDeadEnds().size)
+        assertEquals(3, graph.getDeadEndsPoints(emptyList(), emptyList()).size)
     }
 
     // Source wird nicht als Sackgasse gewertet
@@ -135,7 +135,7 @@ class DeadEndTest {
         val a = Point(10.0, 0.0, 0, graph)
         Edge(source, a, 10.0, graph)
 
-        assertFalse(graph.getDeadEnds().contains(source))
+        assertFalse(graph.getDeadEndsPoints(listOf(source), emptyList()).contains(source))
     }
 
     // Sink wird nicht als Sackgasse gewertet
@@ -146,7 +146,7 @@ class DeadEndTest {
         val sink = makeSink(10.0, graph)
         Edge(a, sink, 10.0, graph)
 
-        assertFalse(graph.getDeadEnds().contains(sink))
+        assertFalse(graph.getDeadEndsPoints(emptyList(), listOf(sink)).contains(sink))
     }
 
     // Vollständig verbundene Straße Source→A→Sink: kein Punkt ist Sackgasse
@@ -159,7 +159,7 @@ class DeadEndTest {
         Edge(source, a, 10.0, graph)
         Edge(a, sink, 10.0, graph)
 
-        assertTrue(graph.getDeadEnds().isEmpty())
+        assertTrue(graph.getDeadEndsPoints(listOf(source), listOf(sink)).isEmpty())
     }
 
     // Seitenast neben einer gültigen Route ist Sackgasse
@@ -174,7 +174,7 @@ class DeadEndTest {
         Edge(junction, deadTip, 10.0, graph)   // Sackgasse
         Edge(junction, sink, 10.0, graph)       // gültiger Pfad
 
-        val deadEnds = graph.getDeadEnds()
+        val deadEnds = graph.getDeadEndsPoints(listOf(source), listOf(sink))
         assertTrue(deadEnds.contains(deadTip))
         assertFalse(deadEnds.contains(junction))
         assertFalse(deadEnds.contains(sink))

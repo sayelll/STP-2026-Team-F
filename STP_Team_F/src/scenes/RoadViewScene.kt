@@ -101,7 +101,7 @@ class RoadViewScene(
                         println("Simulation läuft bereits. Klick blockiert.")
                         return@clicked
                     }
-                    warningLayer.refreshConnectionWarnings(graphSources, sink, graph)
+                    warningLayer.refreshConnectionWarnings(graphSources, sink, graph, transform)
                     val (unconnectedSources, unreachableSinks) = graph.getUnconnectedEndpoints(graphSources, sink)
                     if (unconnectedSources.isNotEmpty() || unreachableSinks.isNotEmpty()) {
                         return@clicked

@@ -10,6 +10,7 @@ class Edge(
     init {
         startPoint.setEdge(this)
         endPoint.setEdge(this)
+        graph.addEdge(this)
     }
 
     // Functions

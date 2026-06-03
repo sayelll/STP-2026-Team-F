@@ -810,4 +810,19 @@ class Graph(
         }
         return Pair(unconnectedSources, unreachableSinks)
     }
+
+    fun getDeadEndsPoints(sources: List<Source>, sinks: List<Sink>): List<Point> {
+        val endpointNeighbors = (sources + sinks)
+            .mapNotNull { findNearestGraphPointOrNull(it) }
+            .toSet()
+
+        return points
+            .filter { it !is Source && it !is Sink }
+            .filter { it !in endpointNeighbors }
+            .filter { point ->
+                val hasOutgoing = edges.any { it.getStartPoint() == point }
+                val hasIncoming = edges.any { it.getEndPoint() == point }
+                !hasOutgoing || !hasIncoming
+            }
+    }
 }

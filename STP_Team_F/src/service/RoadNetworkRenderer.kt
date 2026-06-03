@@ -31,6 +31,7 @@ import utils.Constants
 import utils.UI
 import utils.renderSink
 import utils.renderSource
+import javax.xml.crypto.dsig.Transform
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.max
@@ -397,15 +398,22 @@ private fun Container.drawSource(source: Source): SourceDrawContainers {
 fun Container.refreshConnectionWarnings(
     graphSources: List<Source>,
     graphSinks: List<Sink>,
-    graph: Graph
+    graph: Graph,
+    transform: GraphScreenTransform
 ) {
     removeChildren()
+    // Generate warning sign for invalid source/sink
     val (unconnectedSources, unreachableSinks) = graph.getUnconnectedEndpoints(graphSources, graphSinks)
     graphSources.forEach { graphSource ->
         if (graphSource in unconnectedSources) drawConnectionWarning(graphSource.getScreenX(), graphSource.getScreenY())
     }
     graphSinks.forEach { graphSink ->
         if (graphSink in unreachableSinks) drawConnectionWarning(graphSink.getScreenX(), graphSink.getScreenY())
+    }
+    // Generate warning sign for dead ends
+    val deadEnds = graph.getDeadEndsPoints(graphSources, graphSinks)
+    deadEnds.forEach { point ->
+        drawConnectionWarning(transform.screenX(point.getX()), transform.screenY(point.getY()))
     }
 }
 
