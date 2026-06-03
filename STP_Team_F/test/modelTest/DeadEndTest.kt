@@ -127,6 +127,36 @@ class DeadEndTest {
         assertEquals(3, graph.getDeadEndsPoints(emptyList(), emptyList()).size)
     }
 
+    // Kreuzung mit nur ausgehenden Kanten ist keine Sackgasse
+    @Test
+    fun junctionWithOnlyOutgoingEdgesIsNotDeadEnd() {
+        val graph = Graph()
+        val junction = Point(10.0, 10.0, 0, graph)
+        val a = Point(0.0, 10.0, 0, graph)
+        val b = Point(20.0, 10.0, 0, graph)
+        val c = Point(10.0, 20.0, 0, graph)
+        Edge(junction, a, 10.0, graph)
+        Edge(junction, b, 10.0, graph)
+        Edge(junction, c, 10.0, graph)
+
+        assertFalse(graph.getDeadEndsPoints(emptyList(), emptyList()).contains(junction))
+    }
+
+    // Kreuzung mit nur eingehenden Kanten ist keine Sackgasse
+    @Test
+    fun junctionWithOnlyIncomingEdgesIsNotDeadEnd() {
+        val graph = Graph()
+        val junction = Point(10.0, 10.0, 0, graph)
+        val a = Point(0.0, 10.0, 0, graph)
+        val b = Point(20.0, 10.0, 0, graph)
+        val c = Point(10.0, 20.0, 0, graph)
+        Edge(a, junction, 10.0, graph)
+        Edge(b, junction, 10.0, graph)
+        Edge(c, junction, 10.0, graph)
+
+        assertFalse(graph.getDeadEndsPoints(emptyList(), emptyList()).contains(junction))
+    }
+
     // Source wird nicht als Sackgasse gewertet
     @Test
     fun sourceIsNotADeadEnd() {

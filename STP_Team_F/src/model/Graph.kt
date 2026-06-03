@@ -819,6 +819,7 @@ class Graph(
         return points
             .filter { it !is Source && it !is Sink }
             .filter { it !in endpointNeighbors }
+            .filter { point -> incidentEdges(point).size < 3 }
             .filter { point ->
                 val hasOutgoing = edges.any { it.getStartPoint() == point }
                 val hasIncoming = edges.any { it.getEndPoint() == point }
