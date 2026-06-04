@@ -21,12 +21,13 @@ import utils.renderButton
 
 // Data container for passing simulation results to this scene
 data class SimpleSimulationResult(
-    val totalVehicles: Int,
-    val isCongested: Boolean,
-    val isDeadlocked: Boolean,
+    val isCongested: Boolean,  // is blocked source
+    val isDeadlocked: Boolean, // traffic jam
+    val totalVehiclesSpawned: Int
 )
 
 class ResultScene(
+    // Constructor
     private val result: SimpleSimulationResult,
     private val roadGraph: Graph,
     private val roadLevel: Level
@@ -63,7 +64,7 @@ class ResultScene(
                 }
 
                 // 2. statistic
-                text("Fahrzeuge insgesamt: ${result.totalVehicles}", 24.0, Colors.BLACK, alignment = TextAlignment.MIDDLE_LEFT) {
+                text("Fahrzeuge insgesamt: ${result.totalVehiclesSpawned}", 24.0, Colors.BLACK, alignment = TextAlignment.MIDDLE_LEFT) {
                     position(paddingX, 160.0)
                 }
 
@@ -93,7 +94,7 @@ class ResultScene(
                     }
 
                     if (result.isDeadlocked) {
-                        text("„Kreuzung blockiert (Verklemmung)“", 24.0, Colors.BLACK, alignment = TextAlignment.MIDDLE_LEFT) {
+                        text("Verkehr blockiert (Verklemmung). Der Verkehr war zu lange im Stillstand.", 24.0, Colors.BLACK, alignment = TextAlignment.MIDDLE_LEFT) {
                             position(paddingX + 150.0, currentY)
                         }
                         currentY += 35.0

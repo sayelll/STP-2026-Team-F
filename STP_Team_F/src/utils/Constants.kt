@@ -11,10 +11,12 @@ object Constants {
     const val CAR_ACCELERATION = 6.0
     const val CAR_LENGTH = 4.0
 
+
     // motorcycle details
     const val MOTORCYCLE_SPEED = 110.0
     const val MOTORCYCLE_ACCELERATION = 10.0
     const val MOTORCYCLE_LENGTH = 2.0
+
 
     // truck details
     const val TRUCK_SPEED = 100.0
@@ -26,7 +28,7 @@ object Constants {
     val savedLevels: LevelJsonStore = LevelJsonStore("resources/levels/savedLevels.json")
 
     // default image used when no road-detection input is supplied
-    const val ROAD_DETECTION_DEFAULT_IMAGE_PATH = "resources/roadExamples/road_with_crossing.png"
+    const val ROAD_DETECTION_DEFAULT_IMAGE_PATH = "resources/roadExamples/1source_2sinks.png"
 
     // real table size in centimeters; used to convert detected pixels into graph coordinates
     const val ROAD_DETECTION_TABLE_WIDTH_CM = 90.0

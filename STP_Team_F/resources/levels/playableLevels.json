@@ -5,7 +5,7 @@
     "sinks": [
       {
         "x": 1080.0,
-        "y": 310.0,
+        "y": 350.0,
         "color": "red",
         "receivedCount": 5
       },
@@ -19,7 +19,7 @@
     "sources": [
       {
         "x": 13.0,
-        "y": 318.0,
+        "y": 290.0,
         "direction": 0.0,
         "spawnRate": 1.0,
         "color": "red",
@@ -29,7 +29,7 @@
         "spawnTimer": 5.0
       },
       {
-        "x": 730.0,
+        "x": 660.0,
         "y": 587.0,
         "direction": 270.0,
         "spawnRate": 1.0,
@@ -154,7 +154,7 @@
       {
         "x": 1080.0,
         "y": 100.0,
-        "color": "green",
+        "color": "yellow",
         "receivedCount": 5
       },
       {

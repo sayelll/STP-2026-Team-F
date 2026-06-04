@@ -52,6 +52,16 @@ class Vehicle(
         moveAlongPath(dt, simulationTime, intersectionStopDistance, intersectionExitDistance, maxTravelDistance)
         checkArrivalAtDestination()
     }
+
+    fun updatePath(newPath: List<Point>) {
+        path.clear()
+        path.addAll(newPath)
+    }
+
+    fun setPath(newPath: MutableList<Point>) {
+        path.clear()
+        path.addAll(newPath)
+    }
     /*
     fun drive(parent: Container, pixelsPerMeter: Double = 1.0, transform: GraphScreenTransform): Container {
         val vehicleRenderer = VehicleRenderer(pixelsPerMeter, transform)
