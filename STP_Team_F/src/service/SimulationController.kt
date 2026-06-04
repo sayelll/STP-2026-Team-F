@@ -15,6 +15,20 @@ import model.Vehicle
 import model.VehicleType
 import model.toPosition
 import scenes.SimpleSimulationResult
+import utils.Constants.CAR_BRAKING_DECELERATION
+import utils.Constants.DEADLOCK_THRESHOLD_SECONDS
+import utils.Constants.GRAVITY
+import utils.Constants.INTERSECTION_APPROACH_DISTANCE_IN_METERS
+import utils.Constants.INTERSECTION_BRAKING_BUFFER_IN_METERS
+import utils.Constants.INTERSECTION_EXIT_DISTANCE_IN_METERS
+import utils.Constants.INTERSECTION_QUEUE_JOIN_DISTANCE_IN_METERS
+import utils.Constants.INTERSECTION_STOP_DISTANCE_IN_METERS
+import utils.Constants.MIN_FOLLOWING_DISTANCE_IN_METERS
+import utils.Constants.MIN_PROGRESS_PER_SECOND
+import utils.Constants.MOTORCYCLE_BRAKING_DECELERATION
+import utils.Constants.OCCUPIED_EDGE_WEIGHT
+import utils.Constants.POSITION_TOLERANCE_IN_METERS
+import utils.Constants.TRUCK_BRAKING_DECELERATION
 import kotlin.math.min
 import kotlin.math.sqrt
 import kotlin.time.DurationUnit
@@ -60,26 +74,6 @@ class SimulationController(
 
     private val vehicleLastPositions = mutableMapOf<Int, Position>()
     private val vehicleStuckTimers = mutableMapOf<Int, Double>()
-
-    private val OCCUPIED_EDGE_WEIGHT = 9999.0
-    private val DEADLOCK_THRESHOLD_SECONDS = 5.0
-    private val MIN_PROGRESS_PER_SECOND = 0.5
-
-    companion object {
-        private const val MIN_FOLLOWING_DISTANCE_IN_METERS = 2.0
-        private const val POSITION_TOLERANCE_IN_METERS = 0.01
-
-        private const val INTERSECTION_APPROACH_DISTANCE_IN_METERS = 8.0
-        private const val INTERSECTION_STOP_DISTANCE_IN_METERS = 7.5
-        private const val INTERSECTION_EXIT_DISTANCE_IN_METERS = 4.0
-        private const val INTERSECTION_BRAKING_BUFFER_IN_METERS = 20.0
-        private const val INTERSECTION_QUEUE_JOIN_DISTANCE_IN_METERS = 5.0
-
-        private const val GRAVITY = 9.81
-        private const val CAR_BRAKING_DECELERATION = 9.0
-        private const val MOTORCYCLE_BRAKING_DECELERATION = 8.0
-        private const val TRUCK_BRAKING_DECELERATION = 6.5
-    }
 
     fun startSimulation() {
         // end the current simulation
@@ -680,7 +674,6 @@ class SimulationController(
                     return
                 }
             }
-
             vehicleLastPositions[id] = pos
         }
     }
