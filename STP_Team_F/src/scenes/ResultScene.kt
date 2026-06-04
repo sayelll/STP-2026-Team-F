@@ -14,6 +14,7 @@ import korlibs.korge.view.text
 import korlibs.math.geom.RectCorners
 import korlibs.math.geom.Size
 import kotlinx.coroutines.launch
+import scenes.SimpleSimulationResult
 import model.Graph
 import model.Level
 import utils.UI

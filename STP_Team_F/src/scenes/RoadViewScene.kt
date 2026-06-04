@@ -21,6 +21,7 @@ import utils.renderButton
 import model.*
 import model.Point
 import service.RoadDetection
+import scenes.SimpleSimulationResult
 import utils.Constants
 import service.startLevel
 import service.sinkDirectionDegrees
@@ -42,6 +43,25 @@ class RoadViewScene(
         var simulationController: SimulationController? = null  // Initiate but don't yet start the Simulation Controller
         var simulationRunning = false
         var symbol = text("")
+
+        val simulationResultText = text("", color = Colors.WHITE) {
+            position(40.0, 120.0)
+            textSize = 24.0
+            visible = false
+        }
+        fun showSimulationResult(result: SimpleSimulationResult) {
+            val successful = !result.isCongested && !result.isDeadlocked
+
+            simulationResultText.text = buildString {
+                appendLine(if (successful) "Simulation successful" else "Simulation failed")
+                appendLine("Congestion: ${if (result.isCongested) "Yes" else "No"}")
+                appendLine("Deadlock: ${if (result.isDeadlocked) "Yes" else "No"}")
+                appendLine("Vehicles spawned: ${result.totalVehiclesSpawned}")
+            }
+
+            simulationResultText.color = if (successful) Colors.GREEN else Colors.RED
+            simulationResultText.visible = true
+        }
 
         // Extendable buttons via logic below
         val extension = uiContainer {
@@ -137,6 +157,7 @@ class RoadViewScene(
                         symbol.textSize = 40.0
 
                         simulationRunning = true
+                        simulationResultText.visible = false
                         simulationStartNotice(null)
                         drawContainers.forEach { drawContainer ->
                             drawContainer.configWindows.forEach { configWindow ->
@@ -169,12 +190,18 @@ class RoadViewScene(
                             graphSourcesByLevelSource = graphSourcesByLevelSource,
                             graphSinks = sink,
                             pixelsPerMeter = Constants.ROAD_VIEW_SIMULATION_PIXELS_PER_METER,
-                            onSimulationFinished = {
+                            onSimulationFinished = { result ->
                                 simulationRunning = false
-                                println(
-                                    "Simulation beendet! Stau: ${simulationController?.isCongested()}, " +
-                                        "Deadlock: ${simulationController?.isDeadlocked()}"
-                                )
+
+                                launch {
+                                    sceneContainer.changeTo {
+                                        ResultScene(
+                                            result = result,
+                                            roadGraph = this@RoadViewScene.graph,
+                                            roadLevel = this@RoadViewScene.level
+                                        )
+                                    }
+                                }
                             }
                         )
                         simulationController?.startSimulation()

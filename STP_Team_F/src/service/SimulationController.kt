@@ -15,6 +15,21 @@ import model.Vehicle
 import model.VehicleType
 import model.toPosition
 import scenes.SimpleSimulationResult
+import utils.Constants.CAR_BRAKING_DECELERATION
+import utils.Constants.DEADLOCK_THRESHOLD_SECONDS
+import utils.Constants.DEBUG_SIMULATION
+import utils.Constants.GRAVITY
+import utils.Constants.INTERSECTION_APPROACH_DISTANCE_IN_METERS
+import utils.Constants.INTERSECTION_BRAKING_BUFFER_IN_METERS
+import utils.Constants.INTERSECTION_EXIT_DISTANCE_IN_METERS
+import utils.Constants.INTERSECTION_QUEUE_JOIN_DISTANCE_IN_METERS
+import utils.Constants.INTERSECTION_STOP_DISTANCE_IN_METERS
+import utils.Constants.MIN_FOLLOWING_DISTANCE_IN_METERS
+import utils.Constants.MIN_PROGRESS_PER_SECOND
+import utils.Constants.MOTORCYCLE_BRAKING_DECELERATION
+import utils.Constants.OCCUPIED_EDGE_WEIGHT
+import utils.Constants.POSITION_TOLERANCE_IN_METERS
+import utils.Constants.TRUCK_BRAKING_DECELERATION
 import kotlin.math.min
 import kotlin.math.sqrt
 import kotlin.time.DurationUnit
@@ -30,7 +45,8 @@ class SimulationController(
     private val sourcePathsByColor: Map<Source, Map<String, List<Point>>> = emptyMap(),
     private val graphSourcesByLevelSource: Map<Source, Source> = emptyMap(),
     private val graphSinks: List<Sink> = emptyList(),
-    private val onSimulationFinished: (SimpleSimulationResult) -> Unit = {}) {
+    private val onSimulationFinished: (SimpleSimulationResult) -> Unit = {}
+) {
 
     private data class SourceSimulationState(
         val source: Source,
@@ -61,26 +77,15 @@ class SimulationController(
     private val vehicleLastPositions = mutableMapOf<Int, Position>()
     private val vehicleStuckTimers = mutableMapOf<Int, Double>()
 
-    private val OCCUPIED_EDGE_WEIGHT = 9999.0
-    private val DEADLOCK_THRESHOLD_SECONDS = 5.0
-    private val MIN_PROGRESS_PER_SECOND = 0.5
 
-    companion object {
-        private const val MIN_FOLLOWING_DISTANCE_IN_METERS = 2.0
-        private const val POSITION_TOLERANCE_IN_METERS = 0.01
-
-        private const val INTERSECTION_APPROACH_DISTANCE_IN_METERS = 8.0
-        private const val INTERSECTION_STOP_DISTANCE_IN_METERS = 7.5
-        private const val INTERSECTION_EXIT_DISTANCE_IN_METERS = 4.0
-        private const val INTERSECTION_BRAKING_BUFFER_IN_METERS = 20.0
-        private const val INTERSECTION_QUEUE_JOIN_DISTANCE_IN_METERS = 5.0
-
-        private const val GRAVITY = 9.81
-        private const val CAR_BRAKING_DECELERATION = 9.0
-        private const val MOTORCYCLE_BRAKING_DECELERATION = 8.0
-        private const val TRUCK_BRAKING_DECELERATION = 6.5
-    }
-
+    /**
+     * Initializes and starts the simulation loop.
+     * Resets previous states, spawns vehicles based on source configurations,
+     * and continuously updates vehicle positions and physics each frame.
+     *
+     * Input: None.
+     * Output: No return value. Starts the continuous simulation updater.
+     */
     fun startSimulation() {
         // end the current simulation
         stopSimulation()
@@ -151,7 +156,12 @@ class SimulationController(
                     vehicleViews[vehicle] =
                         renderer.run { simulationLayer.createVehicleView(vehicle) }
 
-                    println("${type.getName()} spawned with ID ${vehicle.getId()}. actice vehicles. ${activeVehicles.size}")
+
+                    if (DEBUG_SIMULATION) {
+                        println("${type.getName()} spawned with ID ${vehicle.getId()}. actice vehicles. ${activeVehicles.size}")
+                    }
+
+
                 }
             }
 
@@ -193,6 +203,11 @@ class SimulationController(
         }
     }
 
+    /**
+     * Checks whether a new vehicle can be spawned.
+     * Input: The source state.
+     * Output: The vehicle type and path, or null if spawning is not possible.
+     */
     private fun provideSimulationSpawnData(
         sourceState: SourceSimulationState
     ): Pair<VehicleType, List<Point>>? {
@@ -222,6 +237,11 @@ class SimulationController(
         return sourceState.vehicleQueue.removeAt(0) to nextPath
     }
 
+    /**
+     * Finds the best path for a vehicle spawn.
+     * Input: The source state and vehicle type.
+     * Output: The calculated path.
+     */
     private fun findBestPathForSpawn(
         sourceState: SourceSimulationState,
         nextType: VehicleType
@@ -259,6 +279,11 @@ class SimulationController(
         return sourceState.pathsByColor[nextType.getColor()].orEmpty()
     }
 
+    /**
+     * Returns all graph edges that are currently occupied.
+     * Input: None.
+     * Output: A set of occupied edges.
+     */
     private fun findOccupiedEdges(): Set<Edge> {
         return activeVehicles.mapNotNull { vehicle ->
             val currentPoint = vehicle.getCurrentPoint()
@@ -277,6 +302,11 @@ class SimulationController(
         val maxTravelDistances: Map<Int, Double>
     )
 
+    /**
+     * Applies all traffic and safety rules.
+     * Input: The active vehicles and delta time.
+     * Output: The calculated rule limits.
+     */
     private fun applyRules(
         activeVehicles: List<Vehicle>,
         dtSec: Double
@@ -323,6 +353,11 @@ class SimulationController(
         }
     }
 
+    /**
+     * Calculates speed limits for vehicles approaching intersections.
+     * Input: The active vehicles.
+     * Output: A map of vehicle IDs and speed limits.
+     */
     private fun calculateIntersectionSpeedLimits(
         activeVehicles: List<Vehicle>
     ): Map<Int, Double> {
@@ -394,6 +429,7 @@ class SimulationController(
         return speedLimits
     }
 
+
     private fun isAtIntersectionQueueJoinDistance(
         availableStoppingDistance: Double
     ): Boolean {
@@ -401,6 +437,11 @@ class SimulationController(
             metersToGraphDistance(INTERSECTION_QUEUE_JOIN_DISTANCE_IN_METERS)
     }
 
+    /**
+     * Calculates the distance at which a vehicle should react to an intersection.
+     * Input: The vehicle.
+     * Output: The approach distance.
+     */
     private fun intersectionApproachDistance(vehicle: Vehicle): Double {
         val brakingDeceleration = brakingDeceleration(vehicle)
 
@@ -427,6 +468,11 @@ class SimulationController(
         )
     }
 
+    /**
+     * Finds the next intersection on the vehicle's path.
+     * Input: The vehicle.
+     * Output: The upcoming intersection or null.
+     */
     private fun findUpcomingIntersection(
         vehicle: Vehicle
     ): UpcomingIntersection? {
@@ -454,7 +500,11 @@ class SimulationController(
         return null
     }
 
-    // Checks distances along the route and limits follower speed to keep a 2m gap.
+    /**
+     * Calculates the maximum travel distances between vehicles.
+     * Input: The active vehicles.
+     * Output: A map of vehicle IDs and travel distances.
+     */
     private fun calculateFollowingSpeedLimits(
         activeVehicles: List<Vehicle>,
         dtSec: Double
@@ -507,6 +557,11 @@ class SimulationController(
         return speedLimits
     }
 
+    /**
+     * Calculates the maximum travel distances between vehicles.
+     * Input: The active vehicles.
+     * Output: A map of vehicle IDs and travel distances.
+     */
     private fun calculateFollowingTravelLimits(
         activeVehicles: List<Vehicle>
     ): Map<Int, Double> {
@@ -545,6 +600,11 @@ class SimulationController(
         return maxTravelDistances
     }
 
+    /**
+     * Checks whether a vehicle can be spawned safely.
+     * Input: The vehicle type and path.
+     * Output: True if enough space is available, otherwise false.
+     */
     private fun hasMinimumSpawnDistance(
         type: VehicleType,
         path: List<Point>
@@ -567,6 +627,11 @@ class SimulationController(
         }
     }
 
+    /**
+     * Calculates the distance along a path to a target position.
+     * Input: The start position, path, and target position.
+     * Output: The distance or null if the target is not on the path.
+     */
     private fun distanceAlongPathToPosition(
         startPosition: Position,
         path: List<Point>,
@@ -594,6 +659,11 @@ class SimulationController(
         return null
     }
 
+    /**
+     * Checks whether a position lies on a segment.
+     * Input: The segment start, segment end, and target position.
+     * Output: The distance from the segment start or null.
+     */
     private fun distanceFromSegmentStartIfOnSegment(
         segmentStart: Position,
         segmentEnd: Point,
@@ -653,8 +723,12 @@ class SimulationController(
         )
     }
 
-    private fun checkDeadlock(dtSec: Double) {
-        for (vehicle in activeVehicles) {
+    /**
+     * Checks whether vehicles are stuck for too long.
+     * Input: The delta time.
+     * Output: No return value.
+     */
+    private fun checkDeadlock(dtSec: Double) {        for (vehicle in activeVehicles) {
             val id = vehicle.getId()
             val pos = vehicle.getCurrentPosition()
             val last = vehicleLastPositions[id]
@@ -680,7 +754,6 @@ class SimulationController(
                     return
                 }
             }
-
             vehicleLastPositions[id] = pos
         }
     }
@@ -708,7 +781,11 @@ class SimulationController(
                 sourceState.vehicleQueue.isEmpty()
         } && activeVehicles.isEmpty()
 
-    // ends simulation, stops update loop, clears all vehicleViews, and removes Vehicles from RoadNetwork
+    /**
+     * Stops the simulation and clears all active vehicles.
+     * Input: None.
+     * Output: No return value.
+     */
     fun stopSimulation() {
         val wasRunning = updater != null
 
@@ -740,11 +817,17 @@ class SimulationController(
         }
     }
 
-    // removes one vehicle from simulation, when iy enters sink, removes from frontend and backend
+    /**
+     * Removes a vehicle from the simulation.
+     * Input: The vehicle to remove.
+     * Output: No return value.
+     */
     fun removeVehicle(vehicle: Vehicle) {
         activeVehicles.remove(vehicle)
 
-        println("Vehicle removed! ID: ${vehicle.getId()}. Remaining vehicles: ${activeVehicles.size}")
+        if (DEBUG_SIMULATION) {
+            println("Vehicle removed! ID: ${vehicle.getId()}. Remaining vehicles: ${activeVehicles.size}")
+        }
 
         // removes the vehicle correctly from the RoadNetword.
         level.getRoadNetwork().removeVehicle(vehicle)

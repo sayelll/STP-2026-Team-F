@@ -131,6 +131,26 @@ private fun Container.drawSource(source: Source): SourceDrawContainers {
     val directionDeg = source.getDirection()
     val root = container { }
 
+    val configWindowWidth = 160.0
+    val colorWindowHeight = 45.0
+    val typeWindowHeight = 70.0
+    val margin = 10.0
+
+    val configWindowX = if (
+        posX + configWindowWidth > UI.WINDOW_WIDTH - margin
+    ) {
+        posX - configWindowWidth
+    } else {
+        posX
+    }
+
+    val colorWindowY = (posY - 140.0).coerceIn(
+        margin,
+        UI.WINDOW_HEIGHT - colorWindowHeight - typeWindowHeight - margin
+    )
+
+    val typeWindowY = colorWindowY + colorWindowHeight + 5.0
+
     val spawnConfig = SourceConfigService(source, "Spawnrate").apply {
         xy(5, 25)
     }
@@ -188,7 +208,7 @@ private fun Container.drawSource(source: Source): SourceDrawContainers {
     /// Window - Red
     ///
     val configWindowRed = root.container {
-        position(posX, posY - 90.0)
+        position(configWindowX, typeWindowY)
         roundRect(
             Size2D(160.0, 70.0),
             RectCorners(8.0, 8.0, 8.0, 8.0),
@@ -205,7 +225,7 @@ private fun Container.drawSource(source: Source): SourceDrawContainers {
     /// Window - Blue
     ///
     val configWindowBlue = root.container {
-        position(posX, posY - 90.0)
+        position(configWindowX, typeWindowY)
         roundRect(
             Size2D(160.0, 70.0),
             RectCorners(8.0, 8.0, 8.0, 8.0),
@@ -221,7 +241,7 @@ private fun Container.drawSource(source: Source): SourceDrawContainers {
     /// Window - Yellow
     ///
     val configWindowYellow = root.container {
-        position(posX, posY - 90.0)
+        position(configWindowX, typeWindowY)
         roundRect(
             Size2D(160.0, 70.0),
             RectCorners(8.0, 8.0, 8.0, 8.0),
@@ -237,7 +257,7 @@ private fun Container.drawSource(source: Source): SourceDrawContainers {
     /// Window - Green
     ///
     val configWindowGreen = root.container {
-        position(posX, posY - 90.0)
+        position(configWindowX, typeWindowY)
         roundRect(
             Size2D(160.0, 70.0),
             RectCorners(8.0, 8.0, 8.0, 8.0),
@@ -255,7 +275,7 @@ private fun Container.drawSource(source: Source): SourceDrawContainers {
     ///
 
     val configWindowColors = root.container {
-        position(posX, posY - 140.0)
+        position(configWindowX, colorWindowY)
         roundRect(
             Size2D(160.0, 45.0),
             RectCorners(8.0, 8.0, 8.0, 8.0),
