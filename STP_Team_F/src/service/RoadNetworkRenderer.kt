@@ -301,6 +301,7 @@ private fun Container.drawSource(source: Source): Pair<Container, Container> {
             configWindowBlue.visible = false
             configWindowYellow.visible = false
 
+
             redConfig.update()
             blueConfig.update()
             yellowConfig.update()

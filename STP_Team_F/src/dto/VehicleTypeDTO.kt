@@ -15,9 +15,9 @@ data class VehicleTypeDTO(
 // Converts a VehicleType object to a VehicleType DTO.
 fun VehicleType.toDTO(): VehicleTypeDTO {
     return VehicleTypeDTO(
-        speed = getSpeed(),
+        speed = getMaxSpeed(),
         name = getName(),
-        acceleration = getAcceleration(),
+        acceleration = getMaxAcceleration(),
         length = getLength(),
         color = getColor()
     )
@@ -25,8 +25,12 @@ fun VehicleType.toDTO(): VehicleTypeDTO {
 
 // Converts a VehicleType DTO to a VehicleType object.
 fun VehicleTypeDTO.toDomain(): VehicleType {
-    return VehicleType.entries.first { vehicleType ->
-        vehicleType.getName() == name &&
-            vehicleType.getColor() == color
-    }
+
+    return VehicleType(
+        maxSpeed = speed,
+        name = name,
+        maxAcceleration = acceleration,
+        length = length,
+        color = color
+    )
 }

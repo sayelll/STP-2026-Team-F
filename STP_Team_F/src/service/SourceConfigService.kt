@@ -3,18 +3,10 @@ package service
 import korlibs.image.color.Colors
 import korlibs.image.text.TextAlignment
 import korlibs.korge.input.onClick
-import korlibs.korge.view.Container
-import korlibs.korge.view.Text
-import korlibs.korge.view.container
-import korlibs.korge.view.position
-import korlibs.korge.view.solidRect
-import korlibs.korge.view.text
-import korlibs.korge.view.xy
+import korlibs.korge.view.*
 import model.Source
 import model.VehicleType
-import utils.UI
-import utils.toLetter
-import utils.toRGBA
+import utils.*
 import kotlin.collections.*
 
 
@@ -23,169 +15,78 @@ class SourceConfigService(
     val color: String
 ) : Container() {
 
-    var carText: Text
-    var bikeText: Text
-    var truckText: Text
+    var car = VehicleType("Car", 150.0, 10.0, 4.0, color)
+    var bike = VehicleType("Bike", 130.0, 10.0, 2.0, color)
+    var truck = VehicleType("Truck", 100.0, 10.0, 8.0, color)
 
-    val car = defineColor(color, 1)
-    val bike = defineColor(color, 2)
-    val truck = defineColor(color, 3)
+    private var carContainer = VehicleRow(car, source, 10.0)
+    private var bikeContainer = VehicleRow(bike, source, 30.0)
+    private var truckContainer = VehicleRow(truck, source, 50.0)
 
     init {
-
-        //Background of the Container
-        /*
-        roundRect(
-            Size(300.0, 250.0),
-            RectCorners(8.0, 8.0, 8.0, 8.0),
-            Colors.LIGHTGRAY
-        )
-
-         */
-
-        // Render Car Setting
-
-        val carView = createVehicleView(car).apply { x = 25.0; y = 10.0 }
-
-        carText = text(":   " + source.getVehicleSpawnQueue().count { it == car }.toString(), 18).apply {
-            xy(45, 3)
-            color = Colors.BLACK
-        }
-
-        text("+", 18) {
-            x = 80.0
-            y = 3.0
-            color = Colors.BLACK
-            onClick {
-                source.addVehicle(car)
-                update()
-            }
-        }
-
-        text("-", 18) {
-            x = 100.0
-            y = 3.0
-            color = Colors.BLACK
-            onClick {
-                source.removeVehicle(car)
-                update()
-            }
-        }
-
-        // Render Bike Setting
-
-        val bikeView = createVehicleView(bike).apply { x = 25.0; y = 30.0 }
-
-        bikeText = text(":   " + source.getVehicleSpawnQueue().count { it == bike }.toString(), 18).apply {
-            xy(45, 22)
-            color = Colors.BLACK
-        }
-
-        text("+", 18) {
-            x = 80.0
-            y = 22.0
-            color = Colors.BLACK
-            onClick {
-                source.addVehicle(bike)
-                update()
-            }
-        }
-
-        text("-", 18) {
-            x = 100.0
-            y = 22.0
-            color = Colors.BLACK
-            onClick {
-                source.removeVehicle(bike)
-                update()
-            }
-        }
-
-        // Render Truck Setting
-
-        val truckView = createVehicleView(truck).apply { x = 25.0; y = 50.0 }
-        truckText = text(":   " + source.getVehicleSpawnQueue().count { it == truck }.toString(), 18).apply {
-            xy(45, 42)
-            color = Colors.BLACK
-        }
-
-        text("+", 18) {
-            x = 80.0
-            y = 42.0
-            color = Colors.BLACK
-            onClick {
-                source.addVehicle(truck)
-                update()
-            }
-        }
-
-        text("-", 18) {
-            x = 100.0
-            y = 42.0
-            color = Colors.BLACK
-            onClick {
-                source.removeVehicle(truck)
-                update()
-            }
-        }
-
-
+        addChild(carContainer)
+        addChild(bikeContainer)
+        addChild(truckContainer)
     }
 
     fun update() {
-        carText.text = ":   " + source.getVehicleSpawnQueue().count { it == car }.toString()
-        bikeText.text = ":   " + source.getVehicleSpawnQueue().count { it == bike }.toString()
-        truckText.text = ":   " + source.getVehicleSpawnQueue().count { it == truck }.toString()
+        carContainer.update()
+        bikeContainer.update()
+        truckContainer.update()
+    }
+
+}
+
+class VehicleRow(
+    val type: VehicleType,
+    val source: Source,
+    posY: Double
+) : Container() {
+
+    lateinit var countText: Text
+
+    init {
+        container {
+            val typeView = createVehicleView(type)
+            addChild(typeView)
+            typeView.position(25.0, posY + 8)
+            countText = text(": " + source.getVehicleSpawnQueue().count { it == type }) {
+                x = 45.0
+                y = posY
+                color = Colors.BLACK
+            }
+
+            createButton("+", 70.0, posY).apply {
+                onClick {
+                    source.addVehicle(type)
+                    update()
+                }
+            }
+            createButton("-", 85.0, posY).apply {
+                onClick {
+                    source.removeVehicle(type)
+                    update()
+                }
+            }
+        }
+    }
+
+
+    fun update() {
+        countText.text = ": " + source.getVehicleSpawnQueue().count { it == type }
     }
 }
 
-fun defineColor(
-    color: String,
-    code: Number
-): VehicleType {
-    var vehicleType: VehicleType
-    when (color) {
-        "red" -> {
-            when (code) {
-                1 -> vehicleType = VehicleType.REDCAR
-                2 -> vehicleType = VehicleType.REDMOTORCYCLE
-                else -> vehicleType = VehicleType.REDTRUCK
-            }
+private fun Container.createButton(label: String, x: Double, y: Double): Container {
+    return container {
+        circle(8.0, Colors["#9E9E9E"])
+        text(label) {
+            xy(4, 2)
+            textSize = 16.0
+            color = Colors.WHITE
         }
-
-        "blue" -> {
-            when (code) {
-                1 -> vehicleType = VehicleType.BLUECAR
-                2 -> vehicleType = VehicleType.BLUEMOTORCYCLE
-                else -> vehicleType = VehicleType.BLUETRUCK
-            }
-        }
-
-        "yellow" -> {
-            when (code) {
-                1 -> vehicleType = VehicleType.YELLOWCAR
-                2 -> vehicleType = VehicleType.YELLOWMOTORCYCLE
-                else -> vehicleType = VehicleType.YELLOWTRUCK
-            }
-        }
-
-        "green" -> {
-            when (code) {
-                1 -> vehicleType = VehicleType.GREENCAR
-                2 -> vehicleType = VehicleType.GREENMOTORCYCLE
-                else -> vehicleType = VehicleType.GREENTRUCK
-            }
-        }
-
-        else -> {
-            when (code) {
-                1 -> vehicleType = VehicleType.REDCAR
-                2 -> vehicleType = VehicleType.REDMOTORCYCLE
-                else -> vehicleType = VehicleType.REDTRUCK
-            }
-        }
+        position(x, y)
     }
-    return vehicleType
 }
 
 
@@ -195,82 +96,26 @@ fun Container.createVehicleView(type: VehicleType): Container {
     val color = if (UI.colorBlind) Colors.WHITE else type.getColor().toRGBA()
 
     return container {
-        when (type) {
-            VehicleType.REDCAR -> {
+        when (type.getName()) {
+            "Car" -> {
                 solidRect(len, width * 0.8, color).position(-len / 2, -width * 0.4)
                 solidRect(len * 0.5, width * 0.7, Colors.BLACK.withAd(0.5)).position(-len * 0.15, -width * 0.35)
             }
 
-            VehicleType.REDMOTORCYCLE -> {
+            "Bike" -> {
                 val bikeWidth = width * 0.3
                 solidRect(len, bikeWidth, color).position(-len / 2, -bikeWidth / 2)
                 solidRect(len * 0.2, bikeWidth * 0.8, Colors.DARKSLATEGRAY).position(0.0, -bikeWidth / 2.5)
             }
 
-            VehicleType.REDTRUCK -> {
+            "Truck" -> {
                 solidRect(len * 0.75, width, color).position(-len / 2, -width / 2)
                 solidRect(len * 0.2, width * 0.9, Colors.DIMGRAY).position(len / 4, -width * 0.45)
                 solidRect(len * 0.05, width * 0.8, Colors.LIGHTCYAN).position(len * 0.4, -width * 0.4)
-            }
-
-            VehicleType.BLUEMOTORCYCLE -> {
-                val bikeWidth = width * 0.3
-                solidRect(len, bikeWidth, color).position(-len / 2, -bikeWidth / 2)
-                solidRect(len * 0.2, bikeWidth * 0.8, Colors.DARKSLATEGRAY).position(0.0, -bikeWidth / 2.5)
-            }
-
-            VehicleType.BLUETRUCK -> {
-                solidRect(len * 0.75, width, color).position(-len / 2, -width / 2)
-                solidRect(len * 0.2, width * 0.9, Colors.DIMGRAY).position(len / 4, -width * 0.45)
-                solidRect(len * 0.05, width * 0.8, Colors.LIGHTCYAN).position(len * 0.4, -width * 0.4)
-            }
-
-            VehicleType.BLUECAR -> {
-                solidRect(len, width * 0.8, color).position(-len / 2, -width * 0.4)
-                solidRect(len * 0.5, width * 0.7, Colors.BLACK.withAd(0.5)).position(-len * 0.15, -width * 0.35)
-            }
-
-            VehicleType.YELLOWMOTORCYCLE -> {
-                val bikeWidth = width * 0.3
-                solidRect(len, bikeWidth, color).position(-len / 2, -bikeWidth / 2)
-                solidRect(len * 0.2, bikeWidth * 0.8, Colors.DARKSLATEGRAY).position(0.0, -bikeWidth / 2.5)
-            }
-
-            VehicleType.YELLOWTRUCK -> {
-                solidRect(len * 0.75, width, color).position(-len / 2, -width / 2)
-                solidRect(len * 0.2, width * 0.9, Colors.DIMGRAY).position(len / 4, -width * 0.45)
-                solidRect(len * 0.05, width * 0.8, Colors.LIGHTCYAN).position(len * 0.4, -width * 0.4)
-            }
-
-            VehicleType.YELLOWCAR -> {
-                solidRect(len, width * 0.8, color).position(-len / 2, -width * 0.4)
-                solidRect(len * 0.5, width * 0.7, Colors.BLACK.withAd(0.5)).position(-len * 0.15, -width * 0.35)
-            }
-
-            VehicleType.GREENMOTORCYCLE -> {
-                val bikeWidth = width * 0.3
-                solidRect(len, bikeWidth, color).position(-len / 2, -bikeWidth / 2)
-                solidRect(len * 0.2, bikeWidth * 0.8, Colors.DARKSLATEGRAY).position(0.0, -bikeWidth / 2.5)
-            }
-
-            VehicleType.GREENTRUCK -> {
-                solidRect(len * 0.75, width, color).position(-len / 2, -width / 2)
-                solidRect(len * 0.2, width * 0.9, Colors.DIMGRAY).position(len / 4, -width * 0.45)
-                solidRect(len * 0.05, width * 0.8, Colors.LIGHTCYAN).position(len * 0.4, -width * 0.4)
-            }
-
-            VehicleType.GREENCAR -> {
-                solidRect(len, width * 0.8, color).position(-len / 2, -width * 0.4)
-                solidRect(len * 0.5, width * 0.7, Colors.BLACK.withAd(0.5)).position(-len * 0.15, -width * 0.35)
             }
         }
         if (UI.colorBlind) {
-            text(
-                type.getColor().toRGBA().toLetter(),
-                18,
-                Colors.BLACK,
-                alignment = TextAlignment.MIDDLE_CENTER
-            )
+            text(type.getColor().toRGBA().toLetter(), 18, Colors.BLACK, alignment = TextAlignment.MIDDLE_CENTER)
         }
     }
 }

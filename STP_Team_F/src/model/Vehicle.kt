@@ -62,8 +62,8 @@ class Vehicle(
     }
 */
     private fun updateSpeed(dt: Double) {
-        val maxSpeedMs = type.getSpeed() / 3.6
-        val acceleration = type.getAcceleration()
+        val maxSpeedMs = type.getMaxSpeed() / 3.6
+        val acceleration = type.getMaxAcceleration()
         currentSpeed = min(maxSpeedMs, currentSpeed + acceleration * dt)
     }
 
