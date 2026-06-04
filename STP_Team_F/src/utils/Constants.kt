@@ -39,6 +39,9 @@ object Constants {
     const val INTERSECTION_BRAKING_BUFFER_IN_METERS = 20.0
     const val INTERSECTION_QUEUE_JOIN_DISTANCE_IN_METERS = 5.0
 
+    // debug option
+    const val DEBUG_SIMULATION = false
+
     // braking deceleration and physics
     const val GRAVITY = 9.81
     const val CAR_BRAKING_DECELERATION = 9.0
