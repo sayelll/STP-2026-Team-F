@@ -28,6 +28,7 @@ import model.Sink
 import model.Source
 import model.VehicleType
 import utils.Constants
+import utils.Strings
 import utils.UI
 import utils.renderSink
 import utils.renderSource
@@ -151,57 +152,59 @@ private fun Container.drawSource(source: Source): SourceDrawContainers {
 
     val typeWindowY = colorWindowY + colorWindowHeight + 5.0
 
-    val spawnConfig = SourceConfigService(source, "Spawnrate").apply {
+    fun vehicleLabel(vehicleType: VehicleType) = { Strings.vehicleLabel(vehicleType) }
+
+    val spawnConfig = SourceConfigService(source, { Strings.spawnRate }).apply {
         xy(5, 25)
     }
     ///
     /// RED
     ///
 
-    val redCarConfig = SourceConfigService(source, "Red Cars", VehicleType.REDCAR).apply {
+    val redCarConfig = SourceConfigService(source, vehicleLabel(VehicleType.REDCAR), VehicleType.REDCAR).apply {
         xy(5, 10)
     }
-    val redBikeConfig = SourceConfigService(source, "Red Bikes", VehicleType.REDMOTORCYCLE).apply {
+    val redBikeConfig = SourceConfigService(source, vehicleLabel(VehicleType.REDMOTORCYCLE), VehicleType.REDMOTORCYCLE).apply {
         xy(5, 30)
     }
-    val redTruckConfig = SourceConfigService(source, "Red Trucks", VehicleType.REDTRUCK).apply {
+    val redTruckConfig = SourceConfigService(source, vehicleLabel(VehicleType.REDTRUCK), VehicleType.REDTRUCK).apply {
         xy(5, 50)
     }
 
     ///
     /// BLUE
     ///
-    val blueCarConfig = SourceConfigService(source, "Blue Cars", VehicleType.BLUECAR).apply {
+    val blueCarConfig = SourceConfigService(source, vehicleLabel(VehicleType.BLUECAR), VehicleType.BLUECAR).apply {
         xy(5, 10)
     }
-    val blueBikeConfig = SourceConfigService(source, "Blue Bikes", VehicleType.BLUEMOTORCYCLE).apply {
+    val blueBikeConfig = SourceConfigService(source, vehicleLabel(VehicleType.BLUEMOTORCYCLE), VehicleType.BLUEMOTORCYCLE).apply {
         xy(5, 30)
     }
-    val blueTruckConfig = SourceConfigService(source, "Blue Trucks", VehicleType.BLUETRUCK).apply {
+    val blueTruckConfig = SourceConfigService(source, vehicleLabel(VehicleType.BLUETRUCK), VehicleType.BLUETRUCK).apply {
         xy(5, 50)
     }
     ///
     /// YELLOW
     ///
-    val yellowCarConfig = SourceConfigService(source, "Yellow Cars", VehicleType.YELLOWCAR).apply {
+    val yellowCarConfig = SourceConfigService(source, vehicleLabel(VehicleType.YELLOWCAR), VehicleType.YELLOWCAR).apply {
         xy(5, 10)
     }
-    val yellowBikeConfig = SourceConfigService(source, "Yellow Bikes", VehicleType.YELLOWMOTORCYCLE).apply {
+    val yellowBikeConfig = SourceConfigService(source, vehicleLabel(VehicleType.YELLOWMOTORCYCLE), VehicleType.YELLOWMOTORCYCLE).apply {
         xy(5, 30)
     }
-    val yellowTruckConfig = SourceConfigService(source, "Yellow Trucks", VehicleType.YELLOWTRUCK).apply {
+    val yellowTruckConfig = SourceConfigService(source, vehicleLabel(VehicleType.YELLOWTRUCK), VehicleType.YELLOWTRUCK).apply {
         xy(5, 50)
     }
     ///
     /// GREEN
     ///
-    val greenCarConfig = SourceConfigService(source, "Green Cars", VehicleType.GREENCAR).apply {
+    val greenCarConfig = SourceConfigService(source, vehicleLabel(VehicleType.GREENCAR), VehicleType.GREENCAR).apply {
         xy(5, 10)
     }
-    val greenBikeConfig = SourceConfigService(source, "Green Bikes", VehicleType.GREENMOTORCYCLE).apply {
+    val greenBikeConfig = SourceConfigService(source, vehicleLabel(VehicleType.GREENMOTORCYCLE), VehicleType.GREENMOTORCYCLE).apply {
         xy(5, 30)
     }
-    val greenTruckConfig = SourceConfigService(source, "Green Trucks", VehicleType.GREENTRUCK).apply {
+    val greenTruckConfig = SourceConfigService(source, vehicleLabel(VehicleType.GREENTRUCK), VehicleType.GREENTRUCK).apply {
         xy(5, 50)
     }
     ///

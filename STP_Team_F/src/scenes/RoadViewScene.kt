@@ -10,7 +10,6 @@ import korlibs.korge.ui.clicked
 import korlibs.korge.ui.uiButton
 import korlibs.korge.ui.uiContainer
 import korlibs.korge.view.SContainer
-import korlibs.korge.view.align.centerXBetween
 import korlibs.korge.view.image
 import korlibs.korge.view.position
 import korlibs.korge.view.text
@@ -21,11 +20,12 @@ import utils.renderButton
 import model.*
 import model.Point
 import service.RoadDetection
-import scenes.SimpleSimulationResult
 import utils.Constants
+import utils.Strings
 import service.startLevel
 import service.sinkDirectionDegrees
 import service.refreshConnectionWarnings
+import utils.localizedText
 import kotlin.collections.zipWithNext
 
 // This is the main screen where the building phase and simulation will take place
@@ -43,8 +43,9 @@ class RoadViewScene(
         var simulationController: SimulationController? = null  // Initiate but don't yet start the Simulation Controller
         var simulationRunning = false
         var symbol = text("")
+        var simulationResultProvider: (() -> String)? = null
 
-        val simulationResultText = text("", color = Colors.WHITE) {
+        val simulationResultText = localizedText({ simulationResultProvider?.invoke().orEmpty() }, color = Colors.WHITE) {
             position(40.0, 120.0)
             textSize = 24.0
             visible = false
@@ -52,15 +53,18 @@ class RoadViewScene(
         fun showSimulationResult(result: SimpleSimulationResult) {
             val successful = !result.isCongested && !result.isDeadlocked
 
-            simulationResultText.text = buildString {
-                appendLine(if (successful) "Simulation successful" else "Simulation failed")
-                appendLine("Congestion: ${if (result.isCongested) "Yes" else "No"}")
-                appendLine("Deadlock: ${if (result.isDeadlocked) "Yes" else "No"}")
-                appendLine("Vehicles spawned: ${result.totalVehiclesSpawned}")
+            simulationResultProvider = {
+                buildString {
+                    appendLine(if (successful) Strings.simulationSuccessful else Strings.simulationFailed)
+                    appendLine("${Strings.congestion} ${Strings.booleanLabel(result.isCongested)}")
+                    appendLine("${Strings.deadlock} ${Strings.booleanLabel(result.isDeadlocked)}")
+                    appendLine("${Strings.vehiclesSpawned} ${result.totalVehiclesSpawned}")
+                }
             }
 
             simulationResultText.color = if (successful) Colors.GREEN else Colors.RED
             simulationResultText.visible = true
+            simulationResultText.text = simulationResultProvider.invoke()
         }
 
         // Extendable buttons via logic below
@@ -76,19 +80,22 @@ class RoadViewScene(
                 position(xDist, UI.Y_POS)
 
                 // Error message that shows up when the sim button is pressed but getBestPath doesn't find a path
-                val notice = text("Manche Autos können ihre\nEndpunkte nicht erreichen", color = Colors.RED) {
-                    centerXBetween(0.0, UI.BUTTON_WIDTH)
-                    y = -40.0
+                var noticeMessageProvider: (() -> String)? = null
+                val notice = localizedText(
+                    { noticeMessageProvider?.invoke().orEmpty() }, color = Colors.RED, alignment = TextAlignment.MIDDLE_CENTER) {
+                    x = UI.BUTTON_WIDTH / 2.0
+                    y = -20.0
                     visible = false
                 }
 
-                fun simulationStartNotice(message: String?) {
-                    notice.text = message ?: ""
-                    notice.visible = message != null
+                fun simulationStartNotice(messageProvider: (() -> String)? = null) {
+                    noticeMessageProvider = messageProvider
+                    notice.visible = messageProvider != null
+                    notice.text = messageProvider?.invoke().orEmpty()
                 }
 
                 // Button visuals
-                renderButton(text = "Starte Simulation")
+                renderButton(textProvider = { Strings.startSimulation })
 
                 // Button logic
                 uiButton {
@@ -98,7 +105,7 @@ class RoadViewScene(
                     }
                 }.clicked {
                     if (simulationRunning) {
-                        println("Simulation läuft bereits. Klick blockiert.")
+                        println(Strings.simulationAlreadyRunning)
                         return@clicked
                     }
                     warningLayer.refreshConnectionWarnings(graphSources, sink, graph)
@@ -129,7 +136,7 @@ class RoadViewScene(
                         )
                     }
                     if (!sourcesAreValid || !sinksAreValid) {
-                        simulationStartNotice("Source oder Sink passt\nnicht zur Straße")
+                        simulationStartNotice { Strings.sourceSinkMismatch }
                         return@clicked
                     }
 
@@ -147,7 +154,7 @@ class RoadViewScene(
 
                     // Sink is not reachable though it exists in the graph
                     if (sourcePathsByColor.values.any { pathsByColor -> pathsByColor.values.any { path -> path.isEmpty() } }) {
-                        simulationStartNotice("Manche Autos können ihre\nEndpunkte nicht erreichen")
+                        simulationStartNotice { Strings.unreachableEndpoints }
                         // Sink is reachable > start simulation
                     } else {
                         // Retracts the extension until the Simulation is finished
@@ -204,7 +211,7 @@ class RoadViewScene(
                                 }
                             }
                         )
-                        simulationController?.startSimulation()
+                        simulationController.startSimulation()
                     }
                 }
             }
@@ -216,7 +223,7 @@ class RoadViewScene(
                 position(xDist + UI.BUTTON_WIDTH + buttonDist, UI.Y_POS)
 
                 // Button visuals
-                renderButton(text = "Zurück zur Übersicht")
+                renderButton(textProvider = { Strings.backToOverview })
 
                 // Button logic
                 uiButton {
@@ -235,7 +242,7 @@ class RoadViewScene(
                 position(xDist + 2 * UI.BUTTON_WIDTH + 2 * buttonDist, UI.Y_POS)
 
                 // Button visuals
-                renderButton(text = "Speichern")
+                renderButton(textProvider = { Strings.save })
 
                 // Button logic
                 uiButton {

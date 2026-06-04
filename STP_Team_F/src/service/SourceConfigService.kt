@@ -1,18 +1,20 @@
 package service
 
 import korlibs.image.color.Colors
+import korlibs.image.text.TextAlignment
 import korlibs.korge.input.onClick
 import korlibs.korge.view.Container
 import korlibs.korge.view.Text
 import korlibs.korge.view.text
 import model.Source
 import model.VehicleType
+import utils.localizedText
 import kotlin.collections.*
 
 
 class SourceConfigService(
     val source: Source,
-    val label: String,
+    private val labelProvider: () -> String,
     val vehicleType: VehicleType? = null
 ) : Container() {
 
@@ -22,10 +24,14 @@ class SourceConfigService(
 
         ///    Spawnrate
         if (vehicleType == null) {
-            entryText = text("$label: " + source.getSpawnRate()) {
+            entryText = localizedText(
+                { "${labelProvider()}: ${source.getSpawnRate()}" },
+                16,
+                Colors.BLACK,
+                alignment = TextAlignment.BOTTOM_LEFT
+            ) {
                 x = 10.0
-                y = 0.0
-                color = Colors.BLACK
+                y = 18.0
             }
             text("+") {
                 x = 120.0
@@ -48,10 +54,11 @@ class SourceConfigService(
                 }
             }
         } else {
-            entryText = text("$label: " + source.getVehicleSpawnQueue().count { it == vehicleType }) {
+            entryText = localizedText({
+                "${labelProvider()}: ${source.getVehicleSpawnQueue().count { it == vehicleType }}"
+            }, 16, Colors.BLACK, alignment = TextAlignment.BOTTOM_LEFT) {
                 x = 10.0
-                y = 0.0
-                color = Colors.BLACK
+                y = 18.0
             }
             text("+") {
                 x = 120.0
@@ -78,12 +85,11 @@ class SourceConfigService(
     }
 
     fun update() {
-        entryText.text = "$label: " + source.getSpawnRate()
+        entryText.text = "${labelProvider()}: ${source.getSpawnRate()}"
     }
 
     fun update(key: Int) {
-        entryText.text = "$label: " + source.getVehicleSpawnQueue().count { it == vehicleType }
+        entryText.text = "${labelProvider()}: ${source.getVehicleSpawnQueue().count { it == vehicleType }}"
     }
 
 }
-
