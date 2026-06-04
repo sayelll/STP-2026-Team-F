@@ -572,6 +572,51 @@ class VehicleLogicTest {
         assertTrue(crossingVehicle.getPath().contains(east))
         assertTrue(roadNetwork.requestIntersectionAccess(waitingVehicle, north, intersection, 100.0))
     }
+
+    @Test
+    fun vehicleReleasesEarlierIntersectionWhenItOccupiesMultipleCloseIntersections() {
+        val graph = Graph()
+        val west = Point(-1.0, 0.0, 0, graph)
+        val firstNorth = Point(0.0, -1.0, 0, graph)
+        val firstSouth = Point(0.0, 1.0, 0, graph)
+        val firstIntersection = Point(0.0, 0.0, 0, graph)
+        val secondNorth = Point(1.0, -1.0, 0, graph)
+        val secondSouth = Point(1.0, 1.0, 0, graph)
+        val secondIntersection = Point(1.0, 0.0, 0, graph)
+        val east = Point(10.0, 0.0, 0, graph)
+        listOf(
+            Edge(west, firstIntersection, 1.0, graph),
+            Edge(firstNorth, firstIntersection, 1.0, graph),
+            Edge(firstSouth, firstIntersection, 1.0, graph),
+            Edge(firstIntersection, secondIntersection, 1.0, graph),
+            Edge(secondNorth, secondIntersection, 1.0, graph),
+            Edge(secondSouth, secondIntersection, 1.0, graph),
+            Edge(secondIntersection, east, 9.0, graph)
+        ).forEach { graph.addEdge(it) }
+        val level = createTestLevel(graph, "Multiple Close Intersections Test")
+        val roadNetwork = level.getRoadNetwork()
+        val crossingVehicle = Vehicle(
+            type = testVehicleType(),
+            currentPoint = west,
+            color = "blue",
+            id = 33,
+            roadNetwork = roadNetwork,
+            path = mutableListOf(firstIntersection, secondIntersection, east)
+        )
+        val waitingAtFirst = testVehicle(34, firstNorth, roadNetwork)
+        val waitingAtSecond = testVehicle(35, secondNorth, roadNetwork)
+
+        crossingVehicle.update(
+            dt = 1.0,
+            simulationTime = 0.0,
+            intersectionExitDistance = 0.5,
+            maxTravelDistance = 2.0
+        )
+
+        assertSame(secondIntersection, crossingVehicle.getCurrentPoint())
+        assertTrue(roadNetwork.requestIntersectionAccess(waitingAtFirst, firstNorth, firstIntersection, 1.0))
+        assertFalse(roadNetwork.requestIntersectionAccess(waitingAtSecond, secondNorth, secondIntersection, 1.0))
+    }
 }
 
 private fun testVehicleType(speed: Double = 36.0, acceleration: Double = 100.0): VehicleType {
