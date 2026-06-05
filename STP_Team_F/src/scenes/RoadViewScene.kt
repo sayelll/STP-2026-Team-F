@@ -21,9 +21,11 @@ import utils.renderButton
 import model.*
 import model.Point
 import service.RoadDetection
+import scenes.SimpleSimulationResult
 import utils.Constants
 import service.startLevel
 import service.sinkDirectionDegrees
+import service.refreshConnectionWarnings
 import kotlin.collections.zipWithNext
 
 // This is the main screen where the building phase and simulation will take place
@@ -33,7 +35,7 @@ class RoadViewScene(
 ) : Scene() {
     override suspend fun SContainer.sceneMain() {
         // Starts graph logic, including drawing sinks, sources and the graph
-        val (transform, graph, graphSources, sink, simulationLayer, drawContainers) = startLevel(level, graph)
+        val (transform, graph, graphSources, sink, simulationLayer, drawContainers, warningLayer) = startLevel(level, graph)
         val levelSources = level.getSources()
 
         val xDist = Constants.ROAD_VIEW_EDGE_DISTANCE            // Distance from the edges of the screen on the x-Axis
@@ -41,6 +43,25 @@ class RoadViewScene(
         var simulationController: SimulationController? = null  // Initiate but don't yet start the Simulation Controller
         var simulationRunning = false
         var symbol = text("")
+
+        val simulationResultText = text("", color = Colors.WHITE) {
+            position(40.0, 120.0)
+            textSize = 24.0
+            visible = false
+        }
+        fun showSimulationResult(result: SimpleSimulationResult) {
+            val successful = !result.isCongested && !result.isDeadlocked
+
+            simulationResultText.text = buildString {
+                appendLine(if (successful) "Simulation successful" else "Simulation failed")
+                appendLine("Congestion: ${if (result.isCongested) "Yes" else "No"}")
+                appendLine("Deadlock: ${if (result.isDeadlocked) "Yes" else "No"}")
+                appendLine("Vehicles spawned: ${result.totalVehiclesSpawned}")
+            }
+
+            simulationResultText.color = if (successful) Colors.GREEN else Colors.RED
+            simulationResultText.visible = true
+        }
 
         // Extendable buttons via logic below
         val extension = uiContainer {
@@ -80,6 +101,12 @@ class RoadViewScene(
                         println("Simulation läuft bereits. Klick blockiert.")
                         return@clicked
                     }
+                    warningLayer.refreshConnectionWarnings(graphSources, sink, graph)
+                    val (unconnectedSources, unreachableSinks) = graph.getUnconnectedEndpoints(graphSources, sink)
+                    if (unconnectedSources.isNotEmpty() || unreachableSinks.isNotEmpty()) {
+                        return@clicked
+                    }
+
 
                     val maxEndpointDistance = transform.graphDistance(
                         Constants.ROAD_VIEW_ENDPOINT_ALIGNMENT_SCREEN_DISTANCE
@@ -130,6 +157,7 @@ class RoadViewScene(
                         symbol.textSize = 40.0
 
                         simulationRunning = true
+                        simulationResultText.visible = false
                         simulationStartNotice(null)
                         drawContainers.forEach { drawContainer ->
                             drawContainer.configWindows.forEach { configWindow ->
@@ -150,32 +178,25 @@ class RoadViewScene(
                             println("path weight: ${pathWeight(path)}")
                         }
 
-                        val pathGraph = Graph().apply {
-                            sourcePathsByColor.values.flatMap { it.values }.flatten().distinct().forEach { addPoint(it) }
-                        }
+                        val graphSourcesByLevelSource = levelSources.zip(graphSources).toMap()
+
                         simulationController?.stopSimulation()
                         simulationController = SimulationController(
                             level = level,
                             simulationLayer = simulationLayer,
                             transform = transform,
-                            visualGraph = pathGraph,
+                            visualGraph = graph,
                             sourcePathsByColor = sourcePathsByColor,
+                            graphSourcesByLevelSource = graphSourcesByLevelSource,
+                            graphSinks = sink,
                             pixelsPerMeter = Constants.ROAD_VIEW_SIMULATION_PIXELS_PER_METER,
-                            onSimulationFinished = {
+                            onSimulationFinished = { result ->
                                 simulationRunning = false
-
-                                // TODO: Task #98 - Linking with Logic (Replace mock data with real simulation stats)
-                                val mockStats = SimpleSimulationResult(
-                                    totalVehicles = 123,
-                                    // set isCongested or isDeadlocked true, so failure result is shown
-                                    isCongested = false,
-                                    isDeadlocked = false
-                                )
 
                                 launch {
                                     sceneContainer.changeTo {
                                         ResultScene(
-                                            result = mockStats,
+                                            result = result,
                                             roadGraph = this@RoadViewScene.graph,
                                             roadLevel = this@RoadViewScene.level
                                         )
@@ -183,7 +204,7 @@ class RoadViewScene(
                                 }
                             }
                         )
-                        simulationController.startSimulation()
+                        simulationController?.startSimulation()
                     }
                 }
             }

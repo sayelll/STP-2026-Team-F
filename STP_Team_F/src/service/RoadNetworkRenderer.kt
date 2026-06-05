@@ -4,8 +4,10 @@ import korlibs.image.bitmap.Bitmap
 import korlibs.image.bitmap.NativeImage
 import korlibs.image.bitmap.context2d
 import korlibs.image.color.Colors
+import korlibs.image.text.TextAlignment
 import korlibs.korge.input.onClick
 import korlibs.korge.view.Container
+import korlibs.korge.view.text
 import korlibs.korge.view.circle
 import korlibs.korge.view.container
 import korlibs.korge.view.graphics
@@ -62,7 +64,8 @@ data class GraphVals(
     val graphSources: List<Source>,
     val graphSinks: List<Sink>,
     val simulationLayer: Container,
-    var conts: List<SourceDrawContainers>
+    var conts: List<SourceDrawContainers>,
+    val warningLayer: Container
 )
 
 data class SourceDrawContainers(
@@ -116,9 +119,10 @@ fun Container.startLevel(
 
     // Draw sources and sinks from level
     val drawContainers = sources.map { source -> drawSource(source) }
-    sinks.forEach { sink -> drawSink(sink)}
+    sinks.forEach { sink -> drawSink(sink) }
 
-    return GraphVals(transform, graph, graphSources, graphSinks, simulationLayer, drawContainers)
+    val warningLayer = container()
+    return GraphVals(transform, graph, graphSources, graphSinks, simulationLayer, drawContainers, warningLayer)
 }
 
 private fun Container.drawSource(source: Source): SourceDrawContainers {
@@ -127,67 +131,87 @@ private fun Container.drawSource(source: Source): SourceDrawContainers {
     val directionDeg = source.getDirection()
     val root = container { }
 
-    val spawnConfig= SourceConfigService(source,"Spawnrate").apply {
-        xy(5,25)
+    val configWindowWidth = 160.0
+    val colorWindowHeight = 45.0
+    val typeWindowHeight = 70.0
+    val margin = 10.0
+
+    val configWindowX = if (
+        posX + configWindowWidth > UI.WINDOW_WIDTH - margin
+    ) {
+        posX - configWindowWidth
+    } else {
+        posX
+    }
+
+    val colorWindowY = (posY - 140.0).coerceIn(
+        margin,
+        UI.WINDOW_HEIGHT - colorWindowHeight - typeWindowHeight - margin
+    )
+
+    val typeWindowY = colorWindowY + colorWindowHeight + 5.0
+
+    val spawnConfig = SourceConfigService(source, "Spawnrate").apply {
+        xy(5, 25)
     }
     ///
     /// RED
     ///
 
-    val redCarConfig= SourceConfigService(source,"Red Cars", VehicleType.REDCAR).apply{
-        xy(5,10)
+    val redCarConfig = SourceConfigService(source, "Red Cars", VehicleType.REDCAR).apply {
+        xy(5, 10)
     }
-    val redBikeConfig= SourceConfigService(source,"Red Bikes", VehicleType.REDMOTORCYCLE).apply{
-        xy(5,30)
+    val redBikeConfig = SourceConfigService(source, "Red Bikes", VehicleType.REDMOTORCYCLE).apply {
+        xy(5, 30)
     }
-    val redTruckConfig= SourceConfigService(source,"Red Trucks", VehicleType.REDTRUCK).apply{
-        xy(5,50)
+    val redTruckConfig = SourceConfigService(source, "Red Trucks", VehicleType.REDTRUCK).apply {
+        xy(5, 50)
     }
 
     ///
     /// BLUE
     ///
-    val blueCarConfig= SourceConfigService(source,"Blue Cars", VehicleType.BLUECAR).apply{
-        xy(5,10)
+    val blueCarConfig = SourceConfigService(source, "Blue Cars", VehicleType.BLUECAR).apply {
+        xy(5, 10)
     }
-    val blueBikeConfig= SourceConfigService(source,"Blue Bikes", VehicleType.BLUEMOTORCYCLE).apply{
-        xy(5,30)
+    val blueBikeConfig = SourceConfigService(source, "Blue Bikes", VehicleType.BLUEMOTORCYCLE).apply {
+        xy(5, 30)
     }
-    val blueTruckConfig= SourceConfigService(source,"Blue Trucks", VehicleType.BLUETRUCK).apply{
-        xy(5,50)
+    val blueTruckConfig = SourceConfigService(source, "Blue Trucks", VehicleType.BLUETRUCK).apply {
+        xy(5, 50)
     }
     ///
     /// YELLOW
     ///
-    val yellowCarConfig= SourceConfigService(source,"Yellow Cars", VehicleType.YELLOWCAR).apply{
-        xy(5,10)
+    val yellowCarConfig = SourceConfigService(source, "Yellow Cars", VehicleType.YELLOWCAR).apply {
+        xy(5, 10)
     }
-    val yellowBikeConfig= SourceConfigService(source,"Yellow Bikes", VehicleType.YELLOWMOTORCYCLE).apply{
-        xy(5,30)
+    val yellowBikeConfig = SourceConfigService(source, "Yellow Bikes", VehicleType.YELLOWMOTORCYCLE).apply {
+        xy(5, 30)
     }
-    val yellowTruckConfig= SourceConfigService(source,"Yellow Trucks", VehicleType.YELLOWTRUCK).apply{
-        xy(5,50)
+    val yellowTruckConfig = SourceConfigService(source, "Yellow Trucks", VehicleType.YELLOWTRUCK).apply {
+        xy(5, 50)
     }
     ///
     /// GREEN
     ///
-    val greenCarConfig= SourceConfigService(source,"Green Cars", VehicleType.GREENCAR).apply{
-        xy(5,10)
+    val greenCarConfig = SourceConfigService(source, "Green Cars", VehicleType.GREENCAR).apply {
+        xy(5, 10)
     }
-    val greenBikeConfig= SourceConfigService(source,"Green Bikes", VehicleType.GREENMOTORCYCLE).apply{
-        xy(5,30)
+    val greenBikeConfig = SourceConfigService(source, "Green Bikes", VehicleType.GREENMOTORCYCLE).apply {
+        xy(5, 30)
     }
-    val greenTruckConfig= SourceConfigService(source,"Green Trucks", VehicleType.GREENTRUCK).apply{
-        xy(5,50)
+    val greenTruckConfig = SourceConfigService(source, "Green Trucks", VehicleType.GREENTRUCK).apply {
+        xy(5, 50)
     }
     ///
     /// Window - Red
     ///
     val configWindowRed = root.container {
-        position(posX,posY-90.0)
+        position(configWindowX, typeWindowY)
         roundRect(
             Size2D(160.0, 70.0),
-            RectCorners(8.0, 8.0,8.0,8.0),
+            RectCorners(8.0, 8.0, 8.0, 8.0),
             Colors.LIGHTGRAY
         )
 
@@ -201,10 +225,10 @@ private fun Container.drawSource(source: Source): SourceDrawContainers {
     /// Window - Blue
     ///
     val configWindowBlue = root.container {
-        position(posX,posY-90.0)
+        position(configWindowX, typeWindowY)
         roundRect(
             Size2D(160.0, 70.0),
-            RectCorners(8.0, 8.0,8.0,8.0),
+            RectCorners(8.0, 8.0, 8.0, 8.0),
             Colors.LIGHTGRAY
         )
         addChild(blueCarConfig)
@@ -217,10 +241,10 @@ private fun Container.drawSource(source: Source): SourceDrawContainers {
     /// Window - Yellow
     ///
     val configWindowYellow = root.container {
-        position(posX,posY-90.0)
+        position(configWindowX, typeWindowY)
         roundRect(
             Size2D(160.0, 70.0),
-            RectCorners(8.0, 8.0,8.0,8.0),
+            RectCorners(8.0, 8.0, 8.0, 8.0),
             Colors.LIGHTGRAY
         )
         addChild(yellowCarConfig)
@@ -233,10 +257,10 @@ private fun Container.drawSource(source: Source): SourceDrawContainers {
     /// Window - Green
     ///
     val configWindowGreen = root.container {
-        position(posX,posY-90.0)
+        position(configWindowX, typeWindowY)
         roundRect(
             Size2D(160.0, 70.0),
-            RectCorners(8.0, 8.0,8.0,8.0),
+            RectCorners(8.0, 8.0, 8.0, 8.0),
             Colors.LIGHTGRAY
         )
         addChild(greenCarConfig)
@@ -251,10 +275,10 @@ private fun Container.drawSource(source: Source): SourceDrawContainers {
     ///
 
     val configWindowColors = root.container {
-        position(posX,posY-140.0)
+        position(configWindowX, colorWindowY)
         roundRect(
             Size2D(160.0, 45.0),
-            RectCorners(8.0, 8.0,8.0,8.0),
+            RectCorners(8.0, 8.0, 8.0, 8.0),
             Colors.LIGHTGRAY
         )
         addChild(spawnConfig)
@@ -323,7 +347,7 @@ private fun Container.drawSource(source: Source): SourceDrawContainers {
     root.container {
         renderSource(posX, posY, directionDeg)
         onClick {
-            configWindowColors.visible=!configWindowColors.visible
+            configWindowColors.visible = !configWindowColors.visible
             configWindowGreen.visible = false
             configWindowRed.visible = false
             configWindowBlue.visible = false
@@ -370,231 +394,262 @@ private fun Container.drawSource(source: Source): SourceDrawContainers {
     )
 }
 
-// Depending on the type and screen position, choose the right visual for the source or sink
-private fun Container.drawSink(sink: Sink) {
-    val posX = sink.getScreenX()
-    val posY = sink.getScreenY()
-    val directionDeg = sinkDirectionDegrees(sink)
-
-    container { drawNearestRoad(sink, posX, posY, directionDeg) }
-    container { renderSink(posX, posY, directionDeg, sink.getColor()) }
-}
-
-/**
- * Determines the outward-facing direction of a sink from its screen-edge position.
- *
- * Input: [sink] - sink with screen coordinates on one of the window edges.
- * Output: Direction in degrees used for drawing and endpoint alignment checks.
- */
-fun sinkDirectionDegrees(sink: Sink): Double {
-    val posX = sink.getScreenX()
-    val posY = sink.getScreenY()
-    val screenWidth = UI.WINDOW_WIDTH * UI.SCALE
-    val screenHeight = UI.WINDOW_HEIGHT * UI.SCALE
-
-    val onEdge = posX == 0.0 || posX == screenWidth
-        || posY == 0.0 || posY == screenHeight
-
-    if (!onEdge) throw IllegalArgumentException(
-        "Position ($posX, $posY) is not on screen Edge"
-    )
-
-    return when {
-        posX == 0.0 -> 180.0
-        posX == screenWidth -> 0.0
-        posY == 0.0 -> 270.0
-        else -> 90.0
+fun Container.refreshConnectionWarnings(
+    graphSources: List<Source>,
+    graphSinks: List<Sink>,
+    graph: Graph
+) {
+    removeChildren()
+    val (unconnectedSources, unreachableSinks) = graph.getUnconnectedEndpoints(graphSources, graphSinks)
+    graphSources.forEach { graphSource ->
+        if (graphSource in unconnectedSources) drawConnectionWarning(graphSource.getScreenX(), graphSource.getScreenY())
+    }
+    graphSinks.forEach { graphSink ->
+        if (graphSink in unreachableSinks) drawConnectionWarning(graphSink.getScreenX(), graphSink.getScreenY())
     }
 }
 
-private fun Container.drawNearestRoad(
-    point: Point,
-    posX: Double,
-    posY: Double,
-    directionDeg: Double
-) {
-    x = posX
-    y = posY
-    rotation = Angle.fromDegrees(directionDeg)
-
-    val streetWidth = Constants.ROAD_RENDERER_STROKE_WIDTH
-    val linkPos = Constants.ROAD_RENDERER_ENDPOINT_LENGTH / 2.0
-    val directionRad = directionDeg * PI / 180.0
-
-    // World coordinates of the road start (opposite side of rect, away from screen edge)
-    val startWorldX = if (point is Source) posX + linkPos * cos(directionRad) else posX - linkPos * cos(directionRad)
-    val startWorldY = if (point is Source) posY + linkPos * sin(directionRad) else posY - linkPos * sin(directionRad)
-
-    val nearestPoint = nearestPoint(point, startWorldX, startWorldY)
-
-    if (nearestPoint != null) {
-        // Convert world point to local container coordinates
-        val dx = nearestPoint.getX() - posX
-        val dy = nearestPoint.getY() - posY
-        val localX = dx * cos(directionRad) + dy * sin(directionRad)
-        val localY = -dx * sin(directionRad) + dy * cos(directionRad)
-
-        // Tension controls how long the curve stays in the source direction before bending
-        val tension = if (point is Source) sqrt((localX - linkPos) * (localX - linkPos) + localY * localY) / 2.0 else sqrt((localX + linkPos) * (localX + linkPos) + localY * localY) / 2.0
-
-        val moveX = if (point is Source) {
-            linkPos - Constants.ROAD_RENDERER_ENDPOINT_TRIM
-        } else {
-            -linkPos + Constants.ROAD_RENDERER_ENDPOINT_TRIM
+private fun Container.drawConnectionWarning(posX: Double, posY: Double) {
+    val warningSignSize = 24
+    if (0.0 <= posY && posY <= warningSignSize) {
+        text("!", warningSignSize, Colors.RED, alignment = TextAlignment.MIDDLE_CENTER) {
+            xy(posX, posY + textSize * 2)
         }
-        val c1x = if (point is Source) linkPos + tension else -linkPos - tension
-        val c2x = if (point is Source) localX - tension else localX + tension
+    } else {
+        text("!", warningSignSize, Colors.RED, alignment = TextAlignment.MIDDLE_CENTER) {
+            xy(posX, posY - textSize)
+        }
+    }
+}
 
-        val roadColor = roadColorForElevation(maxOf(point.getElevation(), nearestPoint.getElevation()))
+    // Depending on the type and screen position, choose the right visual for the source or sink
+    private fun Container.drawSink(sink: Sink) {
+        val posX = sink.getScreenX()
+        val posY = sink.getScreenY()
+        val directionDeg = sinkDirectionDegrees(sink)
 
-        graphics {
-            stroke(roadColor, StrokeInfo(thickness = streetWidth)) {
-                moveTo(moveX, 0.0)
-                cubicTo(
-                    c1x, 0.0,
-                    c2x, localY,
-                    localX, localY
-                )
+        container { drawNearestRoad(sink, posX, posY, directionDeg) }
+        container { renderSink(posX, posY, directionDeg, sink.getColor()) }
+    }
+
+    /**
+     * Determines the outward-facing direction of a sink from its screen-edge position.
+     *
+     * Input: [sink] - sink with screen coordinates on one of the window edges.
+     * Output: Direction in degrees used for drawing and endpoint alignment checks.
+     */
+    fun sinkDirectionDegrees(sink: Sink): Double {
+        val posX = sink.getScreenX()
+        val posY = sink.getScreenY()
+        val screenWidth = UI.WINDOW_WIDTH * UI.SCALE
+        val screenHeight = UI.WINDOW_HEIGHT * UI.SCALE
+
+        val onEdge = posX == 0.0 || posX == screenWidth
+            || posY == 0.0 || posY == screenHeight
+
+        if (!onEdge) throw IllegalArgumentException(
+            "Position ($posX, $posY) is not on screen Edge"
+        )
+
+        return when {
+            posX == 0.0 -> 180.0
+            posX == screenWidth -> 0.0
+            posY == 0.0 -> 270.0
+            else -> 90.0
+        }
+    }
+
+    private fun Container.drawNearestRoad(
+        point: Point,
+        posX: Double,
+        posY: Double,
+        directionDeg: Double
+    ) {
+        x = posX
+        y = posY
+        rotation = Angle.fromDegrees(directionDeg)
+
+        val streetWidth = Constants.ROAD_RENDERER_STROKE_WIDTH
+        val linkPos = Constants.ROAD_RENDERER_ENDPOINT_LENGTH / 2.0
+        val directionRad = directionDeg * PI / 180.0
+
+        // World coordinates of the road start (opposite side of rect, away from screen edge)
+        val startWorldX =
+            if (point is Source) posX + linkPos * cos(directionRad) else posX - linkPos * cos(directionRad)
+        val startWorldY =
+            if (point is Source) posY + linkPos * sin(directionRad) else posY - linkPos * sin(directionRad)
+
+        val nearestPoint = nearestPoint(point, startWorldX, startWorldY)
+
+        if (nearestPoint != null) {
+            // Convert world point to local container coordinates
+            val dx = nearestPoint.getX() - posX
+            val dy = nearestPoint.getY() - posY
+            val localX = dx * cos(directionRad) + dy * sin(directionRad)
+            val localY = -dx * sin(directionRad) + dy * cos(directionRad)
+
+            // Tension controls how long the curve stays in the source direction before bending
+            val tension =
+                if (point is Source) sqrt((localX - linkPos) * (localX - linkPos) + localY * localY) / 2.0 else sqrt((localX + linkPos) * (localX + linkPos) + localY * localY) / 2.0
+
+            val moveX = if (point is Source) {
+                linkPos - Constants.ROAD_RENDERER_ENDPOINT_TRIM
+            } else {
+                -linkPos + Constants.ROAD_RENDERER_ENDPOINT_TRIM
+            }
+            val c1x = if (point is Source) linkPos + tension else -linkPos - tension
+            val c2x = if (point is Source) localX - tension else localX + tension
+
+            val roadColor = roadColorForElevation(maxOf(point.getElevation(), nearestPoint.getElevation()))
+
+            graphics {
+                stroke(roadColor, StrokeInfo(thickness = streetWidth)) {
+                    moveTo(moveX, 0.0)
+                    cubicTo(
+                        c1x, 0.0,
+                        c2x, localY,
+                        localX, localY
+                    )
+                }
             }
         }
     }
-}
 
-private fun nearestPoint(
-    point: Point,
-    startWorldX : Double,
-    startWorldY : Double
-) : Point? {
-    val searchRadius = Constants.ROAD_RENDERER_NEAREST_ROAD_SEARCH_RADIUS
-    val result = point.getGraph().getPoints()
-        .filter { it !== point }
-        .filter { p ->
-            val dx = p.getX() - startWorldX
-            val dy = p.getY() - startWorldY
-            sqrt(dx * dx + dy * dy) <= searchRadius
-        }
-        .minByOrNull { p ->
-            val dx = p.getX() - startWorldX
-            val dy = p.getY() - startWorldY
-            sqrt(dx * dx + dy * dy)
-        }
-    return result
-}
-
-fun createGraphScreenTransform(
-    graph: Graph,
-    width: Int,
-    height: Int,
-    padding: Double = Constants.ROAD_RENDERER_GRAPH_PADDING
-): GraphScreenTransform {
-    val points = graph.getPoints().filter { it !is Source && it !is Sink }
-    // TODO: NEW DOMAIN MODEL
-    //if (points!!.isEmpty()) return null
-
-    val minX = points.minOf { it.getX() }
-    val maxX = points.maxOf { it.getX() }
-    val minY = points.minOf { it.getY() }
-    val maxY = points.maxOf { it.getY() }
-    val graphWidth = max(1.0, maxX - minX)
-    val graphHeight = max(1.0, maxY - minY)
-    val scale = minOf((width - 2 * padding) / graphWidth, (height - 2 * padding) / graphHeight)
-    val offsetX = (width - graphWidth * scale) / 2.0
-    val offsetY = (height - graphHeight * scale) / 2.0
-
-    return GraphScreenTransform(minX, minY, scale, offsetX, offsetY)
-}
-
-// Function that creates a bitmap of all the edges from a Graph
-fun drawGraphToBitmap(graph: Graph, width: Int, height: Int): Bitmap {
-    // Use NativeImage to store the bitmap in order to increase performance
-    val bitmapImg = NativeImage(width, height)
-    val transform = createGraphScreenTransform(graph, width, height)
-
-    // Open a separate drawing context in order to use vector graphics.
-    bitmapImg.context2d {
-        // Clear background.
-        fillStyle = Colors.TRANSPARENT
-        fillRect(0, 0, width, height)
-
-        // Set the style of the lines that represent the streets.
-        lineWidth = Constants.ROAD_RENDERER_STROKE_WIDTH
-        lineCap = LineCap.ROUND
-        lineJoin = LineJoin.ROUND
-
-        // For every edge in the graph
-        for (edge in graph.getEdges()) {
-            // get the coordinates of the start- and endpoint
-            val startPoint = edge.getStartPoint()
-            val target = edge.getEndPoint()
-            strokeStyle = roadColorForElevation(maxOf(startPoint.getElevation(), target.getElevation()))
-
-            // and add a line between them to the path.
-            beginPath()
-            moveTo(transform.screenX(startPoint.getX()), transform.screenY(startPoint.getY()))
-            lineTo(transform.screenX(target.getX()), transform.screenY(target.getY()))
-            stroke()
-        }
+    private fun nearestPoint(
+        point: Point,
+        startWorldX: Double,
+        startWorldY: Double
+    ): Point? {
+        val searchRadius = Constants.ROAD_RENDERER_NEAREST_ROAD_SEARCH_RADIUS
+        val result = point.getGraph().getPoints()
+            .filter { it !== point }
+            .filter { p ->
+                val dx = p.getX() - startWorldX
+                val dy = p.getY() - startWorldY
+                sqrt(dx * dx + dy * dy) <= searchRadius
+            }
+            .minByOrNull { p ->
+                val dx = p.getX() - startWorldX
+                val dy = p.getY() - startWorldY
+                sqrt(dx * dx + dy * dy)
+            }
+        return result
     }
-    return bitmapImg
-}
 
-/**
- * Selects the visible road color for a graph edge elevation.
- *
- * Arguments:
- * - elevation: Highest elevation of the edge endpoints.
- *
- * Returns:
- * - A subtle road color for the current UI color mode.
- *
- * Behavior:
- * - Keeps elevated roads distinguishable in both colorful and colorblind mode.
- * - Falls back to the level-0 color for unsupported or unknown elevations.
- */
-private fun roadColorForElevation(elevation: Int) = if (UI.colorBlind) {
-    when (elevation) {
-        1 -> Constants.ROAD_RENDERER_COLORBLIND_LEVEL_ONE_ROAD_COLOR
-        2 -> Constants.ROAD_RENDERER_COLORBLIND_LEVEL_TWO_ROAD_COLOR
-        else -> Constants.ROAD_RENDERER_COLORBLIND_LEVEL_ZERO_ROAD_COLOR
-    }
-} else {
-    when (elevation) {
-        1 -> Constants.ROAD_RENDERER_LEVEL_ONE_ROAD_COLOR
-        2 -> Constants.ROAD_RENDERER_LEVEL_TWO_ROAD_COLOR
-        else -> Constants.ROAD_RENDERER_LEVEL_ZERO_ROAD_COLOR
-    }
-}
+    fun createGraphScreenTransform(
+        graph: Graph,
+        width: Int,
+        height: Int,
+        padding: Double = Constants.ROAD_RENDERER_GRAPH_PADDING
+    ): GraphScreenTransform {
+        val points = graph.getPoints().filter { it !is Source && it !is Sink }
+        // TODO: NEW DOMAIN MODEL
+        //if (points!!.isEmpty()) return null
 
-// Uses the levels graph instead of constructors graph, if it isn't empty.
-private fun prepareGraphForLevel(level: Level, detectedGraph: Graph, replaceExisting: Boolean): Graph {
-    val levelGraph = level.getRoadNetwork().getGraph()
-    val graph = if (!replaceExisting && levelGraph != null && levelGraph.getEdges().isNotEmpty()) {
-        levelGraph
+        val minX = points.minOf { it.getX() }
+        val maxX = points.maxOf { it.getX() }
+        val minY = points.minOf { it.getY() }
+        val maxY = points.maxOf { it.getY() }
+        val graphWidth = max(1.0, maxX - minX)
+        val graphHeight = max(1.0, maxY - minY)
+        val scale = minOf((width - 2 * padding) / graphWidth, (height - 2 * padding) / graphHeight)
+        val offsetX = (width - graphWidth * scale) / 2.0
+        val offsetY = (height - graphHeight * scale) / 2.0
+
+        return GraphScreenTransform(minX, minY, scale, offsetX, offsetY)
+    }
+
+    // Function that creates a bitmap of all the edges from a Graph
+    fun drawGraphToBitmap(graph: Graph, width: Int, height: Int): Bitmap {
+        // Use NativeImage to store the bitmap in order to increase performance
+        val bitmapImg = NativeImage(width, height)
+        val transform = createGraphScreenTransform(graph, width, height)
+
+        // Open a separate drawing context in order to use vector graphics.
+        bitmapImg.context2d {
+            // Clear background.
+            fillStyle = Colors.TRANSPARENT
+            fillRect(0, 0, width, height)
+
+            // Set the style of the lines that represent the streets.
+            lineWidth = Constants.ROAD_RENDERER_STROKE_WIDTH
+            lineCap = LineCap.ROUND
+            lineJoin = LineJoin.ROUND
+
+            // For every edge in the graph
+            for (edge in graph.getEdges()) {
+                // get the coordinates of the start- and endpoint
+                val startPoint = edge.getStartPoint()
+                val target = edge.getEndPoint()
+                strokeStyle = roadColorForElevation(maxOf(startPoint.getElevation(), target.getElevation()))
+
+                // and add a line between them to the path.
+                beginPath()
+                moveTo(transform.screenX(startPoint.getX()), transform.screenY(startPoint.getY()))
+                lineTo(transform.screenX(target.getX()), transform.screenY(target.getY()))
+                stroke()
+            }
+        }
+        return bitmapImg
+    }
+
+    /**
+     * Selects the visible road color for a graph edge elevation.
+     *
+     * Arguments:
+     * - elevation: Highest elevation of the edge endpoints.
+     *
+     * Returns:
+     * - A subtle road color for the current UI color mode.
+     *
+     * Behavior:
+     * - Keeps elevated roads distinguishable in both colorful and colorblind mode.
+     * - Falls back to the level-0 color for unsupported or unknown elevations.
+     */
+    private fun roadColorForElevation(elevation: Int) = if (UI.colorBlind) {
+        when (elevation) {
+            1 -> Constants.ROAD_RENDERER_COLORBLIND_LEVEL_ONE_ROAD_COLOR
+            2 -> Constants.ROAD_RENDERER_COLORBLIND_LEVEL_TWO_ROAD_COLOR
+            else -> Constants.ROAD_RENDERER_COLORBLIND_LEVEL_ZERO_ROAD_COLOR
+        }
     } else {
-        detectedGraph
-    }
-    if (graph.getEdges().isNotEmpty()) {
-        level.attachGraph(graph)
-    }
-    return graph
-}
-
-private fun updateEndpointScreenCoordinates(level: Level, transform: GraphScreenTransform) {
-    level.getSources().forEach { source ->
-        if (source.getScreenX() < 0.0) {
-            source.setScreenX(transform.screenX(source.getX()))
-        }
-        if (source.getScreenY() < 0.0) {
-            source.setScreenY(transform.screenY(source.getY()))
+        when (elevation) {
+            1 -> Constants.ROAD_RENDERER_LEVEL_ONE_ROAD_COLOR
+            2 -> Constants.ROAD_RENDERER_LEVEL_TWO_ROAD_COLOR
+            else -> Constants.ROAD_RENDERER_LEVEL_ZERO_ROAD_COLOR
         }
     }
 
-    level.getSinks().forEach { sink ->
-        if (sink.getScreenX() < 0.0) {
-            sink.setScreenX(transform.screenX(sink.getX()))
+    // Uses the levels graph instead of constructors graph, if it isn't empty.
+    private fun prepareGraphForLevel(level: Level, detectedGraph: Graph, replaceExisting: Boolean): Graph {
+        val levelGraph = level.getRoadNetwork().getGraph()
+        val graph = if (!replaceExisting && levelGraph != null && levelGraph.getEdges().isNotEmpty()) {
+            levelGraph
+        } else {
+            detectedGraph
         }
-        if (sink.getScreenY() < 0.0) {
-            sink.setScreenY(transform.screenY(sink.getY()))
+        if (graph.getEdges().isNotEmpty()) {
+            level.attachGraph(graph)
+        }
+        return graph
+    }
+
+    private fun updateEndpointScreenCoordinates(level: Level, transform: GraphScreenTransform) {
+        level.getSources().forEach { source ->
+            if (source.getScreenX() < 0.0) {
+                source.setScreenX(transform.screenX(source.getX()))
+            }
+            if (source.getScreenY() < 0.0) {
+                source.setScreenY(transform.screenY(source.getY()))
+            }
+        }
+
+        level.getSinks().forEach { sink ->
+            if (sink.getScreenX() < 0.0) {
+                sink.setScreenX(transform.screenX(sink.getX()))
+            }
+            if (sink.getScreenY() < 0.0) {
+                sink.setScreenY(transform.screenY(sink.getY()))
+            }
         }
     }
-}

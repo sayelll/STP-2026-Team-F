@@ -40,17 +40,19 @@ class Vehicle(
         simulationTime: Double = 0.0,
         intersectionStopDistance: Double = 0.0,
         intersectionExitDistance: Double = 0.0,
-        maxTravelDistance: Double? = null
+        maxTravelDistance: Double? = null,
+        brakingDeceleration: Double = type.getAcceleration()
     ) {
         if (path.isEmpty()) {
             currentSpeed = 0.0
             return
         }
 
-        updateSpeed(dt, speedLimit)
+        updateSpeed(dt, speedLimit, brakingDeceleration)
         moveAlongPath(dt, simulationTime, intersectionStopDistance, intersectionExitDistance, maxTravelDistance)
         checkArrivalAtDestination()
     }
+
     /*
     fun drive(parent: Container, pixelsPerMeter: Double = 1.0, transform: GraphScreenTransform): Container {
         val vehicleRenderer = VehicleRenderer(pixelsPerMeter, transform)
@@ -73,11 +75,11 @@ class Vehicle(
         return vehicleView
     }
 */
-    private fun updateSpeed(dt: Double, speedLimit: Double?) {
+    private fun updateSpeed(dt: Double, speedLimit: Double?, brakingDeceleration: Double) {
         val maxSpeedMs = min(type.getSpeed() / 3.6, speedLimit ?: Double.MAX_VALUE)
         val acceleration = type.getAcceleration()
         currentSpeed = if (currentSpeed > maxSpeedMs) {
-            max(maxSpeedMs, currentSpeed - acceleration * dt)
+            max(maxSpeedMs, currentSpeed - brakingDeceleration * dt)
         } else {
             min(maxSpeedMs, currentSpeed + acceleration * dt)
         }
