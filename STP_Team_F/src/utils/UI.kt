@@ -3,6 +3,7 @@ package utils
 import korlibs.image.color.Colors
 import korlibs.image.color.RGBA
 import korlibs.image.text.TextAlignment
+import korlibs.korge.ui.uiContainer
 import korlibs.math.geom.Size
 import korlibs.korge.view.Container
 import korlibs.korge.view.centered
@@ -98,15 +99,17 @@ fun Container.renderButton(
     width: Double = UI.BUTTON_WIDTH,
     height: Double = UI.BUTTON_HEIGHT,
     text: String = "",
-    color: RGBA = Colors.BLACK,) {
+    color: RGBA = Colors.BLACK,) : Container {
 
-    roundRect(Size(width, height), RectCorners(15), color) {
-        alpha = 0.4
-    }
+    return uiContainer {
+        roundRect(Size(width, height), RectCorners(15), color) {
+            alpha = 0.4
+        }
 
-    text(text, UI.BUTTON_TEXT_SIZE, Colors.WHITE, alignment = TextAlignment.MIDDLE_CENTER) {
-        x = width / 2.0
-        y = height / 2.0 + 2
+        text(text, UI.BUTTON_TEXT_SIZE, Colors.WHITE, alignment = TextAlignment.MIDDLE_CENTER) {
+            x = width / 2.0
+            y = height / 2.0 + 2
+        }
     }
 }
 
@@ -140,7 +143,7 @@ fun Container.renderSource(
     ) {
         centered
     }
-    renderSymbol(directionDeg, "white")
+    renderSourceSymbolGray()
 }
 
 /**
@@ -197,9 +200,20 @@ fun Container.renderSink(
     renderSymbol(directionDeg, symbolColor)
 }
 
+private fun Container.renderSourceSymbolGray() {
+    graphics {
+        fill(UI.BACKGROUND_COLOR) {
+            moveTo(4.0, 0.0)
+            lineTo(-4.0, -5.0)
+            lineTo(-4.0, 5.0)
+            close()
+        }
+    }
+}
+
 private fun Container.renderSymbol(
     directionDeg: Double,
-    color: String,
+    color: String
 ) {
     val rgbaColor = color.toRGBA()
     val letterText = rgbaColor.toLetter()

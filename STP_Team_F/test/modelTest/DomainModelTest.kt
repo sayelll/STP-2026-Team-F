@@ -39,7 +39,6 @@ class DomainModelTest {
                 elevation = 0,
                 direction = 0.0,
                 spawnRate = 1.0,
-                color = "red",
                 spawnCount = 0,
                 graph = graph,
                 maxSpawnCount = 0,
@@ -58,7 +57,6 @@ class DomainModelTest {
             elevation = 0,
             direction = 90.0,
             spawnRate = 1.0,
-            color = "red",
             spawnCount = 0,
             graph = graph,
             maxSpawnCount = 0,
@@ -278,7 +276,6 @@ class DomainModelTest {
             y = 0.0,
             direction = 0.0,
             spawnRate = 1.0,
-            color = "red",
             spawnCount = 0,
             elevation = 0,
             graph = graph,
@@ -319,7 +316,6 @@ class DomainModelTest {
             y = 0.0,
             direction = 0.0,
             spawnRate = 1.0,
-            color = "red",
             spawnCount = 0,
             graph = graph,
             elevation = 0,
@@ -351,6 +347,60 @@ class DomainModelTest {
     }
 
     @Test
+    fun orientEdgesFromMultipleSourcesAndSinksKeepsCrossingReachable() {
+        val graph = Graph()
+        val leftRoad = Point(0.0, 1.0, 0, graph)
+        val bottomRoad = Point(1.0, 0.0, 0, graph)
+        val crossing = Point(1.0, 1.0, 0, graph)
+        val rightRoad = Point(2.0, 1.0, 0, graph)
+        val topRoad = Point(1.0, 2.0, 0, graph)
+
+        val leftSource = Source(
+            x = -0.2,
+            y = 1.0,
+            elevation = 0,
+            direction = 0.0,
+            spawnRate = 1.0,
+            spawnCount = 0,
+            maxSpawnCount = 1,
+            vehicleSpawnQueue = mutableListOf(VehicleType.REDCAR),
+            graph = graph
+        )
+        val bottomSource = Source(
+            x = 1.0,
+            y = -0.2,
+            elevation = 0,
+            direction = 270.0,
+            spawnRate = 1.0,
+            spawnCount = 0,
+            maxSpawnCount = 1,
+            vehicleSpawnQueue = mutableListOf(VehicleType.BLUECAR),
+            graph = graph
+        )
+        val rightSink = Sink(2.2, 1.0, 0, "red", 0, graph)
+        val topSink = Sink(1.0, 2.2, 0, "blue", 0, graph)
+
+        val leftArm = Edge(crossing, leftRoad, 1.0, graph)
+        val bottomArm = Edge(crossing, bottomRoad, 1.0, graph)
+        val rightArm = Edge(rightRoad, crossing, 1.0, graph)
+        val topArm = Edge(topRoad, crossing, 1.0, graph)
+        listOf(leftArm, bottomArm, rightArm, topArm).forEach { graph.addEdge(it) }
+
+        graph.orientEdgesFromSources(listOf(leftSource, bottomSource), listOf(rightSink, topSink))
+
+        assertSame(leftRoad, leftArm.getStartPoint())
+        assertSame(crossing, leftArm.getEndPoint())
+        assertSame(bottomRoad, bottomArm.getStartPoint())
+        assertSame(crossing, bottomArm.getEndPoint())
+        assertSame(crossing, rightArm.getStartPoint())
+        assertSame(rightRoad, rightArm.getEndPoint())
+        assertSame(crossing, topArm.getStartPoint())
+        assertSame(topRoad, topArm.getEndPoint())
+        assertEquals(listOf(leftRoad, crossing, rightRoad), graph.getBestPath(leftSource, listOf(rightSink)))
+        assertEquals(listOf(bottomRoad, crossing, topRoad), graph.getBestPath(bottomSource, listOf(topSink)))
+    }
+
+    @Test
     fun endpointsCloseToRoadRequiresEverySourceAndSinkNearRoadPoint() {
         val graph = Graph()
         val source = Source(
@@ -358,7 +408,6 @@ class DomainModelTest {
             y = 0.0,
             direction = 0.0,
             spawnRate = 1.0,
-            color = "red",
             spawnCount = 0,
             graph = graph,
             elevation = 0,
@@ -383,7 +432,6 @@ class DomainModelTest {
             y = 1.0,
             direction = 0.0,
             spawnRate = 1.0,
-            color = "red",
             spawnCount = 0,
             graph = graph,
             elevation = 0,
@@ -565,7 +613,6 @@ class DomainModelTest {
             elevation = 0,
             direction = 180.0,
             spawnRate = 0.5,
-            color = "red",
             spawnCount = 3,
             graph = graph,
             maxSpawnCount = 0,
@@ -579,7 +626,6 @@ class DomainModelTest {
         assertEquals(2.0, source.getY())
         assertEquals(180.0, source.getDirection())
         assertEquals(0.5, source.getSpawnRate())
-        assertEquals("red", source.getColor())
         assertEquals(5, source.getSpawnCount())
         assertSame(graph, source.getGraph())
     }
@@ -605,6 +651,79 @@ class DomainModelTest {
         assertEquals("red", sink.getColor())
         assertEquals(6, sink.getReceivedCount())
         assertSame(graph, sink.getGraph())
+    }
+
+    @Test
+    fun getUnconnectedEndpointsReturnsEmptyForFullyConnectedGraph() {
+        val graph = Graph()
+        val source = Source(
+            x = 0.0, y = 0.0, elevation = 0, direction = 0.0, spawnRate = 1.0,
+            spawnCount = 0, graph = graph, maxSpawnCount = 0,
+            vehicleSpawnQueue = mutableListOf()
+        )
+        val roadA = Point(1.0, 0.0, 0, graph)
+        val roadB = Point(5.0, 0.0, 0, graph)
+        val sink = Sink(x = 6.0, y = 0.0, elevation = 0, color = "red", receivedCount = 0, graph = graph)
+        graph.addEdge(Edge(roadA, roadB, 4.0, graph))
+
+        val (unconnectedSources, unreachableSinks) = graph.getUnconnectedEndpoints(listOf(source), listOf(sink))
+
+        assertTrue(unconnectedSources.isEmpty())
+        assertTrue(unreachableSinks.isEmpty())
+    }
+
+    @Test
+    fun getUnconnectedEndpointsDetectsSourceWithNoPathToAnySink() {
+        val graph = Graph()
+        // Source near roadA, which is the directed edge's start — can reach the sink
+        val connectedSource = Source(
+            x = 0.0, y = 0.0, elevation = 0, direction = 0.0, spawnRate = 1.0,
+            spawnCount = 0, graph = graph, maxSpawnCount = 0,
+            vehicleSpawnQueue = mutableListOf()
+        )
+        // Source near roadB, which is the directed edge's end — no outgoing edges, cannot reach the sink
+        val disconnectedSource = Source(
+            x = 7.0, y = 0.0, elevation = 0, direction = 0.0, spawnRate = 1.0,
+            spawnCount = 0, graph = graph, maxSpawnCount = 0,
+            vehicleSpawnQueue = mutableListOf()
+        )
+        val roadA = Point(1.0, 0.0, 0, graph)
+        val roadB = Point(5.0, 0.0, 0, graph)
+        val sink = Sink(x = 0.5, y = 0.0, elevation = 0, color = "red", receivedCount = 0, graph = graph)
+        graph.addEdge(Edge(roadA, roadB, 4.0, graph))
+
+        val (unconnectedSources, unreachableSinks) = graph.getUnconnectedEndpoints(
+            listOf(connectedSource, disconnectedSource), listOf(sink)
+        )
+
+        assertEquals(listOf(disconnectedSource), unconnectedSources)
+        assertTrue(unreachableSinks.isEmpty())
+    }
+
+    @Test
+    fun getUnconnectedEndpointsDetectsSinkNotReachableFromAnySource() {
+        val graph = Graph()
+        val source = Source(
+            x = 0.0, y = 0.0, elevation = 0, direction = 0.0, spawnRate = 1.0,
+            spawnCount = 0, graph = graph, maxSpawnCount = 0,
+            vehicleSpawnQueue = mutableListOf()
+        )
+        val roadA = Point(1.0, 0.0, 0, graph)
+        val roadB = Point(5.0, 0.0, 0, graph)
+        // Separate disconnected road segment — source cannot navigate there
+        val roadC = Point(1.0, 10.0, 0, graph)
+        val roadD = Point(5.0, 10.0, 0, graph)
+        val reachableSink = Sink(x = 6.0, y = 0.0, elevation = 0, color = "red", receivedCount = 0, graph = graph)
+        val unreachableSink = Sink(x = 0.0, y = 10.0, elevation = 0, color = "blue", receivedCount = 0, graph = graph)
+        graph.addEdge(Edge(roadA, roadB, 4.0, graph))
+        graph.addEdge(Edge(roadC, roadD, 4.0, graph))
+
+        val (unconnectedSources, unreachableSinks) = graph.getUnconnectedEndpoints(
+            listOf(source), listOf(reachableSink, unreachableSink)
+        )
+
+        assertTrue(unconnectedSources.isEmpty())
+        assertEquals(listOf(unreachableSink), unreachableSinks)
     }
 
     @Test

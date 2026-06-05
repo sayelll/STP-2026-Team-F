@@ -18,31 +18,50 @@ import korlibs.math.geom.*
 import kotlinx.coroutines.launch
 import utils.UI
 import utils.renderButton
-import korlibs.korge.view.container
-import korlibs.korge.view.roundRect
-import korlibs.korge.view.xy
 import model.*
 import model.Point
 import service.RoadDetection
+import scenes.SimpleSimulationResult
 import utils.Constants
 import service.startLevel
 import service.sinkDirectionDegrees
+import service.refreshConnectionWarnings
 import kotlin.collections.zipWithNext
 
 // This is the main screen where the building phase and simulation will take place
 class RoadViewScene(
-    private var graph : Graph = RoadDetection().createRoadDetectionLevelFromImage(),
+    private var graph : Graph = RoadDetection(false).createRoadDetectionLevelFromImage(),
     private val level : Level
 ) : Scene() {
     override suspend fun SContainer.sceneMain() {
         // Starts graph logic, including drawing sinks, sources and the graph
-        val (transform, graph, sources, sink, simulationLayer, drawContainers) = startLevel(level, graph)
+        val (transform, graph, graphSources, sink, simulationLayer, drawContainers, warningLayer) = startLevel(level, graph)
+        val levelSources = level.getSources()
 
         val xDist = Constants.ROAD_VIEW_EDGE_DISTANCE            // Distance from the edges of the screen on the x-Axis
         val extenderWidth = Constants.ROAD_VIEW_EXTENDER_WIDTH   // Width of the +/- button
         var simulationController: SimulationController? = null  // Initiate but don't yet start the Simulation Controller
         var simulationRunning = false
         var symbol = text("")
+
+        val simulationResultText = text("", color = Colors.WHITE) {
+            position(40.0, 120.0)
+            textSize = 24.0
+            visible = false
+        }
+        fun showSimulationResult(result: SimpleSimulationResult) {
+            val successful = !result.isCongested && !result.isDeadlocked
+
+            simulationResultText.text = buildString {
+                appendLine(if (successful) "Simulation successful" else "Simulation failed")
+                appendLine("Congestion: ${if (result.isCongested) "Yes" else "No"}")
+                appendLine("Deadlock: ${if (result.isDeadlocked) "Yes" else "No"}")
+                appendLine("Vehicles spawned: ${result.totalVehiclesSpawned}")
+            }
+
+            simulationResultText.color = if (successful) Colors.GREEN else Colors.RED
+            simulationResultText.visible = true
+        }
 
         // Extendable buttons via logic below
         val extension = uiContainer {
@@ -82,12 +101,18 @@ class RoadViewScene(
                         println("Simulation läuft bereits. Klick blockiert.")
                         return@clicked
                     }
+                    warningLayer.refreshConnectionWarnings(graphSources, sink, graph)
+                    val (unconnectedSources, unreachableSinks) = graph.getUnconnectedEndpoints(graphSources, sink)
+                    if (unconnectedSources.isNotEmpty() || unreachableSinks.isNotEmpty()) {
+                        return@clicked
+                    }
+
 
                     val maxEndpointDistance = transform.graphDistance(
                         Constants.ROAD_VIEW_ENDPOINT_ALIGNMENT_SCREEN_DISTANCE
                     )
                     val maxEndpointAngleDifference = Constants.ROAD_VIEW_ENDPOINT_ALIGNMENT_MAX_ANGLE_DEGREES
-                    val sourcesAreValid = sources.all { source ->
+                    val sourcesAreValid = graphSources.all { source ->
                         graph.isEndpointCloseToRoadAndAligned(
                             endpoint = source,
                             directionDegrees = source.getDirection(),
@@ -108,10 +133,20 @@ class RoadViewScene(
                         return@clicked
                     }
 
-                    val sourcePaths = sources.associateWith { source -> graph.getBestPath(source, sink) }
+                    val sinksByColor = sink.groupBy { it.getColor() }
+                    val sourcePairs = levelSources.zip(graphSources)
+                    val sourcePathsByColor: Map<Source, Map<String, List<Point>>> = sourcePairs.associate { (levelSource, graphSource) ->
+                        val pathsByColor = levelSource.getVehicleSpawnQueue()
+                            .map { it.getColor() }
+                            .distinct()
+                            .associateWith { color ->
+                                graph.getBestPath(graphSource, sinksByColor[color].orEmpty())
+                            }
+                        levelSource to pathsByColor
+                    }
 
                     // Sink is not reachable though it exists in the graph
-                    if (sourcePaths.values.any { path -> path.isEmpty() }) {
+                    if (sourcePathsByColor.values.any { pathsByColor -> pathsByColor.values.any { path -> path.isEmpty() } }) {
                         simulationStartNotice("Manche Autos können ihre\nEndpunkte nicht erreichen")
                         // Sink is reachable > start simulation
                     } else {
@@ -122,12 +157,12 @@ class RoadViewScene(
                         symbol.textSize = 40.0
 
                         simulationRunning = true
+                        simulationResultText.visible = false
                         simulationStartNotice(null)
                         drawContainers.forEach { drawContainer ->
-                            drawContainer.first.children.forEach {
-                                it.visible = false
+                            drawContainer.configWindows.forEach { configWindow ->
+                                configWindow.visible = false
                             }
-                            drawContainer.second.visible = false
                         }
 
 
@@ -139,26 +174,37 @@ class RoadViewScene(
                                     .getWeight()
                             }
                         }
-                        sourcePaths.values.forEach { path ->
+                        sourcePathsByColor.values.flatMap { it.values }.forEach { path ->
                             println("path weight: ${pathWeight(path)}")
                         }
 
-                        val pathGraph = Graph().apply {
-                            sourcePaths.values.flatten().distinct().forEach { addPoint(it) }
-                        }
+                        val graphSourcesByLevelSource = levelSources.zip(graphSources).toMap()
+
                         simulationController?.stopSimulation()
                         simulationController = SimulationController(
                             level = level,
                             simulationLayer = simulationLayer,
                             transform = transform,
-                            visualGraph = pathGraph,
-                            sourcePaths = sourcePaths,
+                            visualGraph = graph,
+                            sourcePathsByColor = sourcePathsByColor,
+                            graphSourcesByLevelSource = graphSourcesByLevelSource,
+                            graphSinks = sink,
                             pixelsPerMeter = Constants.ROAD_VIEW_SIMULATION_PIXELS_PER_METER,
-                            onSimulationFinished = {
+                            onSimulationFinished = { result ->
                                 simulationRunning = false
+
+                                launch {
+                                    sceneContainer.changeTo {
+                                        ResultScene(
+                                            result = result,
+                                            roadGraph = this@RoadViewScene.graph,
+                                            roadLevel = this@RoadViewScene.level
+                                        )
+                                    }
+                                }
                             }
                         )
-                        simulationController.startSimulation()
+                        simulationController?.startSimulation()
                     }
                 }
             }
@@ -263,7 +309,6 @@ class RoadViewScene(
                     extension.mouseEnabled = true
                     symbol.text = "-"
                     symbol.textSize = 52.0
-
                 }
             }
         }

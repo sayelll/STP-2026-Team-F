@@ -23,12 +23,37 @@ object Constants {
     const val TRUCK_ACCELERATION = 7.0
     const val TRUCK_LENGTH = 8.0
 
+    // routing penalties and deadlock detection
+    const val OCCUPIED_EDGE_WEIGHT = 9999.0
+    const val DEADLOCK_THRESHOLD_SECONDS = 5.0
+    const val MIN_PROGRESS_PER_SECOND = 0.5
+
+    // vehicle following distances and tolerances
+    const val MIN_FOLLOWING_DISTANCE_IN_METERS = 2.0
+    const val POSITION_TOLERANCE_IN_METERS = 0.01
+
+    // intersection approach and queuing distances
+    const val INTERSECTION_APPROACH_DISTANCE_IN_METERS = 8.0
+    const val INTERSECTION_STOP_DISTANCE_IN_METERS = 7.5
+    const val INTERSECTION_EXIT_DISTANCE_IN_METERS = 4.0
+    const val INTERSECTION_BRAKING_BUFFER_IN_METERS = 20.0
+    const val INTERSECTION_QUEUE_JOIN_DISTANCE_IN_METERS = 5.0
+
+    // debug option
+    const val DEBUG_SIMULATION = false
+
+    // braking deceleration and physics
+    const val GRAVITY = 9.81
+    const val CAR_BRAKING_DECELERATION = 9.0
+    const val MOTORCYCLE_BRAKING_DECELERATION = 8.0
+    const val TRUCK_BRAKING_DECELERATION = 6.5
+
     // level storage locations
     val playableLevels: LevelJsonStore = LevelJsonStore("resources/levels/playableLevels.json")
     val savedLevels: LevelJsonStore = LevelJsonStore("resources/levels/savedLevels.json")
 
     // default image used when no road-detection input is supplied
-    const val ROAD_DETECTION_DEFAULT_IMAGE_PATH = "resources/roadExamples/road_with_levels2.png"
+    const val ROAD_DETECTION_DEFAULT_IMAGE_PATH = "resources/roadExamples/1source_2sinks.png"
 
     // real table size in centimeters; used to convert detected pixels into graph coordinates
     const val ROAD_DETECTION_TABLE_WIDTH_CM = 90.0
@@ -77,7 +102,7 @@ object Constants {
     // transition bridging between neighboring elevation levels
     const val ROAD_DETECTION_MAX_ELEVATION_TRANSITION_DISTANCE_CM = 3.0
     const val ROAD_DETECTION_MAX_ELEVATION_TRANSITION_FORWARD_ANGLE_DEGREES = 75.0
-    const val ROAD_DETECTION_MAX_ELEVATION_TRANSITION_DIRECTION_MISMATCH_DEGREES = 60.0
+    const val ROAD_DETECTION_MAX_ELEVATION_TRANSITION_DIRECTION_MISMATCH_DEGREES = 90.0
 
     // current road-detection resolution multiplier
     const val ROAD_DETECTION_RESOLUTION_FACTOR = 1.0
@@ -105,5 +130,20 @@ object Constants {
     const val ROAD_VIEW_ENDPOINT_ALIGNMENT_SCREEN_DISTANCE = 20.0
     const val ROAD_VIEW_ENDPOINT_ALIGNMENT_MAX_ANGLE_DEGREES = 45.0
     const val ROAD_VIEW_SIMULATION_PIXELS_PER_METER = 4.8
+
+    // Settings layout constants
+    const val SETTINGS_PADDING_X = 50.0
+    const val SETTINGS_PADDING_Y = 30.0
+    const val SETTINGS_TEXT_SIZE = 26.0
+    const val SETTINGS_LINE_HEIGHT = 4.0
+    const val SETTINGS_COLORBLIND_BUTTON_WIDTH = UI.BUTTON_WIDTH / 1.5
+    const val SETTINGS_WEATHER_BUTTON_WIDTH = UI.BUTTON_WIDTH / 3
+    const val SETTINGS_BUTTON_DIST = 15.0
+
+    // Friction coefficient named mu to stay consistent with mechanics
+    const val WEATHER_SUN = 1.0
+    const val WEATHER_RAIN = 0.5
+    const val WEATHER_SNOW = 0.2
+    var mu = WEATHER_SUN
 
 }

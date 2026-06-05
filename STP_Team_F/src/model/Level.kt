@@ -21,6 +21,7 @@ class Level(
         // Will be extended when Saving is implemented
 
     private var savedAt: String? = null
+    private var saveStateId: String? = null
 
     init {
         if (sources.isEmpty()) {
@@ -49,6 +50,12 @@ class Level(
 
     fun setSavedAt(value: String?) {
         savedAt = value
+    }
+
+    fun getSaveStateId(): String? = saveStateId
+
+    fun setSaveStateId(value: String?) {
+        saveStateId = value
     }
 
     fun attachGraph(graph: Graph) {
