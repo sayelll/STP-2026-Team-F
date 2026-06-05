@@ -22,7 +22,6 @@ import utils.Constants.GRAVITY
 import utils.Constants.INTERSECTION_APPROACH_DISTANCE_IN_METERS
 import utils.Constants.INTERSECTION_BRAKING_BUFFER_IN_METERS
 import utils.Constants.INTERSECTION_EXIT_DISTANCE_IN_METERS
-import utils.Constants.INTERSECTION_QUEUE_JOIN_DISTANCE_IN_METERS
 import utils.Constants.INTERSECTION_STOP_DISTANCE_IN_METERS
 import utils.Constants.MIN_FOLLOWING_DISTANCE_IN_METERS
 import utils.Constants.MIN_PROGRESS_PER_SECOND
@@ -99,12 +98,6 @@ class SimulationController(
     private var intersectionQueueJoinDistancesByType: Map<VehicleType, Double> = emptyMap()
 
     companion object {
-        private const val MIN_FOLLOWING_DISTANCE_IN_METERS = 2.0
-        private const val POSITION_TOLERANCE_IN_METERS = 0.01
-        private const val INTERSECTION_APPROACH_DISTANCE_IN_METERS = 8.0
-        private const val INTERSECTION_STOP_DISTANCE_IN_METERS = 7.5
-        private const val INTERSECTION_EXIT_DISTANCE_IN_METERS = 4.0
-        private const val INTERSECTION_BRAKING_BUFFER_IN_METERS = 20.0
         private const val INTERSECTION_QUEUE_JOIN_LOOKAHEAD_SECONDS = 1.0
         private const val FREE_INTERSECTION_BRAKING_FACTOR = 1.1
     }
@@ -417,8 +410,6 @@ class SimulationController(
         activeVehicles: List<Vehicle>,
         dtSec: Double
     ): RuleLimits {
-        level.getRoadNetwork().resetIntersectionStates()
-
         val speedLimits =
             calculateFollowingSpeedLimits(activeVehicles, dtSec).toMutableMap()
 
@@ -489,6 +480,11 @@ class SimulationController(
                 return@forEach
             }
 
+            val availableStoppingDistance =
+                upcomingIntersection.distance - stopDistanceBeforeIntersection
+
+            val brakingDeceleration = brakingDeceleration(vehicle)
+
             if (
                 roadNetwork.canEnterIntersection(
                     vehicle,
@@ -497,21 +493,23 @@ class SimulationController(
                     simulationElapsedTime
                 )
             ) {
+                calculateIntersectionBrakingSpeedLimit(
+                    availableStoppingDistance,
+                    brakingDeceleration * FREE_INTERSECTION_BRAKING_FACTOR,
+                    stopAtIntersection = false
+                )?.let { freeIntersectionLimit ->
+                    speedLimits[vehicle.getId()] = freeIntersectionLimit
+                }
                 return@forEach
             }
 
-            val availableStoppingDistance =
-                upcomingIntersection.distance - stopDistanceBeforeIntersection
+            speedLimits[vehicle.getId()] = calculateIntersectionBrakingSpeedLimit(
+                availableStoppingDistance,
+                brakingDeceleration,
+                stopAtIntersection = true
+            ) ?: 0.0
 
-            val brakingDeceleration = brakingDeceleration(vehicle)
-
-            speedLimits[vehicle.getId()] = if (availableStoppingDistance <= 0.0) {
-                0.0
-            } else {
-                sqrt(2.0 * brakingDeceleration * availableStoppingDistance)
-            }
-
-            if (!isAtIntersectionQueueJoinDistance(availableStoppingDistance)) {
+            if (!isAtIntersectionQueueJoinDistance(vehicle.getType(), availableStoppingDistance)) {
                 return@forEach
             }
 
@@ -535,12 +533,36 @@ class SimulationController(
         return speedLimits
     }
 
+    private fun calculateIntersectionBrakingSpeedLimit(
+        availableStoppingDistance: Double,
+        brakingDeceleration: Double,
+        stopAtIntersection: Boolean
+    ): Double? {
+        if (brakingDeceleration <= 0.0) return null
+        if (availableStoppingDistance <= 0.0) {
+            return if (stopAtIntersection) 0.0 else null
+        }
+
+        return sqrt(2.0 * brakingDeceleration * availableStoppingDistance)
+    }
 
     private fun isAtIntersectionQueueJoinDistance(
+        type: VehicleType,
         availableStoppingDistance: Double
     ): Boolean {
-        return availableStoppingDistance <=
-            metersToGraphDistance(INTERSECTION_QUEUE_JOIN_DISTANCE_IN_METERS)
+        val queueJoinDistance =
+            intersectionQueueJoinDistancesByType[type] ?: calculateIntersectionQueueJoinDistance(type)
+
+        return availableStoppingDistance <= queueJoinDistance
+    }
+
+    private fun calculateIntersectionQueueJoinDistancesByType(): Map<VehicleType, Double> {
+        return VehicleType.values().associateWith(::calculateIntersectionQueueJoinDistance)
+    }
+
+    private fun calculateIntersectionQueueJoinDistance(type: VehicleType): Double {
+        val maxSpeedMetersPerSecond = type.getSpeed() / 3.6
+        return metersToGraphDistance(maxSpeedMetersPerSecond * INTERSECTION_QUEUE_JOIN_LOOKAHEAD_SECONDS)
     }
 
     /**

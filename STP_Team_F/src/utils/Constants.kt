@@ -53,7 +53,7 @@ object Constants {
     val savedLevels: LevelJsonStore = LevelJsonStore("resources/levels/savedLevels.json")
 
     // default image used when no road-detection input is supplied
-    const val ROAD_DETECTION_DEFAULT_IMAGE_PATH = "resources/roadExamples/road_with_curves.jpg"
+    const val ROAD_DETECTION_DEFAULT_IMAGE_PATH = "resources/roadExamples/road_with_crossing.png"
 
     // real table size in centimeters; used to convert detected pixels into graph coordinates
     const val ROAD_DETECTION_TABLE_WIDTH_CM = 90.0
