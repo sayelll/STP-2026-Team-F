@@ -73,6 +73,8 @@
           "speed": 50.0,
           "acceleration": 2.0,
           "length": 4.0,
+          "timeDiff": 1.0,
+          "startSpeed": 30.0,
           "color": "red"
         }
       ],
@@ -111,6 +113,8 @@
           "speed": 50.0,
           "acceleration": 2.0,
           "length": 4.0,
+          "timeDiff": 1.0,
+          "startSpeed": 30.0,
           "color": "red"
         }
       ],
@@ -149,6 +153,8 @@
           "speed": 50.0,
           "acceleration": 2.0,
           "length": 4.0,
+          "timeDiff": 1.0,
+          "startSpeed": 30.0,
           "color": "red"
         }
       ],
@@ -187,6 +193,8 @@
           "speed": 50.0,
           "acceleration": 2.0,
           "length": 4.0,
+          "timeDiff": 1.0,
+          "startSpeed": 30.0,
           "color": "red"
         }
       ],
@@ -225,6 +233,8 @@
           "speed": 50.0,
           "acceleration": 2.0,
           "length": 4.0,
+          "timeDiff": 1.0,
+          "startSpeed": 30.0,
           "color": "red"
         }
       ],
@@ -263,6 +273,8 @@
           "speed": 50.0,
           "acceleration": 2.0,
           "length": 4.0,
+          "timeDiff": 1.0,
+          "startSpeed": 30.0,
           "color": "red"
         }
       ],
@@ -301,6 +313,8 @@
           "speed": 50.0,
           "acceleration": 2.0,
           "length": 4.0,
+          "timeDiff": 1.0,
+          "startSpeed": 30.0,
           "color": "red"
         }
       ],
@@ -339,6 +353,8 @@
           "speed": 50.0,
           "acceleration": 2.0,
           "length": 4.0,
+          "timeDiff": 1.0,
+          "startSpeed": 30.0,
           "color": "red"
         }
       ],
@@ -377,6 +393,8 @@
           "speed": 50.0,
           "acceleration": 2.0,
           "length": 4.0,
+          "timeDiff": 1.0,
+          "startSpeed": 30.0,
           "color": "red"
         }
       ],

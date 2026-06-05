@@ -123,192 +123,19 @@ private fun Container.drawSource(source: Source): Pair<Container, Container> {
     val directionDeg = source.getDirection()
     val root = container { }
 
-    /*
-    *
-    * New Container for this with Color Selection.
-    val spawnConfig= SourceConfigService(source,"Spawnrate").apply {
-        xy(5,25)
-    }
 
-     */
-
-    val redConfig = SourceConfigService(source, "red")
-    val blueConfig = SourceConfigService(source, "blue")
-    val yellowConfig = SourceConfigService(source, "yellow")
-    val greenConfig = SourceConfigService(source, "green")
-    ///
-    /// Window - Red
-    ///
-    val configWindowRed = root.container {
-        position(posX, posY - 90.0)
-        roundRect(
-            Size2D(160.0, 70.0),
-            RectCorners(8.0, 8.0, 8.0, 8.0),
-            Colors.LIGHTGRAY
-        )
-        addChild(redConfig)
-
-        visible = false
-    }
-    ///
-    /// Window - Blue
-    ///
-    val configWindowBlue = root.container {
-        position(posX, posY - 90.0)
-        roundRect(
-            Size2D(160.0, 70.0),
-            RectCorners(8.0, 8.0, 8.0, 8.0),
-            Colors.LIGHTGRAY
-        )
-        addChild(blueConfig)
-        visible = false
-    }
-    ///
-    /// Window - Yellow
-    ///
-    val configWindowYellow = root.container {
-        position(posX, posY - 90.0)
-        roundRect(
-            Size2D(160.0, 70.0),
-            RectCorners(8.0, 8.0, 8.0, 8.0),
-            Colors.LIGHTGRAY
-        )
-        addChild(yellowConfig)
-
-        visible = false
-    }
-    ///
-    /// Window - Green
-    ///
-    val configWindowGreen = root.container {
-        position(posX, posY - 90.0)
-        roundRect(
-            Size2D(160.0, 70.0),
-            RectCorners(8.0, 8.0, 8.0, 8.0),
-            Colors.LIGHTGRAY
-        )
-        addChild(greenConfig)
-
-        visible = false
-    }
-
-    ///
-    ///
-    ///
-
-    val configWindowColors = root.container {
-        position(posX, posY - 140.0)
-        roundRect(
-            Size2D(160.0, 45.0),
-            RectCorners(8.0, 8.0, 8.0, 8.0),
-            Colors.LIGHTGRAY
-        )
-
-        // Insert Spawnrate Config because deprecated
-        // addChild(spawnConfig)
-        // Kreis 1
-        circle(radius = 8.0) {
-            x = 20.0
-            y = 5.5
-            fill = Colors.RED
-
-            onClick {
-                configWindowRed.visible = !configWindowRed.visible
-                configWindowBlue.visible = false
-                configWindowGreen.visible = false
-                configWindowYellow.visible = false
-            }
-        }
-
-        // Kreis 2
-        circle(radius = 8.0) {
-            x = 55.0
-            y = 5.5
-            fill = Colors.BLUE
-
-            onClick {
-                configWindowBlue.visible = !configWindowBlue.visible
-                configWindowRed.visible = false
-                configWindowGreen.visible = false
-                configWindowYellow.visible = false
-            }
-        }
-
-        // Kreis 3
-        circle(radius = 8.0) {
-            x = 90.0
-            y = 5.5
-            fill = Colors.YELLOW
-
-            onClick {
-                configWindowYellow.visible = !configWindowYellow.visible
-                configWindowRed.visible = false
-                configWindowGreen.visible = false
-                configWindowBlue.visible = false
-            }
-        }
-
-        // Kreis 4
-        circle(radius = 8.0) {
-            x = 125.0
-            y = 5.5
-            fill = Colors.GREEN
-
-            onClick {
-                configWindowGreen.visible = !configWindowGreen.visible
-                configWindowRed.visible = false
-                configWindowBlue.visible = false
-                configWindowYellow.visible = false
-            }
-        }
-
-        spawnText=text("Spawnrate: " + source.getSpawnRate()) {
-            x = 20.0
-            y = 25.0
-            color = Colors.BLACK
-        }
-        text("+") {
-            x = 120.0
-            y = 25.0
-            color = Colors.BLACK
-
-            onClick {
-                source.setSpawnRate(source.getSpawnRate() + 0.5)
-                spawnText.text="Spawnrate: "+ source.getSpawnRate()
-            }
-        }
-        text("-") {
-            x = 140.0
-            y = 25.0
-            color = Colors.BLACK
-            onClick {
-                source.setSpawnRate((source.getSpawnRate() - 0.5).coerceAtLeast(0.0))
-
-                spawnText.text="Spawnrate: "+ source.getSpawnRate()
-            }
-        }
-        visible = false
-    }
+    val sourceConfig = SourceConfigService(source)
+    addChild(sourceConfig)
 
 
     root.container { drawNearestRoad(source, posX, posY, directionDeg) }
     root.container {
         renderSource(posX, posY, directionDeg)
         onClick {
-            configWindowColors.visible = !configWindowColors.visible
-            configWindowGreen.visible = false
-            configWindowRed.visible = false
-            configWindowBlue.visible = false
-            configWindowYellow.visible = false
-
-
-            redConfig.update()
-            blueConfig.update()
-            yellowConfig.update()
-            greenConfig.update()
+            sourceConfig.visible=!sourceConfig.visible
         }
     }
-    return Pair(root, configWindowColors)
+    return Pair(root, sourceConfig)
 }
 
 // Depending on the type and screen position, choose the right visual for the source or sink
