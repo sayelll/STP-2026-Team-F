@@ -41,7 +41,7 @@ class Vehicle(
         intersectionStopDistance: Double = 0.0,
         intersectionExitDistance: Double = 0.0,
         maxTravelDistance: Double? = null,
-        brakingDeceleration: Double = type.getAcceleration()
+        brakingDeceleration: Double = type.getMaxAcceleration()
     ) {
         if (path.isEmpty()) {
             currentSpeed = 0.0

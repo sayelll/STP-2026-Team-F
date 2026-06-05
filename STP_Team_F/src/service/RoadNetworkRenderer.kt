@@ -151,23 +151,6 @@ private fun Container.drawSource(source: Source): SourceDrawContainers {
 
     val typeWindowY = colorWindowY + colorWindowHeight + 5.0
 
-    val spawnConfig = SourceConfigService(source, "Spawnrate").apply {
-        xy(5, 25)
-    }
-    ///
-    /// RED
-    ///
-
-    val redCarConfig = SourceConfigService(source, "Red Cars", VehicleType.REDCAR).apply {
-        xy(5, 10)
-    }
-    val redBikeConfig = SourceConfigService(source, "Red Bikes", VehicleType.REDMOTORCYCLE).apply {
-        xy(5, 30)
-    }
-    val redTruckConfig = SourceConfigService(source, "Red Trucks", VehicleType.REDTRUCK).apply {
-        xy(5, 50)
-    }
-
     val sourceConfig = SourceConfigService(source)
     addChild(sourceConfig)
 
