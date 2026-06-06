@@ -1,6 +1,5 @@
 package controller
 
-import korlibs.korge.scene.sceneContainer
 import korlibs.korge.tests.ViewsForTesting
 import korlibs.korge.time.delay
 import korlibs.korge.view.Container
@@ -144,7 +143,7 @@ class SimulationControllerCurveTest : ViewsForTesting() {
             path = mutableListOf(route[1], route[2])
         )
 
-        assertEquals(0.0, controller.distanceAlongRouteToPoint(vehicle, route[0]), 0.000001)
+        assertEquals(0.0, controller.distanceAlongRouteToPoint(vehicle, route[0]) ?: -1.0, 0.000001)
         assertEquals(5.0, controller.distanceAlongRouteToPoint(vehicle, route[1]) ?: -1.0, 0.000001)
         assertEquals(10.0, controller.distanceAlongRouteToPoint(vehicle, route[2]) ?: -1.0, 0.000001)
         assertNull(controller.distanceAlongRouteToPoint(vehicle, offRoute))
@@ -259,7 +258,7 @@ class SimulationControllerCurveTest : ViewsForTesting() {
         graph: Graph,
         transform: service.GraphScreenTransform = createGraphScreenTransform(graph, 800, 600)
     ): SimulationController {
-        val simulationLayer = sceneContainer().container()
+        val simulationLayer = views.stage.container()
         return SimulationController(
             level = testLevel(Graph()),
             simulationLayer = simulationLayer,
@@ -276,7 +275,7 @@ class SimulationControllerCurveTest : ViewsForTesting() {
             sinks = listOf(Sink(500.0, 0.0, 0, "blue", 0, source.getGraph())),
             source = source
         )
-        val simulationLayer: Container = sceneContainer().container()
+        val simulationLayer: Container = views.stage.container()
         return SimulationController(
             level = level,
             simulationLayer = simulationLayer,

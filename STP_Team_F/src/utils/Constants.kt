@@ -11,22 +11,49 @@ object Constants {
     const val CAR_ACCELERATION = 6.0
     const val CAR_LENGTH = 4.0
 
+
     // motorcycle details
     const val MOTORCYCLE_SPEED = 110.0
     const val MOTORCYCLE_ACCELERATION = 10.0
     const val MOTORCYCLE_LENGTH = 2.0
+
 
     // truck details
     const val TRUCK_SPEED = 100.0
     const val TRUCK_ACCELERATION = 7.0
     const val TRUCK_LENGTH = 8.0
 
+    // routing penalties and deadlock detection
+    const val OCCUPIED_EDGE_WEIGHT = 9999.0
+    const val DEADLOCK_THRESHOLD_SECONDS = 5.0
+    const val MIN_PROGRESS_PER_SECOND = 0.5
+
+    // vehicle following distances and tolerances
+    const val MIN_FOLLOWING_DISTANCE_IN_METERS = 2.0
+    const val POSITION_TOLERANCE_IN_METERS = 0.01
+
+    // intersection approach and queuing distances
+    const val INTERSECTION_APPROACH_DISTANCE_IN_METERS = 8.0
+    const val INTERSECTION_STOP_DISTANCE_IN_METERS = 7.5
+    const val INTERSECTION_EXIT_DISTANCE_IN_METERS = 4.0
+    const val INTERSECTION_BRAKING_BUFFER_IN_METERS = 20.0
+    const val INTERSECTION_QUEUE_JOIN_DISTANCE_IN_METERS = 5.0
+
+    // debug option
+    const val DEBUG_SIMULATION = false
+
+    // braking deceleration and physics
+    const val GRAVITY = 9.81
+    const val CAR_BRAKING_DECELERATION = 9.0
+    const val MOTORCYCLE_BRAKING_DECELERATION = 8.0
+    const val TRUCK_BRAKING_DECELERATION = 6.5
+
     // level storage locations
     val playableLevels: LevelJsonStore = LevelJsonStore("resources/levels/playableLevels.json")
     val savedLevels: LevelJsonStore = LevelJsonStore("resources/levels/savedLevels.json")
 
     // default image used when no road-detection input is supplied
-    const val ROAD_DETECTION_DEFAULT_IMAGE_PATH = "resources/roadExamples/curve_example.jpeg"
+    const val ROAD_DETECTION_DEFAULT_IMAGE_PATH = "resources/roadExamples/road_with_crossing.png"
 
     // real table size in centimeters; used to convert detected pixels into graph coordinates
     const val ROAD_DETECTION_TABLE_WIDTH_CM = 90.0

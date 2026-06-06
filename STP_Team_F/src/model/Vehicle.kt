@@ -52,6 +52,7 @@ class Vehicle(
         moveAlongPath(dt, simulationTime, intersectionStopDistance, intersectionExitDistance, maxTravelDistance)
         checkArrivalAtDestination()
     }
+
     /*
     fun drive(parent: Container, pixelsPerMeter: Double = 1.0, transform: GraphScreenTransform): Container {
         val vehicleRenderer = VehicleRenderer(pixelsPerMeter, transform)
