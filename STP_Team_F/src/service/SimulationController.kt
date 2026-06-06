@@ -22,7 +22,6 @@ import utils.Constants.GRAVITY
 import utils.Constants.INTERSECTION_APPROACH_DISTANCE_IN_METERS
 import utils.Constants.INTERSECTION_BRAKING_BUFFER_IN_METERS
 import utils.Constants.INTERSECTION_EXIT_DISTANCE_IN_METERS
-import utils.Constants.INTERSECTION_QUEUE_JOIN_DISTANCE_IN_METERS
 import utils.Constants.INTERSECTION_STOP_DISTANCE_IN_METERS
 import utils.Constants.MIN_FOLLOWING_DISTANCE_IN_METERS
 import utils.Constants.MIN_PROGRESS_PER_SECOND
@@ -60,6 +59,27 @@ class SimulationController(
         val vehicleQueue: MutableList<VehicleType>
     )
 
+    private data class PointKey(
+        val x: Double,
+        val y: Double,
+        val elevation: Int
+    ) : Comparable<PointKey> {
+        override fun compareTo(other: PointKey): Int {
+            compareValuesBy(this, other, PointKey::elevation, PointKey::x, PointKey::y).let { result ->
+                if (result != 0) return result
+            }
+            return 0
+        }
+    }
+
+    private data class DirectedEdgeKey(
+        val start: PointKey,
+        val end: PointKey
+    )
+
+    private data class UndirectedEdgeKey(
+        val first: PointKey,
+        val second: PointKey
     internal data class CurveKey(val previous: Point, val current: Point, val next: Point)
 
     private data class CurveLimit(
@@ -85,7 +105,12 @@ class SimulationController(
     private var congestionOccurred = false
     private var deadlockOccurred = false
     private var totalVehiclesSpawned = 0
+    private var intersectionQueueJoinDistancesByType: Map<VehicleType, Double> = emptyMap()
 
+    companion object {
+        private const val INTERSECTION_QUEUE_JOIN_LOOKAHEAD_SECONDS = 1.0
+        private const val FREE_INTERSECTION_BRAKING_FACTOR = 1.1
+    }
     private val vehicleLastPositions = mutableMapOf<Int, Position>()
     private val vehicleStuckTimers = mutableMapOf<Int, Double>()
 
@@ -109,6 +134,8 @@ class SimulationController(
         val roadNetwork = level.getRoadNetwork()
 
         sourceStates.clear()
+        intersectionQueueJoinDistancesByType = calculateIntersectionQueueJoinDistancesByType()
+        printGraphDebugAnalysis(roadNetwork.getGraph() ?: visualGraph, roadNetwork)
         congestionOccurred = false
         deadlockOccurred = false
         totalVehiclesSpawned = 0
@@ -313,6 +340,76 @@ class SimulationController(
         }.toSet()
     }
 
+    private fun printGraphDebugAnalysis(graph: Graph, roadNetwork: model.RoadNetwork) {
+        val points = graph.getPoints()
+        val edges = graph.getEdges()
+        val intersections = points
+            .filter { roadNetwork.isIntersection(it) }
+            .sortedWith(compareBy<Point> { it.getElevation() }.thenBy { it.getX() }.thenBy { it.getY() })
+
+        println("Graph analysis: ${points.size} points, ${edges.size} edges")
+        println("Found ${intersections.size} intersections:")
+        intersections.forEachIndexed { index, intersection ->
+            println(
+                "  #${index + 1} ${formatPoint(intersection)} degree=${degreeOf(graph, intersection)}"
+            )
+        }
+
+        printDuplicateDirectedEdges(edges)
+        printDuplicateUndirectedEdges(edges)
+    }
+
+    private fun printDuplicateDirectedEdges(edges: List<model.Edge>) {
+        val duplicates = edges
+            .groupBy { DirectedEdgeKey(it.getStartPoint().toPointKey(), it.getEndPoint().toPointKey()) }
+            .filterValues { it.size > 1 }
+
+        println("Duplicate directed edge groups: ${duplicates.size}")
+        duplicates.forEach { (key, duplicateEdges) ->
+            println("  ${formatPointKey(key.start)} -> ${formatPointKey(key.end)} count=${duplicateEdges.size}")
+        }
+    }
+
+    private fun printDuplicateUndirectedEdges(edges: List<model.Edge>) {
+        val duplicates = edges
+            .groupBy { edge ->
+                val start = edge.getStartPoint().toPointKey()
+                val end = edge.getEndPoint().toPointKey()
+                if (start <= end) {
+                    UndirectedEdgeKey(start, end)
+                } else {
+                    UndirectedEdgeKey(end, start)
+                }
+            }
+            .filterValues { it.size > 1 }
+
+        println("Duplicate undirected edge groups: ${duplicates.size}")
+        duplicates.forEach { (key, duplicateEdges) ->
+            println("  ${formatPointKey(key.first)} <-> ${formatPointKey(key.second)} count=${duplicateEdges.size}")
+        }
+    }
+
+    private fun degreeOf(graph: Graph, point: Point): Int {
+        return graph.getEdges()
+            .count { it.getStartPoint() === point || it.getEndPoint() === point }
+    }
+
+    private fun Point.toPointKey(): PointKey {
+        return PointKey(getX(), getY(), getElevation())
+    }
+
+    private fun formatPoint(point: Point): String {
+        return formatPointKey(point.toPointKey())
+    }
+
+    private fun formatPointKey(point: PointKey): String {
+        return "(x=${formatDouble(point.x)}, y=${formatDouble(point.y)}, elevation=${point.elevation})"
+    }
+
+    private fun formatDouble(value: Double): String {
+        return "%.3f".format(value)
+    }
+
     // here all logical checks are applied to the vehicles one after the other.
     private data class RuleLimits(
         val speedLimits: Map<Int, Double>,
@@ -328,8 +425,6 @@ class SimulationController(
         activeVehicles: List<Vehicle>,
         dtSec: Double
     ): RuleLimits {
-        level.getRoadNetwork().resetIntersectionStates()
-
         val speedLimits =
             calculateFollowingSpeedLimits(activeVehicles, dtSec).toMutableMap()
 
@@ -406,6 +501,11 @@ class SimulationController(
                 return@forEach
             }
 
+            val availableStoppingDistance =
+                upcomingIntersection.distance - stopDistanceBeforeIntersection
+
+            val brakingDeceleration = brakingDeceleration(vehicle)
+
             if (
                 roadNetwork.canEnterIntersection(
                     vehicle,
@@ -414,21 +514,23 @@ class SimulationController(
                     simulationElapsedTime
                 )
             ) {
+                calculateIntersectionBrakingSpeedLimit(
+                    availableStoppingDistance,
+                    brakingDeceleration * FREE_INTERSECTION_BRAKING_FACTOR,
+                    stopAtIntersection = false
+                )?.let { freeIntersectionLimit ->
+                    speedLimits[vehicle.getId()] = freeIntersectionLimit
+                }
                 return@forEach
             }
 
-            val availableStoppingDistance =
-                upcomingIntersection.distance - stopDistanceBeforeIntersection
+            speedLimits[vehicle.getId()] = calculateIntersectionBrakingSpeedLimit(
+                availableStoppingDistance,
+                brakingDeceleration,
+                stopAtIntersection = true
+            ) ?: 0.0
 
-            val brakingDeceleration = brakingDeceleration(vehicle)
-
-            speedLimits[vehicle.getId()] = if (availableStoppingDistance <= 0.0) {
-                0.0
-            } else {
-                sqrt(2.0 * brakingDeceleration * availableStoppingDistance)
-            }
-
-            if (!isAtIntersectionQueueJoinDistance(availableStoppingDistance)) {
+            if (!isAtIntersectionQueueJoinDistance(vehicle.getType(), availableStoppingDistance)) {
                 return@forEach
             }
 
@@ -452,12 +554,36 @@ class SimulationController(
         return speedLimits
     }
 
+    private fun calculateIntersectionBrakingSpeedLimit(
+        availableStoppingDistance: Double,
+        brakingDeceleration: Double,
+        stopAtIntersection: Boolean
+    ): Double? {
+        if (brakingDeceleration <= 0.0) return null
+        if (availableStoppingDistance <= 0.0) {
+            return if (stopAtIntersection) 0.0 else null
+        }
+
+        return sqrt(2.0 * brakingDeceleration * availableStoppingDistance)
+    }
 
     private fun isAtIntersectionQueueJoinDistance(
+        type: VehicleType,
         availableStoppingDistance: Double
     ): Boolean {
-        return availableStoppingDistance <=
-            metersToGraphDistance(INTERSECTION_QUEUE_JOIN_DISTANCE_IN_METERS)
+        val queueJoinDistance =
+            intersectionQueueJoinDistancesByType[type] ?: calculateIntersectionQueueJoinDistance(type)
+
+        return availableStoppingDistance <= queueJoinDistance
+    }
+
+    private fun calculateIntersectionQueueJoinDistancesByType(): Map<VehicleType, Double> {
+        return VehicleType.values().associateWith(::calculateIntersectionQueueJoinDistance)
+    }
+
+    private fun calculateIntersectionQueueJoinDistance(type: VehicleType): Double {
+        val maxSpeedMetersPerSecond = type.getSpeed() / 3.6
+        return metersToGraphDistance(maxSpeedMetersPerSecond * INTERSECTION_QUEUE_JOIN_LOOKAHEAD_SECONDS)
     }
 
     /**

@@ -1145,6 +1145,7 @@ class RoadDetection(
      */
     private fun addRoadSegmentsToGraph(roadSegments: List<List<RoadPoint>>, graph: Graph) {
         val graphPoints = mutableListOf<Point>()
+        val addedEdges = mutableSetOf<Set<Point>>()
 
         /**
          * Finds an existing graph point near the detected road point or creates a new one.
@@ -1180,6 +1181,10 @@ class RoadDetection(
             return sqrt(dx * dx + dy * dy)
         }
 
+        fun undirectedEdgeKey(first: Point, second: Point): Set<Point> {
+            return setOf(first, second)
+        }
+
         // Each segment is already ordered from one graph node to another, so zipWithNext can safely create
         // edges within that segment without accidentally connecting independent roads.
         for (segment in roadSegments) {
@@ -1187,6 +1192,9 @@ class RoadDetection(
                 val startPoint = getOrCreateGraphPoint(startRoadPoint)
                 val endPoint = getOrCreateGraphPoint(endRoadPoint)
                 if (startPoint !== endPoint) {
+                    val edgeKey = undirectedEdgeKey(startPoint, endPoint)
+                    if (!addedEdges.add(edgeKey)) return@zipWithNext
+
                     val weight = distanceBetween(startPoint, endPoint)
                     graph.addEdge(Edge(startPoint, endPoint, weight, graph))
                 }
