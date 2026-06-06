@@ -29,7 +29,9 @@ import utils.Constants.MOTORCYCLE_BRAKING_DECELERATION
 import utils.Constants.OCCUPIED_EDGE_WEIGHT
 import utils.Constants.POSITION_TOLERANCE_IN_METERS
 import utils.Constants.TRUCK_BRAKING_DECELERATION
+import kotlin.math.abs
 import kotlin.math.min
+import kotlin.math.pow
 import kotlin.math.sqrt
 import kotlin.time.DurationUnit
 import utils.Constants.mu
@@ -78,10 +80,18 @@ class SimulationController(
     private data class UndirectedEdgeKey(
         val first: PointKey,
         val second: PointKey
+    internal data class CurveKey(val previous: Point, val current: Point, val next: Point)
+
+    private data class CurveLimit(
+        val point: Point,
+        val distanceMeters: Double,
+        val speedLimitMetersPerSecond: Double
     )
 
     private val activeVehicles = mutableListOf<Vehicle>()
     private val vehicleViews = mutableMapOf<Vehicle, Container>()
+    private val curveRadiusByKey = mutableMapOf<CurveKey, Double>()
+    private val curveKeysByVehicleId = mutableMapOf<Int, List<CurveKey>>()
     private val renderer = VehicleRenderer(pixelsPerMeter, transform)
 
     private var updater: CloseableCancellable? = null
@@ -104,6 +114,10 @@ class SimulationController(
     private val vehicleLastPositions = mutableMapOf<Int, Position>()
     private val vehicleStuckTimers = mutableMapOf<Int, Double>()
 
+    companion object {
+        private const val CURVE_LOOKAHEAD_BUFFER_IN_METERS = 20.0
+        private const val CURVE_AREA_EPSILON = 0.000001
+    }
 
     /**
      * Initializes and starts the simulation loop.
@@ -178,6 +192,7 @@ class SimulationController(
                         path = path.drop(1).toMutableList()
                     )
 
+                    assignCurveKeysToVehicle(vehicle, path)
                     activeVehicles.add(vehicle)
                     roadNetwork.addVehicle(vehicle)
                     totalVehiclesSpawned++
@@ -422,6 +437,12 @@ class SimulationController(
         intersectionSpeedLimits.forEach { (vehicleId, intersectionLimit) ->
             speedLimits[vehicleId] =
                 min(speedLimits[vehicleId] ?: intersectionLimit, intersectionLimit)
+        }
+
+        val curveSpeedLimits = calculateCurveSpeedLimits(activeVehicles)
+        curveSpeedLimits.forEach { (vehicleId, curveLimit) ->
+            speedLimits[vehicleId] =
+                min(speedLimits[vehicleId] ?: curveLimit, curveLimit)
         }
 
         // TODO: checkRightBeforeLeftRules(activeVehicles)
@@ -685,6 +706,129 @@ class SimulationController(
         return speedLimits
     }
 
+    internal fun curveRadius(previous: Point, current: Point, next: Point): Double? {
+        val a = previous.distanceTo(current)
+        val b = current.distanceTo(next)
+        val c = next.distanceTo(previous)
+        if (a <= 0.0 || b <= 0.0 || c <= 0.0) return null
+
+        val area = abs(
+            previous.getX() * (current.getY() - next.getY()) +
+                current.getX() * (next.getY() - previous.getY()) +
+                next.getX() * (previous.getY() - current.getY())
+        ) / 2.0
+        if (area < CURVE_AREA_EPSILON) return null
+
+        return (a * b * c) / (4.0 * area)
+    }
+
+    private fun cachedCurveRadius(previous: Point, current: Point, next: Point): Double? {
+        val key = CurveKey(previous, current, next)
+        curveRadiusByKey[key]?.let { return it }
+
+        val radius = curveRadius(previous, current, next) ?: return null
+        curveRadiusByKey[key] = radius
+        return radius
+    }
+
+    internal fun curveSpeedLimit(vehicle: Vehicle, radius: Double): Double {
+        if (radius <= 0.0) return 0.0
+
+        val vehicleMaximumSpeed = vehicle.getType().getSpeed() / 3.6
+        return min(vehicleMaximumSpeed, sqrt(mu * GRAVITY * radius))
+    }
+
+    internal fun distanceAlongRouteToPoint(vehicle: Vehicle, targetPoint: Point): Double? {
+        if (targetPoint === vehicle.getCurrentPoint()) {
+            return if (vehicle.getCurrentPosition().distanceTo(targetPoint) <= metersToGraphDistance(POSITION_TOLERANCE_IN_METERS)) {
+                0.0
+            } else {
+                null
+            }
+        }
+
+        var traveledDistance = 0.0
+        var segmentStart = vehicle.getCurrentPosition()
+        vehicle.getPath().forEach { waypoint ->
+            traveledDistance += segmentStart.distanceTo(waypoint)
+            if (waypoint === targetPoint) {
+                return traveledDistance
+            }
+            segmentStart = waypoint.toPosition()
+        }
+
+        return null
+    }
+
+    internal fun curveKeysForRoute(route: List<Point>): List<CurveKey> {
+        if (route.size < 3) return emptyList()
+
+        return route.windowed(3)
+            .mapNotNull { (previous, current, next) ->
+                cachedCurveRadius(previous, current, next)?.let { CurveKey(previous, current, next) }
+            }
+    }
+
+    private fun assignCurveKeysToVehicle(vehicle: Vehicle, route: List<Point>) {
+        curveKeysByVehicleId[vehicle.getId()] = curveKeysForRoute(route)
+    }
+
+    internal fun hasCurveKeysForVehicle(vehicleId: Int): Boolean {
+        return curveKeysByVehicleId.containsKey(vehicleId)
+    }
+
+    internal fun curveKeyCountForVehicle(vehicleId: Int): Int {
+        return curveKeysByVehicleId[vehicleId]?.size ?: 0
+    }
+
+    private fun findUpcomingCurveLimits(vehicle: Vehicle): List<CurveLimit> {
+        val vehicleMaximumSpeed = vehicle.getType().getSpeed() / 3.6
+
+        return curveKeysByVehicleId[vehicle.getId()]
+            .orEmpty()
+            .mapNotNull { key ->
+                val radiusGraphDistance = curveRadiusByKey[key] ?: return@mapNotNull null
+                val distanceGraph = distanceAlongRouteToPoint(vehicle, key.current) ?: return@mapNotNull null
+                val radiusMeters = graphDistanceToMeters(radiusGraphDistance)
+                val speedLimit = curveSpeedLimit(vehicle, radiusMeters)
+                if (speedLimit >= vehicleMaximumSpeed) return@mapNotNull null
+
+                CurveLimit(
+                    point = key.current,
+                    distanceMeters = graphDistanceToMeters(distanceGraph),
+                    speedLimitMetersPerSecond = speedLimit
+                )
+            }
+            .sortedBy { it.distanceMeters }
+    }
+
+    private fun calculateCurveSpeedLimits(activeVehicles: List<Vehicle>): Map<Int, Double> {
+        val speedLimits = mutableMapOf<Int, Double>()
+
+        activeVehicles.forEach { vehicle ->
+            val brakingDeceleration = brakingDeceleration(vehicle)
+            if (brakingDeceleration <= 0.0) return@forEach
+
+            val brakingDistance = vehicle.getCurrentSpeed().pow(2.0) / (2.0 * brakingDeceleration)
+            val lookaheadDistance = brakingDistance + CURVE_LOOKAHEAD_BUFFER_IN_METERS
+            val speedLimit = findUpcomingCurveLimits(vehicle)
+                .asSequence()
+                .filter { it.distanceMeters <= lookaheadDistance }
+                .map { curveLimit ->
+                    sqrt(
+                        curveLimit.speedLimitMetersPerSecond.pow(2.0) +
+                            2.0 * brakingDeceleration * curveLimit.distanceMeters
+                    )
+                }
+                .minOrNull()
+                ?: return@forEach
+
+            speedLimits[vehicle.getId()] = speedLimit
+        }
+
+        return speedLimits
+    }
+
     /**
      * Calculates the maximum travel distances between vehicles.
      * Input: The active vehicles.
@@ -903,6 +1047,12 @@ class SimulationController(
         return transform.graphDistance(meters * pixelsPerMeter)
     }
 
+    internal fun graphDistanceToMeters(graphDistance: Double): Double {
+        val graphDistancePerMeter = metersToGraphDistance(1.0)
+        require(graphDistancePerMeter > 0.0) { "Graph distance scale must be positive." }
+        return graphDistance / graphDistancePerMeter
+    }
+
     private fun isSimulationFinished() =
         sourceStates.all { sourceState ->
             sourceState.spawnCount >= sourceState.maxSpawnCount ||
@@ -929,6 +1079,8 @@ class SimulationController(
         }
 
         activeVehicles.clear()
+        curveRadiusByKey.clear()
+        curveKeysByVehicleId.clear()
         level.getRoadNetwork().resetIntersectionStates()
 
         vehicleLastPositions.clear()
@@ -952,6 +1104,7 @@ class SimulationController(
      */
     fun removeVehicle(vehicle: Vehicle) {
         activeVehicles.remove(vehicle)
+        curveKeysByVehicleId.remove(vehicle.getId())
 
         if (DEBUG_SIMULATION) {
             println("Vehicle removed! ID: ${vehicle.getId()}. Remaining vehicles: ${activeVehicles.size}")

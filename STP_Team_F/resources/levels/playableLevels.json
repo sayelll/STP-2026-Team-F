@@ -100,7 +100,7 @@
   },
   {
     "id": 2,
-    "description": "Hier gibt es mehr Quellen, die gleichzeitig Autos produzieren.",
+    "description": "Der Kurven-Test",
     "sinks": [
       {
         "x": 1080.0,
