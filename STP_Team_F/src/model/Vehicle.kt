@@ -43,7 +43,7 @@ class Vehicle(
         maxTravelDistance: Double? = null,
         brakingDeceleration: Double = type.getAcceleration()
     ) {
-        releaseOccupiedIntersectionIfCleared(simulationTime, intersectionExitDistance)
+        releaseOccupiedIntersectionsIfCleared(simulationTime, intersectionExitDistance)
 
         if (path.isEmpty()) {
             currentSpeed = 0.0
@@ -52,7 +52,7 @@ class Vehicle(
 
         updateSpeed(dt, speedLimit, brakingDeceleration)
         moveAlongPath(dt, simulationTime, intersectionStopDistance, intersectionExitDistance, maxTravelDistance)
-        releaseOccupiedIntersectionIfCleared(simulationTime, intersectionExitDistance)
+        releaseOccupiedIntersectionsIfCleared(simulationTime, intersectionExitDistance)
         checkArrivalAtDestination()
     }
 

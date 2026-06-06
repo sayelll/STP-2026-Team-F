@@ -80,6 +80,7 @@ class SimulationController(
     private data class UndirectedEdgeKey(
         val first: PointKey,
         val second: PointKey
+    )
     internal data class CurveKey(val previous: Point, val current: Point, val next: Point)
 
     private data class CurveLimit(
@@ -110,14 +111,11 @@ class SimulationController(
     companion object {
         private const val INTERSECTION_QUEUE_JOIN_LOOKAHEAD_SECONDS = 1.0
         private const val FREE_INTERSECTION_BRAKING_FACTOR = 1.1
-    }
-    private val vehicleLastPositions = mutableMapOf<Int, Position>()
-    private val vehicleStuckTimers = mutableMapOf<Int, Double>()
-
-    companion object {
         private const val CURVE_LOOKAHEAD_BUFFER_IN_METERS = 20.0
         private const val CURVE_AREA_EPSILON = 0.000001
     }
+    private val vehicleLastPositions = mutableMapOf<Int, Position>()
+    private val vehicleStuckTimers = mutableMapOf<Int, Double>()
 
     /**
      * Initializes and starts the simulation loop.
