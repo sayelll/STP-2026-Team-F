@@ -31,7 +31,6 @@ import utils.Constants
 import utils.UI
 import utils.renderSink
 import utils.renderSource
-import javax.xml.crypto.dsig.Transform
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.max
@@ -394,7 +393,7 @@ fun Container.refreshConnectionWarnings(
     }
 
     // Generate warning sign for dead ends
-    val deadEnds = graph.getDeadEndsPoints(graphSources, graphSinks)
+    val deadEnds = graph.getOpenRoads(graphSources, graphSinks)
     deadEnds.forEach { point ->
         drawConnectionWarning(transform.screenX(point.getX()), transform.screenY(point.getY()))
     }
@@ -431,7 +430,7 @@ private fun Container.drawConnectionWarning(posX: Double, posY: Double) {
         when {
             // ScreenEdgePoints
             posY == 0.0 && posX <= screenWidth / 2 -> xy(posX + textSize, posY + textSize / 2)
-            posY == 0.0 && screenWidth / 2 < posX -> xy(posX - textSize, posY - textSize / 2)
+            posY == 0.0 && screenWidth / 2 < posX -> xy(posX - textSize, posY + textSize / 2)
 
             posX == screenWidth && posY <= screenHeight / 2 -> xy(posX - textSize / 2, posY + textSize)
             posX == screenWidth && screenHeight / 2 < posY -> xy(posX - textSize / 2, posY - textSize)

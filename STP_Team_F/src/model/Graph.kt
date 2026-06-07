@@ -811,7 +811,7 @@ class Graph(
         return Pair(unconnectedSources, unreachableSinks)
     }
 
-    fun getDeadEndsPoints(sources: List<Source>, sinks: List<Sink>): List<Point> {
+    fun getOpenRoads(sources: List<Source>, sinks: List<Sink>): List<Point> {
         val endpointNeighbors = (sources + sinks)
             .mapNotNull { findNearestGraphPointOrNull(it) }
             .toSet()
