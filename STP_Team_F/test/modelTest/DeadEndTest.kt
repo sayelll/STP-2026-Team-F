@@ -46,8 +46,8 @@ class DeadEndTest {
         val a = Point(0.0, 0.0, 0, graph)
         val b = Point(10.0, 0.0, 0, graph)
         val c = Point(20.0, 0.0, 0, graph)
-        Edge(a, b, 10.0, graph)
-        Edge(b, c, 10.0, graph)
+        graph.addEdge(Edge(a, b, 10.0, graph))
+        graph.addEdge(Edge(b, c, 10.0, graph))
 
         val deadEnds = graph.getDeadEndsPoints(emptyList(), emptyList())
         assertTrue(deadEnds.contains(c))
@@ -60,8 +60,8 @@ class DeadEndTest {
         val a = Point(0.0, 0.0, 0, graph)
         val b = Point(10.0, 0.0, 0, graph)
         val c = Point(20.0, 0.0, 0, graph)
-        Edge(a, b, 10.0, graph)
-        Edge(b, c, 10.0, graph)
+        graph.addEdge(Edge(a, b, 10.0, graph))
+        graph.addEdge(Edge(b, c, 10.0, graph))
 
         assertFalse(graph.getDeadEndsPoints(emptyList(), emptyList()).contains(b))
     }
@@ -73,8 +73,8 @@ class DeadEndTest {
         val a = Point(0.0, 0.0, 0, graph)
         val b = Point(10.0, 0.0, 0, graph)
         val c = Point(20.0, 0.0, 0, graph)
-        Edge(a, b, 10.0, graph)
-        Edge(b, c, 10.0, graph)
+        graph.addEdge(Edge(a, b, 10.0, graph))
+        graph.addEdge(Edge(b, c, 10.0, graph))
 
         assertTrue(graph.getDeadEndsPoints(emptyList(), emptyList()).contains(a))
     }
@@ -86,9 +86,9 @@ class DeadEndTest {
         val a = Point(0.0, 0.0, 0, graph)
         val b = Point(10.0, 0.0, 0, graph)
         val c = Point(10.0, 10.0, 0, graph)
-        Edge(a, b, 10.0, graph)
-        Edge(b, c, 10.0, graph)
-        Edge(c, a, 10.0, graph)
+        graph.addEdge(Edge(a, b, 10.0, graph))
+        graph.addEdge(Edge(b, c, 10.0, graph))
+        graph.addEdge(Edge(c, a, 10.0, graph))
 
         assertTrue(graph.getDeadEndsPoints(emptyList(), emptyList()).isEmpty())
     }
@@ -101,9 +101,9 @@ class DeadEndTest {
         val tip1 = Point(0.0, 10.0, 0, graph)
         val tip2 = Point(20.0, 10.0, 0, graph)
         val tip3 = Point(10.0, 20.0, 0, graph)
-        Edge(tip1, junction, 10.0, graph)
-        Edge(junction, tip2, 10.0, graph)
-        Edge(junction, tip3, 10.0, graph)
+        graph.addEdge(Edge(tip1, junction, 10.0, graph))
+        graph.addEdge(Edge(junction, tip2, 10.0, graph))
+        graph.addEdge(Edge(junction, tip3, 10.0, graph))
 
         val deadEnds = graph.getDeadEndsPoints(emptyList(), emptyList())
         assertTrue(deadEnds.contains(tip1))
@@ -120,9 +120,9 @@ class DeadEndTest {
         val tip1 = Point(0.0, 10.0, 0, graph)
         val tip2 = Point(20.0, 10.0, 0, graph)
         val tip3 = Point(10.0, 20.0, 0, graph)
-        Edge(tip1, junction, 10.0, graph)
-        Edge(junction, tip2, 10.0, graph)
-        Edge(junction, tip3, 10.0, graph)
+        graph.addEdge(Edge(tip1, junction, 10.0, graph))
+        graph.addEdge(Edge(junction, tip2, 10.0, graph))
+        graph.addEdge(Edge(junction, tip3, 10.0, graph))
 
         assertEquals(3, graph.getDeadEndsPoints(emptyList(), emptyList()).size)
     }
@@ -135,9 +135,9 @@ class DeadEndTest {
         val a = Point(0.0, 10.0, 0, graph)
         val b = Point(20.0, 10.0, 0, graph)
         val c = Point(10.0, 20.0, 0, graph)
-        Edge(junction, a, 10.0, graph)
-        Edge(junction, b, 10.0, graph)
-        Edge(junction, c, 10.0, graph)
+        graph.addEdge(Edge(junction, a, 10.0, graph))
+        graph.addEdge(Edge(junction, b, 10.0, graph))
+        graph.addEdge(Edge(junction, c, 10.0, graph))
 
         assertFalse(graph.getDeadEndsPoints(emptyList(), emptyList()).contains(junction))
     }
@@ -150,9 +150,9 @@ class DeadEndTest {
         val a = Point(0.0, 10.0, 0, graph)
         val b = Point(20.0, 10.0, 0, graph)
         val c = Point(10.0, 20.0, 0, graph)
-        Edge(a, junction, 10.0, graph)
-        Edge(b, junction, 10.0, graph)
-        Edge(c, junction, 10.0, graph)
+        graph.addEdge(Edge(a, junction, 10.0, graph))
+        graph.addEdge(Edge(b, junction, 10.0, graph))
+        graph.addEdge(Edge(c, junction, 10.0, graph))
 
         assertFalse(graph.getDeadEndsPoints(emptyList(), emptyList()).contains(junction))
     }
@@ -163,7 +163,7 @@ class DeadEndTest {
         val graph = Graph()
         val source = makeSource(graph)
         val a = Point(10.0, 0.0, 0, graph)
-        Edge(source, a, 10.0, graph)
+        graph.addEdge(Edge(source, a, 10.0, graph))
 
         assertFalse(graph.getDeadEndsPoints(listOf(source), emptyList()).contains(source))
     }
@@ -174,7 +174,7 @@ class DeadEndTest {
         val graph = Graph()
         val a = Point(0.0, 0.0, 0, graph)
         val sink = makeSink(10.0, graph)
-        Edge(a, sink, 10.0, graph)
+        graph.addEdge(Edge(a, sink, 10.0, graph))
 
         assertFalse(graph.getDeadEndsPoints(emptyList(), listOf(sink)).contains(sink))
     }
@@ -186,8 +186,8 @@ class DeadEndTest {
         val source = makeSource(graph)
         val a = Point(10.0, 0.0, 0, graph)
         val sink = makeSink(20.0, graph)
-        Edge(source, a, 10.0, graph)
-        Edge(a, sink, 10.0, graph)
+        graph.addEdge(Edge(source, a, 10.0, graph))
+        graph.addEdge(Edge(a, sink, 10.0, graph))
 
         assertTrue(graph.getDeadEndsPoints(listOf(source), listOf(sink)).isEmpty())
     }
@@ -200,9 +200,9 @@ class DeadEndTest {
         val junction = Point(10.0, 0.0, 0, graph)
         val deadTip = Point(10.0, 10.0, 0, graph)
         val sink = makeSink(20.0, graph)
-        Edge(source, junction, 10.0, graph)
-        Edge(junction, deadTip, 10.0, graph)   // Sackgasse
-        Edge(junction, sink, 10.0, graph)       // gültiger Pfad
+        graph.addEdge(Edge(source, junction, 10.0, graph))
+        graph.addEdge(Edge(junction, deadTip, 10.0, graph))   // Sackgasse
+        graph.addEdge(Edge(junction, sink, 10.0, graph))       // gültiger Pfad
 
         val deadEnds = graph.getDeadEndsPoints(listOf(source), listOf(sink))
         assertTrue(deadEnds.contains(deadTip))
