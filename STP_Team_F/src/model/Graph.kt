@@ -817,9 +817,11 @@ class Graph(
             .toSet()
 
         return points
+            // filter special cases
             .filter { it !is Source && it !is Sink }
             .filter { it !in endpointNeighbors }
             .filter { point -> !isIntersection(point) }
+            // filter endPoint
             .filter { point ->
                 val hasOutgoing = edges.any { it.getStartPoint() == point }
                 val hasIncoming = edges.any { it.getEndPoint() == point }

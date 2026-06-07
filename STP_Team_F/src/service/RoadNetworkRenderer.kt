@@ -399,45 +399,26 @@ fun Container.refreshConnectionWarnings(
         drawConnectionWarning(transform.screenX(point.getX()), transform.screenY(point.getY()))
     }
 
-    // Generate warning sign for unvalid sinks / sources
+    // Generate warning sign for invalid sinks / sources
     val maxEndpointDistance = transform.graphDistance(
         Constants.ROAD_VIEW_ENDPOINT_ALIGNMENT_SCREEN_DISTANCE
     )
     val maxEndpointAngleDifference = Constants.ROAD_VIEW_ENDPOINT_ALIGNMENT_MAX_ANGLE_DEGREES
-    val sourcesAreValid = graphSources.all { source ->
-        graph.isEndpointCloseToRoadAndAligned(
+    graphSources.forEach { source ->
+        if (!graph.isEndpointCloseToRoadAndAligned(
             endpoint = source,
             directionDegrees = source.getDirection(),
             maxDistance = maxEndpointDistance,
             maxAngleDifferenceDegrees = maxEndpointAngleDifference
-        )
+        )) drawConnectionWarning(source.getScreenX(), source.getScreenY())
     }
-    val sinksAreValid = graphSinks.all { graphSink ->
-        graph.isEndpointCloseToRoadAndAligned(
+    graphSinks.forEach { graphSink ->
+        if (!graph.isEndpointCloseToRoadAndAligned(
             endpoint = graphSink,
             directionDegrees = sinkDirectionDegrees(graphSink),
             maxDistance = maxEndpointDistance,
             maxAngleDifferenceDegrees = maxEndpointAngleDifference
-        )
-    }
-    // write warnsign on invalid sources / sinks
-    if (!sourcesAreValid || !sinksAreValid) {
-        graphSources.forEach { source ->
-            if (!graph.isEndpointCloseToRoadAndAligned(
-                endpoint = source,
-                directionDegrees = source.getDirection(),
-                maxDistance = maxEndpointDistance,
-                maxAngleDifferenceDegrees = maxEndpointAngleDifference
-            )) drawConnectionWarning(source.getScreenX(), source.getScreenY())
-        }
-        graphSinks.forEach { graphSink ->
-            if (!graph.isEndpointCloseToRoadAndAligned(
-                endpoint = graphSink,
-                directionDegrees = sinkDirectionDegrees(graphSink),
-                maxDistance = maxEndpointDistance,
-                maxAngleDifferenceDegrees = maxEndpointAngleDifference
-            )) drawConnectionWarning(graphSink.getScreenX(), graphSink.getScreenY())
-        }
+        )) drawConnectionWarning(graphSink.getScreenX(), graphSink.getScreenY())
     }
 }
 
