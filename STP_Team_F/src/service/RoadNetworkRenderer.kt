@@ -386,16 +386,16 @@ fun Container.refreshConnectionWarnings(
     // Generate warning sign for unconnected source/sink
     val (unconnectedSources, unreachableSinks) = graph.getUnconnectedEndpoints(graphSources, graphSinks)
     graphSources.forEach { graphSource ->
-        if (graphSource in unconnectedSources) drawConnectionWarning(graphSource.getScreenX(), graphSource.getScreenY())
+        if (graphSource in unconnectedSources) drawWarningSign(graphSource.getScreenX(), graphSource.getScreenY())
     }
     graphSinks.forEach { graphSink ->
-        if (graphSink in unreachableSinks) drawConnectionWarning(graphSink.getScreenX(), graphSink.getScreenY())
+        if (graphSink in unreachableSinks) drawWarningSign(graphSink.getScreenX(), graphSink.getScreenY())
     }
 
     // Generate warning sign for dead ends
     val deadEnds = graph.getOpenRoads(graphSources, graphSinks)
     deadEnds.forEach { point ->
-        drawConnectionWarning(transform.screenX(point.getX()), transform.screenY(point.getY()))
+        drawWarningSign(transform.screenX(point.getX()), transform.screenY(point.getY()))
     }
 
     // Generate warning sign for invalid sinks / sources
@@ -409,7 +409,7 @@ fun Container.refreshConnectionWarnings(
             directionDegrees = source.getDirection(),
             maxDistance = maxEndpointDistance,
             maxAngleDifferenceDegrees = maxEndpointAngleDifference
-        )) drawConnectionWarning(source.getScreenX(), source.getScreenY())
+        )) drawWarningSign(source.getScreenX(), source.getScreenY())
     }
     graphSinks.forEach { graphSink ->
         if (!graph.isEndpointCloseToRoadAndAligned(
@@ -417,18 +417,18 @@ fun Container.refreshConnectionWarnings(
             directionDegrees = sinkDirectionDegrees(graphSink),
             maxDistance = maxEndpointDistance,
             maxAngleDifferenceDegrees = maxEndpointAngleDifference
-        )) drawConnectionWarning(graphSink.getScreenX(), graphSink.getScreenY())
+        )) drawWarningSign(graphSink.getScreenX(), graphSink.getScreenY())
     }
 }
 
-private fun Container.drawConnectionWarning(posX: Double, posY: Double) {
+private fun Container.drawWarningSign(posX: Double, posY: Double) {
     val warningSignSize = 24
     val screenWidth = UI.WINDOW_WIDTH * UI.SCALE
     val screenHeight = UI.WINDOW_HEIGHT * UI.SCALE
 
     text("!", warningSignSize, Colors.RED, alignment = TextAlignment.MIDDLE_CENTER) {
         when {
-            // ScreenEdgePoints
+            // Point on screen edge
             posY == 0.0 && posX <= screenWidth / 2 -> xy(posX + textSize, posY + textSize / 2)
             posY == 0.0 && screenWidth / 2 < posX -> xy(posX - textSize, posY + textSize / 2)
 
@@ -441,11 +441,11 @@ private fun Container.drawConnectionWarning(posX: Double, posY: Double) {
             posX == 0.0 && screenHeight / 2 <= posY -> xy(posX + textSize / 2, posY - textSize)
             posX == 0.0 && posY <= screenHeight / 2 -> xy(posX + textSize / 2, posY + textSize)
 
-            // Source near top edge
+            // Point near top edge
             0.0 < posY && posY <= textSize && posX <= screenWidth / 2 -> xy(posX + textSize, posY)
             0.0 < posY && posY <= textSize && screenWidth / 2 < posX -> xy(posX - textSize, posY)
 
-            // Else case for source
+            // Else case
             else -> xy(posX, posY - textSize)
         }
     }
