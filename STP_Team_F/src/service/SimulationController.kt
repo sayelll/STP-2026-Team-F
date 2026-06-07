@@ -133,7 +133,9 @@ class SimulationController(
 
         sourceStates.clear()
         intersectionQueueJoinDistancesByType = calculateIntersectionQueueJoinDistancesByType()
-        printGraphDebugAnalysis(roadNetwork.getGraph() ?: visualGraph, roadNetwork)
+        if (DEBUG_SIMULATION) {
+            printGraphDebugAnalysis(roadNetwork.getGraph() ?: visualGraph, roadNetwork)
+        }
         congestionOccurred = false
         deadlockOccurred = false
         totalVehiclesSpawned = 0
