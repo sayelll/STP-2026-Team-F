@@ -70,8 +70,7 @@ data class GraphVals(
 )
 
 data class SourceDrawContainers(
-    val root: Container,
-    val configWindows: List<Container>
+    val root: Container, val configWindows: List<Container>
 )
 
 fun Container.startLevel(
@@ -211,9 +210,7 @@ private fun Container.drawSource(source: Source): SourceDrawContainers {
     val configWindowRed = root.container {
         position(configWindowX, typeWindowY)
         roundRect(
-            Size2D(160.0, 70.0),
-            RectCorners(8.0, 8.0, 8.0, 8.0),
-            Colors.LIGHTGRAY
+            Size2D(160.0, 70.0), RectCorners(8.0, 8.0, 8.0, 8.0), Colors.LIGHTGRAY
         )
 
         addChild(redCarConfig)
@@ -228,9 +225,7 @@ private fun Container.drawSource(source: Source): SourceDrawContainers {
     val configWindowBlue = root.container {
         position(configWindowX, typeWindowY)
         roundRect(
-            Size2D(160.0, 70.0),
-            RectCorners(8.0, 8.0, 8.0, 8.0),
-            Colors.LIGHTGRAY
+            Size2D(160.0, 70.0), RectCorners(8.0, 8.0, 8.0, 8.0), Colors.LIGHTGRAY
         )
         addChild(blueCarConfig)
         addChild(blueBikeConfig)
@@ -244,9 +239,7 @@ private fun Container.drawSource(source: Source): SourceDrawContainers {
     val configWindowYellow = root.container {
         position(configWindowX, typeWindowY)
         roundRect(
-            Size2D(160.0, 70.0),
-            RectCorners(8.0, 8.0, 8.0, 8.0),
-            Colors.LIGHTGRAY
+            Size2D(160.0, 70.0), RectCorners(8.0, 8.0, 8.0, 8.0), Colors.LIGHTGRAY
         )
         addChild(yellowCarConfig)
         addChild(yellowBikeConfig)
@@ -260,9 +253,7 @@ private fun Container.drawSource(source: Source): SourceDrawContainers {
     val configWindowGreen = root.container {
         position(configWindowX, typeWindowY)
         roundRect(
-            Size2D(160.0, 70.0),
-            RectCorners(8.0, 8.0, 8.0, 8.0),
-            Colors.LIGHTGRAY
+            Size2D(160.0, 70.0), RectCorners(8.0, 8.0, 8.0, 8.0), Colors.LIGHTGRAY
         )
         addChild(greenCarConfig)
         addChild(greenBikeConfig)
@@ -278,9 +269,7 @@ private fun Container.drawSource(source: Source): SourceDrawContainers {
     val configWindowColors = root.container {
         position(configWindowX, colorWindowY)
         roundRect(
-            Size2D(160.0, 45.0),
-            RectCorners(8.0, 8.0, 8.0, 8.0),
-            Colors.LIGHTGRAY
+            Size2D(160.0, 45.0), RectCorners(8.0, 8.0, 8.0, 8.0), Colors.LIGHTGRAY
         )
         addChild(spawnConfig)
 
@@ -384,25 +373,18 @@ private fun Container.drawSource(source: Source): SourceDrawContainers {
         }
     }
     return SourceDrawContainers(
-        root = root,
-        configWindows = listOf(
-            configWindowColors,
-            configWindowRed,
-            configWindowBlue,
-            configWindowYellow,
-            configWindowGreen
+        root = root, configWindows = listOf(
+            configWindowColors, configWindowRed, configWindowBlue, configWindowYellow, configWindowGreen
         )
     )
 }
 
 fun Container.refreshConnectionWarnings(
-    graphSources: List<Source>,
-    graphSinks: List<Sink>,
-    graph: Graph,
-    transform: GraphScreenTransform
+    graphSources: List<Source>, graphSinks: List<Sink>, graph: Graph, transform: GraphScreenTransform
 ) {
     removeChildren()
-    // Generate warning sign for invalid source/sink
+
+    // Generate warning sign for unconnected source/sink
     val (unconnectedSources, unreachableSinks) = graph.getUnconnectedEndpoints(graphSources, graphSinks)
     graphSources.forEach { graphSource ->
         if (graphSource in unconnectedSources) drawConnectionWarning(graphSource.getScreenX(), graphSource.getScreenY())
@@ -410,10 +392,52 @@ fun Container.refreshConnectionWarnings(
     graphSinks.forEach { graphSink ->
         if (graphSink in unreachableSinks) drawConnectionWarning(graphSink.getScreenX(), graphSink.getScreenY())
     }
+
     // Generate warning sign for dead ends
     val deadEnds = graph.getDeadEndsPoints(graphSources, graphSinks)
     deadEnds.forEach { point ->
         drawConnectionWarning(transform.screenX(point.getX()), transform.screenY(point.getY()))
+    }
+
+    // Generate warning sign for unvalid sinks / sources
+    val maxEndpointDistance = transform.graphDistance(
+        Constants.ROAD_VIEW_ENDPOINT_ALIGNMENT_SCREEN_DISTANCE
+    )
+    val maxEndpointAngleDifference = Constants.ROAD_VIEW_ENDPOINT_ALIGNMENT_MAX_ANGLE_DEGREES
+    val sourcesAreValid = graphSources.all { source ->
+        graph.isEndpointCloseToRoadAndAligned(
+            endpoint = source,
+            directionDegrees = source.getDirection(),
+            maxDistance = maxEndpointDistance,
+            maxAngleDifferenceDegrees = maxEndpointAngleDifference
+        )
+    }
+    val sinksAreValid = graphSinks.all { graphSink ->
+        graph.isEndpointCloseToRoadAndAligned(
+            endpoint = graphSink,
+            directionDegrees = sinkDirectionDegrees(graphSink),
+            maxDistance = maxEndpointDistance,
+            maxAngleDifferenceDegrees = maxEndpointAngleDifference
+        )
+    }
+    // write warnsign on invalid sources / sinks
+    if (!sourcesAreValid || !sinksAreValid) {
+        graphSources.forEach { source ->
+            if (!graph.isEndpointCloseToRoadAndAligned(
+                endpoint = source,
+                directionDegrees = source.getDirection(),
+                maxDistance = maxEndpointDistance,
+                maxAngleDifferenceDegrees = maxEndpointAngleDifference
+            )) drawConnectionWarning(source.getScreenX(), source.getScreenY())
+        }
+        graphSinks.forEach { graphSink ->
+            if (!graph.isEndpointCloseToRoadAndAligned(
+                endpoint = graphSink,
+                directionDegrees = sinkDirectionDegrees(graphSink),
+                maxDistance = maxEndpointDistance,
+                maxAngleDifferenceDegrees = maxEndpointAngleDifference
+            )) drawConnectionWarning(graphSink.getScreenX(), graphSink.getScreenY())
+        }
     }
 }
 
@@ -469,8 +493,7 @@ fun sinkDirectionDegrees(sink: Sink): Double {
     val screenWidth = UI.WINDOW_WIDTH * UI.SCALE
     val screenHeight = UI.WINDOW_HEIGHT * UI.SCALE
 
-    val onEdge = posX == 0.0 || posX == screenWidth
-        || posY == 0.0 || posY == screenHeight
+    val onEdge = posX == 0.0 || posX == screenWidth || posY == 0.0 || posY == screenHeight
 
     if (!onEdge) throw IllegalArgumentException(
         "Position ($posX, $posY) is not on screen Edge"
@@ -485,10 +508,7 @@ fun sinkDirectionDegrees(sink: Sink): Double {
 }
 
 private fun Container.drawNearestRoad(
-    point: Point,
-    posX: Double,
-    posY: Double,
-    directionDeg: Double
+    point: Point, posX: Double, posY: Double, directionDeg: Double
 ) {
     x = posX
     y = posY
@@ -499,10 +519,8 @@ private fun Container.drawNearestRoad(
     val directionRad = directionDeg * PI / 180.0
 
     // World coordinates of the road start (opposite side of rect, away from screen edge)
-    val startWorldX =
-        if (point is Source) posX + linkPos * cos(directionRad) else posX - linkPos * cos(directionRad)
-    val startWorldY =
-        if (point is Source) posY + linkPos * sin(directionRad) else posY - linkPos * sin(directionRad)
+    val startWorldX = if (point is Source) posX + linkPos * cos(directionRad) else posX - linkPos * cos(directionRad)
+    val startWorldY = if (point is Source) posY + linkPos * sin(directionRad) else posY - linkPos * sin(directionRad)
 
     val nearestPoint = nearestPoint(point, startWorldX, startWorldY)
 
@@ -531,9 +549,7 @@ private fun Container.drawNearestRoad(
             stroke(roadColor, StrokeInfo(thickness = streetWidth)) {
                 moveTo(moveX, 0.0)
                 cubicTo(
-                    c1x, 0.0,
-                    c2x, localY,
-                    localX, localY
+                    c1x, 0.0, c2x, localY, localX, localY
                 )
             }
         }
@@ -541,19 +557,14 @@ private fun Container.drawNearestRoad(
 }
 
 private fun nearestPoint(
-    point: Point,
-    startWorldX: Double,
-    startWorldY: Double
+    point: Point, startWorldX: Double, startWorldY: Double
 ): Point? {
     val searchRadius = Constants.ROAD_RENDERER_NEAREST_ROAD_SEARCH_RADIUS
-    val result = point.getGraph().getPoints()
-        .filter { it !== point }
-        .filter { p ->
+    val result = point.getGraph().getPoints().filter { it !== point }.filter { p ->
             val dx = p.getX() - startWorldX
             val dy = p.getY() - startWorldY
             sqrt(dx * dx + dy * dy) <= searchRadius
-        }
-        .minByOrNull { p ->
+        }.minByOrNull { p ->
             val dx = p.getX() - startWorldX
             val dy = p.getY() - startWorldY
             sqrt(dx * dx + dy * dy)
@@ -562,10 +573,7 @@ private fun nearestPoint(
 }
 
 fun createGraphScreenTransform(
-    graph: Graph,
-    width: Int,
-    height: Int,
-    padding: Double = Constants.ROAD_RENDERER_GRAPH_PADDING
+    graph: Graph, width: Int, height: Int, padding: Double = Constants.ROAD_RENDERER_GRAPH_PADDING
 ): GraphScreenTransform {
     val points = graph.getPoints().filter { it !is Source && it !is Sink }
     // TODO: NEW DOMAIN MODEL

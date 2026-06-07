@@ -106,12 +106,12 @@ class RoadViewScene(
                     if (unconnectedSources.isNotEmpty() || unreachableSinks.isNotEmpty()) {
                         return@clicked
                     }
-
-
+/*
                     val maxEndpointDistance = transform.graphDistance(
                         Constants.ROAD_VIEW_ENDPOINT_ALIGNMENT_SCREEN_DISTANCE
                     )
                     val maxEndpointAngleDifference = Constants.ROAD_VIEW_ENDPOINT_ALIGNMENT_MAX_ANGLE_DEGREES
+
                     val sourcesAreValid = graphSources.all { source ->
                         graph.isEndpointCloseToRoadAndAligned(
                             endpoint = source,
@@ -129,10 +129,14 @@ class RoadViewScene(
                         )
                     }
                     if (!sourcesAreValid || !sinksAreValid) {
-                        simulationStartNotice("Source oder Sink passt\nnicht zur Straße")
+                        // Generate warning sign
+
+
+                        // todo Put in warning container
+                        //simulationStartNotice("Source oder Sink passt\nnicht zur Straße")
                         return@clicked
                     }
-
+                    */
                     val sinksByColor = sink.groupBy { it.getColor() }
                     val sourcePairs = levelSources.zip(graphSources)
                     val sourcePathsByColor: Map<Source, Map<String, List<Point>>> = sourcePairs.associate { (levelSource, graphSource) ->
