@@ -393,15 +393,15 @@ fun Container.refreshConnectionWarnings(
     }
 
     // Generate warning sign for dead ends
-    val deadEnds = graph.getOpenRoads(graphSources, graphSinks)
+    val maxEndpointDistance = transform.graphDistance(
+        Constants.ROAD_VIEW_ENDPOINT_ALIGNMENT_SCREEN_DISTANCE
+    )
+    val deadEnds = graph.getOpenRoads(graphSources, graphSinks, maxEndpointDistance)
     deadEnds.forEach { point ->
         drawWarningSign(transform.screenX(point.getX()), transform.screenY(point.getY()))
     }
 
     // Generate warning sign for invalid sinks / sources
-    val maxEndpointDistance = transform.graphDistance(
-        Constants.ROAD_VIEW_ENDPOINT_ALIGNMENT_SCREEN_DISTANCE
-    )
     val maxEndpointAngleDifference = Constants.ROAD_VIEW_ENDPOINT_ALIGNMENT_MAX_ANGLE_DEGREES
     graphSources.forEach { source ->
         if (!graph.isEndpointCloseToRoadAndAligned(

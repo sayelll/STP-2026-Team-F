@@ -811,9 +811,13 @@ class Graph(
         return Pair(unconnectedSources, unreachableSinks)
     }
 
-    fun getOpenRoads(sources: List<Source>, sinks: List<Sink>): List<Point> {
+    fun getOpenRoads(sources: List<Source>, sinks: List<Sink>, maxEndpointDistance: Double): List<Point> {
         val endpointNeighbors = (sources + sinks)
-            .mapNotNull { findNearestGraphPointOrNull(it) }
+            .mapNotNull { endpoint ->
+                val nearest = findNearestGraphPointOrNull(endpoint)
+                if (nearest != null && nearest.distanceTo(endpoint) <= maxEndpointDistance) nearest
+                else null
+            }
             .toSet()
 
         return points
