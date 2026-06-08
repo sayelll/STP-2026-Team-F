@@ -30,7 +30,7 @@ class Vehicle(
 
     private var currentAngle: Double = 0.0
     private var currentSpeed: Double = 0.0
-    private var occupiedIntersection: Point? = null
+    private val occupiedIntersections = mutableSetOf<Point>()
 
     // Functions
 
@@ -43,6 +43,8 @@ class Vehicle(
         maxTravelDistance: Double? = null,
         brakingDeceleration: Double = type.getMaxAcceleration()
     ) {
+        releaseOccupiedIntersectionsIfCleared(simulationTime, intersectionExitDistance)
+
         if (path.isEmpty()) {
             currentSpeed = 0.0
             return
@@ -50,6 +52,7 @@ class Vehicle(
 
         updateSpeed(dt, speedLimit, brakingDeceleration)
         moveAlongPath(dt, simulationTime, intersectionStopDistance, intersectionExitDistance, maxTravelDistance)
+        releaseOccupiedIntersectionsIfCleared(simulationTime, intersectionExitDistance)
         checkArrivalAtDestination()
     }
 
@@ -128,29 +131,31 @@ class Vehicle(
                 currentGraphPoint = path.removeAt(0)
                 currentPosition = currentGraphPoint.toPosition()
                 if (enteredIntersection) {
-                    occupiedIntersection = currentGraphPoint
+                    occupiedIntersections.add(currentGraphPoint)
                 }
-                releaseOccupiedIntersectionIfCleared(simulationTime, intersectionExitDistance)
+                releaseOccupiedIntersectionsIfCleared(simulationTime, intersectionExitDistance)
             } else {
                 val t = distanceToTravel / distToNext
                 currentPosition = currentPosition.interpolateTo(nextWaypoint, t)
-                releaseOccupiedIntersectionIfCleared(simulationTime, intersectionExitDistance)
+                releaseOccupiedIntersectionsIfCleared(simulationTime, intersectionExitDistance)
                 distanceToTravel = 0.0
             }
         }
     }
 
-    private fun releaseOccupiedIntersectionIfCleared(simulationTime: Double, intersectionExitDistance: Double) {
-        val intersection = occupiedIntersection ?: return
-        if (currentPosition.distanceTo(intersection) < intersectionExitDistance) return
+    private fun releaseOccupiedIntersectionsIfCleared(simulationTime: Double, intersectionExitDistance: Double) {
+        val clearedIntersections = occupiedIntersections
+            .filter { intersection -> currentPosition.distanceTo(intersection) >= intersectionExitDistance }
 
-        roadNetwork.releaseIntersection(
-            this,
-            intersection,
-            simulationTime,
-            INTERSECTION_CLEARANCE_TIME_SECONDS
-        )
-        occupiedIntersection = null
+        clearedIntersections.forEach { intersection ->
+            roadNetwork.releaseIntersection(
+                this,
+                intersection,
+                simulationTime,
+                INTERSECTION_CLEARANCE_TIME_SECONDS
+            )
+            occupiedIntersections.remove(intersection)
+        }
     }
 
     fun forceStop() {
