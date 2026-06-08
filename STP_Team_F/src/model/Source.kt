@@ -4,13 +4,13 @@ class Source(
     x: Double,
     y: Double,
     elevation: Int,
+    graph: Graph,
     private val direction: Double,
     private var spawnRate: Double,
     private var spawnCount: Int,
     private var maxSpawnCount: Int,
     private var vehicleSpawnQueue: MutableList<VehicleType>,
     private var spawnTimer: Double = 0.0,
-    graph: Graph,
     private var screenX: Double = -1.0,
     private var screenY: Double = -1.0,
 ) : Point(x, y, elevation, graph) {
@@ -23,6 +23,7 @@ class Source(
     fun setSpawnRate(value: Double) {
         spawnRate = value
     }
+
 
     fun getScreenX(): Double = screenX
     fun getScreenY(): Double = screenY
