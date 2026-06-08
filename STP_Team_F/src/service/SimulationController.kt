@@ -165,7 +165,7 @@ class SimulationController(
                     spawnCount = 0,
                     vehicleQueue = source.getVehicleSpawnQueue().toMutableList(),
                     nextSpawnTimeByType = source.getVehicleSpawnQueue()
-                        .associateWith { 0.0 }
+                        .associateWith { 1.0 }
                         .toMutableMap(),
                     blockedSinceByType = mutableMapOf()
                 )
@@ -223,29 +223,30 @@ class SimulationController(
 
                         sourceState.vehicleQueue.removeAt(0)
                         sourceState.spawnCount++
-
+                        sourceState.source.setSpawnCount(sourceState.source.getSpawnCount()+1)
                         sourceState.nextSpawnTimeByType[type] =
                             simulationElapsedTime + type.getTimeDiff()
 
                         return@spawnBlock
-                    }
+                    } else{
+                        val lastBlockedTime =
+                            sourceState.blockedSinceByType[type]
 
-                    val lastBlockedTime =
-                        sourceState.blockedSinceByType[type]
+                        val startTime = lastBlockedTime ?: simulationElapsedTime
 
-                    val startTime = lastBlockedTime ?: simulationElapsedTime
+                        if (lastBlockedTime == null) {
+                            sourceState.blockedSinceByType[type] = simulationElapsedTime
+                        }
 
-                    if (lastBlockedTime == null) {
-                        sourceState.blockedSinceByType[type] = simulationElapsedTime
-                    }
+                        val blockedDuration =
+                            simulationElapsedTime - startTime
 
-                    val blockedDuration =
-                        simulationElapsedTime - startTime
+                        if (blockedDuration >= DEADLOCK_THRESHOLD_SECONDS) {
+                            congestionOccurred = true
 
-                    if (blockedDuration >= DEADLOCK_THRESHOLD_SECONDS) {
-                        congestionOccurred = true
-                        stopSimulation()
-                        return@spawnBlock
+                            stopSimulation()
+                            return@spawnBlock
+                        }
                     }
                 }
             }

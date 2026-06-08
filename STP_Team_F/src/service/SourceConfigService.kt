@@ -265,7 +265,7 @@ class ValueContainer(
         addChild(minusTimeDiff)
 
         plusTimeDiff.onClick { type.setTimeDiff(type.getTimeDiff() + 0.5); update() }
-        minusTimeDiff.onClick { type.setTimeDiff((type.getTimeDiff() - 0.5).coerceAtLeast(0.0)); update() }
+        minusTimeDiff.onClick { type.setTimeDiff((type.getTimeDiff() - 0.5).coerceAtLeast(0.5)); update() }
     }
 
     fun update() {
@@ -283,7 +283,7 @@ private fun Container.createButton(label: String, x: Double, y: Double, size: Do
     return container {
         circle(size, Colors["#9E9E9E"])
         text(label) {
-            xy(2, 0)
+            xy(size/2.0+1,size/2.0-2)
             textSize = 14.0
             color = Colors.WHITE
         }
