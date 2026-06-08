@@ -4,6 +4,7 @@ import korlibs.image.color.Colors
 import korlibs.image.text.TextAlignment
 import korlibs.korge.input.onClick
 import korlibs.korge.view.*
+import korlibs.korge.view.align.centerOn
 import korlibs.math.geom.RectCorners
 import korlibs.math.geom.Size2D
 import model.Source
@@ -24,7 +25,8 @@ class SourceConfigService(
 
     init {
         visible = false
-        position(source.getScreenX(), source.getScreenY() - 110.0)
+        val positions= definePosition(source.getScreenX(),source.getScreenY())
+        position(positions.first, positions.second)
 
         roundRect(Size2D(350.0, 95.0), RectCorners(8.0), Colors.LIGHTGRAY)
 
@@ -68,17 +70,19 @@ class SourceConfigService(
         selected.visible = newVisibility
     }
 
-    fun update() {
-        redService.update()
-        blueService.update()
-        yellowService.update()
-        greenService.update()
-    }
-
     fun definePosition(posX: Double, posY: Double): Pair<Double, Double> {
+        val x = if(posX<=350.0){
+            posX
+        }else{
+            posX-360.0
+        }
 
-
-        return Pair(0.0, 0.0)
+        val y: Double = if(posY<=110.0){
+            posY
+        }else{
+            posY-120.0
+        }
+        return Pair(x, y)
     }
 }
 
@@ -86,9 +90,16 @@ class VehicleColorService(
     val source: Source,
     val color: String
 ) : Container() {
-    private var car = VehicleType("Car", 4.0, color, 150.0, 10.0, 30.0, 1.0)
-    private var bike = VehicleType("Bike", 2.0, color, 130.0, 10.0, 30.0, 1.0)
-    private var truck = VehicleType("Truck", 8.0, color, 100.0, 10.0, 30.0, 1.0)
+    private var car =
+        source.getVehicleSpawnQueue().find { it.getName()=="Car"&&it.getColor()==color }?:
+        VehicleType("Car", 4.0, color, 150.0, 10.0, 30.0, 1.0)
+
+    private var bike =
+        source.getVehicleSpawnQueue().find { it.getName()=="Bike"&&it.getColor()==color }?:
+        VehicleType("Bike", 2.0, color, 130.0, 10.0, 30.0, 1.0)
+    private var truck =
+        source.getVehicleSpawnQueue().find { it.getName()=="Truck"&&it.getColor()==color }?:
+        VehicleType("Truck", 8.0, color, 100.0, 10.0, 30.0, 1.0)
 
 
 
@@ -99,17 +110,17 @@ class VehicleColorService(
         value.getTypeValues().visible=newVal
     }
     private val rows = listOf(
-        VehicleRow(car, source, 30.0).apply {
+        VehicleRow(car, source, 30.0,30.0).apply {
             this.view.onClick {
                 updateVisibility(this)
             }
         },
-        VehicleRow(bike, source, 50.0).apply {
+        VehicleRow(bike, source, 50.0,30.0).apply {
             this.view.onClick {
                 updateVisibility(this)
             }
         },
-        VehicleRow(truck, source, 70.0).apply {
+        VehicleRow(truck, source, 70.0,30.0).apply {
             this.view.onClick {
                 updateVisibility(this)
             }
@@ -120,27 +131,25 @@ class VehicleColorService(
         visible = false
         rows.forEach {
             addChild(it)
-
         }
 
         solidRect(Size2D(3.0, 60.0), Colors.BLACK).position(105.0, 30.0)
     }
 
-    fun update() = rows.forEach { it.update() }
 }
 
 class VehicleRow(
     val type: VehicleType,
     val source: Source,
-    val posY: Double
+    val posY: Double,
+    val configPos: Double
 ) : Container() {
 
     lateinit var countText: Text
-    lateinit var view: Container
-    private val typeValues = ValueContainer(type, source.getScreenY() - 210.0)
+    var view: Container = createVehicleView(type)
+    private val typeValues = ValueContainer(type, configPos)
 
     init {
-        view = createVehicleView(type)
         view.position(25.0, posY + 8)
         addChild(view)
 
@@ -183,24 +192,24 @@ class ValueContainer(
 
     private var maxAccelText: Text = text("Beschleunigung: " + type.getMaxAcceleration() + "km/h^2", textSize = 14) {
         x = 15.0
-        y = posY - 20.0
+        y = posY
         color = Colors.BLACK
     }
     private var maxSpeedText: Text =
-        text("Höchstgeschwindigkeit: " + type.getMaxAcceleration() + "km/h", textSize = 14) {
+        text("Höchstgeschwindigkeit: " + type.getMaxSpeed() + "km/h", textSize = 14) {
             x = 15.0
-            y = posY - 5.0
+            y = posY + 15.0
             color = Colors.BLACK
         }
     private var startSpeedText: Text =
-        text("Startgeschwindigkeit: " + type.getMaxAcceleration() + "km/h", textSize = 14) {
+        text("Startgeschwindigkeit: " + type.getStartSpeed() + "km/h", textSize = 14) {
             x = 15.0
-            y = posY + 10.0
+            y = posY + 30.0
             color = Colors.BLACK
         }
-    private var timeDiffText: Text = text("Zeitlicher Abstand: " + type.getMaxAcceleration() + "km/h", textSize = 14) {
+    private var timeDiffText: Text = text("Zeitlicher Abstand: " + type.getTimeDiff() + "km/h", textSize = 14) {
         x = 15.0
-        y = posY + 25.0
+        y = posY + 45.0
         color = Colors.BLACK
     }
 
@@ -212,12 +221,12 @@ class ValueContainer(
 
         update()
 
-        view = createVehicleView(type).position(100.0, posY - 35.0)
+        view = createVehicleView(type).position(100.0, posY-20.0)
 
         addChild(maxAccelText)
 
-        val plusAccel = createButton("+", 210.0, posY - 20.0, 6.0)
-        val minusAccel = createButton("-", 225.0, posY - 20.0, 6.0)
+        val plusAccel = createButton("+", 210.0, posY, 6.0)
+        val minusAccel = createButton("-", 225.0, posY, 6.0)
 
         addChild(plusAccel)
         addChild(minusAccel)
@@ -227,8 +236,8 @@ class ValueContainer(
 
         addChild(maxSpeedText)
 
-        val plusMaxSpeed = createButton("+", 210.0, posY - 5.0, 6.0)
-        val minusMaxSpeed = createButton("-", 225.0, posY - 5.0, 6.0)
+        val plusMaxSpeed = createButton("+", 210.0, posY + 15.0, 6.0)
+        val minusMaxSpeed = createButton("-", 225.0, posY + 15.0, 6.0)
 
         addChild(plusMaxSpeed)
         addChild(minusMaxSpeed)
@@ -238,8 +247,8 @@ class ValueContainer(
 
         addChild(startSpeedText)
 
-        val plusStartSpeed = createButton("+", 210.0, posY + 10.0, 6.0)
-        val minusStartSpeed = createButton("-", 225.0, posY + 10.0, 6.0)
+        val plusStartSpeed = createButton("+", 210.0, posY + 30.0, 6.0)
+        val minusStartSpeed = createButton("-", 225.0, posY + 30.0, 6.0)
 
         addChild(plusStartSpeed)
         addChild(minusStartSpeed)
@@ -249,21 +258,21 @@ class ValueContainer(
 
         addChild(timeDiffText)
 
-        val plusTimeDiff = createButton("+", 210.0, posY + 25.0, 6.0)
-        val minusTimeDiff = createButton("-", 225.0, posY + 25.0, 6.0)
+        val plusTimeDiff = createButton("+", 210.0, posY + 45.0, 6.0)
+        val minusTimeDiff = createButton("-", 225.0, posY + 45.0, 6.0)
 
         addChild(plusTimeDiff)
         addChild(minusTimeDiff)
 
-        plusTimeDiff.onClick { type.setTimeDiff(type.getTimeDiff() + 10.0); update() }
-        minusTimeDiff.onClick { type.setTimeDiff((type.getTimeDiff() - 10.0).coerceAtLeast(0.0)); update() }
+        plusTimeDiff.onClick { type.setTimeDiff(type.getTimeDiff() + 0.5); update() }
+        minusTimeDiff.onClick { type.setTimeDiff((type.getTimeDiff() - 0.5).coerceAtLeast(0.0)); update() }
     }
 
     fun update() {
         maxAccelText.text = "Beschleunigung: " + type.getMaxAcceleration() + "km/h^2"
         maxSpeedText.text = "Höchstgeschwindigkeit: " + type.getMaxSpeed() + "km/h"
         startSpeedText.text = "Startgeschwindigkeit: " + type.getStartSpeed() + "km/h"
-        timeDiffText.text = "Zeitlicher Abstand: " + type.getTimeDiff() + "km/h"
+        timeDiffText.text = "Zeitlicher Abstand: " + type.getTimeDiff() + " sek."
     }
 }
 
