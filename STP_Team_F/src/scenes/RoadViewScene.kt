@@ -66,6 +66,7 @@ class RoadViewScene(
 
         var warningOverlay = uiContainer { visible = false; mouseEnabled = false }
         var warningErrorText = text("") { visible = false }
+        var warningBgRect = roundRect(Size(1.0, 1.0), RectCorners(10), Colors.WHITE) { visible = false }
 
         // Extendable buttons via logic below
         val extension = uiContainer {
@@ -156,7 +157,15 @@ class RoadViewScene(
                     }
 
                     if (errors.isNotEmpty()) {
-                        warningErrorText.text = errors.joinToString("\n")
+                        val deduplicatedErrors = errors
+                            .groupBy { it }
+                            .map { (msg, occurrences) ->
+                                if (occurrences.size > 1) "$msg (${occurrences.size})" else msg
+                            }
+                        val lineHeight = 22.0
+                        val padding = 10.0
+                        warningBgRect.height = deduplicatedErrors.size * lineHeight + padding * 2
+                        warningErrorText.text = deduplicatedErrors.joinToString("\n")
                         warningOverlay.visible = true
                         return@clicked
                     }
@@ -352,12 +361,12 @@ class RoadViewScene(
 
             val padding = 10.0
 
-            roundRect(Size(300.0, 160.0), RectCorners(10), Colors.WHITE) {
+            warningBgRect = roundRect(Size(300.0, 100.0), RectCorners(10), Colors.WHITE) {
                 position(padding, padding)
                 alpha = 0.9
             }
 
-            warningErrorText = text("", UI.BUTTON_TEXT_SIZE - 2, Colors.BLACK) {
+            warningErrorText = text("", UI.BUTTON_TEXT_SIZE - 2, Colors.RED) {
                 position(padding * 2, padding * 2)
             }
         }
