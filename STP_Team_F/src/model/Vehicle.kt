@@ -41,7 +41,7 @@ class Vehicle(
         intersectionStopDistance: Double = 0.0,
         intersectionExitDistance: Double = 0.0,
         maxTravelDistance: Double? = null,
-        brakingDeceleration: Double = type.getAcceleration()
+        brakingDeceleration: Double = type.getMaxAcceleration()
     ) {
         releaseOccupiedIntersectionsIfCleared(simulationTime, intersectionExitDistance)
 
@@ -79,8 +79,8 @@ class Vehicle(
     }
 */
     private fun updateSpeed(dt: Double, speedLimit: Double?, brakingDeceleration: Double) {
-        val maxSpeedMs = min(type.getSpeed() / 3.6, speedLimit ?: Double.MAX_VALUE)
-        val acceleration = type.getAcceleration()
+        val maxSpeedMs = min(type.getMaxSpeed() / 3.6, speedLimit ?: Double.MAX_VALUE)
+        val acceleration = type.getMaxAcceleration()
         currentSpeed = if (currentSpeed > maxSpeedMs) {
             max(maxSpeedMs, currentSpeed - brakingDeceleration * dt)
         } else {

@@ -213,7 +213,7 @@ private fun Container.renderSourceSymbolGray() {
 
 private fun Container.renderSymbol(
     directionDeg: Double,
-    color: String,
+    color: String
 ) {
     val rgbaColor = color.toRGBA()
     val letterText = rgbaColor.toLetter()
