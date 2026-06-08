@@ -125,7 +125,7 @@ class RoadViewScene(
                     val maxEndpointDistance = transform.graphDistance(
                         Constants.ROAD_VIEW_ENDPOINT_ALIGNMENT_SCREEN_DISTANCE
                     )
-                    val openRoads = graph.getOpenRoads(graph.getSources(), graph.getSinks(), maxEndpointDistance)
+                    val openRoads = graph.getOpenRoads(graphSources, sink, maxEndpointDistance)
 
                     for (point in openRoads) {
                         errors.add("Straße ist offen")
