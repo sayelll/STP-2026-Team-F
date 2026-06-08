@@ -12,7 +12,6 @@ import korlibs.korge.ui.uiContainer
 import korlibs.korge.view.SContainer
 import korlibs.korge.view.align.centerXBetween
 import korlibs.korge.view.roundRect
-import korlibs.korge.view.solidRect
 import korlibs.korge.view.image
 import korlibs.korge.view.position
 import korlibs.korge.view.text
@@ -159,9 +158,10 @@ class RoadViewScene(
                     if (errors.isNotEmpty()) {
                         warningErrorText.text = errors.joinToString("\n")
                         warningOverlay.visible = true
-                        warningOverlay.mouseEnabled = true
                         return@clicked
                     }
+
+                    warningOverlay.visible = false
 
                     val sinksByColor = sink.groupBy { it.getColor() }
                     val sourcePairs = levelSources.zip(graphSources)
@@ -345,50 +345,20 @@ class RoadViewScene(
             }
         }
 
-        // Modal warning window shown when simulation cannot be started
+        // Non-modal warning box shown top-left when simulation cannot be started
         warningOverlay = uiContainer {
             visible = false
             mouseEnabled = false
 
-            solidRect(UI.WINDOW_WIDTH.toDouble(), UI.WINDOW_HEIGHT.toDouble(), Colors.BLACK) {
-                alpha = 0.5
-                mouseEnabled = true
+            val padding = 10.0
+
+            roundRect(Size(300.0, 160.0), RectCorners(10), Colors.WHITE) {
+                position(padding, padding)
+                alpha = 0.9
             }
 
-            val windowWidth = 440.0
-            val windowHeight = 260.0
-
-            uiContainer {
-                position(
-                    (UI.WINDOW_WIDTH - windowWidth) / 2.0,
-                    (UI.WINDOW_HEIGHT - windowHeight) / 2.0
-                )
-
-                roundRect(Size(windowWidth, windowHeight), RectCorners(15), Colors.BLACK) {
-                    alpha = 0.75
-                }
-
-                text("Simulation kann nicht gestartet werden", UI.BUTTON_TEXT_SIZE, Colors.WHITE, alignment = TextAlignment.MIDDLE_CENTER) {
-                    x = windowWidth / 2.0
-                    y = 28.0
-                }
-
-                warningErrorText = text("", UI.BUTTON_TEXT_SIZE - 2, Colors.RED) {
-                    position(20.0, 60.0)
-                }
-
-                uiContainer {
-                    size = UI.DEFAULT_BUTTON_SIZE
-                    position((windowWidth - UI.BUTTON_WIDTH) / 2.0, windowHeight - UI.BUTTON_HEIGHT - 20.0)
-                    renderButton(text = "Schließen")
-                    uiButton {
-                        size = parent?.size!!
-                        if (UI.HIDE_BUTTONS) { this.alpha = 0.0 }
-                    }.clicked {
-                        warningOverlay.visible = false
-                        warningOverlay.mouseEnabled = false
-                    }
-                }
+            warningErrorText = text("", UI.BUTTON_TEXT_SIZE - 2, Colors.BLACK) {
+                position(padding * 2, padding * 2)
             }
         }
     }
