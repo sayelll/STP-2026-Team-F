@@ -101,17 +101,17 @@ class RoadViewScene(
                         println("Simulation läuft bereits. Klick blockiert.")
                         return@clicked
                     }
-                    warningLayer.refreshConnectionWarnings(graphSources, sink, graph)
+                    warningLayer.refreshConnectionWarnings(graphSources, sink, graph, transform)
                     val (unconnectedSources, unreachableSinks) = graph.getUnconnectedEndpoints(graphSources, sink)
                     if (unconnectedSources.isNotEmpty() || unreachableSinks.isNotEmpty()) {
                         return@clicked
                     }
 
-
                     val maxEndpointDistance = transform.graphDistance(
                         Constants.ROAD_VIEW_ENDPOINT_ALIGNMENT_SCREEN_DISTANCE
                     )
                     val maxEndpointAngleDifference = Constants.ROAD_VIEW_ENDPOINT_ALIGNMENT_MAX_ANGLE_DEGREES
+
                     val sourcesAreValid = graphSources.all { source ->
                         graph.isEndpointCloseToRoadAndAligned(
                             endpoint = source,
@@ -128,8 +128,11 @@ class RoadViewScene(
                             maxAngleDifferenceDegrees = maxEndpointAngleDifference
                         )
                     }
+                    // stop simulation if sinks / sources are invalid
                     if (!sourcesAreValid || !sinksAreValid) {
-                        simulationStartNotice("Source oder Sink passt\nnicht zur Straße")
+                        // todo Put in warning container
+                        //simulationStartNotice("Source oder Sink passt\nnicht zur Straße")
+
                         return@clicked
                     }
 
