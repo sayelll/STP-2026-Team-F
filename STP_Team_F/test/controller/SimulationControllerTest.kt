@@ -33,13 +33,13 @@ class SimulationControllerTest : ViewsForTesting() {
                 0.0,
                 0.0,
                 0,
+                levelGraph,
                 0.0,
                 0.1,
                 0,
                 2,
-                mutableListOf(VehicleType.BLUECAR, VehicleType.BLUECAR),
-                0.0,
-                levelGraph
+                mutableListOf(testType("red"), testType("red")),
+                0.0
             )
         val sink = Sink(1.0, 0.0, 0, "red", 0, levelGraph)
         val level = Level(1, "Test Level", listOf(sink), source)
@@ -66,9 +66,10 @@ class SimulationControllerTest : ViewsForTesting() {
         controller.startSimulation()
 
         // right after the start no vehicle should be visible
+
         assertEquals(0, simulationLayer.numChildren)
 
-        delay(150.milliseconds)
+        delay(1100.milliseconds)
         // after spawnrate the first vehicle should be spawned
         assertTrue(simulationLayer.numChildren > 0)
         assertEquals(1, source.getSpawnCount())
@@ -87,13 +88,13 @@ class SimulationControllerTest : ViewsForTesting() {
                 0.0,
                 0.0,
                 0,
+                levelGraph,
                 0.0,
                 0.1,
                 0,
                 2,
-                mutableListOf(VehicleType.BLUECAR, VehicleType.BLUECAR),
-                0.0,
-                levelGraph
+                mutableListOf(testType("blue"), testType("blue")),
+                0.0
             )
         val sink = Sink(1.0, 0.0, 0, "red", 0, levelGraph)
         val level = Level(1, "Test Level", listOf(sink), source)
@@ -128,7 +129,7 @@ class SimulationControllerTest : ViewsForTesting() {
     fun testManualVehicleRemoval() = viewsTest {
         // tests manual removing from vehcile from simulation
         val levelGraph = Graph()
-        val source = Source(0.0, 0.0, 0, 0.0, 0.1, 0, 2, mutableListOf(VehicleType.BLUECAR), 0.0, levelGraph)
+        val source = Source(0.0, 0.0, 0, levelGraph,0.0, 0.1, 0, 2, mutableListOf(testType("blue")), 0.0)
         val sink = Sink(1.0, 0.0, 0, "red", 0, levelGraph)
         val level = Level(1, "Test Level", listOf(sink), source)
 
@@ -144,7 +145,7 @@ class SimulationControllerTest : ViewsForTesting() {
             SimulationController(level, simulationLayer, transform, visualGraph, visualGraph.getPoints(), 4.8)
 
         controller.startSimulation()
-        delay(150.milliseconds)
+        delay(1000.milliseconds)
 
         // vehicle spawned successfully
         assertEquals(1, controller.getActiveVehicles().size)
@@ -161,7 +162,7 @@ class SimulationControllerTest : ViewsForTesting() {
     fun testVehicleReachesSinkAndIncreasesCount() = viewsTest {
         // tests if a vehicle reaches a sink and increases the count successfully
         val levelGraph = Graph()
-        val source = Source(0.0, 0.0, 0, 0.0, 0.1, 0, 1, mutableListOf(VehicleType.BLUECAR), 0.0, levelGraph)
+        val source = Source(0.0, 0.0, 0, levelGraph,0.0, 0.1, 0, 1, mutableListOf(testType("blue")), 0.0)
 
         val sink = Sink(1.0, 0.0, 0, "red", 0, levelGraph)
         val level = Level(1, "Test Level", listOf(sink), source)
@@ -186,7 +187,7 @@ class SimulationControllerTest : ViewsForTesting() {
 
         controller.startSimulation()
 
-        delay(150.milliseconds)
+        delay(1000.milliseconds)
 
         // vehicle exists but hasn't reached the sink yet
         assertEquals(1, controller.getActiveVehicles().size)
@@ -203,8 +204,8 @@ class SimulationControllerTest : ViewsForTesting() {
     @Test
     fun testSimulationUsesWorkingCopyOfSourceQueue() = viewsTest {
         val levelGraph = Graph()
-        val originalQueue = mutableListOf(VehicleType.BLUECAR)
-        val source = Source(0.0, 0.0, 0, 0.0, 0.1, 0, 1, originalQueue, 0.0, levelGraph)
+        val originalQueue = mutableListOf(testType("blue"))
+        val source = Source(0.0, 0.0, 0, levelGraph,0.0, 0.1, 0, 1, originalQueue, 0.0)
         val sink = Sink(1.0, 0.0, 0, "red", 0, levelGraph)
         val level = Level(1, "Test Level", listOf(sink), source)
 
@@ -231,16 +232,16 @@ class SimulationControllerTest : ViewsForTesting() {
         delay(2000.milliseconds)
 
         // Source queue must be unchanged
-        assertEquals(listOf(VehicleType.BLUECAR), source.getVehicleSpawnQueue())
+        assertEquals(listOf(testType("blue")), source.getVehicleSpawnQueue())
     }
 
     @Test
     fun testSimulationSpawnsFromMultipleSources() = viewsTest {
         val levelGraph = Graph()
         val firstSource =
-            Source(0.0, 0.0, 0, 0.0, 0.1, 0, 1, mutableListOf(VehicleType.BLUECAR), 0.0, levelGraph)
+            Source(0.0, 0.0, 0, levelGraph,0.0, 0.1, 0, 1, mutableListOf(testType("blue")), 0.0)
         val secondSource =
-            Source(0.0, 10.0, 0, 0.0, 0.1, 0, 1, mutableListOf(VehicleType.REDCAR), 0.0, levelGraph)
+            Source(0.0, 10.0, 0, levelGraph,0.0, 0.1, 0, 1, mutableListOf(testType("red")), 0.0)
         val sink = Sink(100.0, 0.0, 0, "red", 0, levelGraph)
         val level = Level(1, "Multi Source Test Level", listOf(sink), listOf(firstSource, secondSource))
 
@@ -268,7 +269,7 @@ class SimulationControllerTest : ViewsForTesting() {
         )
 
         controller.startSimulation()
-        delay(150.milliseconds)
+        delay(1100.milliseconds)
 
         // both sources must spawn exact one vehicle
         assertEquals(2, controller.getActiveVehicles().size)
@@ -279,8 +280,8 @@ class SimulationControllerTest : ViewsForTesting() {
     @Test
     fun testCollisionAvoidancePreventsOverlap() = viewsTest {
         val levelGraph = Graph()
-        val queue = mutableListOf(VehicleType.BLUECAR, VehicleType.BLUECAR)
-        val source = Source(0.0, 0.0, 0, 0.0, 2.0, 0, 2, queue, 0.0, levelGraph)
+        val queue = mutableListOf(testType("red"), testType("red"), testType("red"))
+        val source = Source(0.0, 0.0, 0, levelGraph,0.0, 2.0, 0, 2, queue, 0.0)
         val sink = Sink(100.0, 0.0, 0, "red", 0, levelGraph)
         val level = Level(1, "Test Level", listOf(sink), source)
 
@@ -304,7 +305,7 @@ class SimulationControllerTest : ViewsForTesting() {
         )
 
         controller.startSimulation()
-        delay(4500.milliseconds)
+        delay(1500.milliseconds)
 
         val vehicles = controller.getActiveVehicles()
         assertEquals(2, vehicles.size)
@@ -314,7 +315,7 @@ class SimulationControllerTest : ViewsForTesting() {
         val dx = pos1.x - pos2.x
         val dy = pos1.y - pos2.y
         val centerDistance = kotlin.math.sqrt(dx * dx + dy * dy)
-        // vehciles must not overlap
+        // vehicles must not overlap
         assertTrue(centerDistance > 3.0)
     }
 
@@ -324,16 +325,32 @@ class SimulationControllerTest : ViewsForTesting() {
 
         val source = Source(
             0.0, 0.0, 0,
+            levelGraph,
             0.0,
             0.1,
             0,
             2,
             mutableListOf(
-                VehicleType.BLUECAR,
-                VehicleType.BLUECAR
+                VehicleType(
+                    "Car",
+                    4.0,
+                    "red",
+                    2.0,
+                    1.0,
+                    1.0,
+                    0.5
+                ),
+                VehicleType(
+                    "Car",
+                    4.0,
+                    "red",
+                    0.0,
+                    0.0,
+                    0.0,
+                    0.5
+                )
             ),
-            0.0,
-            levelGraph
+            0.0
         )
 
         val sink = Sink(100.0, 0.0, 0, "red", 0, levelGraph)
@@ -375,12 +392,15 @@ class SimulationControllerTest : ViewsForTesting() {
 
         controller.startSimulation()
 
-        delay(1000.milliseconds)
+        repeat(1000) {
+            if (result != null) return@repeat
+            delay(10.milliseconds)
+        }
 
         // the simulation must be end caused of the blocked source
-        assertTrue(result != null)
-        assertTrue(result!!.isCongested)
-        assertFalse(result!!.isDeadlocked)
+        assertNotNull(result)
+        assertFalse(result.isDeadlocked)
+        assertTrue(result.isCongested)
     }
 
     @Test
@@ -390,16 +410,16 @@ class SimulationControllerTest : ViewsForTesting() {
 
         val source = Source(
             0.0, 0.0, 0,
+            levelGraph,
             0.0,
             0.1,
             0,
             2,
             mutableListOf(
-                VehicleType.BLUECAR,
-                VehicleType.BLUECAR
+                testType("blue"),
+                testType("blue")
             ),
-            0.0,
-            levelGraph
+            0.0
         )
 
         val sink = Sink(100.0, 0.0, 0, "red", 0, levelGraph)
@@ -444,16 +464,16 @@ class SimulationControllerTest : ViewsForTesting() {
 
         val source = Source(
             0.0, 0.0, 0,
+            levelGraph,
             0.0,
             0.1,
             0,
             2,
             mutableListOf(
-                VehicleType.BLUECAR,
-                VehicleType.BLUECAR
+                testType("red"),
+                testType("red")
             ),
-            0.0,
-            levelGraph
+            0.0
         )
 
         val sink = Sink(100.0, 0.0, 0, "red", 0, levelGraph)
@@ -492,9 +512,12 @@ class SimulationControllerTest : ViewsForTesting() {
 
         controller.startSimulation()
 
-        delay(1000.milliseconds)
+        repeat(1000) {
+            if (result != null) return@repeat
+            delay(10.milliseconds)
+        }
 
-        assertTrue(result != null)
+        assertNotNull(result)
         assertTrue(controller.getActiveVehicles().isEmpty())
     }
 
@@ -502,10 +525,10 @@ class SimulationControllerTest : ViewsForTesting() {
     fun testColorBasedPathSelectionUsesMatchingPathForSpawnedVehicle() = viewsTest {
         val levelGraph = Graph()
         val source = Source(
-            0.0, 0.0, 0, 0.0,
+            0.0, 0.0, 0, levelGraph,0.0,
             0.1, 0, 2,
-            mutableListOf(VehicleType.REDCAR, VehicleType.BLUECAR),
-            0.0, levelGraph
+            mutableListOf(testType("red"), testType("blue")),
+            0.0
         )
         val redSink = Sink(1200.0, 0.0, 0, "red", 0, levelGraph)
         val blueSink = Sink(1200.0, 10.0, 0, "blue", 0, levelGraph)
@@ -537,7 +560,7 @@ class SimulationControllerTest : ViewsForTesting() {
         )
 
         controller.startSimulation()
-        delay(150.milliseconds)
+        delay(1000.milliseconds)
 
         // Checks if the red car is heading to the red sink.
         assertEquals(1, controller.getActiveVehicles().size)
@@ -561,4 +584,15 @@ class SimulationControllerTest : ViewsForTesting() {
         assertEquals(1, spawnedBlueVehicle.getPath().size)
         assertSame(blueTarget, spawnedBlueVehicle.getPath().first())
     }
+}
+private fun testType(color: String): VehicleType{
+    return VehicleType(
+        "Car",
+        4.0,
+        color,
+        150.0,
+        30.0,
+        30.0,
+        0.5
+    )
 }

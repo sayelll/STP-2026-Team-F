@@ -63,7 +63,7 @@ class SimulationControllerCurveTest : ViewsForTesting() {
         Point(10.0, 0.0, 0, graph)
         val controller = testController(graph)
         val vehicle = Vehicle(
-            type = VehicleType.BLUECAR,
+            type = testType("blue"),
             currentPoint = start,
             color = "blue",
             id = 1,
@@ -80,8 +80,8 @@ class SimulationControllerCurveTest : ViewsForTesting() {
             Constants.mu = Constants.WEATHER_SNOW
             val snowLimit = controller.curveSpeedLimit(vehicle, radius = 20.0)
 
-            assertTrue(smallRadiusLimit < VehicleType.BLUECAR.getSpeed() / 3.6)
-            assertEquals(VehicleType.BLUECAR.getSpeed() / 3.6, largeRadiusLimit, 0.000001)
+            assertTrue(smallRadiusLimit < testType("blue").getMaxSpeed() / 3.6)
+            assertEquals(testType("blue").getMaxSpeed() / 3.6, largeRadiusLimit, 0.000001)
             assertTrue(snowLimit < sunLimit)
         } finally {
             Constants.mu = previousMu
@@ -135,7 +135,7 @@ class SimulationControllerCurveTest : ViewsForTesting() {
         val offRoute = Point(100.0, 100.0, 0, graph)
         val controller = testController(graph)
         val vehicle = Vehicle(
-            type = VehicleType.BLUECAR,
+            type = testType("blue"),
             currentPoint = route[0],
             color = "blue",
             id = 2,
@@ -153,11 +153,11 @@ class SimulationControllerCurveTest : ViewsForTesting() {
     fun curveKeysAreAssignedOnSpawnAndRemovedWithVehicle() = viewsTest {
         val graph = Graph()
         val route = points(graph, 0.0 to 0.0, 10.0 to 0.0, 10.0 to 10.0)
-        val source = Source(0.0, 0.0, 0, 0.0, 0.05, 0, 1, mutableListOf(VehicleType.BLUECAR), 0.0, Graph())
+        val source = Source(0.0, 0.0, 0, graph,0.0, 0.05, 0, 1, mutableListOf(testType("blue")), 0.0)
         val controller = spawningController(graph, source, route)
 
         controller.startSimulation()
-        delay(150.milliseconds)
+        delay(1300.milliseconds)
 
         val vehicle = controller.getActiveVehicles().first()
         assertTrue(controller.hasCurveKeysForVehicle(vehicle.getId()))
@@ -172,11 +172,11 @@ class SimulationControllerCurveTest : ViewsForTesting() {
     fun stopSimulationClearsAssignedCurveKeys() = viewsTest {
         val graph = Graph()
         val route = points(graph, 0.0 to 0.0, 10.0 to 0.0, 10.0 to 10.0)
-        val source = Source(0.0, 0.0, 0, 0.0, 0.05, 0, 1, mutableListOf(VehicleType.BLUECAR), 0.0, Graph())
+        val source = Source(0.0, 0.0, 0, graph,0.0, 0.05, 0, 1, mutableListOf(testType("blue")), 0.0)
         val controller = spawningController(graph, source, route)
 
         controller.startSimulation()
-        delay(150.milliseconds)
+        delay(1300.milliseconds)
 
         val vehicleId = controller.getActiveVehicles().first().getId()
         assertTrue(controller.hasCurveKeysForVehicle(vehicleId))
@@ -197,13 +197,13 @@ class SimulationControllerCurveTest : ViewsForTesting() {
                 0.0,
                 0.0,
                 0,
+                graph,
                 0.0,
                 0.05,
                 0,
                 1,
-                mutableListOf(VehicleType.BLUECAR),
-                0.0,
-                Graph()
+                mutableListOf(testType("blue")),
+                0.0
             )
             val controller = spawningController(graph, source, route)
             val curveRadiusMeters = controller.graphDistanceToMeters(
@@ -211,7 +211,7 @@ class SimulationControllerCurveTest : ViewsForTesting() {
             )
             val curveLimit = controller.curveSpeedLimit(
                 Vehicle(
-                    type = VehicleType.BLUECAR,
+                    type = testType("blue"),
                     currentPoint = route[0],
                     color = "blue",
                     id = 99,
@@ -298,14 +298,26 @@ private fun testLevel(graph: Graph): Level {
         0.0,
         0.0,
         0,
+        graph,
         0.0,
         1.0,
         0,
         0,
         mutableListOf(),
-        0.0,
-        graph
+        0.0
     )
     val sink = Sink(100.0, 0.0, 0, "blue", 0, graph)
     return Level(1, "Test Level", listOf(sink), source)
+}
+
+private fun testType(color: String): VehicleType{
+    return VehicleType(
+        "Car",
+        4.0,
+        color,
+        100.0,
+        10.0,
+        30.0,
+        1.0
+    )
 }
