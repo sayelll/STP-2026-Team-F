@@ -8,17 +8,12 @@ import kotlinx.serialization.json.Json
 import model.Level
 import java.io.File
 import java.time.LocalDateTime
-import java.time.format.DateTimeFormatter
 import java.util.UUID
 
 class LevelJsonStore(
     // Default file path if no path is passed to the store.
     filePath: String = "saves/levels.json"
 ) {
-    private companion object {
-        val SAVED_AT_FORMAT: DateTimeFormatter = DateTimeFormatter.ofPattern("dd.MM.yyyy 'um' HH:mm 'Uhr'")
-    }
-
     //Creates a file object for the given path and a Json object.
     private val file = File(filePath)
     private val json = Json {
@@ -32,7 +27,7 @@ class LevelJsonStore(
      * Saves the level as a new save state and writes the full list to JSON.
      */
     fun saveLevel(level: Level) {
-        level.setSavedAt(LocalDateTime.now().format(SAVED_AT_FORMAT))
+        level.setSavedAt(LocalDateTime.now().toString())
         level.setSaveStateId(UUID.randomUUID().toString())
 
         // Loads all saved levels and appends the current level as a new save state.

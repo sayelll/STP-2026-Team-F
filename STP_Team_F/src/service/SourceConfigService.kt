@@ -4,7 +4,6 @@ import korlibs.image.color.Colors
 import korlibs.image.text.TextAlignment
 import korlibs.korge.input.onClick
 import korlibs.korge.view.*
-import korlibs.korge.view.align.centerOn
 import korlibs.math.geom.RectCorners
 import korlibs.math.geom.Size2D
 import model.Source
@@ -145,20 +144,16 @@ class VehicleRow(
     val configPos: Double
 ) : Container() {
 
-    lateinit var countText: Text
+    val countText: Text = localizedText({ ": ${source.getVehicleSpawnQueue().count { it == type }}" }, 14, Colors.BLACK, alignment = TextAlignment.TOP_LEFT) {
+        x = 45.0
+        y = posY
+    }
     var view: Container = createVehicleView(type)
     private val typeValues = ValueContainer(type, configPos)
 
     init {
         view.position(25.0, posY + 8)
         addChild(view)
-
-        countText = text(": " + source.getVehicleSpawnQueue().count { it == type }) {
-            x = 45.0
-            y = posY
-            color = Colors.BLACK
-        }
-        addChild(countText)
 
         val plus = createButton("+", 70.0, posY)
         val minus = createButton("-", 85.0, posY)
@@ -168,18 +163,12 @@ class VehicleRow(
 
         plus.onClick {
             source.addVehicle(type)
-            update()
         }
 
         minus.onClick {
             source.removeVehicle(type)
-            update()
         }
         addChild(typeValues)
-    }
-
-    fun update() {
-        countText.text = ": " + source.getVehicleSpawnQueue().count { it == type }
     }
 
     fun getTypeValues(): ValueContainer = typeValues
@@ -190,40 +179,30 @@ class ValueContainer(
     private val posY: Double
 ) : Container() {
 
-    private var maxAccelText: Text = text("Beschleunigung: " + type.getMaxAcceleration() + "km/h^2", textSize = 14) {
+    private val maxAccelText: Text = localizedText({ "${Strings.sourceConfigAcceleration}: ${type.getMaxAcceleration()} km/h^2" }, 14, Colors.BLACK, alignment = TextAlignment.TOP_LEFT) {
         x = 15.0
         y = posY
-        color = Colors.BLACK
     }
-    private var maxSpeedText: Text =
-        text("Höchstgeschwindigkeit: " + type.getMaxSpeed() + "km/h", textSize = 14) {
-            x = 15.0
-            y = posY + 15.0
-            color = Colors.BLACK
-        }
-    private var startSpeedText: Text =
-        text("Startgeschwindigkeit: " + type.getStartSpeed() + "km/h", textSize = 14) {
-            x = 15.0
-            y = posY + 30.0
-            color = Colors.BLACK
-        }
-    private var timeDiffText: Text = text("Zeitlicher Abstand: " + type.getTimeDiff() + "km/h", textSize = 14) {
+    private val maxSpeedText: Text = localizedText({ "${Strings.sourceConfigMaxSpeed}: ${type.getMaxSpeed()} km/h" }, 14, Colors.BLACK, alignment = TextAlignment.TOP_LEFT) {
+        x = 15.0
+        y = posY + 15.0
+    }
+    private val startSpeedText: Text = localizedText({ "${Strings.sourceConfigStartSpeed}: ${type.getStartSpeed()} km/h" }, 14, Colors.BLACK, alignment = TextAlignment.TOP_LEFT) {
+        x = 15.0
+        y = posY + 30.0
+    }
+    private val timeDiffText: Text = localizedText({ "${Strings.sourceConfigSpawnInterval}: ${type.getTimeDiff()} ${Strings.sourceConfigSecondsUnit}" }, 14, Colors.BLACK, alignment = TextAlignment.TOP_LEFT) {
         x = 15.0
         y = posY + 45.0
-        color = Colors.BLACK
     }
 
-    lateinit var view: Container
+    var view: Container
 
     init {
         visible=false
         position(100.0, 0.0)
 
-        update()
-
         view = createVehicleView(type).position(100.0, posY-20.0)
-
-        addChild(maxAccelText)
 
         val plusAccel = createButton("+", 210.0, posY, 6.0)
         val minusAccel = createButton("-", 225.0, posY, 6.0)
@@ -231,10 +210,8 @@ class ValueContainer(
         addChild(plusAccel)
         addChild(minusAccel)
 
-        plusAccel.onClick { type.setMaxAcceleration(type.getMaxAcceleration() + 10.0); update() }
-        minusAccel.onClick { type.setMaxAcceleration((type.getMaxAcceleration() - 10.0).coerceAtLeast(0.0)); update() }
-
-        addChild(maxSpeedText)
+        plusAccel.onClick { type.setMaxAcceleration(type.getMaxAcceleration() + 10.0) }
+        minusAccel.onClick { type.setMaxAcceleration((type.getMaxAcceleration() - 10.0).coerceAtLeast(0.0)) }
 
         val plusMaxSpeed = createButton("+", 210.0, posY + 15.0, 6.0)
         val minusMaxSpeed = createButton("-", 225.0, posY + 15.0, 6.0)
@@ -242,10 +219,8 @@ class ValueContainer(
         addChild(plusMaxSpeed)
         addChild(minusMaxSpeed)
 
-        plusMaxSpeed.onClick { type.setMaxSpeed(type.getMaxSpeed() + 10.0); update() }
-        minusMaxSpeed.onClick { type.setMaxSpeed((type.getMaxSpeed() - 10.0).coerceAtLeast(0.0)); update() }
-
-        addChild(startSpeedText)
+        plusMaxSpeed.onClick { type.setMaxSpeed(type.getMaxSpeed() + 10.0) }
+        minusMaxSpeed.onClick { type.setMaxSpeed((type.getMaxSpeed() - 10.0).coerceAtLeast(0.0)) }
 
         val plusStartSpeed = createButton("+", 210.0, posY + 30.0, 6.0)
         val minusStartSpeed = createButton("-", 225.0, posY + 30.0, 6.0)
@@ -253,10 +228,8 @@ class ValueContainer(
         addChild(plusStartSpeed)
         addChild(minusStartSpeed)
 
-        plusStartSpeed.onClick { type.setStartSpeed(type.getStartSpeed() + 10.0); update() }
-        minusStartSpeed.onClick { type.setStartSpeed((type.getStartSpeed() - 10.0).coerceAtLeast(0.0)); update() }
-
-        addChild(timeDiffText)
+        plusStartSpeed.onClick { type.setStartSpeed(type.getStartSpeed() + 10.0) }
+        minusStartSpeed.onClick { type.setStartSpeed((type.getStartSpeed() - 10.0).coerceAtLeast(0.0)) }
 
         val plusTimeDiff = createButton("+", 210.0, posY + 45.0, 6.0)
         val minusTimeDiff = createButton("-", 225.0, posY + 45.0, 6.0)
@@ -264,15 +237,8 @@ class ValueContainer(
         addChild(plusTimeDiff)
         addChild(minusTimeDiff)
 
-        plusTimeDiff.onClick { type.setTimeDiff(type.getTimeDiff() + 0.5); update() }
-        minusTimeDiff.onClick { type.setTimeDiff((type.getTimeDiff() - 0.5).coerceAtLeast(0.5)); update() }
-    }
-
-    fun update() {
-        maxAccelText.text = "Beschleunigung: " + type.getMaxAcceleration() + "km/h^2"
-        maxSpeedText.text = "Höchstgeschwindigkeit: " + type.getMaxSpeed() + "km/h"
-        startSpeedText.text = "Startgeschwindigkeit: " + type.getStartSpeed() + "km/h"
-        timeDiffText.text = "Zeitlicher Abstand: " + type.getTimeDiff() + " sek."
+        plusTimeDiff.onClick { type.setTimeDiff(type.getTimeDiff() + 0.5) }
+        minusTimeDiff.onClick { type.setTimeDiff((type.getTimeDiff() - 0.5).coerceAtLeast(0.5)) }
     }
 }
 
