@@ -132,7 +132,6 @@ class SimulationController(
         val roadNetwork = level.getRoadNetwork()
 
         sourceStates.clear()
-        intersectionQueueJoinDistancesByType = calculateIntersectionQueueJoinDistancesByType()
         if (DEBUG_SIMULATION) {
             printGraphDebugAnalysis(roadNetwork.getGraph() ?: visualGraph, roadNetwork)
         }
@@ -214,13 +213,13 @@ class SimulationController(
                             path = path.drop(1).toMutableList()
                         )
 
-                    assignCurveKeysToVehicle(vehicle, path)
-                    activeVehicles.add(vehicle)
-                    roadNetwork.addVehicle(vehicle)
-                    totalVehiclesSpawned++
+                        assignCurveKeysToVehicle(vehicle, path)
+                        activeVehicles.add(vehicle)
+                        roadNetwork.addVehicle(vehicle)
+                        totalVehiclesSpawned++
 
-                    vehicleViews[vehicle] =
-                        renderer.run { simulationLayer.createVehicleView(vehicle) }
+                        vehicleViews[vehicle] =
+                            renderer.run { simulationLayer.createVehicleView(vehicle) }
 
                         sourceState.vehicleQueue.removeAt(0)
                         sourceState.spawnCount++
@@ -282,7 +281,7 @@ class SimulationController(
                 }
             }
 
-           checkDeadlock(dtSec)
+            checkDeadlock(dtSec)
 
             if (isSimulationFinished()) {
                 stopSimulation()
@@ -580,15 +579,11 @@ class SimulationController(
         type: VehicleType,
         availableStoppingDistance: Double
     ): Boolean {
-        val queueJoinDistance =
-            intersectionQueueJoinDistancesByType[type] ?: calculateIntersectionQueueJoinDistance(type)
+        val queueJoinDistance = calculateIntersectionQueueJoinDistance(type)
 
         return availableStoppingDistance <= queueJoinDistance
     }
 
-    private fun calculateIntersectionQueueJoinDistancesByType(): Map<VehicleType, Double> {
-        return VehicleType.values().associateWith(::calculateIntersectionQueueJoinDistance)
-    }
 
     private fun calculateIntersectionQueueJoinDistance(type: VehicleType): Double {
         val maxSpeedMetersPerSecond = type.getMaxSpeed() / 3.6
@@ -743,7 +738,7 @@ class SimulationController(
     internal fun curveSpeedLimit(vehicle: Vehicle, radius: Double): Double {
         if (radius <= 0.0) return 0.0
 
-        val vehicleMaximumSpeed = vehicle.getType().getSpeed() / 3.6
+        val vehicleMaximumSpeed = vehicle.getType().getMaxSpeed() / 3.6
         return min(vehicleMaximumSpeed, sqrt(mu * GRAVITY * radius))
     }
 
@@ -791,7 +786,7 @@ class SimulationController(
     }
 
     private fun findUpcomingCurveLimits(vehicle: Vehicle): List<CurveLimit> {
-        val vehicleMaximumSpeed = vehicle.getType().getSpeed() / 3.6
+        val vehicleMaximumSpeed = vehicle.getType().getMaxSpeed() / 3.6
 
         return curveKeysByVehicleId[vehicle.getId()]
             .orEmpty()
@@ -1010,33 +1005,33 @@ class SimulationController(
      * Output: No return value.
      */
     private fun checkDeadlock(dtSec: Double) {        for (vehicle in activeVehicles) {
-            val id = vehicle.getId()
-            val pos = vehicle.getCurrentPosition()
-            val last = vehicleLastPositions[id]
+        val id = vehicle.getId()
+        val pos = vehicle.getCurrentPosition()
+        val last = vehicleLastPositions[id]
 
-            if (last != null) {
-                val dx = pos.x - last.x
-                val dy = pos.y - last.y
-                val moved = sqrt(dx * dx + dy * dy)
+        if (last != null) {
+            val dx = pos.x - last.x
+            val dy = pos.y - last.y
+            val moved = sqrt(dx * dx + dy * dy)
 
-                if (moved < MIN_PROGRESS_PER_SECOND * dtSec) {
-                    vehicleStuckTimers[id] =
-                        (vehicleStuckTimers[id] ?: 0.0) + dtSec
-                } else {
-                    vehicleStuckTimers[id] = 0.0
-                }
-
-                if (
-                    (vehicleStuckTimers[id] ?: 0.0) >=
-                    DEADLOCK_THRESHOLD_SECONDS
-                ) {
-                    deadlockOccurred = true
-                    stopSimulation()
-                    return
-                }
+            if (moved < MIN_PROGRESS_PER_SECOND * dtSec) {
+                vehicleStuckTimers[id] =
+                    (vehicleStuckTimers[id] ?: 0.0) + dtSec
+            } else {
+                vehicleStuckTimers[id] = 0.0
             }
-            vehicleLastPositions[id] = pos
+
+            if (
+                (vehicleStuckTimers[id] ?: 0.0) >=
+                DEADLOCK_THRESHOLD_SECONDS
+            ) {
+                deadlockOccurred = true
+                stopSimulation()
+                return
+            }
         }
+        vehicleLastPositions[id] = pos
+    }
     }
 
     // * calculates a vehicle's collision radius based on its type.
@@ -1064,7 +1059,7 @@ class SimulationController(
 
     private fun isSimulationFinished() =
         sourceStates.all { sourceState ->
-                sourceState.vehicleQueue.isEmpty()
+            sourceState.vehicleQueue.isEmpty()
         } && activeVehicles.isEmpty()
 
     /**
