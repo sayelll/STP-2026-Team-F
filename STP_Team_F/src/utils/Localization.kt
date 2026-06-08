@@ -2,7 +2,6 @@ package utils
 
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
-import model.VehicleType
 
 enum class AppLanguage {
     GERMAN,
@@ -13,7 +12,6 @@ object Strings {
     var currentLanguage: AppLanguage = AppLanguage.GERMAN
 
     private data class Bundle(
-        val spawnRate: String,
         val colorBlindMode: String,
         val colorBlindEnable: String,
         val colorBlindDisable: String,
@@ -53,24 +51,21 @@ object Strings {
         val unreachableEndpoints: String,
         val save: String,
         val simulationAlreadyRunning: String,
-        val redCars: String,
-        val redBikes: String,
-        val redTrucks: String,
-        val blueCars: String,
-        val blueBikes: String,
-        val blueTrucks: String,
-        val yellowCars: String,
-        val yellowBikes: String,
-        val yellowTrucks: String,
-        val greenCars: String,
-        val greenBikes: String,
-        val greenTrucks: String,
+        val roadViewUnconnectedSource: String,
+        val roadViewUnconnectedSink: String,
+        val roadViewOpenRoad: String,
+        val roadViewInvalidSourcePosition: String,
+        val roadViewInvalidSinkPosition: String,
+        val sourceConfigAcceleration: String,
+        val sourceConfigMaxSpeed: String,
+        val sourceConfigStartSpeed: String,
+        val sourceConfigSpawnInterval: String,
+        val sourceConfigSecondsUnit: String,
         val savedAtPattern: String,
         val levelDescriptions: Map<Int, String>,
     )
 
     private val german = Bundle(
-        spawnRate = "Spawnrate",
         colorBlindMode = "Farbenblind Modus",
         colorBlindEnable = "Anschalten",
         colorBlindDisable = "Ausschalten",
@@ -110,18 +105,16 @@ object Strings {
         unreachableEndpoints = "Manche Autos können ihre\nEndpunkte nicht erreichen",
         save = "Speichern",
         simulationAlreadyRunning = "Simulation läuft bereits. Klick blockiert.",
-        redCars = "Rote Autos",
-        redBikes = "Rote Bikes",
-        redTrucks = "Rote LKWs",
-        blueCars = "Blaue Autos",
-        blueBikes = "Blaue Bikes",
-        blueTrucks = "Blaue LKWs",
-        yellowCars = "Gelbe Autos",
-        yellowBikes = "Gelbe Bikes",
-        yellowTrucks = "Gelbe LKWs",
-        greenCars = "Grüne Autos",
-        greenBikes = "Grüne Motorräder",
-        greenTrucks = "Grüne LKWs",
+        roadViewUnconnectedSource = "Quelle ist nicht mit der Straße verbunden",
+        roadViewUnconnectedSink = "Senke ist nicht mit der Straße verbunden",
+        roadViewOpenRoad = "Straße ist offen",
+        roadViewInvalidSourcePosition = "Quelle ist falsch positioniert",
+        roadViewInvalidSinkPosition = "Senke ist falsch positioniert",
+        sourceConfigAcceleration = "Beschleunigung",
+        sourceConfigMaxSpeed = "Höchstgeschwindigkeit",
+        sourceConfigStartSpeed = "Startgeschwindigkeit",
+        sourceConfigSpawnInterval = "Zeitlicher Abstand",
+        sourceConfigSecondsUnit = "sek.",
         savedAtPattern = "dd.MM.yyyy 'um' HH:mm 'Uhr'",
         levelDescriptions = mapOf(
             0 to "Let's get started! Hier lernst du das Spiel kennen und machst dich mit den Funktionen vertraut.",
@@ -138,7 +131,6 @@ object Strings {
     )
 
     private val english = Bundle(
-        spawnRate = "Spawn rate",
         colorBlindMode = "Colorblind mode",
         colorBlindEnable = "Enable",
         colorBlindDisable = "Disable",
@@ -161,7 +153,7 @@ object Strings {
         savedLevelNotificationRow2 = "You can restore the save anytime under 'Saved Levels'",
         savedLevelNotificationRow3 = "and finish the level.",
         levelPrefix = "Level ",
-        simulationSuccessful = "Simulation Successful",
+        simulationSuccessful = "Simulation Successful!",
         simulationFailed = "Simulation Failed :(",
         vehiclesSpawned = "Vehicles spawned:",
         totalVehicles = "Total vehicles:",
@@ -178,18 +170,16 @@ object Strings {
         unreachableEndpoints = "Some cars cannot reach their\ndestinations",
         save = "Save",
         simulationAlreadyRunning = "Simulation is already running. Click blocked.",
-        redCars = "Red Cars",
-        redBikes = "Red Bikes",
-        redTrucks = "Red Trucks",
-        blueCars = "Blue Cars",
-        blueBikes = "Blue Bikes",
-        blueTrucks = "Blue Trucks",
-        yellowCars = "Yellow Cars",
-        yellowBikes = "Yellow Bikes",
-        yellowTrucks = "Yellow Trucks",
-        greenCars = "Green Cars",
-        greenBikes = "Green Bikes",
-        greenTrucks = "Green Trucks",
+        roadViewUnconnectedSource = "Source is not connected to the road",
+        roadViewUnconnectedSink = "Sink is not connected to the road",
+        roadViewOpenRoad = "Road is open",
+        roadViewInvalidSourcePosition = "Source is positioned incorrectly",
+        roadViewInvalidSinkPosition = "Sink is positioned incorrectly",
+        sourceConfigAcceleration = "Acceleration",
+        sourceConfigMaxSpeed = "Maximum speed",
+        sourceConfigStartSpeed = "Starting speed",
+        sourceConfigSpawnInterval = "Spawn interval",
+        sourceConfigSecondsUnit = "sec.",
         savedAtPattern = "MM/dd/yyyy 'at' HH:mm",
         levelDescriptions = mapOf(
             0 to "Let's get started! Here you learn the game and get familiar with its features.",
@@ -217,7 +207,6 @@ object Strings {
             AppLanguage.ENGLISH -> english
         }
 
-    val spawnRate: String get() = current.spawnRate
     val colorBlindMode: String get() = current.colorBlindMode
     val colorBlindEnable: String get() = current.colorBlindEnable
     val colorBlindDisable: String get() = current.colorBlindDisable
@@ -252,10 +241,19 @@ object Strings {
     val deadlockExplanation: String get() = current.deadlockExplanation
     val unknownError: String get() = current.unknownError
     val startSimulation: String get() = current.startSimulation
-    val sourceSinkMismatch: String get() = current.sourceSinkMismatch
     val unreachableEndpoints: String get() = current.unreachableEndpoints
     val save: String get() = current.save
     val simulationAlreadyRunning: String get() = current.simulationAlreadyRunning
+    val roadViewUnconnectedSource: String get() = current.roadViewUnconnectedSource
+    val roadViewUnconnectedSink: String get() = current.roadViewUnconnectedSink
+    val roadViewOpenRoad: String get() = current.roadViewOpenRoad
+    val roadViewInvalidSourcePosition: String get() = current.roadViewInvalidSourcePosition
+    val roadViewInvalidSinkPosition: String get() = current.roadViewInvalidSinkPosition
+    val sourceConfigAcceleration: String get() = current.sourceConfigAcceleration
+    val sourceConfigMaxSpeed: String get() = current.sourceConfigMaxSpeed
+    val sourceConfigStartSpeed: String get() = current.sourceConfigStartSpeed
+    val sourceConfigSpawnInterval: String get() = current.sourceConfigSpawnInterval
+    val sourceConfigSecondsUnit: String get() = current.sourceConfigSecondsUnit
 
     fun levelLabel(levelId: Int): String {
         return "${current.levelPrefix}${levelId + 1}"
@@ -275,23 +273,6 @@ object Strings {
         } ?: return rawValue
 
         return parsed.format(DateTimeFormatter.ofPattern(current.savedAtPattern))
-    }
-
-    fun vehicleLabel(vehicleType: VehicleType): String {
-        return when (vehicleType) {
-            VehicleType.REDCAR -> current.redCars
-            VehicleType.REDMOTORCYCLE -> current.redBikes
-            VehicleType.REDTRUCK -> current.redTrucks
-            VehicleType.BLUECAR -> current.blueCars
-            VehicleType.BLUEMOTORCYCLE -> current.blueBikes
-            VehicleType.BLUETRUCK -> current.blueTrucks
-            VehicleType.YELLOWCAR -> current.yellowCars
-            VehicleType.YELLOWMOTORCYCLE -> current.yellowBikes
-            VehicleType.YELLOWTRUCK -> current.yellowTrucks
-            VehicleType.GREENCAR -> current.greenCars
-            VehicleType.GREENMOTORCYCLE -> current.greenBikes
-            VehicleType.GREENTRUCK -> current.greenTrucks
-        }
     }
 
     fun booleanLabel(value: Boolean): String {
