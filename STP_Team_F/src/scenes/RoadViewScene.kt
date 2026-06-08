@@ -11,6 +11,8 @@ import korlibs.korge.ui.uiButton
 import korlibs.korge.ui.uiContainer
 import korlibs.korge.view.SContainer
 import korlibs.korge.view.align.centerXBetween
+import korlibs.korge.view.roundRect
+import korlibs.korge.view.solidRect
 import korlibs.korge.view.image
 import korlibs.korge.view.position
 import korlibs.korge.view.text
@@ -63,6 +65,9 @@ class RoadViewScene(
             simulationResultText.visible = true
         }
 
+        var warningOverlay = uiContainer { visible = false; mouseEnabled = false }
+        var warningErrorText = text("") { visible = false }
+
         // Extendable buttons via logic below
         val extension = uiContainer {
             this.visible = false
@@ -101,38 +106,60 @@ class RoadViewScene(
                         println("Simulation läuft bereits. Klick blockiert.")
                         return@clicked
                     }
+
+                    val errors = mutableListOf<String>()
+
                     warningLayer.refreshConnectionWarnings(graphSources, sink, graph, transform)
+
+                    /* Error warning: unconnected source / sink */
+
                     val (unconnectedSources, unreachableSinks) = graph.getUnconnectedEndpoints(graphSources, sink)
-                    if (unconnectedSources.isNotEmpty() || unreachableSinks.isNotEmpty()) {
-                        return@clicked
+                    unconnectedSources.forEach { source ->
+                        errors.add("Quelle ist nicht mit Straße Verbunden")
+                    }
+                    unreachableSinks.forEach { unreachableSink ->
+                        errors.add("Senke ist nicht mit Straße Verbunden")
                     }
 
+                    /* Error warning: open roads */
                     val maxEndpointDistance = transform.graphDistance(
                         Constants.ROAD_VIEW_ENDPOINT_ALIGNMENT_SCREEN_DISTANCE
                     )
+                    val openRoads = graph.getOpenRoads(graph.getSources(), graph.getSinks(), maxEndpointDistance)
+
+                    for (point in openRoads) {
+                        errors.add("Straße ist offen")
+                    }
+
+                    /* Error warning: invalid Source / Sink */
+
                     val maxEndpointAngleDifference = Constants.ROAD_VIEW_ENDPOINT_ALIGNMENT_MAX_ANGLE_DEGREES
 
-                    val sourcesAreValid = graphSources.all { source ->
-                        graph.isEndpointCloseToRoadAndAligned(
-                            endpoint = source,
-                            directionDegrees = source.getDirection(),
-                            maxDistance = maxEndpointDistance,
-                            maxAngleDifferenceDegrees = maxEndpointAngleDifference
-                        )
+                    graphSources.forEach { source ->
+                        if (!graph.isEndpointCloseToRoadAndAligned(
+                                endpoint = source,
+                                directionDegrees = source.getDirection(),
+                                maxDistance = maxEndpointDistance,
+                                maxAngleDifferenceDegrees = maxEndpointAngleDifference
+                            )) {
+                            errors.add("Quelle ungültig Positioniert")
+                        }
                     }
-                    val sinksAreValid = sink.all { graphSink ->
-                        graph.isEndpointCloseToRoadAndAligned(
-                            endpoint = graphSink,
-                            directionDegrees = sinkDirectionDegrees(graphSink),
-                            maxDistance = maxEndpointDistance,
-                            maxAngleDifferenceDegrees = maxEndpointAngleDifference
-                        )
+                    sink.forEach { graphSink ->
+                        if (!graph.isEndpointCloseToRoadAndAligned(
+                                endpoint = graphSink,
+                                directionDegrees = sinkDirectionDegrees(graphSink),
+                                maxDistance = maxEndpointDistance,
+                                maxAngleDifferenceDegrees = maxEndpointAngleDifference
+                            )) {
+                            errors.add("Senke ungültig Positioniert")
+                        }
                     }
-                    // stop simulation if sinks / sources are invalid
-                    if (!sourcesAreValid || !sinksAreValid) {
-                        // todo Put in warning container
-                        //simulationStartNotice("Source oder Sink passt\nnicht zur Straße")
 
+                    if (errors.isNotEmpty()) {
+                        warningErrorText.text = errors.joinToString("\n")
+                        warningOverlay.visible = true
+                        warningOverlay.mouseEnabled = true
                         return@clicked
                     }
 
@@ -314,6 +341,53 @@ class RoadViewScene(
                     extension.mouseEnabled = true
                     symbol.text = "-"
                     symbol.textSize = 52.0
+                }
+            }
+        }
+
+        // Modal warning window shown when simulation cannot be started
+        warningOverlay = uiContainer {
+            visible = false
+            mouseEnabled = false
+
+            solidRect(UI.WINDOW_WIDTH.toDouble(), UI.WINDOW_HEIGHT.toDouble(), Colors.BLACK) {
+                alpha = 0.5
+                mouseEnabled = true
+            }
+
+            val windowWidth = 440.0
+            val windowHeight = 260.0
+
+            uiContainer {
+                position(
+                    (UI.WINDOW_WIDTH - windowWidth) / 2.0,
+                    (UI.WINDOW_HEIGHT - windowHeight) / 2.0
+                )
+
+                roundRect(Size(windowWidth, windowHeight), RectCorners(15), Colors.BLACK) {
+                    alpha = 0.75
+                }
+
+                text("Simulation kann nicht gestartet werden", UI.BUTTON_TEXT_SIZE, Colors.WHITE, alignment = TextAlignment.MIDDLE_CENTER) {
+                    x = windowWidth / 2.0
+                    y = 28.0
+                }
+
+                warningErrorText = text("", UI.BUTTON_TEXT_SIZE - 2, Colors.RED) {
+                    position(20.0, 60.0)
+                }
+
+                uiContainer {
+                    size = UI.DEFAULT_BUTTON_SIZE
+                    position((windowWidth - UI.BUTTON_WIDTH) / 2.0, windowHeight - UI.BUTTON_HEIGHT - 20.0)
+                    renderButton(text = "Schließen")
+                    uiButton {
+                        size = parent?.size!!
+                        if (UI.HIDE_BUTTONS) { this.alpha = 0.0 }
+                    }.clicked {
+                        warningOverlay.visible = false
+                        warningOverlay.mouseEnabled = false
+                    }
                 }
             }
         }
