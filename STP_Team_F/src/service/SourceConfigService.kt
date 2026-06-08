@@ -30,28 +30,61 @@ class SourceConfigService(
 
         roundRect(Size2D(350.0, 95.0), RectCorners(8.0), Colors.LIGHTGRAY)
 
-        val colorBar = container {
-            circle(radius = 8.0) {
-                x = 5.0; y = 5.5; fill = Colors.RED
-                onClick { toggleVisibility(redService) }
-            }
+        if (UI.colorBlind) {
+            val colorBar = container {
+                circle(radius = 8.0) {
+                    val label = text(redService.color.toRGBA().toLetter(), 18, Colors.BLACK, alignment = TextAlignment.MIDDLE_CENTER)
+                    label.centerOn(this)
+                    x = 5.0; y = 5.5; fill = Colors.WHITE
+                    onClick { toggleVisibility(redService) }
+                }
 
-            circle(radius = 8.0) {
-                x = 25.0; y = 5.5; fill = Colors.BLUE
-                onClick { toggleVisibility(blueService) }
-            }
+                circle(radius = 8.0) {
+                    val label=text(blueService.color.toRGBA().toLetter(), 18, Colors.BLACK, alignment = TextAlignment.MIDDLE_CENTER)
+                    label.centerOn(this)
 
-            circle(radius = 8.0) {
-                x = 45.0; y = 5.5; fill = Colors.YELLOW
-                onClick { toggleVisibility(yellowService) }
-            }
+                    x = 25.0; y = 5.5; fill = Colors.WHITE
+                    onClick { toggleVisibility(blueService) }
+                }
 
-            circle(radius = 8.0) {
-                x = 65.0; y = 5.5; fill = Colors.GREEN
-                onClick { toggleVisibility(greenService) }
+                circle(radius = 8.0) {
+                    val label=text(yellowService.color.toRGBA().toLetter(), 18, Colors.BLACK, alignment = TextAlignment.MIDDLE_CENTER)
+                    label.centerOn(this)
+
+                    x = 45.0; y = 5.5; fill = Colors.WHITE
+                    onClick { toggleVisibility(yellowService) }
+                }
+
+                circle(radius = 8.0) {
+                    val label = text(greenService.color.toRGBA().toLetter(), 18, Colors.BLACK, alignment = TextAlignment.MIDDLE_CENTER)
+                    label.centerOn(this)
+                    x = 65.0; y = 5.5; fill = Colors.WHITE
+                    onClick { toggleVisibility(greenService) }
+                }
             }
+            addChild(colorBar)
+        }else{
+            val colorBar = container {
+                circle(radius = 8.0) {
+                    x = 5.0; y = 5.5; fill = Colors.RED
+                    onClick { toggleVisibility(redService) }
+                }
+
+                circle(radius = 8.0) {
+                    x = 25.0; y = 5.5; fill = Colors.BLUE
+                    onClick { toggleVisibility(blueService) }
+                }
+                circle(radius = 8.0) {
+                    x = 45.0; y = 5.5; fill = Colors.YELLOW
+                    onClick { toggleVisibility(yellowService) }
+                }
+                circle(radius = 8.0) {
+                    x = 65.0; y = 5.5; fill = Colors.GREEN
+                    onClick { toggleVisibility(greenService) }
+                }
+            }
+            addChild(colorBar)
         }
-        addChild(colorBar)
 
         addChild(redService)
         addChild(blueService)
