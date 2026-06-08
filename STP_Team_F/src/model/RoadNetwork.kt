@@ -53,8 +53,17 @@ class RoadNetwork(
         val graph = graph ?: return false
         if (point is Source || point is Sink) return false
 
-        return graph.getEdges()
-            .count { it.getStartPoint() === point || it.getEndPoint() === point } >= 3
+        val uniqueNeighbors = graph.getEdges()
+            .mapNotNull { edge ->
+                when (point) {
+                    edge.getStartPoint() -> edge.getEndPoint()
+                    edge.getEndPoint() -> edge.getStartPoint()
+                    else -> null
+                }
+            }
+            .distinct()
+
+        return uniqueNeighbors.size >= 3
     }
 
     fun registerIntersectionWait(vehicle: Vehicle, incomingPoint: Point, intersection: Point) {
