@@ -825,10 +825,10 @@ class Graph(
             .filter { it !is Source && it !is Sink }
             .filter { it !in endpointNeighbors }
             .filter { point -> !isIntersection(point) }
-            // filter endPoint: topology-based (degree == 1) to avoid false positives
+            // filter endPoint: topology-based (degree <= 1) to avoid false positives
             // from edge orientation when a sink/source is invalidly positioned
             .filter { point ->
-                edges.count { it.getStartPoint() == point || it.getEndPoint() == point } == 1
+                edges.count { it.getStartPoint() == point || it.getEndPoint() == point } <= 1
             }
     }
 }
