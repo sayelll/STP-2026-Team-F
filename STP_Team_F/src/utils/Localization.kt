@@ -47,6 +47,11 @@ object Strings {
         val deadlockExplanation: String,
         val unknownError: String,
         val startSimulation: String,
+        val startStaticDetection: String,
+        val startCameraDetection: String,
+        val cameraDetectionFailed: String,
+        val roadDetectionRunning: String,
+        val noRoadNetworkLoaded: String,
         val sourceSinkMismatch: String,
         val unreachableEndpoints: String,
         val save: String,
@@ -101,6 +106,11 @@ object Strings {
         deadlockExplanation = "Verkehr blockiert (Verklemmung). Der Verkehr war zu lange im Stillstand.",
         unknownError = "Unbekannter Fehler",
         startSimulation = "Starte Simulation",
+        startStaticDetection = "Statische Erkennung",
+        startCameraDetection = "Kamera-Erkennung",
+        cameraDetectionFailed = "Kamera-Erkennung fehlgeschlagen",
+        roadDetectionRunning = "Bilderkennung laeuft bereits. Klick blockiert.",
+        noRoadNetworkLoaded = "Kein Strassennetz geladen. Bitte zuerst eine Erkennung starten.",
         sourceSinkMismatch = "Quelle oder Senke passt\nnicht zur Straße",
         unreachableEndpoints = "Manche Autos können ihre\nEndpunkte nicht erreichen",
         save = "Speichern",
@@ -166,6 +176,11 @@ object Strings {
         deadlockExplanation = "Traffic blocked (deadlock). Traffic was stopped for too long.",
         unknownError = "Unknown error",
         startSimulation = "Start Simulation",
+        startStaticDetection = "Static Detection",
+        startCameraDetection = "Camera Detection",
+        cameraDetectionFailed = "Camera detection failed",
+        roadDetectionRunning = "Road detection is already running. Click blocked.",
+        noRoadNetworkLoaded = "No road network loaded. Please run detection first.",
         sourceSinkMismatch = "Source or sink does not match\nthe road",
         unreachableEndpoints = "Some cars cannot reach their\ndestinations",
         save = "Save",
@@ -241,6 +256,11 @@ object Strings {
     val deadlockExplanation: String get() = current.deadlockExplanation
     val unknownError: String get() = current.unknownError
     val startSimulation: String get() = current.startSimulation
+    val startStaticDetection: String get() = current.startStaticDetection
+    val startCameraDetection: String get() = current.startCameraDetection
+    val cameraDetectionFailed: String get() = current.cameraDetectionFailed
+    val roadDetectionRunning: String get() = current.roadDetectionRunning
+    val noRoadNetworkLoaded: String get() = current.noRoadNetworkLoaded
     val unreachableEndpoints: String get() = current.unreachableEndpoints
     val save: String get() = current.save
     val simulationAlreadyRunning: String get() = current.simulationAlreadyRunning
