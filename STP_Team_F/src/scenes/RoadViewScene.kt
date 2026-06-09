@@ -12,7 +12,6 @@ import korlibs.korge.ui.uiButton
 import korlibs.korge.ui.uiContainer
 import korlibs.korge.view.Container
 import korlibs.korge.view.SContainer
-import korlibs.korge.view.align.centerXBetween
 import korlibs.korge.view.roundRect
 import korlibs.korge.view.image
 import korlibs.korge.view.position
@@ -88,20 +87,6 @@ class RoadViewScene(
             roadDetectionStatusText.visible = true
         }
 
-        fun showSimulationResult(result: SimpleSimulationResult) {
-            val successful = !result.isCongested && !result.isDeadlocked
-
-            simulationResultText.text = buildString {
-                appendLine(if (successful) Strings.simulationSuccessful else Strings.simulationFailed)
-                appendLine("${Strings.congestion} ${Strings.booleanLabel(result.isCongested)}")
-                appendLine("${Strings.deadlock} ${Strings.booleanLabel(result.isDeadlocked)}")
-                appendLine("${Strings.vehiclesSpawned} ${result.totalVehiclesSpawned}")
-            }
-
-            simulationResultText.color = if (successful) Colors.GREEN else Colors.RED
-            simulationResultText.visible = true
-        }
-
         fun reloadRoadNetwork(detectedGraph: Graph) {
             if (simulationRunning) {
                 println(Strings.simulationAlreadyRunning)
@@ -144,17 +129,14 @@ class RoadViewScene(
             val buttonDist = Constants.ROAD_VIEW_BUTTON_DISTANCE
             val detectionButtonGap = 12.0
             val simulationWarningHeight = 45.0
-            val simulationButtonX = xDist
             val simulationButtonY = UI.Y_POS
-            val staticDetectionButtonX = simulationButtonX
             val staticDetectionButtonY = simulationButtonY - simulationWarningHeight - UI.BUTTON_HEIGHT - detectionButtonGap
-            val cameraDetectionButtonX = simulationButtonX
             val cameraDetectionButtonY = staticDetectionButtonY - UI.BUTTON_HEIGHT - detectionButtonGap
 
             // Button to reload the RoadNetwork from the static default image
             uiContainer {
                 size = UI.DEFAULT_BUTTON_SIZE
-                position(staticDetectionButtonX, staticDetectionButtonY)
+                position(xDist, staticDetectionButtonY)
 
                 // Button visuals
                 renderButton(textProvider = { Strings.startStaticDetection })
@@ -197,7 +179,7 @@ class RoadViewScene(
             // Button to reload the RoadNetwork from one camera snapshot
             uiContainer {
                 size = UI.DEFAULT_BUTTON_SIZE
-                position(cameraDetectionButtonX, cameraDetectionButtonY)
+                position(xDist, cameraDetectionButtonY)
 
                 // Button visuals
                 renderButton(textProvider = { Strings.startCameraDetection })
@@ -245,7 +227,7 @@ class RoadViewScene(
 
                 // Error message that shows up when the sim button is pressed but getBestPath doesn't find a path
                 val notice = localizedText({ Strings.unreachableEndpoints }, UI.BUTTON_TEXT_SIZE - 2, Colors.RED, alignment = TextAlignment.TOP_LEFT) {
-                    centerXBetween(0.0, UI.BUTTON_WIDTH)
+                    x = 0.0
                     y = -40.0
                     visible = false
                 }
@@ -458,31 +440,6 @@ class RoadViewScene(
                         Constants.savedLevels.saveLevel(level)
                         sceneContainer.changeTo { LevelSavedNotificationScene() }
                     }
-                }
-            }
-
-            // Button for the Picture Logic
-            uiContainer {
-                scale = UI.SCALE
-                val cogDist = Constants.ROAD_VIEW_SETTINGS_ICON_INSET
-                size = Size(extenderWidth, extenderWidth)
-                position(UI.WINDOW_WIDTH - xDist - extenderWidth, UI.Y_POS - UI.BUTTON_HEIGHT - extenderWidth-this.height-20-0)
-
-                // Button visual
-                renderButton(extenderWidth, extenderWidth)
-                val cogPng = resourcesVfs["images/Camera.png"].readBitmap()
-                image(cogPng) {
-                    size = Size(extenderWidth - cogDist, extenderWidth - cogDist)
-                    position(cogDist / 2, cogDist / 2)
-                }
-
-                // Button logic
-                uiButton {
-                    size = parent!!.size
-                    if (UI.HIDE_BUTTONS) { this.alpha = 0.0 }
-                }.clicked {
-
-                    // TODO Take a picture
                 }
             }
 
