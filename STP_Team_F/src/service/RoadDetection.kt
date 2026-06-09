@@ -1216,6 +1216,8 @@ class RoadDetection(
      * - Converts those segments into model.Point and model.Edge objects.
      * - Uses segment-based graph construction so crossings and branches do not become one incorrect polyline.
      */
+
+    /*
     fun createRoadDetectionLevelFromImage(imagePath: String = Constants.ROAD_DETECTION_DEFAULT_IMAGE_PATH): Graph {
         val graph = Graph()
         val roadSegments = detectRoadSegmentsFromImage(imagePath)
@@ -1224,4 +1226,5 @@ class RoadDetection(
         return graph
     }
 
+     */
 }

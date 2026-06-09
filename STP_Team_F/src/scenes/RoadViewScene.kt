@@ -25,7 +25,6 @@ import utils.localizedText
 import utils.renderButton
 import model.*
 import model.Point
-import service.RoadDetection
 import utils.Constants
 import service.startLevel
 import service.sinkDirectionDegrees
@@ -38,7 +37,7 @@ class RoadViewScene(
     private val level : Level
 ) : Scene() {
     override suspend fun SContainer.sceneMain() {
-        val initialGraph = graph ?: level.getRoadNetwork().getGraph() ?: RoadDetection(false).createRoadDetectionLevelFromImage()
+        val initialGraph = graph ?: level.getRoadNetwork().getGraph() ?: Graph()
 
         // Starts graph logic, including drawing sinks, sources and the graph
         val (transform, graph, graphSources, sink, simulationLayer, drawContainers, warningLayer) = startLevel(level, initialGraph)
