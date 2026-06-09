@@ -34,7 +34,7 @@ import kotlin.collections.zipWithNext
 
 // This is the main screen where the building phase and simulation will take place
 class RoadViewScene(
-    private var graph : Graph = RoadDetection(false).createRoadDetectionLevelFromImage(),
+    private var graph : Graph = Graph(),
     private val level : Level
 ) : Scene() {
     override suspend fun SContainer.sceneMain() {

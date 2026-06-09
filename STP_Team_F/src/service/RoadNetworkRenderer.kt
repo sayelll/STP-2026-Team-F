@@ -58,6 +58,14 @@ data class GraphScreenTransform(
     fun graphDistance(screenDistance: Double): Double = screenDistance / scale
 }
 
+private val DEFAULT_GRAPH_SCREEN_TRANSFORM = GraphScreenTransform(
+    minX = 1.0807204803202135,
+    minY = 9.1875,
+    scale = 12.075847393220855,
+    offsetX = 10.0,
+    offsetY = 106.03170124639001
+)
+
 data class GraphVals(
     val transform: GraphScreenTransform,
     val graph: Graph,
@@ -77,7 +85,13 @@ fun Container.startLevel(
     graph: Graph,
 ): GraphVals {
     val graph = prepareGraphForLevel(level, graph, false)
-    val transform = createGraphScreenTransform(graph, UI.WINDOW_WIDTH, UI.WINDOW_HEIGHT)
+    val hasRoads = graph.getEdges().isNotEmpty() &&
+        graph.getPoints().any { it !is Source && it !is Sink }
+    val transform = if (hasRoads) {
+        createGraphScreenTransform(graph, UI.WINDOW_WIDTH, UI.WINDOW_HEIGHT)
+    } else {
+        DEFAULT_GRAPH_SCREEN_TRANSFORM
+    }
     updateEndpointScreenCoordinates(level, transform)
     val sources = level.getSources()
     val sinks = level.getSinks()
@@ -109,10 +123,10 @@ fun Container.startLevel(
             screenY = sink.getScreenY()
         )
     }
-    graph.orientEdgesFromSources(graphSources, graphSinks)
-
-    // Draw the level graph
-    image(drawGraphToBitmap(graph, UI.WINDOW_WIDTH, UI.WINDOW_HEIGHT))
+    if (hasRoads) {
+        graph.orientEdgesFromSources(graphSources, graphSinks)
+        image(drawGraphToBitmap(graph, UI.WINDOW_WIDTH, UI.WINDOW_HEIGHT))
+    }
 
     val simulationLayer = container()
 
@@ -347,8 +361,9 @@ fun createGraphScreenTransform(
     graph: Graph, width: Int, height: Int, padding: Double = Constants.ROAD_RENDERER_GRAPH_PADDING
 ): GraphScreenTransform {
     val points = graph.getPoints().filter { it !is Source && it !is Sink }
-    // TODO: NEW DOMAIN MODEL
-    //if (points!!.isEmpty()) return null
+    if (points.isEmpty()) {
+        return DEFAULT_GRAPH_SCREEN_TRANSFORM
+    }
 
     val minX = points.minOf { it.getX() }
     val maxX = points.maxOf { it.getX() }
