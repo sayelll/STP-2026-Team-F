@@ -1,5 +1,6 @@
 package service
 
+import korlibs.image.bitmap.Bitmap
 import korlibs.io.lang.CloseableCancellable
 import korlibs.io.lang.cancel
 import korlibs.korge.view.Container
@@ -45,7 +46,30 @@ class SimulationController(
     private val sourcePathsByColor: Map<Source, Map<String, List<Point>>> = emptyMap(),
     private val graphSourcesByLevelSource: Map<Source, Source> = emptyMap(),
     private val graphSinks: List<Sink> = emptyList(),
+
+    // Car
+    private val blueCarBitmap: Bitmap? = null,
+    private val redCarBitmap: Bitmap? = null,
+    private val yellowCarBitmap: Bitmap? = null,
+    private val greenCarBitmap: Bitmap? = null,
+    private val greyCarBitmap: Bitmap? = null,
+
+    // Motorcycle
+    private val blueMotorcycleBitmap: Bitmap? = null,
+    private val redMotorcycleBitmap: Bitmap? = null,
+    private val yellowMotorcycleBitmap: Bitmap? = null,
+    private val greenMotorcycleBitmap: Bitmap? = null,
+    private val greyMotorcycleBitmap: Bitmap? = null,
+
+    // Truck
+    private val blueTruckBitmap: Bitmap? = null,
+    private val redTruckBitmap: Bitmap? = null,
+    private val yellowTruckBitmap: Bitmap? = null,
+    private val greenTruckBitmap: Bitmap? = null,
+    private val greyTruckBitmap: Bitmap? = null,
+
     private val onSimulationFinished: (SimpleSimulationResult) -> Unit = {}
+
 ) {
 
     private data class SourceSimulationState(
@@ -60,7 +84,32 @@ class SimulationController(
 
     private val activeVehicles = mutableListOf<Vehicle>()
     private val vehicleViews = mutableMapOf<Vehicle, Container>()
-    private val renderer = VehicleRenderer(pixelsPerMeter, transform)
+    private val renderer = VehicleRenderer(
+        pixelsPerMeter,
+        transform,
+
+        // Motorcycle
+        blueMotorcycleBitmap = blueMotorcycleBitmap,
+        redMotorcycleBitmap = redMotorcycleBitmap,
+        yellowMotorcycleBitmap = yellowMotorcycleBitmap,
+        greenMotorcycleBitmap = greenMotorcycleBitmap,
+        greyMotorcycleBitmap = greyMotorcycleBitmap,
+
+        // Car
+        blueCarBitmap = blueCarBitmap,
+        redCarBitmap = redCarBitmap,
+        yellowCarBitmap = yellowCarBitmap,
+        greenCarBitmap = greenCarBitmap,
+        greyCarBitmap = greyCarBitmap,
+
+        // Truck
+        blueTruckBitmap = blueTruckBitmap,
+        redTruckBitmap = redTruckBitmap,
+        yellowTruckBitmap = yellowTruckBitmap,
+        greenTruckBitmap = greenTruckBitmap,
+        greyTruckBitmap = greyTruckBitmap
+    )
+
 
     private var updater: CloseableCancellable? = null
     private var nextVehicleId = 1
@@ -103,6 +152,7 @@ class SimulationController(
 
         configuredSources.forEach { source ->
             val graphSource = graphSourcesByLevelSource[source] ?: source
+
 
             val fallbackPathsByColor = source.getVehicleSpawnQueue()
                 .map { it.getColor() }
@@ -728,7 +778,8 @@ class SimulationController(
      * Input: The delta time.
      * Output: No return value.
      */
-    private fun checkDeadlock(dtSec: Double) {        for (vehicle in activeVehicles) {
+    private fun checkDeadlock(dtSec: Double) {
+        for (vehicle in activeVehicles) {
             val id = vehicle.getId()
             val pos = vehicle.getCurrentPosition()
             val last = vehicleLastPositions[id]
