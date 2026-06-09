@@ -68,46 +68,46 @@ class ResultScene(
                 localizedText({
                     "${Strings.totalVehicles} ${result.totalVehiclesSpawned}"
                 }, 24.0, Colors.BLACK, alignment = TextAlignment.MIDDLE_LEFT) {
-                    position(paddingX, 160.0)
+                    position(paddingX, 135.0)
                 }
 
                 localizedText({
                     "${Strings.congestion} ${Strings.booleanLabel(result.isCongested)}"
                 }, 24.0, Colors.BLACK, alignment = TextAlignment.MIDDLE_LEFT) {
-                    position(paddingX, 230.0)
+                    position(paddingX, 173.0)
                 }
 
                 localizedText({
                     "${Strings.deadlock} ${Strings.booleanLabel(result.isDeadlocked)}"
                 }, 24.0, Colors.BLACK, alignment = TextAlignment.MIDDLE_LEFT) {
-                    position(paddingX, 300.0)
+                    position(paddingX, 211.0)
                 }
 
                 // Dynamic Fault Indication
                 if(hasFailed){
                     localizedText({ Strings.error }, 24.0, Colors.BLACK, alignment = TextAlignment.MIDDLE_LEFT) {
-                        position(paddingX, 390.0)
+                        position(paddingX, 272.0)
                     }
 
-                    var currentY = 390.0
+                    var currentY = 308.0
 
                     if (result.isCongested) {
-                        localizedText({ Strings.sourceBlocked }, 24.0, Colors.BLACK, alignment = TextAlignment.MIDDLE_LEFT) {
-                            position(paddingX + 150.0, currentY)
+                        localizedText({ Strings.sourceBlocked }, 20.0, Colors.BLACK, alignment = TextAlignment.MIDDLE_LEFT) {
+                            position(paddingX, currentY)
                         }
-                        currentY += 35.0
+                        currentY += 32.0
                     }
 
                     if (result.isDeadlocked) {
-                        localizedText({ Strings.deadlockExplanation }, 24.0, Colors.BLACK, alignment = TextAlignment.MIDDLE_LEFT) {
-                            position(paddingX + 150.0, currentY)
+                        localizedText({ Strings.deadlockExplanation }, 20.0, Colors.BLACK, alignment = TextAlignment.MIDDLE_LEFT) {
+                            position(paddingX, currentY)
                         }
-                        currentY += 35.0
+                        currentY += 32.0
                     }
 
                     if (!result.isCongested && !result.isDeadlocked) {
-                        localizedText({ Strings.unknownError }, 24.0, Colors.BLACK, alignment = TextAlignment.MIDDLE_LEFT) {
-                            position(paddingX + 150.0, currentY)
+                        localizedText({ Strings.unknownError }, 20.0, Colors.BLACK, alignment = TextAlignment.MIDDLE_LEFT) {
+                            position(paddingX, currentY)
                         }
                     }
                 }
