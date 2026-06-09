@@ -158,7 +158,11 @@ private fun Container.drawSource(source: Source): SourceDrawContainers {
     root.container {
         renderSource(posX, posY, directionDeg)
         onClick {
-            sourceConfig.visible=!sourceConfig.visible
+            if (sourceConfig.visible) {
+                SourceConfigService.closeAll()
+            } else {
+                sourceConfig.show()
+            }
         }
     }
     return SourceDrawContainers(

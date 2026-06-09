@@ -13,8 +13,18 @@ import kotlin.collections.*
 
 
 class SourceConfigService(
+
     val source: Source
 ) : Container() {
+
+    companion object {
+        private var activeInstance: SourceConfigService? = null
+
+        fun closeAll() {
+            activeInstance?.visible = false
+            activeInstance = null
+        }
+    }
 
 
     val redService = VehicleColorService(source, "red")
@@ -24,7 +34,7 @@ class SourceConfigService(
 
     init {
         visible = false
-        val positions= definePosition(source.getScreenX(),source.getScreenY())
+        val positions = definePosition(source.getScreenX(), source.getScreenY())
         position(positions.first, positions.second)
 
         roundRect(Size2D(350.0, 95.0), RectCorners(8.0), Colors.LIGHTGRAY)
@@ -58,6 +68,13 @@ class SourceConfigService(
         addChild(greenService)
     }
 
+    fun show() {
+        closeAll()
+        visible = true
+        activeInstance = this
+    }
+
+
     fun toggleVisibility(selected: Container) {
         val newVisibility = !selected.visible
 
@@ -70,16 +87,16 @@ class SourceConfigService(
     }
 
     fun definePosition(posX: Double, posY: Double): Pair<Double, Double> {
-        val x = if(posX<=350.0){
+        val x = if (posX <= 350.0) {
             posX
-        }else{
-            posX-360.0
+        } else {
+            posX - 360.0
         }
 
-        val y: Double = if(posY<=110.0){
+        val y: Double = if (posY <= 110.0) {
             posY
-        }else{
-            posY-120.0
+        } else {
+            posY - 120.0
         }
         return Pair(x, y)
     }
@@ -90,36 +107,57 @@ class VehicleColorService(
     val color: String
 ) : Container() {
     private var car =
-        source.getVehicleSpawnQueue().find { it.getName()=="Car"&&it.getColor()==color }?:
-        VehicleType("Car", 4.0, color, 150.0, 10.0, 30.0, 1.0)
+        source.getVehicleSpawnQueue().find { it.getName() == "Car" && it.getColor() == color } ?: VehicleType(
+            "Car",
+            4.0,
+            color,
+            150.0,
+            10.0,
+            30.0,
+            1.0
+        )
 
     private var bike =
-        source.getVehicleSpawnQueue().find { it.getName()=="Bike"&&it.getColor()==color }?:
-        VehicleType("Bike", 2.0, color, 130.0, 10.0, 30.0, 1.0)
+        source.getVehicleSpawnQueue().find { it.getName() == "Bike" && it.getColor() == color } ?: VehicleType(
+            "Bike",
+            2.0,
+            color,
+            130.0,
+            10.0,
+            30.0,
+            1.0
+        )
     private var truck =
-        source.getVehicleSpawnQueue().find { it.getName()=="Truck"&&it.getColor()==color }?:
-        VehicleType("Truck", 8.0, color, 100.0, 10.0, 30.0, 1.0)
+        source.getVehicleSpawnQueue().find { it.getName() == "Truck" && it.getColor() == color } ?: VehicleType(
+            "Truck",
+            8.0,
+            color,
+            100.0,
+            10.0,
+            30.0,
+            1.0
+        )
 
 
+    fun updateVisibility(value: VehicleRow) {
+        val newVal = !value.getTypeValues().visible
+        rows.forEach { it.getTypeValues().visible = false }
 
-    fun updateVisibility(value: VehicleRow){
-        val newVal=!value.getTypeValues().visible
-        rows.forEach { it.getTypeValues().visible=false }
-
-        value.getTypeValues().visible=newVal
+        value.getTypeValues().visible = newVal
     }
+
     private val rows = listOf(
-        VehicleRow(car, source, 30.0,30.0).apply {
+        VehicleRow(car, source, 30.0, 30.0).apply {
             this.view.onClick {
                 updateVisibility(this)
             }
         },
-        VehicleRow(bike, source, 50.0,30.0).apply {
+        VehicleRow(bike, source, 50.0, 30.0).apply {
             this.view.onClick {
                 updateVisibility(this)
             }
         },
-        VehicleRow(truck, source, 70.0,30.0).apply {
+        VehicleRow(truck, source, 70.0, 30.0).apply {
             this.view.onClick {
                 updateVisibility(this)
             }
@@ -144,7 +182,12 @@ class VehicleRow(
     val configPos: Double
 ) : Container() {
 
-    val countText: Text = localizedText({ ": ${source.getVehicleSpawnQueue().count { it == type }}" }, 14, Colors.BLACK, alignment = TextAlignment.TOP_LEFT) {
+    val countText: Text = localizedText(
+        { ": ${source.getVehicleSpawnQueue().count { it == type }}" },
+        14,
+        Colors.BLACK,
+        alignment = TextAlignment.TOP_LEFT
+    ) {
         x = 45.0
         y = posY
     }
@@ -179,19 +222,39 @@ class ValueContainer(
     private val posY: Double
 ) : Container() {
 
-    private val maxAccelText: Text = localizedText({ "${Strings.sourceConfigAcceleration}: ${type.getMaxAcceleration()} km/h^2" }, 14, Colors.BLACK, alignment = TextAlignment.TOP_LEFT) {
+    private val maxAccelText: Text = localizedText(
+        { "${Strings.sourceConfigAcceleration}: ${type.getMaxAcceleration()} km/h^2" },
+        14,
+        Colors.BLACK,
+        alignment = TextAlignment.TOP_LEFT
+    ) {
         x = 15.0
         y = posY
     }
-    private val maxSpeedText: Text = localizedText({ "${Strings.sourceConfigMaxSpeed}: ${type.getMaxSpeed()} km/h" }, 14, Colors.BLACK, alignment = TextAlignment.TOP_LEFT) {
+    private val maxSpeedText: Text = localizedText(
+        { "${Strings.sourceConfigMaxSpeed}: ${type.getMaxSpeed()} km/h" },
+        14,
+        Colors.BLACK,
+        alignment = TextAlignment.TOP_LEFT
+    ) {
         x = 15.0
         y = posY + 15.0
     }
-    private val startSpeedText: Text = localizedText({ "${Strings.sourceConfigStartSpeed}: ${type.getStartSpeed()} km/h" }, 14, Colors.BLACK, alignment = TextAlignment.TOP_LEFT) {
+    private val startSpeedText: Text = localizedText(
+        { "${Strings.sourceConfigStartSpeed}: ${type.getStartSpeed()} km/h" },
+        14,
+        Colors.BLACK,
+        alignment = TextAlignment.TOP_LEFT
+    ) {
         x = 15.0
         y = posY + 30.0
     }
-    private val timeDiffText: Text = localizedText({ "${Strings.sourceConfigSpawnInterval}: ${type.getTimeDiff()} ${Strings.sourceConfigSecondsUnit}" }, 14, Colors.BLACK, alignment = TextAlignment.TOP_LEFT) {
+    private val timeDiffText: Text = localizedText(
+        { "${Strings.sourceConfigSpawnInterval}: ${type.getTimeDiff()} ${Strings.sourceConfigSecondsUnit}" },
+        14,
+        Colors.BLACK,
+        alignment = TextAlignment.TOP_LEFT
+    ) {
         x = 15.0
         y = posY + 45.0
     }
@@ -199,10 +262,10 @@ class ValueContainer(
     var view: Container
 
     init {
-        visible=false
+        visible = false
         position(100.0, 0.0)
 
-        view = createVehicleView(type).position(100.0, posY-20.0)
+        view = createVehicleView(type).position(100.0, posY - 20.0)
 
         val plusAccel = createButton("+", 210.0, posY, 6.0)
         val minusAccel = createButton("-", 225.0, posY, 6.0)
@@ -249,7 +312,7 @@ private fun Container.createButton(label: String, x: Double, y: Double, size: Do
     return container {
         circle(size, Colors["#9E9E9E"])
         text(label) {
-            xy(size/2.0+1,size/2.0-2)
+            xy(size / 2.0 + 1, size / 2.0 - 2)
             textSize = 14.0
             color = Colors.WHITE
         }
