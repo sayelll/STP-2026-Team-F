@@ -6,10 +6,6 @@ import org.bytedeco.opencv.opencv_core.Scalar
 
 object Constants {
 
-    const val CAR_LENGTH = 4.0
-    const val MOTORCYCLE_LENGTH = 2.0
-    const val TRUCK_LENGTH = 8.0
-
     // routing penalties and deadlock detection
     const val OCCUPIED_EDGE_WEIGHT = 9999.0
     const val DEADLOCK_THRESHOLD_SECONDS = 5.0
