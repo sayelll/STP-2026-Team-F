@@ -2,6 +2,7 @@ package scenes
 
 import service.SimulationController
 import korlibs.image.color.Colors
+import korlibs.image.color.RGBA
 import korlibs.image.format.readBitmap
 import korlibs.image.text.TextAlignment
 import korlibs.io.file.std.resourcesVfs
@@ -19,6 +20,8 @@ import korlibs.korge.view.Text
 import korlibs.korge.view.text
 import korlibs.math.geom.*
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import utils.UI
 import utils.Strings
 import utils.localizedText
@@ -55,7 +58,7 @@ class RoadViewScene(
 
         val xDist = Constants.ROAD_VIEW_EDGE_DISTANCE            // Distance from the edges of the screen on the x-Axis
         val extenderWidth = Constants.ROAD_VIEW_EXTENDER_WIDTH   // Width of the +/- button
-        var simulationController: SimulationController? = null  // Initiate but don't yet start the Simulation Controller
+        var simulationController: SimulationController? = null   // Initiate but don't yet start the Simulation Controller
         var simulationRunning = false
         var roadDetectionRunning = false
         val cameraRoadDetectionService = CameraRoadDetectionService(
@@ -68,6 +71,23 @@ class RoadViewScene(
             textSize = 24.0
             visible = false
         }
+        val roadDetectionStatusText = text("", color = Colors.WHITE) {
+            position(40.0, 170.0)
+            textSize = 20.0
+            visible = false
+        }
+
+        fun showRoadDetectionStatus(message: String?, color: RGBA = Colors.WHITE) {
+            if (message.isNullOrBlank()) {
+                roadDetectionStatusText.visible = false
+                return
+            }
+
+            roadDetectionStatusText.text = message
+            roadDetectionStatusText.color = color
+            roadDetectionStatusText.visible = true
+        }
+
         fun showSimulationResult(result: SimpleSimulationResult) {
             val successful = !result.isCongested && !result.isDeadlocked
 
@@ -101,6 +121,7 @@ class RoadViewScene(
             activeGraph = graphToDisplay
             this@RoadViewScene.graph = graphToDisplay
             simulationResultText.visible = false
+            roadDetectionStatusText.visible = false
         }
 
         var warningEntries: List<Pair<RoadViewWarning, Int>> = emptyList()
@@ -154,14 +175,18 @@ class RoadViewScene(
                         return@clicked
                     }
 
+                    showRoadDetectionStatus("${Strings.startStaticDetection} ...")
                     roadDetectionRunning = true
                     launch {
                         try {
                             val detectedGraph = RoadDetection(debugEnabled = false)
                                 .createRoadDetectionLevelFromImage(Constants.ROAD_DETECTION_DEFAULT_IMAGE_PATH)
                             reloadRoadNetwork(detectedGraph)
+                            showRoadDetectionStatus(null)
                         } catch (error: Exception) {
-                            println("${Strings.error} ${error.message}")
+                            val message = "${Strings.error} ${error.message}"
+                            println(message)
+                            showRoadDetectionStatus(message, Colors.RED)
                         } finally {
                             roadDetectionRunning = false
                         }
@@ -193,13 +218,19 @@ class RoadViewScene(
                         return@clicked
                     }
 
+                    showRoadDetectionStatus("${Strings.startCameraDetection} ...")
                     roadDetectionRunning = true
                     launch {
                         try {
-                            val detectedGraph = cameraRoadDetectionService.createGraphFromCameraSnapshot()
+                            val detectedGraph = withContext(Dispatchers.IO) {
+                                cameraRoadDetectionService.createGraphFromCameraSnapshot()
+                            }
                             reloadRoadNetwork(detectedGraph)
+                            showRoadDetectionStatus(null)
                         } catch (error: Exception) {
-                            println("${Strings.cameraDetectionFailed}: ${error.message}")
+                            val message = "${Strings.cameraDetectionFailed}: ${error.message}"
+                            println(message)
+                            showRoadDetectionStatus(message, Colors.RED)
                         } finally {
                             roadDetectionRunning = false
                         }
