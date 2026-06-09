@@ -1131,9 +1131,5 @@ class SimulationController(
 
     fun isDeadlocked(): Boolean = deadlockOccurred
 
-    fun hasCongestionOccurred(): Boolean = congestionOccurred
-
-    fun hasDeadlockOccurred(): Boolean = deadlockOccurred
-
     fun getTotalVehiclesSpawned(): Int = totalVehiclesSpawned
 }

@@ -55,7 +55,6 @@ class LevelJsonStoreTest {
         assertEquals(level.getSource().getX(), loadedLevel.getSource().getX())
         assertEquals(level.getSource().getY(), loadedLevel.getSource().getY())
         assertEquals(level.getSource().getDirection(), loadedLevel.getSource().getDirection())
-        assertEquals(level.getSource().getSpawnRate(), loadedLevel.getSource().getSpawnRate())
         assertEquals(level.getSource().getSpawnCount(), loadedLevel.getSource().getSpawnCount())
 
         // Compares Sink variables from "level" (saved) to "loadedLevel" (loaded).
@@ -104,11 +103,11 @@ class LevelJsonStoreTest {
 
         val graph = Graph()
         val firstSource = Source(
-            10.0, 20.0, 0, graph,0.0, 1.0, 0, 1,
+            10.0, 20.0, 0, graph,0.0,  0,
             vehicleSpawnQueue = mutableListOf(testType("blue"))
         )
         val secondSource = Source(
-            30.0, 40.0, 0, graph,90.0, 2.0, 0, 2,
+            30.0, 40.0, 0, graph,90.0,  0,
             vehicleSpawnQueue = mutableListOf(testType("red"), testType("red"))
         )
         val sink = Sink(100.0, 120.0, 0, "red", 0, graph)
@@ -200,7 +199,7 @@ class LevelJsonStoreTest {
     private fun createTestLevel(): Level {
         val graph = Graph()
         val source = Source(
-            10.0, 20.0, 0, graph,0.0, 1.0, 0, 0,
+            10.0, 20.0, 0, graph,0.0,  0,
             vehicleSpawnQueue = mutableListOf<VehicleType>()
         )
         val middle = Point(60.0, 80.0, 0, graph)
@@ -226,7 +225,7 @@ class LevelJsonStoreTest {
     private fun createVariantLevel(levelId: Int, firstEdgeWeight: Double): Level {
         val graph = Graph()
         val source = Source(
-            10.0, 20.0, 0, graph,0.0, 1.0, 0, 0,
+            10.0, 20.0, 0, graph,0.0, 0,
             vehicleSpawnQueue = mutableListOf<VehicleType>()
         )
         val middle = Point(60.0, 80.0, 0, graph)

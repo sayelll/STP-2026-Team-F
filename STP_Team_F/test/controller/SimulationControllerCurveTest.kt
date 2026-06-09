@@ -153,7 +153,7 @@ class SimulationControllerCurveTest : ViewsForTesting() {
     fun curveKeysAreAssignedOnSpawnAndRemovedWithVehicle() = viewsTest {
         val graph = Graph()
         val route = points(graph, 0.0 to 0.0, 10.0 to 0.0, 10.0 to 10.0)
-        val source = Source(0.0, 0.0, 0, graph,0.0, 0.05, 0, 1, mutableListOf(testType("blue")), 0.0)
+        val source = Source(0.0, 0.0, 0, graph,0.0,  0, mutableListOf(testType("blue")), 0.0)
         val controller = spawningController(graph, source, route)
 
         controller.startSimulation()
@@ -172,7 +172,7 @@ class SimulationControllerCurveTest : ViewsForTesting() {
     fun stopSimulationClearsAssignedCurveKeys() = viewsTest {
         val graph = Graph()
         val route = points(graph, 0.0 to 0.0, 10.0 to 0.0, 10.0 to 10.0)
-        val source = Source(0.0, 0.0, 0, graph,0.0, 0.05, 0, 1, mutableListOf(testType("blue")), 0.0)
+        val source = Source(0.0, 0.0, 0, graph,0.0,  0, mutableListOf(testType("blue")), 0.0)
         val controller = spawningController(graph, source, route)
 
         controller.startSimulation()
@@ -199,9 +199,7 @@ class SimulationControllerCurveTest : ViewsForTesting() {
                 0,
                 graph,
                 0.0,
-                0.05,
                 0,
-                1,
                 mutableListOf(testType("blue")),
                 0.0
             )
@@ -300,8 +298,6 @@ private fun testLevel(graph: Graph): Level {
         0,
         graph,
         0.0,
-        1.0,
-        0,
         0,
         mutableListOf(),
         0.0

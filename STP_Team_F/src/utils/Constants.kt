@@ -38,6 +38,17 @@ object Constants {
     // default image used when no road-detection input is supplied
     const val ROAD_DETECTION_DEFAULT_IMAGE_PATH = "resources/roadExamples/road_with_curves.png"
 
+    // Index of the camera OpenCV should open. 0 usually selects the default webcam;
+    // with multiple connected cameras, 1, 2, ... can select another camera.
+    const val ROAD_DETECTION_CAMERA_INDEX = 0
+
+    // Number of initial camera frames to discard after opening the camera.
+    // This stabilizes exposure, autofocus and white balance before detection.
+    const val ROAD_DETECTION_CAMERA_WARMUP_FRAMES = 0
+
+    const val ROAD_DETECTION_CAMERA_WIDTH = 640.0
+    const val ROAD_DETECTION_CAMERA_HEIGHT = 480.0
+
     // real table size in centimeters; used to convert detected pixels into graph coordinates
     const val ROAD_DETECTION_TABLE_WIDTH_CM = 90.0
     const val ROAD_DETECTION_TABLE_HEIGHT_CM = 50.0

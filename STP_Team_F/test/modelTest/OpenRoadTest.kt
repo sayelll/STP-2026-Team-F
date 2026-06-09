@@ -14,8 +14,7 @@ class OpenRoadTest {
 
     // Helper
     private fun makeSource(graph: Graph) = Source(
-        x = 0.0, y = 0.0, elevation = 0, direction = 0.0,
-        spawnRate = 1.0, spawnCount = 0, maxSpawnCount = 0,
+        x = 0.0, y = 0.0, elevation = 0, direction = 0.0, spawnCount = 0,
         vehicleSpawnQueue = mutableListOf(), graph = graph
     )
 
