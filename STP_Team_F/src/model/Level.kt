@@ -4,9 +4,16 @@ class Level(
     private val id: Int,
     private val description: String,
     private val sinks: List<Sink>,
-    private val source: Source
+    private val sources: List<Source>
 
     ) {
+    constructor(
+        id: Int,
+        description: String,
+        sinks: List<Sink>,
+        source: Source
+    ) : this(id, description, sinks, listOf(source))
+
     // Attributes
 
     // Sync relation with Roadwork
@@ -14,9 +21,13 @@ class Level(
         // Will be extended when Saving is implemented
 
     private var savedAt: String? = null
+    private var saveStateId: String? = null
 
     init {
-        roadNetwork.setGraph(source.getGraph())
+        if (sources.isEmpty()) {
+            throw IllegalArgumentException("Level needs at least one source")
+        }
+        roadNetwork.setGraph(sources.first().getGraph())
     }
 
     // Getter & Setter
@@ -29,7 +40,9 @@ class Level(
 
     fun getSinks(): List<Sink> = sinks
 
-    fun getSource(): Source = source
+    fun getSources(): List<Source> = sources
+
+    fun getSource(): Source = sources.first()
 
     fun getRoadNetwork(): RoadNetwork = roadNetwork
 
@@ -37,6 +50,12 @@ class Level(
 
     fun setSavedAt(value: String?) {
         savedAt = value
+    }
+
+    fun getSaveStateId(): String? = saveStateId
+
+    fun setSaveStateId(value: String?) {
+        saveStateId = value
     }
 
     fun attachGraph(graph: Graph) {

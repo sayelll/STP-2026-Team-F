@@ -3,6 +3,9 @@ package utils
 import korlibs.image.color.Colors
 import korlibs.image.color.RGBA
 import korlibs.image.text.TextAlignment
+import korlibs.korge.view.Text
+import korlibs.korge.view.addUpdater
+import korlibs.korge.ui.uiContainer
 import korlibs.math.geom.Size
 import korlibs.korge.view.Container
 import korlibs.korge.view.centered
@@ -12,8 +15,6 @@ import korlibs.korge.view.solidRect
 import korlibs.korge.view.text
 import korlibs.math.geom.Angle
 import korlibs.math.geom.RectCorners
-import service.ENDPOINT_LENGTH
-import service.ROAD_STROKE_WIDTH
 
 // A collection of static values, used all around the utils.UI
 object UI {
@@ -90,7 +91,7 @@ fun RGBA.toLetter(): String {
  *
  * Arguments:
  * - width, height: size of the button
- * - text: takes a String and puts it as text in the middle of the button
+ * - textProvider: supplies the label shown in the middle of the button
  * - color: changes the color of the button, the alpha stays somewhat transparent though
  *
  * Returns:
@@ -99,17 +100,41 @@ fun RGBA.toLetter(): String {
 fun Container.renderButton(
     width: Double = UI.BUTTON_WIDTH,
     height: Double = UI.BUTTON_HEIGHT,
-    text: String = "",
-    color: RGBA = Colors.BLACK,) {
+    textProvider: () -> String = { "" },
+    color: RGBA = Colors.BLACK,) : Container {
 
-    roundRect(Size(width, height), RectCorners(15), color) {
-        alpha = 0.4
-    }
+    return uiContainer {
+        roundRect(Size(width, height), RectCorners(15), color) {
+            alpha = 0.4
+        }
 
-    text(text, UI.BUTTON_TEXT_SIZE, Colors.WHITE, alignment = TextAlignment.MIDDLE_CENTER) {
-        x = width / 2.0
-        y = height / 2.0 + 2
+        localizedText(textProvider, UI.BUTTON_TEXT_SIZE, Colors.WHITE, alignment = TextAlignment.MIDDLE_CENTER) {
+            x = width / 2.0
+            y = height / 2.0 + 2
+        }
     }
+}
+
+/**
+ * Renders text that automatically refreshes when the language setting changes.
+ */
+fun Container.localizedText(
+    textProvider: () -> String,
+    textSize: Number = UI.BUTTON_TEXT_SIZE,
+    color: RGBA = Colors.WHITE,
+    alignment: TextAlignment = TextAlignment.MIDDLE_CENTER,
+    init: Text.() -> Unit = {}
+): Text {
+    val label = text(textProvider(), textSize, color, alignment = alignment) {
+        init()
+    }
+    addUpdater {
+        val translated = textProvider()
+        if (label.text != translated) {
+            label.text = translated
+        }
+    }
+    return label
 }
 
 /**
@@ -128,18 +153,21 @@ fun Container.renderButton(
 fun Container.renderSource(
     posX: Double,
     posY: Double,
-    directionDeg: Double,
-    symbolColor: String
+    directionDeg: Double
 ) {
     x = posX
     y = posY
     rotation = Angle.fromDegrees(directionDeg)
 
     // Draw Rectangle
-    solidRect(ENDPOINT_LENGTH / 1.5, ROAD_STROKE_WIDTH * 3.5, Colors.BLACK) {
+    solidRect(
+        Constants.ROAD_RENDERER_ENDPOINT_LENGTH / 1.5,
+        Constants.ROAD_RENDERER_STROKE_WIDTH * 3.5,
+        Colors.BLACK
+    ) {
         centered
     }
-    renderSymbol(directionDeg, symbolColor)
+    renderSourceSymbolGray()
 }
 
 /**
@@ -196,9 +224,20 @@ fun Container.renderSink(
     renderSymbol(directionDeg, symbolColor)
 }
 
+private fun Container.renderSourceSymbolGray() {
+    graphics {
+        fill(UI.BACKGROUND_COLOR) {
+            moveTo(4.0, 0.0)
+            lineTo(-4.0, -5.0)
+            lineTo(-4.0, 5.0)
+            close()
+        }
+    }
+}
+
 private fun Container.renderSymbol(
     directionDeg: Double,
-    color: String,
+    color: String
 ) {
     val rgbaColor = color.toRGBA()
     val letterText = rgbaColor.toLetter()

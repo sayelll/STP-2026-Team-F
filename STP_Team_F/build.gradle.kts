@@ -1,4 +1,45 @@
 import korlibs.korge.gradle.*
+import org.gradle.api.Project
+
+fun Project.patchMacosCameraPermission() {
+    val appName = korge.name
+
+    // Patch the generated macOS bundle so AVFoundation can prompt for camera access.
+    tasks.matching { it.name == "packageJvmMacosApp" }.configureEach {
+        doLast {
+            val plistFile = layout.buildDirectory
+                .file("platforms/jvm-macos/game.app/Contents/Info.plist")
+                .get()
+                .asFile
+
+            if (!plistFile.isFile) return@doLast
+
+            val currentText = plistFile.readText()
+            val usageDescription = "$appName requires camera access for live road detection."
+            val usageEntries = listOf(
+                "NSCameraUsageDescription" to usageDescription,
+                "NSMainCameraUsageDescription" to usageDescription
+            )
+
+            val missingEntries = usageEntries.filter { (key, _) ->
+                !currentText.contains("<key>$key</key>")
+            }
+            if (missingEntries.isEmpty()) return@doLast
+
+            val injectedEntries = missingEntries.joinToString("\n") { (key, description) ->
+                "  <key>$key</key>\n" +
+                    "  <string>$description</string>"
+            }
+            val updatedText = currentText.replace("</dict></plist>", "$injectedEntries\n</dict></plist>")
+
+            if (updatedText == currentText) {
+                error("Could not patch macOS Info.plist with camera usage description")
+            }
+
+            plistFile.writeText(updatedText)
+        }
+    }
+}
 
 plugins {
 	alias(libs.plugins.korge)
@@ -38,3 +79,5 @@ dependencies {
 repositories {
     mavenCentral()
 }
+
+patchMacosCameraPermission()

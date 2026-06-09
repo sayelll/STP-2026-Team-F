@@ -9,24 +9,34 @@ data class VehicleTypeDTO(
     val name: String,
     val acceleration: Double,
     val length: Double,
-    val color: String
+    val timeDiff: Double,
+    val color: String,
+    val startSpeed: Double
 )
 
 // Converts a VehicleType object to a VehicleType DTO.
 fun VehicleType.toDTO(): VehicleTypeDTO {
     return VehicleTypeDTO(
-        speed = getSpeed(),
+        speed = getMaxSpeed(),
         name = getName(),
-        acceleration = getAcceleration(),
+        acceleration = getMaxAcceleration(),
         length = getLength(),
-        color = getColor()
+        timeDiff=getTimeDiff(),
+        color = getColor(),
+        startSpeed = getStartSpeed()
     )
 }
 
 // Converts a VehicleType DTO to a VehicleType object.
 fun VehicleTypeDTO.toDomain(): VehicleType {
-    return VehicleType.entries.first { vehicleType ->
-        vehicleType.getName() == name &&
-            vehicleType.getColor() == color
-    }
+
+    return VehicleType(
+        maxSpeed = speed,
+        name = name,
+        maxAcceleration = acceleration,
+        length = length,
+        color = color,
+        timeDiff = timeDiff,
+        startSpeed = startSpeed
+    )
 }

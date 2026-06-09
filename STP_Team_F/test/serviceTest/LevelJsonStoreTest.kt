@@ -10,12 +10,25 @@ import model.Vehicle
 import model.VehicleType
 import service.LevelJsonStore
 import java.io.File
+import java.time.LocalDateTime
+import java.time.format.DateTimeFormatter
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
 class LevelJsonStoreTest {
+    private val savedAtFormat: DateTimeFormatter = DateTimeFormatter.ISO_LOCAL_DATE_TIME
+
+    @Test
+    fun loadsBundledPlayableLevelsFromResources() {
+        val store = LevelJsonStore.bundled("levels/playableLevels.json")
+        val levels = store.loadLevels()
+
+        assertTrue(levels.isNotEmpty())
+        assertTrue(levels.any { it.getId() == 0 })
+    }
+
     // Tests saving and loading of an entire Level object, including all nested classes.
     @Test
     fun savesAndLoadsLevelWithNestedClasses() {
@@ -42,8 +55,6 @@ class LevelJsonStoreTest {
         assertEquals(level.getSource().getX(), loadedLevel.getSource().getX())
         assertEquals(level.getSource().getY(), loadedLevel.getSource().getY())
         assertEquals(level.getSource().getDirection(), loadedLevel.getSource().getDirection())
-        assertEquals(level.getSource().getSpawnRate(), loadedLevel.getSource().getSpawnRate())
-        assertEquals(level.getSource().getColor(), loadedLevel.getSource().getColor())
         assertEquals(level.getSource().getSpawnCount(), loadedLevel.getSource().getSpawnCount())
 
         // Compares Sink variables from "level" (saved) to "loadedLevel" (loaded).
@@ -70,11 +81,11 @@ class LevelJsonStoreTest {
         val loadedVehicle = loadedVehicles.first()
         assertEquals(1, loadedVehicle.getId())
         assertEquals("blue", loadedVehicle.getColor())
-        assertEquals(VehicleType.BLUECAR, loadedVehicle.getType())
-        assertEquals(VehicleType.BLUECAR.getName(), loadedVehicle.getType().getName())
-        assertEquals(VehicleType.BLUECAR.getSpeed(), loadedVehicle.getType().getSpeed())
-        assertEquals(VehicleType.BLUECAR.getAcceleration(), loadedVehicle.getType().getAcceleration())
-        assertEquals(VehicleType.BLUECAR.getLength(), loadedVehicle.getType().getLength())
+        assertEquals(testType("blue"), loadedVehicle.getType())
+        assertEquals(testType("blue").getName(), loadedVehicle.getType().getName())
+        assertEquals(testType("blue").getMaxSpeed(), loadedVehicle.getType().getMaxSpeed())
+        assertEquals(testType("blue").getMaxAcceleration(), loadedVehicle.getType().getMaxAcceleration())
+        assertEquals(testType("blue").getLength(), loadedVehicle.getType().getLength())
         assertEquals(10.0, loadedVehicle.getCurrentPoint().getX())
         assertEquals(20.0, loadedVehicle.getCurrentPoint().getY())
         // Compares variables from the loaded Vehicle path to those set in createTestLevel().
@@ -85,13 +96,111 @@ class LevelJsonStoreTest {
         assertEquals(120.0, loadedVehicle.getPath()[1].getY())
     }
 
+    @Test
+    fun savesAndLoadsMultipleSources() {
+        val saveFile = File("build/tmp/test-levels-multiple-sources.json")
+        saveFile.delete()
+
+        val graph = Graph()
+        val firstSource = Source(
+            10.0, 20.0, 0, graph,0.0,  0,
+            vehicleSpawnQueue = mutableListOf(testType("blue"))
+        )
+        val secondSource = Source(
+            30.0, 40.0, 0, graph,90.0,  0,
+            vehicleSpawnQueue = mutableListOf(testType("red"), testType("red"))
+        )
+        val sink = Sink(100.0, 120.0, 0, "red", 0, graph)
+        val level = Level(2, "Saved multi-source level", listOf(sink), listOf(firstSource, secondSource))
+
+        val store = LevelJsonStore(saveFile.path)
+        store.saveLevel(level)
+
+        val loadedLevel = assertNotNull(LevelJsonStore(saveFile.path).loadLevelById(level.getId()))
+
+        assertEquals(2, loadedLevel.getSources().size)
+        assertEquals(firstSource.getX(), loadedLevel.getSources()[0].getX())
+        assertEquals(secondSource.getX(), loadedLevel.getSources()[1].getX())
+        assertEquals(secondSource.getDirection(), loadedLevel.getSources()[1].getDirection())
+        assertEquals(secondSource.getVehicleSpawnQueue(), loadedLevel.getSources()[1].getVehicleSpawnQueue())
+    }
+
+    @Test
+    fun createsMultipleSaveStatesForSameLevel() {
+        val saveFile = File("build/tmp/test-level-save-states.json")
+        saveFile.delete()
+
+        val store = LevelJsonStore(saveFile.path)
+        val firstVariant = createVariantLevel(levelId = 5, firstEdgeWeight = 5.0)
+        val secondVariant = createVariantLevel(levelId = 5, firstEdgeWeight = 11.0)
+
+        store.saveLevel(firstVariant)
+        val firstSaveStateId = assertNotNull(firstVariant.getSaveStateId())
+
+        store.saveLevel(secondVariant)
+        val secondSaveStateId = assertNotNull(secondVariant.getSaveStateId())
+
+        assertTrue(firstSaveStateId != secondSaveStateId)
+
+        val savedStates = LevelJsonStore(saveFile.path)
+            .loadLevels()
+            .filter { level -> level.getId() == 5 }
+
+        assertEquals(2, savedStates.size)
+        assertTrue(savedStates.any { level -> level.getSaveStateId() == firstSaveStateId })
+        assertTrue(savedStates.any { level -> level.getSaveStateId() == secondSaveStateId })
+    }
+
+    @Test
+    fun loadsSelectedSaveStateWithoutLosingOlderVariants() {
+        val saveFile = File("build/tmp/test-level-save-state-loading.json")
+        saveFile.delete()
+
+        val store = LevelJsonStore(saveFile.path)
+        val firstVariant = createVariantLevel(levelId = 6, firstEdgeWeight = 5.0)
+        val secondVariant = createVariantLevel(levelId = 6, firstEdgeWeight = 11.0)
+
+        store.saveLevel(firstVariant)
+        val firstSaveStateId = assertNotNull(firstVariant.getSaveStateId())
+
+        store.saveLevel(secondVariant)
+        val secondSaveStateId = assertNotNull(secondVariant.getSaveStateId())
+
+        val reloadedStore = LevelJsonStore(saveFile.path)
+        val loadedFirstVariant = assertNotNull(reloadedStore.loadLevelBySaveStateId(firstSaveStateId))
+        val loadedSecondVariant = assertNotNull(reloadedStore.loadLevelBySaveStateId(secondSaveStateId))
+
+        val firstGraph = assertNotNull(loadedFirstVariant.getRoadNetwork().getGraph())
+        val secondGraph = assertNotNull(loadedSecondVariant.getRoadNetwork().getGraph())
+
+        assertContainsEdge(firstGraph, 10.0, 20.0, 60.0, 80.0, 5.0)
+        assertContainsEdge(secondGraph, 10.0, 20.0, 60.0, 80.0, 11.0)
+        assertEquals(2, reloadedStore.loadLevels().filter { level -> level.getId() == 6 }.size)
+    }
+
+    @Test
+    fun saveStatesIncludeDateAndTime() {
+        val saveFile = File("build/tmp/test-level-save-state-date.json")
+        saveFile.delete()
+
+        val store = LevelJsonStore(saveFile.path)
+        val level = createVariantLevel(levelId = 7, firstEdgeWeight = 5.0)
+
+        store.saveLevel(level)
+
+        val saveStateId = assertNotNull(level.getSaveStateId())
+        val loadedLevel = assertNotNull(LevelJsonStore(saveFile.path).loadLevelBySaveStateId(saveStateId))
+        val savedAt = assertNotNull(loadedLevel.getSavedAt())
+
+        LocalDateTime.parse(savedAt, savedAtFormat)
+    }
+
     // Creates an example Level object, makes test more readable.
     private fun createTestLevel(): Level {
         val graph = Graph()
         val source = Source(
-            10.0, 20.0, 0, 0.0, 1.0, "red", 0, 0,
-            vehicleSpawnQueue = mutableListOf<VehicleType>(),
-            graph = graph
+            10.0, 20.0, 0, graph,0.0,  0,
+            vehicleSpawnQueue = mutableListOf<VehicleType>()
         )
         val middle = Point(60.0, 80.0, 0, graph)
         val sink = Sink(100.0, 120.0, 0, "red", 0, graph)
@@ -102,13 +211,29 @@ class LevelJsonStoreTest {
         graph.addEdge(Edge(source, sink, 15.0, graph))
 
         Vehicle(
-            type = VehicleType.BLUECAR,
+            type = testType("blue"),
             currentPoint = source,
             color = "blue",
             id = 1,
             roadNetwork = level.getRoadNetwork(),
             path = mutableListOf(middle, sink)
         )
+
+        return level
+    }
+
+    private fun createVariantLevel(levelId: Int, firstEdgeWeight: Double): Level {
+        val graph = Graph()
+        val source = Source(
+            10.0, 20.0, 0, graph,0.0, 0,
+            vehicleSpawnQueue = mutableListOf<VehicleType>()
+        )
+        val middle = Point(60.0, 80.0, 0, graph)
+        val sink = Sink(100.0, 120.0, 0, "red", 0, graph)
+        val level = Level(levelId, "Saved variant level", listOf(sink), source)
+
+        graph.addEdge(Edge(source, middle, firstEdgeWeight, graph))
+        graph.addEdge(Edge(middle, sink, firstEdgeWeight + 1.0, graph))
 
         return level
     }
@@ -137,4 +262,15 @@ class LevelJsonStoreTest {
             }
         )
     }
+}
+private fun testType(color: String): VehicleType{
+    return VehicleType(
+        "Car",
+        4.0,
+        color,
+        100.0,
+        10.0,
+        30.0,
+        1.0
+    )
 }

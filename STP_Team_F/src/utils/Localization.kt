@@ -1,0 +1,301 @@
+package utils
+
+import java.time.LocalDateTime
+import java.time.format.DateTimeFormatter
+
+enum class AppLanguage {
+    GERMAN,
+    ENGLISH
+}
+
+object Strings {
+    var currentLanguage: AppLanguage = AppLanguage.GERMAN
+
+    private data class Bundle(
+        val colorBlindMode: String,
+        val colorBlindEnable: String,
+        val colorBlindDisable: String,
+        val weather: String,
+        val weatherSun: String,
+        val weatherRain: String,
+        val weatherSnow: String,
+        val language: String,
+        val languageGerman: String,
+        val languageEnglish: String,
+        val backToLevel: String,
+        val backToSavedLevels: String,
+        val backToOverview: String,
+        val backToSimulation: String,
+        val previousPage: String,
+        val nextPage: String,
+        val savedLevels: String,
+        val unknownSavedDate: String,
+        val savedLevelNotificationRow1: String,
+        val savedLevelNotificationRow2: String,
+        val savedLevelNotificationRow3: String,
+        val levelPrefix: String,
+        val simulationSuccessful: String,
+        val simulationFailed: String,
+        val vehiclesSpawned: String,
+        val totalVehicles: String,
+        val congestion: String,
+        val deadlock: String,
+        val yes: String,
+        val no: String,
+        val error: String,
+        val sourceBlocked: String,
+        val deadlockExplanation: String,
+        val unknownError: String,
+        val startSimulation: String,
+        val startStaticDetection: String,
+        val startCameraDetection: String,
+        val cameraDetectionFailed: String,
+        val roadDetectionRunning: String,
+        val noRoadNetworkLoaded: String,
+        val sourceSinkMismatch: String,
+        val unreachableEndpoints: String,
+        val save: String,
+        val simulationAlreadyRunning: String,
+        val roadViewUnconnectedSource: String,
+        val roadViewUnconnectedSink: String,
+        val roadViewOpenRoad: String,
+        val roadViewInvalidSourcePosition: String,
+        val roadViewInvalidSinkPosition: String,
+        val sourceConfigAcceleration: String,
+        val sourceConfigMaxSpeed: String,
+        val sourceConfigStartSpeed: String,
+        val sourceConfigSpawnInterval: String,
+        val sourceConfigSecondsUnit: String,
+        val savedAtPattern: String,
+        val levelDescriptions: Map<Int, String>,
+    )
+
+    private val german = Bundle(
+        colorBlindMode = "Farbenblind Modus",
+        colorBlindEnable = "Anschalten",
+        colorBlindDisable = "Ausschalten",
+        weather = "Wetterlage",
+        weatherSun = "Sonne",
+        weatherRain = "Regen",
+        weatherSnow = "Schnee",
+        language = "Sprache",
+        languageGerman = "Deutsch",
+        languageEnglish = "Englisch",
+        backToLevel = "Zurück zum Level",
+        backToSavedLevels = "Zu den gespeicherten Leveln",
+        backToOverview = "Zur Übersicht",
+        backToSimulation = "Zurück zur Simulation",
+        previousPage = "Vorherige Seite",
+        nextPage = "Nächste Seite",
+        savedLevels = "Gespeicherte Level",
+        unknownSavedDate = "Unbekanntes Speicherdatum",
+        savedLevelNotificationRow1 = "Der Spielzustand wurde erfolgreich gespeichert.",
+        savedLevelNotificationRow2 = "Du kannst jederzeit unter 'Gespeicherte Level' den Spielstand wiederherstellen",
+        savedLevelNotificationRow3 = "und das Level zu Ende bringen.",
+        levelPrefix = "Level ",
+        simulationSuccessful = "Simulation Erfolgreich!",
+        simulationFailed = "Simulation Fehlgeschlagen :(",
+        vehiclesSpawned = "Erzeugte Fahrzeuge:",
+        totalVehicles = "Fahrzeuge gesamt:",
+        congestion = "Verstopfung:",
+        deadlock = "Verklemmung:",
+        yes = "Ja",
+        no = "Nein",
+        error = "Fehler:",
+        sourceBlocked = "Quelle blockiert",
+        deadlockExplanation = "Verkehr blockiert (Verklemmung). Der Verkehr war zu lange im Stillstand.",
+        unknownError = "Unbekannter Fehler",
+        startSimulation = "Starte Simulation",
+        startStaticDetection = "Statische Erkennung",
+        startCameraDetection = "Kamera-Erkennung",
+        cameraDetectionFailed = "Kamera-Erkennung fehlgeschlagen",
+        roadDetectionRunning = "Bilderkennung laeuft bereits. Klick blockiert.",
+        noRoadNetworkLoaded = "Kein Strassennetz geladen. Bitte zuerst eine Erkennung starten.",
+        sourceSinkMismatch = "Quelle oder Senke passt\nnicht zur Straße",
+        unreachableEndpoints = "Manche Autos können ihre\nEndpunkte nicht erreichen",
+        save = "Speichern",
+        simulationAlreadyRunning = "Simulation läuft bereits. Klick blockiert.",
+        roadViewUnconnectedSource = "Quelle ist nicht mit der Straße verbunden",
+        roadViewUnconnectedSink = "Senke ist nicht mit der Straße verbunden",
+        roadViewOpenRoad = "Straße ist offen",
+        roadViewInvalidSourcePosition = "Quelle ist falsch positioniert",
+        roadViewInvalidSinkPosition = "Senke ist falsch positioniert",
+        sourceConfigAcceleration = "Beschleunigung",
+        sourceConfigMaxSpeed = "Höchstgeschwindigkeit",
+        sourceConfigStartSpeed = "Startgeschwindigkeit",
+        sourceConfigSpawnInterval = "Zeitlicher Abstand",
+        sourceConfigSecondsUnit = "sek.",
+        savedAtPattern = "dd.MM.yyyy 'um' HH:mm 'Uhr'",
+        levelDescriptions = mapOf(
+            0 to "Let's get started! Hier lernst du das Spiel kennen und machst dich mit den Funktionen vertraut.",
+            1 to "Hier geht's richtig los! Mehr Autos, mehr Arbeit für dich!",
+            2 to "Hier gibt es mehr Quellen, die gleichzeitig Autos produzieren.",
+            3 to "Eine Quelle, zwei Senken, vier Farben",
+            4 to "Warnsignal-Testlevel",
+            5 to "Level 6",
+            6 to "Level 7",
+            7 to "Level 8",
+            8 to "Level 9",
+            9 to "Level 10"
+        )
+    )
+
+    private val english = Bundle(
+        colorBlindMode = "Colorblind mode",
+        colorBlindEnable = "Enable",
+        colorBlindDisable = "Disable",
+        weather = "Weather",
+        weatherSun = "Sun",
+        weatherRain = "Rain",
+        weatherSnow = "Snow",
+        language = "Language",
+        languageGerman = "German",
+        languageEnglish = "English",
+        backToLevel = "Back to Level",
+        backToSavedLevels = "To Saved Levels",
+        backToOverview = "Back to Overview",
+        backToSimulation = "Back to Simulation",
+        previousPage = "Previous Page",
+        nextPage = "Next Page",
+        savedLevels = "Saved Levels",
+        unknownSavedDate = "Unknown save date",
+        savedLevelNotificationRow1 = "The game state was saved successfully.",
+        savedLevelNotificationRow2 = "You can restore the save anytime under 'Saved Levels'",
+        savedLevelNotificationRow3 = "and finish the level.",
+        levelPrefix = "Level ",
+        simulationSuccessful = "Simulation Successful!",
+        simulationFailed = "Simulation Failed :(",
+        vehiclesSpawned = "Vehicles spawned:",
+        totalVehicles = "Total vehicles:",
+        congestion = "Congestion:",
+        deadlock = "Deadlock:",
+        yes = "Yes",
+        no = "No",
+        error = "Error:",
+        sourceBlocked = "Source blocked",
+        deadlockExplanation = "Traffic blocked (deadlock). Traffic was stopped for too long.",
+        unknownError = "Unknown error",
+        startSimulation = "Start Simulation",
+        startStaticDetection = "Static Detection",
+        startCameraDetection = "Camera Detection",
+        cameraDetectionFailed = "Camera detection failed",
+        roadDetectionRunning = "Road detection is already running. Click blocked.",
+        noRoadNetworkLoaded = "No road network loaded. Please run detection first.",
+        sourceSinkMismatch = "Source or sink does not match\nthe road",
+        unreachableEndpoints = "Some cars cannot reach their\ndestinations",
+        save = "Save",
+        simulationAlreadyRunning = "Simulation is already running. Click blocked.",
+        roadViewUnconnectedSource = "Source is not connected to the road",
+        roadViewUnconnectedSink = "Sink is not connected to the road",
+        roadViewOpenRoad = "Road is open",
+        roadViewInvalidSourcePosition = "Source is positioned incorrectly",
+        roadViewInvalidSinkPosition = "Sink is positioned incorrectly",
+        sourceConfigAcceleration = "Acceleration",
+        sourceConfigMaxSpeed = "Maximum speed",
+        sourceConfigStartSpeed = "Starting speed",
+        sourceConfigSpawnInterval = "Spawn interval",
+        sourceConfigSecondsUnit = "sec.",
+        savedAtPattern = "MM/dd/yyyy 'at' HH:mm",
+        levelDescriptions = mapOf(
+            0 to "Let's get started! Here you learn the game and get familiar with its features.",
+            1 to "This is where it really starts! More cars, more work for you!",
+            2 to "Here there are more sources that produce cars at the same time.",
+            3 to "One source, two sinks, four colors",
+            4 to "Warning sign test level",
+            5 to "Level 6",
+            6 to "Level 7",
+            7 to "Level 8",
+            8 to "Level 9",
+            9 to "Level 10"
+        )
+    )
+
+    private val savedAtInputFormatters = listOf(
+        DateTimeFormatter.ISO_LOCAL_DATE_TIME,
+        DateTimeFormatter.ofPattern(german.savedAtPattern),
+        DateTimeFormatter.ofPattern(english.savedAtPattern)
+    )
+
+    private val current: Bundle
+        get() = when (currentLanguage) {
+            AppLanguage.GERMAN -> german
+            AppLanguage.ENGLISH -> english
+        }
+
+    val colorBlindMode: String get() = current.colorBlindMode
+    val colorBlindEnable: String get() = current.colorBlindEnable
+    val colorBlindDisable: String get() = current.colorBlindDisable
+    val weather: String get() = current.weather
+    val weatherSun: String get() = current.weatherSun
+    val weatherRain: String get() = current.weatherRain
+    val weatherSnow: String get() = current.weatherSnow
+    val language: String get() = current.language
+    val languageGerman: String get() = current.languageGerman
+    val languageEnglish: String get() = current.languageEnglish
+    val backToLevel: String get() = current.backToLevel
+    val backToSavedLevels: String get() = current.backToSavedLevels
+    val backToOverview: String get() = current.backToOverview
+    val backToSimulation: String get() = current.backToSimulation
+    val previousPage: String get() = current.previousPage
+    val nextPage: String get() = current.nextPage
+    val savedLevels: String get() = current.savedLevels
+    val unknownSavedDate: String get() = current.unknownSavedDate
+    val savedLevelNotificationRow1: String get() = current.savedLevelNotificationRow1
+    val savedLevelNotificationRow2: String get() = current.savedLevelNotificationRow2
+    val savedLevelNotificationRow3: String get() = current.savedLevelNotificationRow3
+    val simulationSuccessful: String get() = current.simulationSuccessful
+    val simulationFailed: String get() = current.simulationFailed
+    val vehiclesSpawned: String get() = current.vehiclesSpawned
+    val totalVehicles: String get() = current.totalVehicles
+    val congestion: String get() = current.congestion
+    val deadlock: String get() = current.deadlock
+    val yes: String get() = current.yes
+    val no: String get() = current.no
+    val error: String get() = current.error
+    val sourceBlocked: String get() = current.sourceBlocked
+    val deadlockExplanation: String get() = current.deadlockExplanation
+    val unknownError: String get() = current.unknownError
+    val startSimulation: String get() = current.startSimulation
+    val startStaticDetection: String get() = current.startStaticDetection
+    val startCameraDetection: String get() = current.startCameraDetection
+    val cameraDetectionFailed: String get() = current.cameraDetectionFailed
+    val roadDetectionRunning: String get() = current.roadDetectionRunning
+    val noRoadNetworkLoaded: String get() = current.noRoadNetworkLoaded
+    val unreachableEndpoints: String get() = current.unreachableEndpoints
+    val save: String get() = current.save
+    val simulationAlreadyRunning: String get() = current.simulationAlreadyRunning
+    val roadViewUnconnectedSource: String get() = current.roadViewUnconnectedSource
+    val roadViewUnconnectedSink: String get() = current.roadViewUnconnectedSink
+    val roadViewOpenRoad: String get() = current.roadViewOpenRoad
+    val roadViewInvalidSourcePosition: String get() = current.roadViewInvalidSourcePosition
+    val roadViewInvalidSinkPosition: String get() = current.roadViewInvalidSinkPosition
+    val sourceConfigAcceleration: String get() = current.sourceConfigAcceleration
+    val sourceConfigMaxSpeed: String get() = current.sourceConfigMaxSpeed
+    val sourceConfigStartSpeed: String get() = current.sourceConfigStartSpeed
+    val sourceConfigSpawnInterval: String get() = current.sourceConfigSpawnInterval
+    val sourceConfigSecondsUnit: String get() = current.sourceConfigSecondsUnit
+
+    fun levelLabel(levelId: Int): String {
+        return "${current.levelPrefix}${levelId + 1}"
+    }
+
+    fun levelDescription(levelId: Int, fallback: String): String {
+        return current.levelDescriptions[levelId] ?: fallback
+    }
+
+    fun formatSavedAt(rawValue: String?): String {
+        if (rawValue.isNullOrBlank()) {
+            return unknownSavedDate
+        }
+
+        val parsed = savedAtInputFormatters.firstNotNullOfOrNull { formatter ->
+            runCatching { LocalDateTime.parse(rawValue, formatter) }.getOrNull()
+        } ?: return rawValue
+
+        return parsed.format(DateTimeFormatter.ofPattern(current.savedAtPattern))
+    }
+
+    fun booleanLabel(value: Boolean): String {
+        return if (value) yes else no
+    }
+}

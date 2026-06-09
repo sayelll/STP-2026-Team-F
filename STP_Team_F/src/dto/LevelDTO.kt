@@ -10,9 +10,11 @@ data class LevelDTO(
     val description: String,
     val sinks: List<SinkDTO> = emptyList(),
     val sink: SinkDTO? = null,
-    val source: SourceDTO,
+    val sources: List<SourceDTO> = emptyList(),
+    val source: SourceDTO? = null,
     val roadNetwork: RoadNetworkDTO,
-    val savedAt: String? = null
+    val savedAt: String? = null,
+    val saveStateId: String? = null
 )
 
 // Converts a Level object to a Level DTO.
@@ -21,9 +23,11 @@ fun Level.toDTO(): LevelDTO {
         id = getId(),
         description = getDescription(),
         sinks = getSinks().map { sink -> sink.toDTO() },
-        source = getSource().toDTO(),
+        sources = getSources().map { source -> source.toDTO() },
+        source = getSources().firstOrNull()?.toDTO(),
         roadNetwork = getRoadNetwork().toDTO(),
-        savedAt = getSavedAt()
+        savedAt = getSavedAt(),
+        saveStateId = getSaveStateId()
     )
 }
 
@@ -42,7 +46,8 @@ fun LevelDTO.toDomain(): Level {
         description = description,
         sinks = (if (sinks.isNotEmpty()) sinks else listOfNotNull(sink))
             .map { sink -> sink.toDomain(Graph()) },
-        source = source.toDomain(Graph())
+        sources = (if (sources.isNotEmpty()) sources else listOfNotNull(source))
+            .map { source -> source.toDomain(Graph()) }
     )
 
     // Copies the reconstructed Graph and Vehicles from the temporary RoadNetwork to the real Level's RoadNetwork.
@@ -51,6 +56,7 @@ fun LevelDTO.toDomain(): Level {
         level.getRoadNetwork().addVehicle(vehicle)
     }
     level.setSavedAt(savedAt)
+    level.setSaveStateId(saveStateId)
 
     return level
 }

@@ -10,12 +10,13 @@ import korlibs.korge.view.SContainer
 import korlibs.korge.view.align.centerXOnStage
 import korlibs.korge.view.align.centerYOnStage
 import korlibs.korge.view.roundRect
-import korlibs.korge.view.text
 import korlibs.math.geom.RectCorners
 import korlibs.math.geom.Size
 import kotlinx.coroutines.launch
 import utils.Constants
+import utils.Strings
 import utils.UI
+import utils.localizedText
 import utils.renderButton
 
 // This screen comes up after saving a level successfully
@@ -39,12 +40,17 @@ class LevelSavedNotificationScene : Scene() {
                 }
             }
 
-            text("Der Spielzustand wurde erfolgreich gespeichert. Du kannst jederzeit\n" +
-                " unter 'Gespeicherte Level' den Spielstand wiederherstellen und das\n" +
-                "                                       Level zu Ende bringen.",
-                20, Colors.BLACK, alignment = TextAlignment.MIDDLE_CENTER) {
+            localizedText({ Strings.savedLevelNotificationRow1 }, 20, Colors.BLACK, alignment = TextAlignment.MIDDLE_CENTER) {
                 centerXOnStage()
-                centerYOnStage()
+                y = UI.WINDOW_HEIGHT / 2.0 - 22
+            }
+            localizedText({ Strings.savedLevelNotificationRow2 }, 20, Colors.BLACK, alignment = TextAlignment.MIDDLE_CENTER) {
+                centerXOnStage()
+                y = UI.WINDOW_HEIGHT / 2.0
+            }
+            localizedText({ Strings.savedLevelNotificationRow3 }, 20, Colors.BLACK, alignment = TextAlignment.MIDDLE_CENTER) {
+                centerXOnStage()
+                y = UI.WINDOW_HEIGHT / 2.0 + 22
             }
 
             // Button to return to the saved levels view
@@ -54,7 +60,7 @@ class LevelSavedNotificationScene : Scene() {
                 y = UI.Y_POS
 
                 // Button visual
-                renderButton(text = "Zu den gespeicherten Leveln",)
+                renderButton(textProvider = { Strings.backToSavedLevels })
 
                 // Button logic
                 uiButton {
