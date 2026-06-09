@@ -58,6 +58,14 @@ data class GraphScreenTransform(
     fun graphDistance(screenDistance: Double): Double = screenDistance / scale
 }
 
+private val DEFAULT_GRAPH_SCREEN_TRANSFORM = GraphScreenTransform(
+    minX = 1.0807204803202135,
+    minY = 9.1875,
+    scale = 12.075847393220855,
+    offsetX = 10.0,
+    offsetY = 106.03170124639001
+)
+
 data class GraphVals(
     val transform: GraphScreenTransform,
     val graph: Graph,
@@ -65,7 +73,8 @@ data class GraphVals(
     val graphSinks: List<Sink>,
     val simulationLayer: Container,
     var conts: List<SourceDrawContainers>,
-    val warningLayer: Container
+    val warningLayer: Container,
+    val roadNetworkLayer: Container
 )
 
 data class SourceDrawContainers(
@@ -74,10 +83,16 @@ data class SourceDrawContainers(
 
 fun Container.startLevel(
     level: Level,
-    graph: Graph,
+    graph: Graph? = null,
 ): GraphVals {
-    val graph = prepareGraphForLevel(level, graph, false)
-    val transform = createGraphScreenTransform(graph, UI.WINDOW_WIDTH, UI.WINDOW_HEIGHT)
+    val graph = prepareGraphForLevel(level, graph)
+    val hasRoads = graph.getEdges().isNotEmpty() &&
+        graph.getPoints().any { it !is Source && it !is Sink }
+    val transform = if (hasRoads) {
+        createGraphScreenTransform(graph, UI.WINDOW_WIDTH, UI.WINDOW_HEIGHT)
+    } else {
+        DEFAULT_GRAPH_SCREEN_TRANSFORM
+    }
     updateEndpointScreenCoordinates(level, transform)
     val sources = level.getSources()
     val sinks = level.getSinks()
@@ -106,10 +121,11 @@ fun Container.startLevel(
             screenY = sink.getScreenY()
         )
     }
-    graph.orientEdgesFromSources(graphSources, graphSinks)
-
-    // Draw the level graph
-    image(drawGraphToBitmap(graph, UI.WINDOW_WIDTH, UI.WINDOW_HEIGHT))
+    val roadNetworkLayer = container()
+    if (hasRoads) {
+        graph.orientEdgesFromSources(graphSources, graphSinks)
+        roadNetworkLayer.image(drawGraphToBitmap(graph, UI.WINDOW_WIDTH, UI.WINDOW_HEIGHT))
+    }
 
     val simulationLayer = container()
 
@@ -118,7 +134,16 @@ fun Container.startLevel(
     sinks.forEach { sink -> drawSink(sink) }
 
     val warningLayer = container()
-    return GraphVals(transform, graph, graphSources, graphSinks, simulationLayer, drawContainers, warningLayer)
+    return GraphVals(
+        transform = transform,
+        graph = graph,
+        graphSources = graphSources,
+        graphSinks = graphSinks,
+        simulationLayer = simulationLayer,
+        conts = drawContainers,
+        warningLayer = warningLayer,
+        roadNetworkLayer = roadNetworkLayer
+    )
 }
 
 private fun Container.drawSource(source: Source): SourceDrawContainers {
@@ -348,8 +373,9 @@ fun createGraphScreenTransform(
     graph: Graph, width: Int, height: Int, padding: Double = Constants.ROAD_RENDERER_GRAPH_PADDING
 ): GraphScreenTransform {
     val points = graph.getPoints().filter { it !is Source && it !is Sink }
-    // TODO: NEW DOMAIN MODEL
-    //if (points!!.isEmpty()) return null
+    if (points.isEmpty()) {
+        return DEFAULT_GRAPH_SCREEN_TRANSFORM
+    }
 
     val minX = points.minOf { it.getX() }
     val maxX = points.maxOf { it.getX() }
@@ -368,14 +394,22 @@ fun createGraphScreenTransform(
 fun drawGraphToBitmap(graph: Graph, width: Int, height: Int): Bitmap {
     // Use NativeImage to store the bitmap in order to increase performance
     val bitmapImg = NativeImage(width, height)
-    val transform = createGraphScreenTransform(graph, width, height)
 
     // Open a separate drawing context in order to use vector graphics.
     bitmapImg.context2d {
         // Clear background.
         fillStyle = Colors.TRANSPARENT
         fillRect(0, 0, width, height)
+    }
 
+    if (graph.getEdges().isEmpty()) {
+        return bitmapImg
+    }
+
+    val transform = createGraphScreenTransform(graph, width, height)
+
+    // Open a separate drawing context in order to use vector graphics.
+    bitmapImg.context2d {
         // Set the style of the lines that represent the streets.
         lineWidth = Constants.ROAD_RENDERER_STROKE_WIDTH
         lineCap = LineCap.ROUND
@@ -425,18 +459,9 @@ private fun roadColorForElevation(elevation: Int) = if (UI.colorBlind) {
     }
 }
 
-// Uses the levels graph instead of constructors graph, if it isn't empty.
-private fun prepareGraphForLevel(level: Level, detectedGraph: Graph, replaceExisting: Boolean): Graph {
+private fun prepareGraphForLevel(level: Level, detectedGraph: Graph? = null): Graph {
     val levelGraph = level.getRoadNetwork().getGraph()
-    val graph = if (!replaceExisting && levelGraph != null && levelGraph.getEdges().isNotEmpty()) {
-        levelGraph
-    } else {
-        detectedGraph
-    }
-    if (graph.getEdges().isNotEmpty()) {
-        level.attachGraph(graph)
-    }
-    return graph
+    return detectedGraph ?: levelGraph ?: Graph()
 }
 
 private fun updateEndpointScreenCoordinates(level: Level, transform: GraphScreenTransform) {
