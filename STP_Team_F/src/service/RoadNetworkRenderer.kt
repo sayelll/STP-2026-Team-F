@@ -87,11 +87,8 @@ fun Container.startLevel(
             y = transform.graphY(source.getScreenY()),
             elevation = source.getElevation(),
             direction = source.getDirection(),
-            spawnRate = source.getSpawnRate(),
             spawnCount = source.getSpawnCount(),
-            maxSpawnCount = source.getMaxSpawnCount(),
             vehicleSpawnQueue = source.getVehicleSpawnQueue().toMutableList(),
-            spawnTimer = source.getSpawnTimer(),
             graph = Graph(),
             screenX = source.getScreenX(),
             screenY = source.getScreenY()

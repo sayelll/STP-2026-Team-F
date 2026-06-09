@@ -347,7 +347,7 @@ class VehicleLogicTest {
     fun vehicleArrivingAtSinkIncrementsReceivedCountAndLeavesRoadNetwork() {
         val graph = Graph()
         val source = Source(
-            0.0, 0.0, 0, graph,0.0, 1.0, 0, 0,
+            0.0, 0.0, 0, graph,0.0, 0,
             vehicleSpawnQueue = mutableListOf<VehicleType>()
         )
         val sink = Sink(10.0, 0.0, 0, "red", 0, graph)
@@ -632,7 +632,7 @@ private fun testVehicleType(color:String): VehicleType {
 
 private fun createTestLevel(graph: Graph, description: String): Level {
     val source = Source(
-        0.0, 0.0, 0, graph,0.0, 1.0, 0, 0,
+        0.0, 0.0, 0, graph,0.0, 0,
         vehicleSpawnQueue = mutableListOf<VehicleType>()
     )
     val sink = Sink(20.0, 0.0, 0, "red", 0, graph)
