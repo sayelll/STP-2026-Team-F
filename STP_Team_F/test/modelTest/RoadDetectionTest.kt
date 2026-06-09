@@ -219,6 +219,16 @@ class RoadDetectionTest {
         assertTrue(2 in elevations)
     }
 
+    @Test
+    fun createRoadDetectionLevelFromImageLoadsBundledResourcePath() {
+        val detector = RoadDetection(debugEnabled = false)
+        val result = runCatching {
+            detector.createRoadDetectionLevelFromImage("roadExamples/road_with_curves.png")
+        }
+
+        assertTrue(result.isSuccess)
+    }
+
     private fun maskValueAt(mask: Mat, x: Int, y: Int): Int {
         return mask.ptr(y).get(x.toLong()).toInt() and 0xFF
     }

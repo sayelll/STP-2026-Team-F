@@ -1,6 +1,8 @@
 package service
 
 import model.Graph
+import org.bytedeco.opencv.global.opencv_videoio.CAP_ANY
+import org.bytedeco.opencv.global.opencv_videoio.CAP_AVFOUNDATION
 import org.bytedeco.opencv.global.opencv_videoio.CAP_PROP_FRAME_HEIGHT
 import org.bytedeco.opencv.global.opencv_videoio.CAP_PROP_FRAME_WIDTH
 import org.bytedeco.opencv.opencv_core.Mat
@@ -36,21 +38,23 @@ class CameraRoadDetectionService(
     private fun captureFrame(): Mat {
         val capture = openCapture()
 
-        val frame = Mat()
         val readStart = System.nanoTime()
-        val frameRead = capture.read(frame)
-        debugLog {
-            "[CameraDetection] final frame read=$frameRead empty=${frame.empty()} " +
-                "size=${frame.cols()}x${frame.rows()} took ${formatDurationSince(readStart)}"
-        }
-        if (!frameRead || frame.empty()) {
-            throw IllegalStateException("Camera returned an empty frame")
+        repeat(3) { attempt ->
+            val frame = Mat()
+            val frameRead = capture.read(frame)
+            debugLog {
+                "[CameraDetection] frame read attempt=${attempt + 1} read=$frameRead empty=${frame.empty()} " +
+                    "size=${frame.cols()}x${frame.rows()} took ${formatDurationSince(readStart)}"
+            }
+            if (frameRead && !frame.empty()) {
+                val cloneStart = System.nanoTime()
+                val clonedFrame = frame.clone()
+                debugLog { "[CameraDetection] frame clone took ${formatDurationSince(cloneStart)}" }
+                return clonedFrame
+            }
         }
 
-        val cloneStart = System.nanoTime()
-        val clonedFrame = frame.clone()
-        debugLog { "[CameraDetection] frame clone took ${formatDurationSince(cloneStart)}" }
-        return clonedFrame
+        throw IllegalStateException("Camera returned an empty frame after multiple attempts")
     }
 
     private fun openCapture(): VideoCapture {
@@ -60,22 +64,34 @@ class CameraRoadDetectionService(
             return existingCapture
         }
 
-        val openStart = System.nanoTime()
-        val newCapture = VideoCapture(cameraIndex)
-        debugLog {
-            "[CameraDetection] VideoCapture($cameraIndex) opened=${newCapture.isOpened} " +
-                "in ${formatDurationSince(openStart)}"
+        val cameraIndices = cameraIndicesToTry()
+
+        for (candidateIndex in cameraIndices) {
+            for (backend in preferredBackends()) {
+                val openStart = System.nanoTime()
+                val newCapture = VideoCapture()
+                val opened = newCapture.open(candidateIndex, backend)
+                debugLog {
+                    "[CameraDetection] VideoCapture($candidateIndex, backend=$backend) opened=$opened " +
+                        "isOpened=${newCapture.isOpened} in ${formatDurationSince(openStart)}"
+                }
+
+                if (!opened || !newCapture.isOpened) {
+                    newCapture.release()
+                    continue
+                }
+
+                capture = newCapture
+                configureCapture(newCapture)
+                warmUpCapture(newCapture)
+                debugLog { "[CameraDetection] using cameraIndex=$candidateIndex backend=$backend" }
+                return newCapture
+            }
         }
 
-        if (!newCapture.isOpened) {
-            newCapture.release()
-            throw IllegalStateException("Could not open camera with index $cameraIndex")
-        }
-
-        capture = newCapture
-        configureCapture(newCapture)
-        warmUpCapture(newCapture)
-        return newCapture
+        throw IllegalStateException(
+            "Could not open any camera. Tried indices ${cameraIndices.joinToString(", ")}."
+        )
     }
 
     private fun configureCapture(capture: VideoCapture) {
@@ -103,6 +119,23 @@ class CameraRoadDetectionService(
             "[CameraDetection] warmup frames requested=${Constants.ROAD_DETECTION_CAMERA_WARMUP_FRAMES} " +
                 "successful=$successfulWarmupReads took ${formatDurationSince(warmupStart)}"
         }
+    }
+
+    private fun preferredBackends(): List<Int> {
+        val isMacos = System.getProperty("os.name")
+            ?.contains("Mac", ignoreCase = true) == true
+
+        return if (isMacos) listOf(CAP_AVFOUNDATION, CAP_ANY) else listOf(CAP_ANY)
+    }
+
+    private fun cameraIndicesToTry(): List<Int> {
+        val maxProbeIndex = 3
+        val preferred = cameraIndex.coerceAtLeast(0)
+        val indices = mutableListOf(preferred)
+        for (candidate in 0..maxProbeIndex) {
+            if (candidate != preferred) indices.add(candidate)
+        }
+        return indices
     }
 
     fun close() {

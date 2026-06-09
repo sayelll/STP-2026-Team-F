@@ -2,6 +2,7 @@ package scenes
 
 import service.SimulationController
 import korlibs.image.color.Colors
+import korlibs.image.color.RGBA
 import korlibs.image.format.readBitmap
 import korlibs.image.text.TextAlignment
 import korlibs.io.file.std.resourcesVfs
@@ -11,7 +12,6 @@ import korlibs.korge.ui.uiButton
 import korlibs.korge.ui.uiContainer
 import korlibs.korge.view.Container
 import korlibs.korge.view.SContainer
-import korlibs.korge.view.align.centerXBetween
 import korlibs.korge.view.roundRect
 import korlibs.korge.view.image
 import korlibs.korge.view.position
@@ -19,6 +19,8 @@ import korlibs.korge.view.Text
 import korlibs.korge.view.text
 import korlibs.math.geom.*
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import utils.UI
 import utils.Strings
 import utils.localizedText
@@ -55,7 +57,7 @@ class RoadViewScene(
 
         val xDist = Constants.ROAD_VIEW_EDGE_DISTANCE            // Distance from the edges of the screen on the x-Axis
         val extenderWidth = Constants.ROAD_VIEW_EXTENDER_WIDTH   // Width of the +/- button
-        var simulationController: SimulationController? = null  // Initiate but don't yet start the Simulation Controller
+        var simulationController: SimulationController? = null   // Initiate but don't yet start the Simulation Controller
         var simulationRunning = false
         var roadDetectionRunning = false
         val cameraRoadDetectionService = CameraRoadDetectionService(
@@ -68,18 +70,21 @@ class RoadViewScene(
             textSize = 24.0
             visible = false
         }
-        fun showSimulationResult(result: SimpleSimulationResult) {
-            val successful = !result.isCongested && !result.isDeadlocked
+        val roadDetectionStatusText = text("", color = Colors.WHITE) {
+            position(40.0, 170.0)
+            textSize = 20.0
+            visible = false
+        }
 
-            simulationResultText.text = buildString {
-                appendLine(if (successful) Strings.simulationSuccessful else Strings.simulationFailed)
-                appendLine("${Strings.congestion} ${Strings.booleanLabel(result.isCongested)}")
-                appendLine("${Strings.deadlock} ${Strings.booleanLabel(result.isDeadlocked)}")
-                appendLine("${Strings.vehiclesSpawned} ${result.totalVehiclesSpawned}")
+        fun showRoadDetectionStatus(message: String?, color: RGBA = Colors.WHITE) {
+            if (message.isNullOrBlank()) {
+                roadDetectionStatusText.visible = false
+                return
             }
 
-            simulationResultText.color = if (successful) Colors.GREEN else Colors.RED
-            simulationResultText.visible = true
+            roadDetectionStatusText.text = message
+            roadDetectionStatusText.color = color
+            roadDetectionStatusText.visible = true
         }
 
         fun reloadRoadNetwork(detectedGraph: Graph) {
@@ -101,6 +106,7 @@ class RoadViewScene(
             activeGraph = graphToDisplay
             this@RoadViewScene.graph = graphToDisplay
             simulationResultText.visible = false
+            roadDetectionStatusText.visible = false
         }
 
         var warningEntries: List<Pair<RoadViewWarning, Int>> = emptyList()
@@ -123,17 +129,14 @@ class RoadViewScene(
             val buttonDist = Constants.ROAD_VIEW_BUTTON_DISTANCE
             val detectionButtonGap = 12.0
             val simulationWarningHeight = 45.0
-            val simulationButtonX = xDist
             val simulationButtonY = UI.Y_POS
-            val staticDetectionButtonX = simulationButtonX
             val staticDetectionButtonY = simulationButtonY - simulationWarningHeight - UI.BUTTON_HEIGHT - detectionButtonGap
-            val cameraDetectionButtonX = simulationButtonX
             val cameraDetectionButtonY = staticDetectionButtonY - UI.BUTTON_HEIGHT - detectionButtonGap
 
             // Button to reload the RoadNetwork from the static default image
             uiContainer {
                 size = UI.DEFAULT_BUTTON_SIZE
-                position(staticDetectionButtonX, staticDetectionButtonY)
+                position(xDist, staticDetectionButtonY)
 
                 // Button visuals
                 renderButton(textProvider = { Strings.startStaticDetection })
@@ -154,14 +157,18 @@ class RoadViewScene(
                         return@clicked
                     }
 
+                    showRoadDetectionStatus("${Strings.startStaticDetection} ...")
                     roadDetectionRunning = true
                     launch {
                         try {
                             val detectedGraph = RoadDetection(debugEnabled = false)
                                 .createRoadDetectionLevelFromImage(Constants.ROAD_DETECTION_DEFAULT_IMAGE_PATH)
                             reloadRoadNetwork(detectedGraph)
+                            showRoadDetectionStatus(null)
                         } catch (error: Exception) {
-                            println("${Strings.error} ${error.message}")
+                            val message = "${Strings.error} ${error.message}"
+                            println(message)
+                            showRoadDetectionStatus(message, Colors.RED)
                         } finally {
                             roadDetectionRunning = false
                         }
@@ -172,7 +179,7 @@ class RoadViewScene(
             // Button to reload the RoadNetwork from one camera snapshot
             uiContainer {
                 size = UI.DEFAULT_BUTTON_SIZE
-                position(cameraDetectionButtonX, cameraDetectionButtonY)
+                position(xDist, cameraDetectionButtonY)
 
                 // Button visuals
                 renderButton(textProvider = { Strings.startCameraDetection })
@@ -193,13 +200,19 @@ class RoadViewScene(
                         return@clicked
                     }
 
+                    showRoadDetectionStatus("${Strings.startCameraDetection} ...")
                     roadDetectionRunning = true
                     launch {
                         try {
-                            val detectedGraph = cameraRoadDetectionService.createGraphFromCameraSnapshot()
+                            val detectedGraph = withContext(Dispatchers.IO) {
+                                cameraRoadDetectionService.createGraphFromCameraSnapshot()
+                            }
                             reloadRoadNetwork(detectedGraph)
+                            showRoadDetectionStatus(null)
                         } catch (error: Exception) {
-                            println("${Strings.cameraDetectionFailed}: ${error.message}")
+                            val message = "${Strings.cameraDetectionFailed}: ${error.message}"
+                            println(message)
+                            showRoadDetectionStatus(message, Colors.RED)
                         } finally {
                             roadDetectionRunning = false
                         }
@@ -214,7 +227,7 @@ class RoadViewScene(
 
                 // Error message that shows up when the sim button is pressed but getBestPath doesn't find a path
                 val notice = localizedText({ Strings.unreachableEndpoints }, UI.BUTTON_TEXT_SIZE - 2, Colors.RED, alignment = TextAlignment.TOP_LEFT) {
-                    centerXBetween(0.0, UI.BUTTON_WIDTH)
+                    x = 0.0
                     y = -40.0
                     visible = false
                 }
@@ -427,31 +440,6 @@ class RoadViewScene(
                         Constants.savedLevels.saveLevel(level)
                         sceneContainer.changeTo { LevelSavedNotificationScene() }
                     }
-                }
-            }
-
-            // Button for the Picture Logic
-            uiContainer {
-                scale = UI.SCALE
-                val cogDist = Constants.ROAD_VIEW_SETTINGS_ICON_INSET
-                size = Size(extenderWidth, extenderWidth)
-                position(UI.WINDOW_WIDTH - xDist - extenderWidth, UI.Y_POS - UI.BUTTON_HEIGHT - extenderWidth-this.height-20-0)
-
-                // Button visual
-                renderButton(extenderWidth, extenderWidth)
-                val cogPng = resourcesVfs["images/Camera.png"].readBitmap()
-                image(cogPng) {
-                    size = Size(extenderWidth - cogDist, extenderWidth - cogDist)
-                    position(cogDist / 2, cogDist / 2)
-                }
-
-                // Button logic
-                uiButton {
-                    size = parent!!.size
-                    if (UI.HIDE_BUTTONS) { this.alpha = 0.0 }
-                }.clicked {
-
-                    // TODO Take a picture
                 }
             }
 

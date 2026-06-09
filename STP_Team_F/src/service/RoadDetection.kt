@@ -1,14 +1,15 @@
 package service
 
-
 import model.Edge
 import model.Graph
 import model.Point
 import org.bytedeco.opencv.global.opencv_core.*
+import org.bytedeco.opencv.global.opencv_imgcodecs.IMREAD_COLOR
 import org.bytedeco.opencv.global.opencv_imgcodecs.imwrite
 import org.bytedeco.opencv.global.opencv_imgproc.*
 import org.bytedeco.opencv.global.opencv_highgui.*
 import org.bytedeco.opencv.global.opencv_imgcodecs.imread
+import org.bytedeco.opencv.global.opencv_imgcodecs.imdecode
 import org.bytedeco.opencv.opencv_core.*
 import org.bytedeco.opencv.global.opencv_ximgproc.THINNING_ZHANGSUEN
 import org.bytedeco.opencv.global.opencv_ximgproc.thinning
@@ -1277,23 +1278,65 @@ class RoadDetection(
      * Creates a Graph from one road-detection input image.
      *
      * Arguments:
-     * - imagePath: File path to the image that should be analyzed by RoadDetection.
+     * - imagePath: File path or bundled resource path for the image that should be analyzed by RoadDetection.
      *
      * Returns:
      * - A Graph whose points and edges represent the detected road network.
      *
      * Behavior:
-     * - Reads the image with OpenCV imread.
+     * - Reads the image with OpenCV imread and falls back to bundled resources when needed.
      * - Delegates to [createRoadDetectionLevelFromMat] so static and camera detection share graph construction.
      */
+
     fun createRoadDetectionLevelFromImage(imagePath: String = Constants.ROAD_DETECTION_DEFAULT_IMAGE_PATH): Graph {
         val readStart = System.nanoTime()
-        val image = imread(imagePath)
+        val image = loadRoadImage(imagePath)
         debugLog {
-            "[RoadDetection] imread path=$imagePath empty=${image.empty()} " +
+            "[RoadDetection] image path=$imagePath empty=${image.empty()} " +
                 "size=${image.cols()}x${image.rows()} took ${formatDurationSince(readStart)}"
         }
         return createRoadDetectionLevelFromMat(image)
+    }
+
+    private fun loadRoadImage(imagePath: String): Mat {
+        val fileImage = imread(imagePath)
+        if (!fileImage.empty()) {
+            return fileImage
+        }
+
+        val bundledImage = loadBundledRoadImage(imagePath)
+        if (bundledImage != null) {
+            return bundledImage
+        }
+
+        throw IllegalArgumentException("Image not found or could not be read: $imagePath")
+    }
+
+    private fun loadBundledRoadImage(imagePath: String): Mat? {
+        val normalizedPath = imagePath.replace('\\', '/').trimStart('/')
+        val resourceCandidates = linkedSetOf(
+            normalizedPath,
+            normalizedPath.removePrefix("resources/")
+        ).filter { it.isNotBlank() }
+
+        // Packaged desktop builds ship roadExamples/ as classpath resources, not filesystem files.
+        for (resourcePath in resourceCandidates) {
+            val bytes = RoadDetection::class.java.classLoader
+                .getResourceAsStream(resourcePath)
+                ?.use { it.readBytes() }
+                ?: continue
+
+            if (bytes.isEmpty()) continue
+
+            val encodedImage = Mat(bytes, false)
+            val decodedImage = imdecode(encodedImage, IMREAD_COLOR)
+            if (!decodedImage.empty()) {
+                debugLog { "[RoadDetection] loaded bundled resource $resourcePath for $imagePath" }
+                return decodedImage
+            }
+        }
+
+        return null
     }
 
 }
