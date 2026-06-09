@@ -33,14 +33,16 @@ class SourceConfigService(
         if (UI.colorBlind) {
             val colorBar = container {
                 circle(radius = 8.0) {
-                    val label = text(redService.color.toRGBA().toLetter(), 18, Colors.BLACK, alignment = TextAlignment.MIDDLE_CENTER)
+                    val label = text(redService.color.toRGBA().toLetter(), 12, Colors.BLACK, alignment = TextAlignment.MIDDLE_CENTER)
+                    label.position(8.0, 8.5)
                     label.centerOn(this)
                     x = 5.0; y = 5.5; fill = Colors.WHITE
                     onClick { toggleVisibility(redService) }
                 }
 
                 circle(radius = 8.0) {
-                    val label=text(blueService.color.toRGBA().toLetter(), 18, Colors.BLACK, alignment = TextAlignment.MIDDLE_CENTER)
+                    val label=text(blueService.color.toRGBA().toLetter(), 12, Colors.BLACK, alignment = TextAlignment.MIDDLE_CENTER)
+                    label.position(8.0, 8.5)
                     label.centerOn(this)
 
                     x = 25.0; y = 5.5; fill = Colors.WHITE
@@ -48,18 +50,21 @@ class SourceConfigService(
                 }
 
                 circle(radius = 8.0) {
-                    val label=text(yellowService.color.toRGBA().toLetter(), 18, Colors.BLACK, alignment = TextAlignment.MIDDLE_CENTER)
+                    val label = text(greenService.color.toRGBA().toLetter(), 12, Colors.BLACK, alignment = TextAlignment.MIDDLE_CENTER)
+                    label.position(8.0, 8.5)
                     label.centerOn(this)
 
                     x = 45.0; y = 5.5; fill = Colors.WHITE
-                    onClick { toggleVisibility(yellowService) }
-                }
-
-                circle(radius = 8.0) {
-                    val label = text(greenService.color.toRGBA().toLetter(), 18, Colors.BLACK, alignment = TextAlignment.MIDDLE_CENTER)
-                    label.centerOn(this)
-                    x = 65.0; y = 5.5; fill = Colors.WHITE
                     onClick { toggleVisibility(greenService) }
+                }
+                circle(radius = 8.0) {
+                    val label=text(yellowService.color.toRGBA().toLetter(), 12, Colors.BLACK, alignment = TextAlignment.MIDDLE_CENTER)
+                    label.position(8.0, 8.5)
+                    label.centerOn(this)
+
+                    x = 65.0; y = 5.5; fill = Colors.WHITE
+
+                    onClick { toggleVisibility(yellowService) }
                 }
             }
             addChild(colorBar)
@@ -88,8 +93,8 @@ class SourceConfigService(
 
         addChild(redService)
         addChild(blueService)
-        addChild(yellowService)
         addChild(greenService)
+        addChild(yellowService)
     }
 
     fun toggleVisibility(selected: Container) {
@@ -349,7 +354,7 @@ fun Container.createVehicleView(type: VehicleType): Container {
             }
         }
         if (UI.colorBlind) {
-            text(type.getColor().toRGBA().toLetter(), 18, Colors.BLACK, alignment = TextAlignment.MIDDLE_CENTER)
+            text(type.getColor().toRGBA().toLetter(), 12, Colors.BLACK, alignment = TextAlignment.MIDDLE_RIGHT)
         }
     }
 }
