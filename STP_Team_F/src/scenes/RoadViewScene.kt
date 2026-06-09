@@ -301,6 +301,31 @@ class RoadViewScene(
                 }
             }
 
+            // Button for the Picture Logic
+            uiContainer {
+                scale = UI.SCALE
+                val cogDist = Constants.ROAD_VIEW_SETTINGS_ICON_INSET
+                size = Size(extenderWidth, extenderWidth)
+                position(UI.WINDOW_WIDTH - xDist - extenderWidth, UI.Y_POS - UI.BUTTON_HEIGHT - extenderWidth-this.height-20-0)
+
+                // Button visual
+                renderButton(extenderWidth, extenderWidth)
+                val cogPng = resourcesVfs["images/Camera.png"].readBitmap()
+                image(cogPng) {
+                    size = Size(extenderWidth - cogDist, extenderWidth - cogDist)
+                    position(cogDist / 2, cogDist / 2)
+                }
+
+                // Button logic
+                uiButton {
+                    size = parent!!.size
+                    if (UI.HIDE_BUTTONS) { this.alpha = 0.0 }
+                }.clicked {
+
+                    // TODO Take a picture
+                }
+            }
+
             // Button to open an options and accessibility menu
             uiContainer {
                 scale = UI.SCALE
