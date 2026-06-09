@@ -8,16 +8,12 @@ import kotlinx.serialization.json.Json
 import model.Level
 import java.io.File
 import java.time.LocalDateTime
-import java.time.format.DateTimeFormatter
+import java.util.UUID
 
 class LevelJsonStore(
     // Default file path if no path is passed to the store.
     filePath: String = "saves/levels.json"
 ) {
-    private companion object {
-        val SAVED_AT_FORMAT: DateTimeFormatter = DateTimeFormatter.ofPattern("dd.MM.yyyy 'um' HH:mm 'Uhr'")
-    }
-
     //Creates a file object for the given path and a Json object.
     private val file = File(filePath)
     private val json = Json {
@@ -28,15 +24,14 @@ class LevelJsonStore(
     /**
      * Input: A Level object to save.
      * Output: None.
-     * Saves the level by replacing any existing saved level with the same ID and writing the full list to JSON.
+     * Saves the level as a new save state and writes the full list to JSON.
      */
     fun saveLevel(level: Level) {
-        level.setSavedAt(LocalDateTime.now().format(SAVED_AT_FORMAT))
+        level.setSavedAt(LocalDateTime.now().toString())
+        level.setSaveStateId(UUID.randomUUID().toString())
 
-        // Loads all saved levels, removes any old entry with the same ID,
-        // and adds the current level as the updated version.
-        val savedLevels = loadLevels()
-            .filterNot { savedLevel -> savedLevel.getId() == level.getId() } + level
+        // Loads all saved levels and appends the current level as a new save state.
+        val savedLevels = loadLevels() + level
 
         // Saves all Level objects and writes them into a JSON file.
         writeLevels(savedLevels)
@@ -66,6 +61,14 @@ class LevelJsonStore(
      */
     fun loadLevelById(id: Int): Level? {
         return loadLevels().firstOrNull { level -> level.getId() == id }
+    }
+
+    /**
+     * Input: A save-state ID.
+     * Output: The matching Level object, or null if no save-state with that ID exists.
+     */
+    fun loadLevelBySaveStateId(saveStateId: String): Level? {
+        return loadLevels().firstOrNull { level -> level.getSaveStateId() == saveStateId }
     }
 
     /**

@@ -10,13 +10,14 @@ import korlibs.korge.view.SContainer
 import korlibs.korge.view.align.centerXOnStage
 import korlibs.korge.view.position
 import korlibs.korge.view.roundRect
-import korlibs.korge.view.text
 import korlibs.math.geom.RectCorners
 import korlibs.math.geom.Size
 import kotlinx.coroutines.launch
 import model.Level
 import utils.Constants
+import utils.Strings
 import utils.UI
+import utils.localizedText
 import utils.renderButton
 
 
@@ -69,15 +70,16 @@ class LevelOverviewScene (val levelList : List<Level>, val isLevelView : Boolean
                         roundRect(Size(selectorWidth - borderThickness, selectorHeight - borderThickness), RectCorners(15), Colors.WHITE) {
                             position(borderThickness / 2, borderThickness / 2)
                         }
-                        text("Level ${level.getId() + 1}", 26, Colors.BLACK, alignment = TextAlignment.MIDDLE_LEFT) {
+                        localizedText({ Strings.levelLabel(level.getId()) }, 26, Colors.BLACK, alignment = TextAlignment.MIDDLE_LEFT) {
                             position(40, selectorHeight / 2)
                         }
-                        val levelInfo = if (isLevelView) {
-                            level.getDescription()
-                        } else {
-                            level.getSavedAt() ?: "Unbekanntes Speicherdatum"
-                        }
-                        text(levelInfo, 18, Colors.BLACK, alignment = TextAlignment.MIDDLE_LEFT) {
+                        localizedText({
+                            if (isLevelView) {
+                                Strings.levelDescription(level.getId(), level.getDescription())
+                            } else {
+                                Strings.formatSavedAt(level.getSavedAt())
+                            }
+                        }, 18, Colors.BLACK, alignment = TextAlignment.MIDDLE_LEFT) {
                             position(150, selectorHeight / 2)
                         }
 
@@ -88,7 +90,16 @@ class LevelOverviewScene (val levelList : List<Level>, val isLevelView : Boolean
                         }.clicked {
                             launch {
                                 // Decide which view to switch to, depending on which one we are on right now
-                                val level = if(isLevelView) Constants.playableLevels.loadLevelById(level.getId()) else Constants.savedLevels.loadLevelById(level.getId())
+                                val level = if (isLevelView) {
+                                    Constants.playableLevels.loadLevelById(level.getId())
+                                } else {
+                                    val saveStateId = level.getSaveStateId()
+                                    if (saveStateId != null) {
+                                        Constants.savedLevels.loadLevelBySaveStateId(saveStateId)
+                                    } else {
+                                        Constants.savedLevels.loadLevelById(level.getId())
+                                    }
+                                }
                                 if(level != null){
                                     sceneContainer.changeTo { RoadViewScene(level = level) }
                                 } else {
@@ -113,7 +124,7 @@ class LevelOverviewScene (val levelList : List<Level>, val isLevelView : Boolean
                 position(xDist, UI.Y_POS)
 
                 // Button visual
-                renderButton(text = "Vorherige Seite")
+                renderButton(textProvider = { Strings.previousPage })
 
                 // Button logic
                 uiButton {
@@ -133,7 +144,7 @@ class LevelOverviewScene (val levelList : List<Level>, val isLevelView : Boolean
                 position((UI.WINDOW_WIDTH - (xDist + UI.BUTTON_WIDTH)), UI.Y_POS)
 
                 // Button visual
-                renderButton(text = "Nächste Seite")
+                renderButton(textProvider = { Strings.nextPage })
 
                 // Button logic
                 uiButton {
@@ -157,7 +168,7 @@ class LevelOverviewScene (val levelList : List<Level>, val isLevelView : Boolean
                 if (isLevelView) {
 
                     // Button visual
-                    renderButton(text = "Gespeicherte Level")
+                    renderButton(textProvider = { Strings.savedLevels })
 
                     // Button logic
                     uiButton {
@@ -174,7 +185,7 @@ class LevelOverviewScene (val levelList : List<Level>, val isLevelView : Boolean
                 } else {
 
                     // Button visual
-                    renderButton(text = "Zur Übersicht")
+                    renderButton(textProvider = { Strings.backToOverview })
 
                     // Button logic
                     uiButton {

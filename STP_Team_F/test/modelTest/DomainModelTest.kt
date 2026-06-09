@@ -39,7 +39,6 @@ class DomainModelTest {
                 elevation = 0,
                 direction = 0.0,
                 spawnRate = 1.0,
-                color = "red",
                 spawnCount = 0,
                 graph = graph,
                 maxSpawnCount = 0,
@@ -58,7 +57,6 @@ class DomainModelTest {
             elevation = 0,
             direction = 90.0,
             spawnRate = 1.0,
-            color = "red",
             spawnCount = 0,
             graph = graph,
             maxSpawnCount = 0,
@@ -128,7 +126,7 @@ class DomainModelTest {
 
         // Check that removeVehicle updates the stored vehicle list.
         val vehicle = Vehicle(
-            type = VehicleType.BLUECAR,
+            type = testType("blue"),
             currentPoint = Point(0.0, 0.0, 0, secondGraph),
             color = "black",
             id = 99,
@@ -278,7 +276,6 @@ class DomainModelTest {
             y = 0.0,
             direction = 0.0,
             spawnRate = 1.0,
-            color = "red",
             spawnCount = 0,
             elevation = 0,
             graph = graph,
@@ -319,7 +316,6 @@ class DomainModelTest {
             y = 0.0,
             direction = 0.0,
             spawnRate = 1.0,
-            color = "red",
             spawnCount = 0,
             graph = graph,
             elevation = 0,
@@ -351,6 +347,60 @@ class DomainModelTest {
     }
 
     @Test
+    fun orientEdgesFromMultipleSourcesAndSinksKeepsCrossingReachable() {
+        val graph = Graph()
+        val leftRoad = Point(0.0, 1.0, 0, graph)
+        val bottomRoad = Point(1.0, 0.0, 0, graph)
+        val crossing = Point(1.0, 1.0, 0, graph)
+        val rightRoad = Point(2.0, 1.0, 0, graph)
+        val topRoad = Point(1.0, 2.0, 0, graph)
+
+        val leftSource = Source(
+            x = -0.2,
+            y = 1.0,
+            elevation = 0,
+            direction = 0.0,
+            spawnRate = 1.0,
+            spawnCount = 0,
+            maxSpawnCount = 1,
+            vehicleSpawnQueue = mutableListOf(testType("red")),
+            graph = graph
+        )
+        val bottomSource = Source(
+            x = 1.0,
+            y = -0.2,
+            elevation = 0,
+            direction = 270.0,
+            spawnRate = 1.0,
+            spawnCount = 0,
+            maxSpawnCount = 1,
+            vehicleSpawnQueue = mutableListOf(testType("blue")),
+            graph = graph
+        )
+        val rightSink = Sink(2.2, 1.0, 0, "red", 0, graph)
+        val topSink = Sink(1.0, 2.2, 0, "blue", 0, graph)
+
+        val leftArm = Edge(crossing, leftRoad, 1.0, graph)
+        val bottomArm = Edge(crossing, bottomRoad, 1.0, graph)
+        val rightArm = Edge(rightRoad, crossing, 1.0, graph)
+        val topArm = Edge(topRoad, crossing, 1.0, graph)
+        listOf(leftArm, bottomArm, rightArm, topArm).forEach { graph.addEdge(it) }
+
+        graph.orientEdgesFromSources(listOf(leftSource, bottomSource), listOf(rightSink, topSink))
+
+        assertSame(leftRoad, leftArm.getStartPoint())
+        assertSame(crossing, leftArm.getEndPoint())
+        assertSame(bottomRoad, bottomArm.getStartPoint())
+        assertSame(crossing, bottomArm.getEndPoint())
+        assertSame(crossing, rightArm.getStartPoint())
+        assertSame(rightRoad, rightArm.getEndPoint())
+        assertSame(crossing, topArm.getStartPoint())
+        assertSame(topRoad, topArm.getEndPoint())
+        assertEquals(listOf(leftRoad, crossing, rightRoad), graph.getBestPath(leftSource, listOf(rightSink)))
+        assertEquals(listOf(bottomRoad, crossing, topRoad), graph.getBestPath(bottomSource, listOf(topSink)))
+    }
+
+    @Test
     fun endpointsCloseToRoadRequiresEverySourceAndSinkNearRoadPoint() {
         val graph = Graph()
         val source = Source(
@@ -358,7 +408,6 @@ class DomainModelTest {
             y = 0.0,
             direction = 0.0,
             spawnRate = 1.0,
-            color = "red",
             spawnCount = 0,
             graph = graph,
             elevation = 0,
@@ -383,7 +432,6 @@ class DomainModelTest {
             y = 1.0,
             direction = 0.0,
             spawnRate = 1.0,
-            color = "red",
             spawnCount = 0,
             graph = graph,
             elevation = 0,
@@ -413,7 +461,7 @@ class DomainModelTest {
             description = "Second level with vehicle"
         )
         val graph = Graph()
-        val vehicleType = VehicleType.BLUECAR
+        val vehicleType = testType("blue")
         val targetPoint = Point(10.0, 10.0, 0, graph)
         val vehicle = Vehicle(
             type = vehicleType,
@@ -450,7 +498,7 @@ class DomainModelTest {
 
         // Create another vehicle with a path to test movement with update.
         val movingVehicle = Vehicle(
-            type = VehicleType.BLUECAR,
+            type = testType("blue"),
             currentPoint = Point(0.0, 0.0, 0, graph),
             color = "red",
             id = 2,
@@ -485,7 +533,7 @@ class DomainModelTest {
             description = "Level for point"
         )
         val vehicle = Vehicle(
-            type = VehicleType.BLUECAR,
+            type = testType("blue"),
             currentPoint = point,
             color = "yellow",
             id = 3,
@@ -565,7 +613,6 @@ class DomainModelTest {
             elevation = 0,
             direction = 180.0,
             spawnRate = 0.5,
-            color = "red",
             spawnCount = 3,
             graph = graph,
             maxSpawnCount = 0,
@@ -579,7 +626,6 @@ class DomainModelTest {
         assertEquals(2.0, source.getY())
         assertEquals(180.0, source.getDirection())
         assertEquals(0.5, source.getSpawnRate())
-        assertEquals("red", source.getColor())
         assertEquals(5, source.getSpawnCount())
         assertSame(graph, source.getGraph())
     }
@@ -606,15 +652,25 @@ class DomainModelTest {
         assertEquals(6, sink.getReceivedCount())
         assertSame(graph, sink.getGraph())
     }
-
     @Test
     fun vehicleTypeTest() {
         // Create a vehicle type with speed, name, and acceleration.
-        val vehicleType = VehicleType.BLUECAR
+        val vehicleType = testType("blue")
 
         // Check all vehicle type values.
-        assertEquals(130.0, vehicleType.getSpeed())
+        assertEquals(100.0, vehicleType.getMaxSpeed())
         assertEquals("Car", vehicleType.getName())
-        assertEquals(10.0, vehicleType.getAcceleration())
+        assertEquals(10.0, vehicleType.getMaxAcceleration())
     }
+}
+private fun testType(color: String): VehicleType{
+    return VehicleType(
+        "Car",
+        4.0,
+        color,
+        100.0,
+        10.0,
+        30.0,
+        1.0
+    )
 }
