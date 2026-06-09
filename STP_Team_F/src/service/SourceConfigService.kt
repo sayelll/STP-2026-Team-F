@@ -4,6 +4,7 @@ import korlibs.image.color.Colors
 import korlibs.image.text.TextAlignment
 import korlibs.korge.input.onClick
 import korlibs.korge.view.*
+import korlibs.korge.view.align.centerOn
 import korlibs.math.geom.RectCorners
 import korlibs.math.geom.Size2D
 import model.Source
