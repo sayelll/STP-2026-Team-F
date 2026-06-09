@@ -20,6 +20,15 @@ import kotlin.test.assertTrue
 class LevelJsonStoreTest {
     private val savedAtFormat: DateTimeFormatter = DateTimeFormatter.ISO_LOCAL_DATE_TIME
 
+    @Test
+    fun loadsBundledPlayableLevelsFromResources() {
+        val store = LevelJsonStore.bundled("levels/playableLevels.json")
+        val levels = store.loadLevels()
+
+        assertTrue(levels.isNotEmpty())
+        assertTrue(levels.any { it.getId() == 0 })
+    }
+
     // Tests saving and loading of an entire Level object, including all nested classes.
     @Test
     fun savesAndLoadsLevelWithNestedClasses() {

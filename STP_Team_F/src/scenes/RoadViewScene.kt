@@ -34,12 +34,14 @@ import kotlin.collections.zipWithNext
 
 // This is the main screen where the building phase and simulation will take place
 class RoadViewScene(
-    private var graph : Graph = RoadDetection(false).createRoadDetectionLevelFromImage(),
+    private var graph : Graph? = null,
     private val level : Level
 ) : Scene() {
     override suspend fun SContainer.sceneMain() {
+        val initialGraph = graph ?: level.getRoadNetwork().getGraph() ?: RoadDetection(false).createRoadDetectionLevelFromImage()
+
         // Starts graph logic, including drawing sinks, sources and the graph
-        val (transform, graph, graphSources, sink, simulationLayer, drawContainers, warningLayer) = startLevel(level, graph)
+        val (transform, graph, graphSources, sink, simulationLayer, drawContainers, warningLayer) = startLevel(level, initialGraph)
         val levelSources = level.getSources()
 
         val xDist = Constants.ROAD_VIEW_EDGE_DISTANCE            // Distance from the edges of the screen on the x-Axis
@@ -249,7 +251,7 @@ class RoadViewScene(
                                     sceneContainer.changeTo {
                                         ResultScene(
                                             result = result,
-                                            roadGraph = this@RoadViewScene.graph,
+                                            roadGraph = this@RoadViewScene.graph ?: graph,
                                             roadLevel = this@RoadViewScene.level
                                         )
                                     }

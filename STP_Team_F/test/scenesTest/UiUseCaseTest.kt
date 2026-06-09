@@ -15,6 +15,7 @@ import model.Sink
 import model.Source
 import model.VehicleType
 import scenes.LevelOverviewScene
+import service.LevelJsonStore
 import utils.Constants
 import java.io.File
 import kotlin.test.Test
@@ -30,11 +31,6 @@ class UiUseCaseTest : ViewsForTesting() {
             ?.parent
             ?.descendantsOfType<UIButton>()
             ?.firstOrNull()
-    }
-
-    private fun clearFiles() {
-        File("test/scenesTest/playableLevels.json").writeText("")
-        File("resources/levels/savedLevels.json").writeText("")
     }
 
     // Checks if a button with a certain text is found in the UI.
@@ -68,40 +64,51 @@ class UiUseCaseTest : ViewsForTesting() {
     // 3. The level (now in 'saved levels') is selected
     // The gamestates should be the same from when the level was saved and loaded
     fun saveLoadTest() = viewsTest {
-        val container = sceneContainer()
-        val levels = List(10) {
-            Level(
-                it,
-                "This is Level $it",
-                listOf(Sink(10.0, 10.0, 0, "red", 5, Graph())),
-                Source(
-                    100.0, 100.0, 0, Graph(),0.0, 10.0, 10, 0,
-                    vehicleSpawnQueue = mutableListOf<VehicleType>()
+        val saveFile = File("build/tmp/ui-save-load-test.json")
+        saveFile.parentFile?.mkdirs()
+        saveFile.delete()
+        val originalSavedLevels = Constants.savedLevels
+        Constants.savedLevels = LevelJsonStore(saveFile.path)
+
+        try {
+            val container = sceneContainer()
+            val levels = List(10) {
+                Level(
+                    it,
+                    "This is Level $it",
+                    listOf(Sink(10.0, 10.0, 0, "red", 5, Graph())),
+                    Source(
+                        100.0, 100.0, 0, Graph(),0.0, 10.0, 10, 0,
+                        vehicleSpawnQueue = mutableListOf<VehicleType>()
+                    )
                 )
-            )
+            }
+            container.changeTo { LevelOverviewScene(levels, true) }
+
+            // 1. A level is selected in the level overview
+            waitForScene<LevelOverviewScene>(container) { it.isLevelView }
+            views.stage.findButtonWithText("Level $levelNr")?.simulateClick()
+
+            // 2. The level is saved
+            waitForScene<LevelOverviewScene>(container) { it.isLevelView }
+            views.stage.descendantsOfType<Text>().firstOrNull { it.text == "+" }
+                ?.parent?.descendantsOfType<UIButton>()?.firstOrNull()?.simulateClick()
+            waitForScene<LevelOverviewScene>(container) { it.isLevelView }
+            val toSaveLevel = container.currentScene as? LevelOverviewScene
+
+            // 3. The level (now in 'saved levels') is selected
+            waitForScene<LevelOverviewScene>(container) { it.isLevelView }
+            views.stage.findButtonWithText("Zurück zur Übersicht")?.simulateClick()
+            waitForScene<LevelOverviewScene>(container) { it.isLevelView }
+            views.stage.findButtonWithText("Level $levelNr")?.simulateClick()
+
+            val savedLevel = container.currentScene as? LevelOverviewScene
+            assertEquals(toSaveLevel?.levelList[levelNr]?.getId(), savedLevel?.levelList[levelNr]?.getId())
+            assertEquals(toSaveLevel?.levelList[levelNr]?.getDescription(), savedLevel?.levelList[levelNr]?.getDescription())
+        } finally {
+            Constants.savedLevels = originalSavedLevels
+            saveFile.delete()
         }
-        container.changeTo { LevelOverviewScene(levels, true) }
-
-        // 1. A level is selected in the level overview
-        waitForScene<LevelOverviewScene>(container) { it.isLevelView }
-        views.stage.findButtonWithText("Level $levelNr")?.simulateClick()
-
-        // 2. The level is saved
-        waitForScene<LevelOverviewScene>(container) { it.isLevelView }
-        views.stage.descendantsOfType<Text>().firstOrNull { it.text == "+" }
-            ?.parent?.descendantsOfType<UIButton>()?.firstOrNull()?.simulateClick()
-        waitForScene<LevelOverviewScene>(container) { it.isLevelView }
-        val toSaveLevel = container.currentScene as? LevelOverviewScene
-
-        // 3. The level (now in 'saved levels') is selected
-        waitForScene<LevelOverviewScene>(container) { it.isLevelView }
-        views.stage.findButtonWithText("Zurück zur Übersicht")?.simulateClick()
-        waitForScene<LevelOverviewScene>(container) { it.isLevelView }
-        views.stage.findButtonWithText("Level $levelNr")?.simulateClick()
-
-        val savedLevel = container.currentScene as? LevelOverviewScene
-        assertEquals(toSaveLevel?.levelList[levelNr]?.getId(), savedLevel?.levelList[levelNr]?.getId())
-        assertEquals(toSaveLevel?.levelList[levelNr]?.getDescription(), savedLevel?.levelList[levelNr]?.getDescription())
     }
 
     @Test
@@ -112,47 +119,56 @@ class UiUseCaseTest : ViewsForTesting() {
     // The gamestate when the level is loaded again should be the same
     // as the level selectable through the level overview
     fun saveReloadTest() = viewsTest {
-        val container = sceneContainer(views)
-        val levels = List(10) {
-            Level(
-                it,
-                "Level $it",
-                listOf(Sink(10.0, 10.0, 0, "red", 5, Graph())),
-                Source(
-                    100.0, 100.0, 0, Graph(),0.0, 10.0, 10, 0,
-                    vehicleSpawnQueue = mutableListOf<VehicleType>()
+        val saveFile = File("build/tmp/ui-save-reload-test.json")
+        saveFile.parentFile?.mkdirs()
+        saveFile.delete()
+        val originalSavedLevels = Constants.savedLevels
+        Constants.savedLevels = LevelJsonStore(saveFile.path)
+
+        try {
+            val container = sceneContainer(views)
+            val levels = List(10) {
+                Level(
+                    it,
+                    "Level $it",
+                    listOf(Sink(10.0, 10.0, 0, "red", 5, Graph())),
+                    Source(
+                        100.0, 100.0, 0, Graph(),0.0, 10.0, 10, 0,
+                        vehicleSpawnQueue = mutableListOf<VehicleType>()
+                    )
                 )
-            )
+            }
+            container.changeTo { LevelOverviewScene(levels, true) }
+
+            // 1. A level is selected in the level overview
+            waitForScene<LevelOverviewScene>(container) { it.isLevelView }
+            views.stage.findButtonWithText("Level 0")?.simulateClick()
+
+            // 2. The level is saved
+            waitForScene<LevelOverviewScene>(container) { it.isLevelView }
+            views.stage.descendantsOfType<Text>().firstOrNull { it.text == "+" }
+                ?.parent?.descendantsOfType<UIButton>()?.firstOrNull()?.simulateClick()
+            waitForScene<LevelOverviewScene>(container) { it.isLevelView }
+            views.stage.findButtonWithText("Speichern")?.simulateClick()
+
+            // 3. Switch back to the level overview
+            waitForScene<LevelOverviewScene>(container) { it.isLevelView }
+            views.stage.findButtonWithText("Zurück zur Übersicht")?.simulateClick()
+            waitForScene<LevelOverviewScene>(container) { it.isLevelView }
+            // In saved levels, switch back to overview
+            views.stage.findButtonWithText("Zur Übersicht")?.simulateClick()
+
+            // 4. The same level (but unedited) is selected
+            waitForScene<LevelOverviewScene>(container) { it.isLevelView }
+            views.stage.findButtonWithText("Level 0")?.simulateClick()
+
+            val savedLevel = container.currentScene as? LevelOverviewScene
+            assertEquals(levels[levelNr].getId(), savedLevel?.levelList[levelNr]?.getId())
+            assertEquals(levels[levelNr].getDescription(), savedLevel?.levelList[levelNr]?.getDescription())
+        } finally {
+            Constants.savedLevels = originalSavedLevels
+            saveFile.delete()
         }
-        container.changeTo { LevelOverviewScene(levels, true) }
-
-        // 1. A level is selected in the level overview
-        waitForScene<LevelOverviewScene>(container) { it.isLevelView }
-        views.stage.findButtonWithText("Level 0")?.simulateClick()
-
-        // 2. The level is saved
-        waitForScene<LevelOverviewScene>(container) { it.isLevelView }
-        views.stage.descendantsOfType<Text>().firstOrNull { it.text == "+" }
-            ?.parent?.descendantsOfType<UIButton>()?.firstOrNull()?.simulateClick()
-        waitForScene<LevelOverviewScene>(container) { it.isLevelView }
-        views.stage.findButtonWithText("Speichern")?.simulateClick()
-
-        // 3. Switch back to the level overview
-        waitForScene<LevelOverviewScene>(container) { it.isLevelView }
-        views.stage.findButtonWithText("Zurück zur Übersicht")?.simulateClick()
-        waitForScene<LevelOverviewScene>(container) { it.isLevelView }
-        // In saved levels, switch back to overview
-        views.stage.findButtonWithText("Zur Übersicht")?.simulateClick()
-
-        // 4. The same level (but unedited) is selected
-        waitForScene<LevelOverviewScene>(container) { it.isLevelView }
-        views.stage.findButtonWithText("Level 0")?.simulateClick()
-
-        val savedLevel = container.currentScene as? LevelOverviewScene
-        assertEquals(levels[levelNr].getId(), savedLevel?.levelList[levelNr]?.getId())
-        assertEquals(levels[levelNr].getDescription(), savedLevel?.levelList[levelNr]?.getDescription())
-
-        clearFiles()
     }
 
  

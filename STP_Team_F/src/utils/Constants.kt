@@ -6,21 +6,8 @@ import org.bytedeco.opencv.opencv_core.Scalar
 
 object Constants {
 
-    // car details
-    const val CAR_SPEED = 110.0
-    const val CAR_ACCELERATION = 6.0
     const val CAR_LENGTH = 4.0
-
-
-    // motorcycle details
-    const val MOTORCYCLE_SPEED = 110.0
-    const val MOTORCYCLE_ACCELERATION = 10.0
     const val MOTORCYCLE_LENGTH = 2.0
-
-
-    // truck details
-    const val TRUCK_SPEED = 100.0
-    const val TRUCK_ACCELERATION = 7.0
     const val TRUCK_LENGTH = 8.0
 
     // routing penalties and deadlock detection
@@ -48,9 +35,9 @@ object Constants {
     const val MOTORCYCLE_BRAKING_DECELERATION = 8.0
     const val TRUCK_BRAKING_DECELERATION = 6.5
 
-    // level storage locations
-    val playableLevels: LevelJsonStore = LevelJsonStore("resources/levels/playableLevels.json")
-    val savedLevels: LevelJsonStore = LevelJsonStore("resources/levels/savedLevels.json")
+    // Bundled playable levels are read from packaged resources; saved levels live in the user's home directory.
+    val playableLevels: LevelJsonStore = LevelJsonStore.bundled("levels/playableLevels.json")
+    var savedLevels: LevelJsonStore = LevelJsonStore.userDataStore()
 
     // default image used when no road-detection input is supplied
     const val ROAD_DETECTION_DEFAULT_IMAGE_PATH = "resources/roadExamples/road_with_curves.png"
