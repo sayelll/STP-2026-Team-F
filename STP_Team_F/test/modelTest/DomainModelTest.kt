@@ -38,10 +38,8 @@ class DomainModelTest {
                 y = 0.0,
                 elevation = 0,
                 direction = 0.0,
-                spawnRate = 1.0,
                 spawnCount = 0,
                 graph = graph,
-                maxSpawnCount = 0,
                 vehicleSpawnQueue = mutableListOf()
             )
         )
@@ -56,10 +54,8 @@ class DomainModelTest {
             y = 0.0,
             elevation = 0,
             direction = 90.0,
-            spawnRate = 1.0,
             spawnCount = 0,
             graph = graph,
-            maxSpawnCount = 0,
             vehicleSpawnQueue = mutableListOf()
         )
         // Create sink
@@ -275,11 +271,9 @@ class DomainModelTest {
             x = 0.0,
             y = 0.0,
             direction = 0.0,
-            spawnRate = 1.0,
             spawnCount = 0,
             elevation = 0,
             graph = graph,
-            maxSpawnCount = 0,
             vehicleSpawnQueue = mutableListOf()
         )
         val start = Point(1.0, 0.0, 0, graph)
@@ -315,11 +309,9 @@ class DomainModelTest {
             x = 0.0,
             y = 0.0,
             direction = 0.0,
-            spawnRate = 1.0,
             spawnCount = 0,
             graph = graph,
             elevation = 0,
-            maxSpawnCount = 0,
             vehicleSpawnQueue = mutableListOf()
         )
         val start = Point(0.5, 0.0, 0, graph)
@@ -360,9 +352,7 @@ class DomainModelTest {
             y = 1.0,
             elevation = 0,
             direction = 0.0,
-            spawnRate = 1.0,
             spawnCount = 0,
-            maxSpawnCount = 1,
             vehicleSpawnQueue = mutableListOf(testType("red")),
             graph = graph
         )
@@ -371,9 +361,7 @@ class DomainModelTest {
             y = -0.2,
             elevation = 0,
             direction = 270.0,
-            spawnRate = 1.0,
             spawnCount = 0,
-            maxSpawnCount = 1,
             vehicleSpawnQueue = mutableListOf(testType("blue")),
             graph = graph
         )
@@ -407,11 +395,9 @@ class DomainModelTest {
             x = 0.0,
             y = 0.0,
             direction = 0.0,
-            spawnRate = 1.0,
             spawnCount = 0,
             graph = graph,
             elevation = 0,
-            maxSpawnCount = 0,
             vehicleSpawnQueue = mutableListOf()
         )
         val nearSink = Sink(10.0, 0.0, 0, "red", 0, graph)
@@ -431,11 +417,9 @@ class DomainModelTest {
             x = 0.0,
             y = 1.0,
             direction = 0.0,
-            spawnRate = 1.0,
             spawnCount = 0,
             graph = graph,
             elevation = 0,
-            maxSpawnCount = 0,
             vehicleSpawnQueue = mutableListOf()
         )
         val sink = Sink(10.0, 1.0, 0, "red", 0, graph)
@@ -612,10 +596,8 @@ class DomainModelTest {
             y = 2.0,
             elevation = 0,
             direction = 180.0,
-            spawnRate = 0.5,
             spawnCount = 3,
             graph = graph,
-            maxSpawnCount = 0,
             vehicleSpawnQueue = mutableListOf()
         )
 
@@ -625,7 +607,6 @@ class DomainModelTest {
         assertEquals(1.0, source.getX())
         assertEquals(2.0, source.getY())
         assertEquals(180.0, source.getDirection())
-        assertEquals(0.5, source.getSpawnRate())
         assertEquals(5, source.getSpawnCount())
         assertSame(graph, source.getGraph())
     }

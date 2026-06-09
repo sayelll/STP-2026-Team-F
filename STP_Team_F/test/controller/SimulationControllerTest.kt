@@ -35,9 +35,7 @@ class SimulationControllerTest : ViewsForTesting() {
                 0,
                 levelGraph,
                 0.0,
-                0.1,
                 0,
-                2,
                 mutableListOf(testType("red"), testType("red")),
                 0.0
             )
@@ -90,9 +88,7 @@ class SimulationControllerTest : ViewsForTesting() {
                 0,
                 levelGraph,
                 0.0,
-                0.1,
                 0,
-                2,
                 mutableListOf(testType("blue"), testType("blue")),
                 0.0
             )
@@ -129,7 +125,7 @@ class SimulationControllerTest : ViewsForTesting() {
     fun testManualVehicleRemoval() = viewsTest {
         // tests manual removing from vehcile from simulation
         val levelGraph = Graph()
-        val source = Source(0.0, 0.0, 0, levelGraph,0.0, 0.1, 0, 2, mutableListOf(testType("blue")), 0.0)
+        val source = Source(0.0, 0.0, 0, levelGraph,0.0,  0,  mutableListOf(testType("blue")), 0.0)
         val sink = Sink(1.0, 0.0, 0, "red", 0, levelGraph)
         val level = Level(1, "Test Level", listOf(sink), source)
 
@@ -162,7 +158,7 @@ class SimulationControllerTest : ViewsForTesting() {
     fun testVehicleReachesSinkAndIncreasesCount() = viewsTest {
         // tests if a vehicle reaches a sink and increases the count successfully
         val levelGraph = Graph()
-        val source = Source(0.0, 0.0, 0, levelGraph,0.0, 0.1, 0, 1, mutableListOf(testType("blue")), 0.0)
+        val source = Source(0.0, 0.0, 0, levelGraph,0.0,  0,  mutableListOf(testType("blue")), 0.0)
 
         val sink = Sink(1.0, 0.0, 0, "red", 0, levelGraph)
         val level = Level(1, "Test Level", listOf(sink), source)
@@ -205,7 +201,7 @@ class SimulationControllerTest : ViewsForTesting() {
     fun testSimulationUsesWorkingCopyOfSourceQueue() = viewsTest {
         val levelGraph = Graph()
         val originalQueue = mutableListOf(testType("blue"))
-        val source = Source(0.0, 0.0, 0, levelGraph,0.0, 0.1, 0, 1, originalQueue, 0.0)
+        val source = Source(0.0, 0.0, 0, levelGraph,0.0, 0, originalQueue, 0.0)
         val sink = Sink(1.0, 0.0, 0, "red", 0, levelGraph)
         val level = Level(1, "Test Level", listOf(sink), source)
 
@@ -239,9 +235,9 @@ class SimulationControllerTest : ViewsForTesting() {
     fun testSimulationSpawnsFromMultipleSources() = viewsTest {
         val levelGraph = Graph()
         val firstSource =
-            Source(0.0, 0.0, 0, levelGraph,0.0, 0.1, 0, 1, mutableListOf(testType("blue")), 0.0)
+            Source(0.0, 0.0, 0, levelGraph,0.0, 0, mutableListOf(testType("blue")), 0.0)
         val secondSource =
-            Source(0.0, 10.0, 0, levelGraph,0.0, 0.1, 0, 1, mutableListOf(testType("red")), 0.0)
+            Source(0.0, 10.0, 0, levelGraph,0.0,  0,  mutableListOf(testType("red")), 0.0)
         val sink = Sink(100.0, 0.0, 0, "red", 0, levelGraph)
         val level = Level(1, "Multi Source Test Level", listOf(sink), listOf(firstSource, secondSource))
 
@@ -281,7 +277,7 @@ class SimulationControllerTest : ViewsForTesting() {
     fun testCollisionAvoidancePreventsOverlap() = viewsTest {
         val levelGraph = Graph()
         val queue = mutableListOf(testType("red"), testType("red"), testType("red"))
-        val source = Source(0.0, 0.0, 0, levelGraph,0.0, 2.0, 0, 2, queue, 0.0)
+        val source = Source(0.0, 0.0, 0, levelGraph,0.0,  0, queue, 0.0)
         val sink = Sink(100.0, 0.0, 0, "red", 0, levelGraph)
         val level = Level(1, "Test Level", listOf(sink), source)
 
@@ -327,9 +323,7 @@ class SimulationControllerTest : ViewsForTesting() {
             0.0, 0.0, 0,
             levelGraph,
             0.0,
-            0.1,
             0,
-            2,
             mutableListOf(
                 VehicleType(
                     "Car",
@@ -412,9 +406,7 @@ class SimulationControllerTest : ViewsForTesting() {
             0.0, 0.0, 0,
             levelGraph,
             0.0,
-            0.1,
             0,
-            2,
             mutableListOf(
                 testType("blue"),
                 testType("blue")
@@ -466,9 +458,7 @@ class SimulationControllerTest : ViewsForTesting() {
             0.0, 0.0, 0,
             levelGraph,
             0.0,
-            0.1,
             0,
-            2,
             mutableListOf(
                 testType("red"),
                 testType("red")
@@ -526,8 +516,7 @@ class SimulationControllerTest : ViewsForTesting() {
         val levelGraph = Graph()
         val source = Source(
             0.0, 0.0, 0, levelGraph,0.0,
-            0.1, 0, 2,
-            mutableListOf(testType("red"), testType("blue")),
+             0, mutableListOf(testType("red"), testType("blue")),
             0.0
         )
         val redSink = Sink(1200.0, 0.0, 0, "red", 0, levelGraph)

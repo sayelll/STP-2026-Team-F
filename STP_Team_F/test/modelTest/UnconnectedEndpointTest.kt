@@ -19,8 +19,8 @@ class UnconnectedEndpointTest {
     fun getUnconnectedEndpointsReturnsEmptyForFullyConnectedGraph() {
         val graph = Graph()
         val source = Source(
-            x = 0.0, y = 0.0, elevation = 0, direction = 0.0, spawnRate = 1.0,
-            spawnCount = 0, graph = graph, maxSpawnCount = 0,
+            x = 0.0, y = 0.0, elevation = 0, direction = 0.0,
+            spawnCount = 0, graph = graph,
             vehicleSpawnQueue = mutableListOf()
         )
         val roadA = Point(1.0, 0.0, 0, graph)
@@ -39,14 +39,14 @@ class UnconnectedEndpointTest {
         val graph = Graph()
         // Source near roadA, which is the directed edge's start — can reach the sink
         val connectedSource = Source(
-            x = 0.0, y = 0.0, elevation = 0, direction = 0.0, spawnRate = 1.0,
-            spawnCount = 0, graph = graph, maxSpawnCount = 0,
+            x = 0.0, y = 0.0, elevation = 0, direction = 0.0,
+            spawnCount = 0, graph = graph,
             vehicleSpawnQueue = mutableListOf()
         )
         // Source near roadB, which is the directed edge's end — no outgoing edges, cannot reach the sink
         val disconnectedSource = Source(
-            x = 7.0, y = 0.0, elevation = 0, direction = 0.0, spawnRate = 1.0,
-            spawnCount = 0, graph = graph, maxSpawnCount = 0,
+            x = 7.0, y = 0.0, elevation = 0, direction = 0.0,
+            spawnCount = 0, graph = graph,
             vehicleSpawnQueue = mutableListOf()
         )
         val roadA = Point(1.0, 0.0, 0, graph)
@@ -67,9 +67,8 @@ class UnconnectedEndpointTest {
     fun getUnconnectedEndpointsDetectsSinkNotReachableFromAnySource() {
         val graph = Graph()
         val source = Source(
-            x = 0.0, y = 0.0, elevation = 0, direction = 0.0, spawnRate = 1.0,
-            spawnCount = 0, graph = graph, maxSpawnCount = 0,
-            vehicleSpawnQueue = mutableListOf()
+            x = 0.0, y = 0.0, elevation = 0, direction = 0.0,
+            spawnCount = 0, graph = graph, vehicleSpawnQueue = mutableListOf()
         )
         val roadA = Point(1.0, 0.0, 0, graph)
         val roadB = Point(5.0, 0.0, 0, graph)
