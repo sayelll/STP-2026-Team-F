@@ -218,13 +218,6 @@ class RoadViewScene(
 
                         val graphSourcesByLevelSource = levelSources.zip(graphSources).toMap()
 
-                        println("Vehicle bitmaps loaded")
-                        println("Blue motorcycle bitmap loaded: ${blueMotorcycleBitmap != null}")
-                        println("Red motorcycle bitmap loaded: ${redMotorcycleBitmap != null}")
-                        println("Yellow motorcycle bitmap loaded: ${yellowMotorcycleBitmap != null}")
-                        println("Green motorcycle bitmap loaded: ${greenMotorcycleBitmap != null}")
-
-
                         simulationController?.stopSimulation()
                         simulationController = SimulationController(
                             level = level,
