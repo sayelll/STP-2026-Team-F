@@ -22,6 +22,7 @@ object Strings {
         val language: String,
         val languageGerman: String,
         val languageEnglish: String,
+        val simulationSpeed: String,
         val backToLevel: String,
         val backToSavedLevels: String,
         val backToOverview: String,
@@ -81,6 +82,7 @@ object Strings {
         language = "Sprache",
         languageGerman = "Deutsch",
         languageEnglish = "Englisch",
+        simulationSpeed = "Simulationsgeschwindigkeit",
         backToLevel = "Zurück zum Level",
         backToSavedLevels = "Zu den gespeicherten Leveln",
         backToOverview = "Zur Übersicht",
@@ -151,6 +153,7 @@ object Strings {
         language = "Language",
         languageGerman = "German",
         languageEnglish = "English",
+        simulationSpeed = "Simulation speed",
         backToLevel = "Back to Level",
         backToSavedLevels = "To Saved Levels",
         backToOverview = "Back to Overview",
@@ -232,6 +235,7 @@ object Strings {
     val language: String get() = current.language
     val languageGerman: String get() = current.languageGerman
     val languageEnglish: String get() = current.languageEnglish
+    val simulationSpeed: String get() = current.simulationSpeed
     val backToLevel: String get() = current.backToLevel
     val backToSavedLevels: String get() = current.backToSavedLevels
     val backToOverview: String get() = current.backToOverview

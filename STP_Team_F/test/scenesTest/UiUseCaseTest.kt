@@ -17,6 +17,7 @@ import model.VehicleType
 import scenes.LevelOverviewScene
 import scenes.LevelSavedNotificationScene
 import scenes.RoadViewScene
+import scenes.SettingsScene
 import service.LevelJsonStore
 import utils.Constants
 import utils.Strings
@@ -78,6 +79,48 @@ class UiUseCaseTest : ViewsForTesting() {
         levelField.isAccessible = true
         return levelField.get(this) as? Level
             ?: error("RoadViewScene level field was null")
+    }
+
+    @Test
+    fun simulationSpeedButtonsAdjustWithinLimits() = viewsTest {
+        val originalSpeed = Constants.SIMULATION_SPEED
+        val graph = Graph()
+        val level = Level(
+            1,
+            "Settings Test",
+            emptyList(),
+            Source(
+                0.0,
+                0.0,
+                0,
+                graph,
+                0.0,
+                0,
+                mutableListOf()
+            )
+        )
+
+        try {
+            Constants.SIMULATION_SPEED = Constants.MIN_SIMULATION_SPEED
+            val container = sceneContainer()
+            container.changeTo { SettingsScene(graph, level) }
+            waitForScene<SettingsScene>(container)
+
+            waitForButton("-").simulateClick()
+            assertEquals(Constants.MIN_SIMULATION_SPEED, Constants.SIMULATION_SPEED)
+
+            waitForButton("+").simulateClick()
+            assertEquals(Constants.MIN_SIMULATION_SPEED + 1, Constants.SIMULATION_SPEED)
+
+            Constants.SIMULATION_SPEED = Constants.MAX_SIMULATION_SPEED
+            waitForButton("+").simulateClick()
+            assertEquals(Constants.MAX_SIMULATION_SPEED, Constants.SIMULATION_SPEED)
+
+            waitForButton("-").simulateClick()
+            assertEquals(Constants.MAX_SIMULATION_SPEED - 1, Constants.SIMULATION_SPEED)
+        } finally {
+            Constants.SIMULATION_SPEED = originalSpeed
+        }
     }
 
     @Test
