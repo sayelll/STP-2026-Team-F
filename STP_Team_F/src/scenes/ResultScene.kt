@@ -44,7 +44,7 @@ class ResultScene(
             // Card Container
             uiContainer {
                 val width = 800.0
-                val height = 560.0
+                val height = 460.0
                 size = Size(width, height)
                 x = (UI.WINDOW_WIDTH - width) / 2
                 y = (UI.WINDOW_HEIGHT - height) / 2
