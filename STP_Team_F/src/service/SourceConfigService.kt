@@ -6,6 +6,7 @@ import korlibs.korge.input.onClick
 import korlibs.korge.ui.uiContainer
 import korlibs.korge.view.*
 import korlibs.korge.view.align.centerOn
+import korlibs.korge.view.visible
 import korlibs.math.geom.RectCorners
 import korlibs.math.geom.Size2D
 import model.Source
@@ -28,10 +29,28 @@ class SourceConfigService(
     companion object {
         private var activeInstance: SourceConfigService? = null
 
+        /**
+         * Hides and dereferences all active Source UI windows,
+         * when called on class
+         *
+         * No Input or Output
+         */
         fun closeAll() {
             activeInstance?.visible = false
             activeInstance = null
         }
+    }
+
+    /**
+     * Closes all Source UI windows and makes the current object visible,
+     * when called on object of class
+     *
+     * No Input or Output
+     */
+    fun show() {
+        closeAll()
+        visible = true
+        activeInstance = this
     }
 
     val redService = VehicleColorService(source, "red")
@@ -50,6 +69,7 @@ class SourceConfigService(
             alpha = 0.4
         }
 
+        // Bar at the top of the window that holds all the color options
         val colorBar = container {
             for((index, service) in services.withIndex()) {
                 uiContainer {
@@ -89,13 +109,8 @@ class SourceConfigService(
         addChild(yellowService)
     }
 
-    fun show() {
-        closeAll()
-        visible = true
-        activeInstance = this
-    }
-
-    fun toggleVisibility(selected: Container) {
+    // Hides all Source UI windows beside the input
+    private fun toggleVisibility(selected: Container) {
         val newVisibility = !selected.visible
 
         redService.visible = false
@@ -106,7 +121,7 @@ class SourceConfigService(
         selected.visible = newVisibility
     }
 
-    fun definePosition(posX: Double, posY: Double): Pair<Double, Double> {
+    private fun definePosition(posX: Double, posY: Double): Pair<Double, Double> {
         val x = if (posX <= 350.0) {
             posX
         } else {
@@ -295,30 +310,49 @@ class ValueContainer(
 
         view = createVehicleView(type).position(100.0, posY - 20.0)
 
-        val buttonFunctions: MutableList<() -> Unit> = mutableListOf()
-        buttonFunctions.add { type.setMaxAcceleration(type.getMaxAcceleration() + 10.0) }
-        buttonFunctions.add { type.setMaxAcceleration((type.getMaxAcceleration() - 10.0).coerceAtLeast(0.0)) }
-        buttonFunctions.add { type.setMaxSpeed(type.getMaxSpeed() + 10.0) }
-        buttonFunctions.add { type.setMaxSpeed((type.getMaxSpeed() - 10.0).coerceAtLeast(0.0)) }
-        buttonFunctions.add { type.setStartSpeed(type.getStartSpeed() + 10.0) }
-        buttonFunctions.add { type.setStartSpeed((type.getStartSpeed() - 10.0).coerceAtLeast(0.0)) }
-        buttonFunctions.add { type.setTimeDiff(type.getTimeDiff() + 0.5) }
-        buttonFunctions.add { type.setTimeDiff((type.getTimeDiff() - 0.5).coerceAtLeast(0.5)) }
+        val plusAccel = createButton("+", 210.0, posY, 6.0)
+        val minusAccel = createButton("-", 225.0, posY, 6.0)
 
-        for((index, function) in buttonFunctions.withIndex()) {
-            val button = container { renderCircleButton(text = if(index % 2 == 0) "+" else "-").onClick { function() } }
-            addChild(button)
-            x = if(index % 2 == 0) 210.0 else 225.0
-            y = posY + index * 15.0
-        }
+        addChild(plusAccel)
+        addChild(minusAccel)
+
+        plusAccel.onClick { type.setMaxAcceleration(type.getMaxAcceleration() + 10.0) }
+        minusAccel.onClick { type.setMaxAcceleration((type.getMaxAcceleration() - 10.0).coerceAtLeast(0.0)) }
+
+        val plusMaxSpeed = createButton("+", 210.0, posY + 15.0, 6.0)
+        val minusMaxSpeed = createButton("-", 225.0, posY + 15.0, 6.0)
+
+        addChild(plusMaxSpeed)
+        addChild(minusMaxSpeed)
+
+        plusMaxSpeed.onClick { type.setMaxSpeed(type.getMaxSpeed() + 10.0) }
+        minusMaxSpeed.onClick { type.setMaxSpeed((type.getMaxSpeed() - 10.0).coerceAtLeast(0.0)) }
+
+        val plusStartSpeed = createButton("+", 210.0, posY + 30.0, 6.0)
+        val minusStartSpeed = createButton("-", 225.0, posY + 30.0, 6.0)
+
+        addChild(plusStartSpeed)
+        addChild(minusStartSpeed)
+
+        plusStartSpeed.onClick { type.setStartSpeed(type.getStartSpeed() + 10.0) }
+        minusStartSpeed.onClick { type.setStartSpeed((type.getStartSpeed() - 10.0).coerceAtLeast(0.0)) }
+
+        val plusTimeDiff = createButton("+", 210.0, posY + 45.0, 6.0)
+        val minusTimeDiff = createButton("-", 225.0, posY + 45.0, 6.0)
+
+        addChild(plusTimeDiff)
+        addChild(minusTimeDiff)
+
+        plusTimeDiff.onClick { type.setTimeDiff(type.getTimeDiff() + 0.5) }
+        minusTimeDiff.onClick { type.setTimeDiff((type.getTimeDiff() - 0.5).coerceAtLeast(0.5)) }
     }
 }
 
 //
 //  Helping Methods
 //
-/*
-private fun Container.renderCircleButton(label: String, x: Double, y: Double, size: Double = 8.0): Container {
+
+private fun Container.createButton(label: String, x: Double, y: Double, size: Double = 8.0): Container {
     return container {
         circle(size, Colors["#9E9E9E"])
         text(label) {
@@ -329,7 +363,7 @@ private fun Container.renderCircleButton(label: String, x: Double, y: Double, si
         position(x, y)
     }
 }
-*/
+
 
 
 fun Container.createVehicleView(type: VehicleType): Container {
