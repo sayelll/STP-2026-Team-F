@@ -3,6 +3,7 @@ package service
 import korlibs.image.color.Colors
 import korlibs.image.text.TextAlignment
 import korlibs.korge.input.onClick
+import korlibs.korge.ui.uiContainer
 import korlibs.korge.view.*
 import korlibs.korge.view.align.centerOn
 import korlibs.math.geom.RectCorners
@@ -11,6 +12,12 @@ import model.Source
 import model.VehicleType
 import utils.*
 import kotlin.collections.*
+import utils.Constants.SOURCE_UI_WINDOW_WIDTH
+import utils.Constants.SOURCE_UI_WINDOW_HEIGHT
+import utils.Constants.SOURCE_UI_BUTTON_OUTER_RADIUS
+import utils.Constants.SOURCE_UI_BUTTON_INNER_RADIUS
+import utils.Constants.SOURCE_UI_COLOR_BUTTON_PADDING
+
 
 
 class SourceConfigService(
@@ -27,80 +34,55 @@ class SourceConfigService(
         }
     }
 
-
     val redService = VehicleColorService(source, "red")
     val blueService = VehicleColorService(source, "blue")
     val yellowService = VehicleColorService(source, "yellow")
     val greenService = VehicleColorService(source, "green")
+
+    val services = listOf(redService, blueService, yellowService, greenService)
 
     init {
         visible = false
         val positions = definePosition(source.getScreenX(), source.getScreenY())
         position(positions.first, positions.second)
 
-        roundRect(Size2D(350.0, 95.0), RectCorners(8.0), Colors.LIGHTGRAY)
-
-        if (UI.colorBlind) {
-            val colorBar = container {
-                circle(radius = 8.0) {
-                    val label = text(redService.color.toRGBA().toLetter(), 12, Colors.BLACK, alignment = TextAlignment.MIDDLE_CENTER)
-                    label.position(8.0, 8.5)
-                    label.centerOn(this)
-                    x = 5.0; y = 5.5; fill = Colors.WHITE
-                    onClick { toggleVisibility(redService) }
-                }
-
-                circle(radius = 8.0) {
-                    val label=text(blueService.color.toRGBA().toLetter(), 12, Colors.BLACK, alignment = TextAlignment.MIDDLE_CENTER)
-                    label.position(8.0, 8.5)
-                    label.centerOn(this)
-
-                    x = 25.0; y = 5.5; fill = Colors.WHITE
-                    onClick { toggleVisibility(blueService) }
-                }
-
-                circle(radius = 8.0) {
-                    val label = text(greenService.color.toRGBA().toLetter(), 12, Colors.BLACK, alignment = TextAlignment.MIDDLE_CENTER)
-                    label.position(8.0, 8.5)
-                    label.centerOn(this)
-
-                    x = 45.0; y = 5.5; fill = Colors.WHITE
-                    onClick { toggleVisibility(greenService) }
-                }
-                circle(radius = 8.0) {
-                    val label=text(yellowService.color.toRGBA().toLetter(), 12, Colors.BLACK, alignment = TextAlignment.MIDDLE_CENTER)
-                    label.position(8.0, 8.5)
-                    label.centerOn(this)
-
-                    x = 65.0; y = 5.5; fill = Colors.WHITE
-
-                    onClick { toggleVisibility(yellowService) }
-                }
-            }
-            addChild(colorBar)
-        }else{
-            val colorBar = container {
-                circle(radius = 8.0) {
-                    x = 5.0; y = 5.5; fill = Colors.RED
-                    onClick { toggleVisibility(redService) }
-                }
-
-                circle(radius = 8.0) {
-                    x = 25.0; y = 5.5; fill = Colors.BLUE
-                    onClick { toggleVisibility(blueService) }
-                }
-                circle(radius = 8.0) {
-                    x = 45.0; y = 5.5; fill = Colors.YELLOW
-                    onClick { toggleVisibility(yellowService) }
-                }
-                circle(radius = 8.0) {
-                    x = 65.0; y = 5.5; fill = Colors.GREEN
-                    onClick { toggleVisibility(greenService) }
-                }
-            }
-            addChild(colorBar)
+        roundRect(Size2D(SOURCE_UI_WINDOW_WIDTH, SOURCE_UI_WINDOW_HEIGHT), RectCorners(8.0), Colors.WHITE) {
+            alpha = 0.4
         }
 
+        val colorBar = container {
+            for((index, service) in services.withIndex()) {
+                uiContainer {
+                    x = SOURCE_UI_COLOR_BUTTON_PADDING / 4 + index * SOURCE_UI_COLOR_BUTTON_PADDING
+                    y = SOURCE_UI_COLOR_BUTTON_PADDING / 4
+
+                    circle(SOURCE_UI_BUTTON_OUTER_RADIUS, Colors.BLACK) {
+                        onClick { toggleVisibility(service) }
+                    }
+                    circle(SOURCE_UI_BUTTON_INNER_RADIUS) {
+                        if(UI.colorBlind) {
+                            val label = text(service.color.toRGBA().toLetter(), 12, Colors.BLACK, alignment = TextAlignment.MIDDLE_CENTER)
+                            label.centerOn(this)
+                        }
+
+                        var color = when(service) {
+                            redService -> Colors.RED
+                            blueService -> Colors.BLUE
+                            yellowService -> Colors.YELLOW
+                            greenService -> Colors.GREEN
+                            else -> Colors.WHITE
+                        }
+
+                        fill = if(UI.colorBlind) color else color
+
+
+                        val diff = SOURCE_UI_BUTTON_OUTER_RADIUS - SOURCE_UI_BUTTON_INNER_RADIUS
+                        position(diff, diff)
+                    }
+                }
+            }
+        }
+        addChild(colorBar)
         addChild(redService)
         addChild(blueService)
         addChild(greenService)
@@ -112,7 +94,6 @@ class SourceConfigService(
         visible = true
         activeInstance = this
     }
-
 
     fun toggleVisibility(selected: Container) {
         val newVisibility = !selected.visible

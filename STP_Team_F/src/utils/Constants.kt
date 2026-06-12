@@ -124,6 +124,13 @@ object Constants {
     const val ROAD_VIEW_ENDPOINT_ALIGNMENT_MAX_ANGLE_DEGREES = 45.0
     const val ROAD_VIEW_SIMULATION_PIXELS_PER_METER = 4.8
 
+    // SourceConfig layout constants
+    const val SOURCE_UI_WINDOW_WIDTH = 450.0
+    const val SOURCE_UI_WINDOW_HEIGHT = 180.0
+    const val SOURCE_UI_BUTTON_OUTER_RADIUS = 15.0
+    const val SOURCE_UI_BUTTON_INNER_RADIUS = 13.0
+    const val SOURCE_UI_COLOR_BUTTON_PADDING = SOURCE_UI_BUTTON_OUTER_RADIUS * 2 + 20
+
     // Settings layout constants
     const val SETTINGS_BOX_WIDTH = 700.0
     const val SETTINGS_BOX_HEIGHT = 500.0
