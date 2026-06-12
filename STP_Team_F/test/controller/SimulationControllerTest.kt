@@ -606,7 +606,7 @@ class SimulationControllerTest : ViewsForTesting() {
         }
 
         assertNotNull(result)
-        assertEquals(1, result.totalVehiclesArrived)
+        assertEquals(1, result.arrivedVehiclesCount)
     }
 
     @Test

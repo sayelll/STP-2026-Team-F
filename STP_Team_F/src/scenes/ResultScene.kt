@@ -25,9 +25,9 @@ data class SimpleSimulationResult(
     val isCongested: Boolean,
     val isDeadlocked: Boolean,
     val totalVehiclesSpawned: Int,
-    val totalVehiclesArrived: Int,
-    val averageSpeedKmh: Int,
-    val simulationDurationSeconds: Int
+    val arrivedVehiclesCount: Int,
+    val averageSpeedKmh: Double,
+    val simulationDurationSeconds: Double
 )
 
 class ResultScene(
@@ -75,7 +75,7 @@ class ResultScene(
                 }
 
                 localizedText({
-                    "${Strings.arrivedVehicles} ${result.totalVehiclesArrived}"
+                    "${Strings.arrivedVehicles} ${result.arrivedVehiclesCount}"
                 }, 24.0, Colors.BLACK, alignment = TextAlignment.MIDDLE_LEFT) {
                     position(paddingX, 168.0)
                 }
@@ -93,13 +93,13 @@ class ResultScene(
                 }
 
                 localizedText({
-                    "${Strings.averageSpeed} ${result.averageSpeedKmh} km/h"
+                    "${Strings.averageSpeed} ${"%.1f".format(result.averageSpeedKmh)} km/h"
                 }, 24.0, Colors.BLACK, alignment = TextAlignment.MIDDLE_LEFT) {
                     position(paddingX, 267.0)
                 }
 
                 localizedText({
-                    "${Strings.simulationDuration} ${result.simulationDurationSeconds} ${Strings.seconds}"
+                    "${Strings.simulationDuration} ${"%.1f".format(result.simulationDurationSeconds)} ${Strings.seconds}"
                 }, 24.0, Colors.BLACK, alignment = TextAlignment.MIDDLE_LEFT) {
                     position(paddingX, 300.0)
                 }
