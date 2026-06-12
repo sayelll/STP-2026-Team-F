@@ -20,7 +20,6 @@ object Constants {
     const val INTERSECTION_STOP_DISTANCE_IN_METERS = 7.5
     const val INTERSECTION_EXIT_DISTANCE_IN_METERS = 4.0
     const val INTERSECTION_BRAKING_BUFFER_IN_METERS = 20.0
-    const val INTERSECTION_QUEUE_JOIN_DISTANCE_IN_METERS = 5.0
 
     // debug option
     const val DEBUG_SIMULATION = false
@@ -126,12 +125,13 @@ object Constants {
     const val ROAD_VIEW_SIMULATION_PIXELS_PER_METER = 4.8
 
     // Settings layout constants
+    const val SETTINGS_BOX_WIDTH = 700.0
+    const val SETTINGS_BOX_HEIGHT = 500.0
     const val SETTINGS_PADDING_X = 50.0
-    const val SETTINGS_PADDING_Y = 30.0
+    const val SETTINGS_PADDING_Y = 25.0
     const val SETTINGS_TEXT_SIZE = 26.0
     const val SETTINGS_LINE_HEIGHT = 4.0
-    const val SETTINGS_COLORBLIND_BUTTON_WIDTH = UI.BUTTON_WIDTH / 1.5
-    const val SETTINGS_WEATHER_BUTTON_WIDTH = UI.BUTTON_WIDTH / 3
+    const val SETTINGS_BUTTON_WIDTH = UI.BUTTON_WIDTH / 2
     const val SETTINGS_BUTTON_DIST = 15.0
 
     // Friction coefficient named mu to stay consistent with mechanics

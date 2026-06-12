@@ -25,11 +25,11 @@ object UI {
     const val WINDOW_HEIGHT = 600                                   // Size of the entire window on the y-Axis [default = 600]
     val BACKGROUND_COLOR = Colors["#a2a2a2"]                        // Background color of all scenes
 
-    const val BUTTON_HEIGHT = 30.0                                  // Height of all buttons
+    const val BUTTON_HEIGHT = 35.0                                  // Height of all buttons
     const val BUTTON_WIDTH = 240.0                                  // Width of the standard buttons
     val DEFAULT_BUTTON_SIZE = Size(BUTTON_WIDTH, BUTTON_HEIGHT)     // Size of the default buttons used in all scenes
     const val BUTTON_TEXT_SIZE = 18
-    const val Y_POS = 560.0                                         // Position of all buttons on the y-Axis
+    const val Y_POS = 555.0                                         // Position of all buttons on the y-Axis
 
     var colorBlind = false
 }
