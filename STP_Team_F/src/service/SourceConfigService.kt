@@ -218,15 +218,23 @@ class VehicleRow(
         view.position(25.0, posY + 8)
         addChild(view)
 
-        val plus = createButton("+", 70.0, posY)
-        val minus = createButton("-", 85.0, posY)
-
+        val plus = uiContainer {
+            renderCircleButton(text = "+")
+            x = 70.0
+            y = posY
+        }
         addChild(plus)
-        addChild(minus)
 
         plus.onClick {
             source.addVehicle(type)
         }
+
+        val minus = uiContainer {
+            renderCircleButton(text = "-")
+            x = 85.0
+            y = posY
+        }
+        addChild(minus)
 
         minus.onClick {
             source.removeVehicle(type)
@@ -287,58 +295,42 @@ class ValueContainer(
 
         view = createVehicleView(type).position(100.0, posY - 20.0)
 
-        val plusAccel = createButton("+", 210.0, posY, 6.0)
-        val minusAccel = createButton("-", 225.0, posY, 6.0)
+        val buttonFunctions: MutableList<() -> Unit> = mutableListOf()
+        buttonFunctions.add { type.setMaxAcceleration(type.getMaxAcceleration() + 10.0) }
+        buttonFunctions.add { type.setMaxAcceleration((type.getMaxAcceleration() - 10.0).coerceAtLeast(0.0)) }
+        buttonFunctions.add { type.setMaxSpeed(type.getMaxSpeed() + 10.0) }
+        buttonFunctions.add { type.setMaxSpeed((type.getMaxSpeed() - 10.0).coerceAtLeast(0.0)) }
+        buttonFunctions.add { type.setStartSpeed(type.getStartSpeed() + 10.0) }
+        buttonFunctions.add { type.setStartSpeed((type.getStartSpeed() - 10.0).coerceAtLeast(0.0)) }
+        buttonFunctions.add { type.setTimeDiff(type.getTimeDiff() + 0.5) }
+        buttonFunctions.add { type.setTimeDiff((type.getTimeDiff() - 0.5).coerceAtLeast(0.5)) }
 
-        addChild(plusAccel)
-        addChild(minusAccel)
-
-        plusAccel.onClick { type.setMaxAcceleration(type.getMaxAcceleration() + 10.0) }
-        minusAccel.onClick { type.setMaxAcceleration((type.getMaxAcceleration() - 10.0).coerceAtLeast(0.0)) }
-
-        val plusMaxSpeed = createButton("+", 210.0, posY + 15.0, 6.0)
-        val minusMaxSpeed = createButton("-", 225.0, posY + 15.0, 6.0)
-
-        addChild(plusMaxSpeed)
-        addChild(minusMaxSpeed)
-
-        plusMaxSpeed.onClick { type.setMaxSpeed(type.getMaxSpeed() + 10.0) }
-        minusMaxSpeed.onClick { type.setMaxSpeed((type.getMaxSpeed() - 10.0).coerceAtLeast(0.0)) }
-
-        val plusStartSpeed = createButton("+", 210.0, posY + 30.0, 6.0)
-        val minusStartSpeed = createButton("-", 225.0, posY + 30.0, 6.0)
-
-        addChild(plusStartSpeed)
-        addChild(minusStartSpeed)
-
-        plusStartSpeed.onClick { type.setStartSpeed(type.getStartSpeed() + 10.0) }
-        minusStartSpeed.onClick { type.setStartSpeed((type.getStartSpeed() - 10.0).coerceAtLeast(0.0)) }
-
-        val plusTimeDiff = createButton("+", 210.0, posY + 45.0, 6.0)
-        val minusTimeDiff = createButton("-", 225.0, posY + 45.0, 6.0)
-
-        addChild(plusTimeDiff)
-        addChild(minusTimeDiff)
-
-        plusTimeDiff.onClick { type.setTimeDiff(type.getTimeDiff() + 0.5) }
-        minusTimeDiff.onClick { type.setTimeDiff((type.getTimeDiff() - 0.5).coerceAtLeast(0.5)) }
+        for((index, function) in buttonFunctions.withIndex()) {
+            val button = container { renderCircleButton(text = if(index % 2 == 0) "+" else "-").onClick { function() } }
+            addChild(button)
+            x = if(index % 2 == 0) 210.0 else 225.0
+            y = posY + index * 15.0
+        }
     }
 }
 
 //
 //  Helping Methods
 //
-private fun Container.createButton(label: String, x: Double, y: Double, size: Double = 8.0): Container {
+/*
+private fun Container.renderCircleButton(label: String, x: Double, y: Double, size: Double = 8.0): Container {
     return container {
         circle(size, Colors["#9E9E9E"])
         text(label) {
             xy(size / 2.0 + 1, size / 2.0 - 2)
             textSize = 14.0
-            color = Colors.WHITE
+            color = Colors.BLACK
         }
         position(x, y)
     }
 }
+*/
+
 
 fun Container.createVehicleView(type: VehicleType): Container {
     val len = type.getLength() * 4.8

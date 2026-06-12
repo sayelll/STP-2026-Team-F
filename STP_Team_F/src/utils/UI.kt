@@ -9,6 +9,7 @@ import korlibs.korge.ui.uiContainer
 import korlibs.math.geom.Size
 import korlibs.korge.view.Container
 import korlibs.korge.view.centered
+import korlibs.korge.view.circle
 import korlibs.korge.view.graphics
 import korlibs.korge.view.roundRect
 import korlibs.korge.view.solidRect
@@ -101,8 +102,8 @@ fun Container.renderButton(
     width: Double = UI.BUTTON_WIDTH,
     height: Double = UI.BUTTON_HEIGHT,
     textProvider: () -> String = { "" },
-    color: RGBA = Colors.BLACK,) : Container {
-
+    color: RGBA = Colors.BLACK
+) : Container {
     return uiContainer {
         roundRect(Size(width, height), RectCorners(15), color) {
             alpha = 0.4
@@ -113,6 +114,24 @@ fun Container.renderButton(
             y = height / 2.0 + 2
         }
     }
+}
+
+fun Container.renderCircleButton(
+    radius: Double = 8.0,
+    text: String = "",
+    color: RGBA = Colors.BLACK
+) : Container {
+    return uiContainer {
+        circle(radius, color) {
+            alpha = 0.4
+        }
+
+        text(text, UI.BUTTON_TEXT_SIZE, Colors.WHITE, alignment = TextAlignment.MIDDLE_CENTER) {
+            x = radius / 2.0
+            y = radius / 2.0
+        }
+    }
+
 }
 
 /**
