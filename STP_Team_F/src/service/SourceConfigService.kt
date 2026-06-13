@@ -3,6 +3,8 @@ package service
 import korlibs.image.color.Colors
 import korlibs.image.text.TextAlignment
 import korlibs.korge.input.onClick
+import korlibs.korge.ui.clicked
+import korlibs.korge.ui.uiButton
 import korlibs.korge.ui.uiContainer
 import korlibs.korge.view.*
 import korlibs.korge.view.align.centerOn
@@ -174,29 +176,32 @@ fun Container.vehicleColorService(
                 it.getName() == "Truck" && it.getColor() == color } ?:
             VehicleType("Truck", DEFAULT_TRUCK_LENGTH, color, DEFAULT_TRUCK_MAX_SPEED, DEFAULT_TRUCK_MAX_ACCELERATION, DEFAULT_TRUCK_STARTING_SPEED, DEFAULT_TRUCK_FREQUENCY)
 
-        // Car
-        createVehicleRow(car, source).apply {
-            y = 60.0
-            onClick {
-                //TODO: open extended parameter (and hide current)
-                //updateVisibility(this)
+
+        fun drawVehicle(vehicleType: VehicleType): Container {
+            return uiContainer {
+                y = when(vehicleType.getName()) {
+                    "Car" -> 60.0
+                    "Bike" -> 100.0
+                    else -> 140.0   // Truck
+                }
+                // Button
+                uiContainer {
+                    x = 8.0
+                    val width = 45.0
+                    val height = SOURCE_UI_COLOR_BUTTON_INNER_RADIUS
+                    renderButton(width, height)
+                    uiButton("", Size2D(width, height)).clicked {
+
+                    }
+                }
+                // Vehicle
+                createVehicleRow(vehicleType, source)
             }
         }
-        // Bike
-        createVehicleRow(bike, source).apply {
-            y = 100.0
-            onClick {
-                //TODO: open extended parameter (and hide current)
-                //updateVisibility(this)
-            }
-        }
-        // Truck
-        createVehicleRow(truck, source).apply {
-            y = 140.0
-            onClick {
-                //TODO: open extended parameter (and hide current)
-                //updateVisibility(this)
-            }
+
+        val types = listOf(car, bike, truck)
+        for(vehicleType in types) {
+            drawVehicle(vehicleType)
         }
     }
 }
@@ -209,7 +214,7 @@ fun Container.createVehicleRow(
 
         // Counter
         val count = text(source.getVehicleSpawnQueue().count { it == vehicleType }.toString(), SOURCE_UI_TEXT_SIZE, Colors.BLACK) {
-            x = 60.0
+            x = 65.0
         }
 
         // Update counter visually
@@ -361,19 +366,3 @@ class ValueContainer(
 }
 
  */
-
-//
-//  Helping Methods
-//
-
-private fun Container.createButton(label: String, x: Double, y: Double, size: Double = 8.0): Container {
-    return container {
-        circle(size, Colors["#9E9E9E"])
-        text(label) {
-            xy(size / 2.0 + 1, size / 2.0 - 2)
-            textSize = 14.0
-            color = Colors.BLACK
-        }
-        position(x, y)
-    }
-}
