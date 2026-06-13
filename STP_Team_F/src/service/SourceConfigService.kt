@@ -35,6 +35,12 @@ import utils.Constants.DEFAULT_TRUCK_MAX_SPEED
 import utils.Constants.DEFAULT_TRUCK_MAX_ACCELERATION
 import utils.Constants.DEFAULT_TRUCK_STARTING_SPEED
 import utils.Constants.DEFAULT_TRUCK_FREQUENCY
+import utils.Constants.SOURCE_UI_BUTTON_DIST_X
+import utils.Constants.SOURCE_UI_PARAMETER_BUTTON_Y_PADDING
+import utils.Constants.SOURCE_UI_PARAMETER_START_X
+import utils.Constants.SOURCE_UI_PARAMETER_TEXT_LENGTH
+import utils.Constants.SOURCE_UI_PARAMETER_Y_DIST
+import utils.Constants.SOURCE_UI_PARAMETER_Y_PADDING
 import utils.Constants.SOURCE_UI_TEXT_SIZE
 import utils.Constants.SOURCE_UI_VEHICLE_BUTTON_MINUS_X
 import utils.Constants.SOURCE_UI_VEHICLE_BUTTON_PLUS_X
@@ -166,11 +172,18 @@ class SourceConfigService(val source: Source) : Container() {
     }
 }
 
-fun Container.vehicleColorService(
+/**
+ * Creates an initial Container that houses everything behind one of the colored top bar buttons,
+ * including the different vehicles and their amount buttons, as well as their extendable parameters
+ *
+ * Input: [source] - the source this UI is managing
+ *        [color] - the color of the top bar button this is managing (one vehicleColorService per color for each source)
+ * Output: a uiContainer
+ */
+private fun Container.vehicleColorService(
     source: Source,
     color: String
 ): Container {
-
     return uiContainer {
         visible = false
         val car =
@@ -189,6 +202,11 @@ fun Container.vehicleColorService(
             VehicleType("Truck", DEFAULT_TRUCK_LENGTH, color, DEFAULT_TRUCK_MAX_SPEED, DEFAULT_TRUCK_MAX_ACCELERATION, DEFAULT_TRUCK_STARTING_SPEED, DEFAULT_TRUCK_FREQUENCY)
 
         val parameters = mutableListOf<Container>()
+
+        /**
+         * Creates a button for every vehicleType of this Containers color, with the vehicle being displayed in the correct color.
+         * On click, the parameter list to the right is shown, giving the user insight and control over the vehicles stats.
+         */
         fun drawVehicle(vehicleType: VehicleType): Container {
             return uiContainer {
                 y = when(vehicleType.getName()) {
@@ -196,9 +214,8 @@ fun Container.vehicleColorService(
                     "Bike" -> 100.0
                     else -> 140.0   // Truck
                 }
-                // Button
                 uiContainer {
-                    x = 8.0
+                    x = SOURCE_UI_COLOR_BUTTON_PADDING
                     val width = 45.0
                     val height = 2 * SOURCE_UI_COLOR_BUTTON_INNER_RADIUS
                     renderButton(width, height)
@@ -258,7 +275,11 @@ fun Container.vehicleColorService(
     }
 }
 
-fun Container.createVehicleRow(
+/**
+ * A vehicleRow is the visual of the vehicle being displayed on top of its button
+ * and the amount of that vehicle coming out of the sink, including the buttons to in- and decrease that amount
+ */
+private fun Container.createVehicleRow(
     vehicleType: VehicleType,
     source: Source,
 ) : Container {
@@ -277,11 +298,12 @@ fun Container.createVehicleRow(
 
         // Vehicle
         uiContainer {
+            // TODO: replace with image
             val vehicleLength = vehicleType.getLength() * 6
             val vehicleWidth = vehicleLength / 2
             val color = vehicleType.getColor().toRGBA()
 
-            x = 30.0
+            x = 22.0 + SOURCE_UI_COLOR_BUTTON_PADDING
             y = 12.0
 
             when (vehicleType.getName()) {
@@ -329,6 +351,10 @@ fun Container.createVehicleRow(
     }
 }
 
+/**
+ * A parameterList exists for every vehicleType of every color, for each sink.
+ * It displays the current stats of the vehicleType in its color and lets the user change them.
+ */
 fun Container.createParameterList(
     vehicleType: VehicleType
 ) : Container {
@@ -337,10 +363,8 @@ fun Container.createParameterList(
 
         // Text
         uiContainer {
-            x = SOURCE_UI_VERTICAL_BAR_X + 20.0
-            y = 70.0
-
-            val yDist = 30.0
+            x = SOURCE_UI_PARAMETER_START_X
+            y = SOURCE_UI_PARAMETER_Y_PADDING
 
             // Max Acceleration
             uiContainer {
@@ -354,7 +378,7 @@ fun Container.createParameterList(
 
             // Max Speed
             uiContainer {
-                y = yDist
+                y = SOURCE_UI_PARAMETER_Y_DIST
                 localizedText(
                     { "${Strings.sourceConfigMaxSpeed}: ${vehicleType.getMaxSpeed()} km/h" },
                     SOURCE_UI_TEXT_SIZE,
@@ -365,7 +389,7 @@ fun Container.createParameterList(
 
             // Start Speed
             uiContainer {
-                y = 2 * yDist
+                y = 2 * SOURCE_UI_PARAMETER_Y_DIST
                 localizedText(
                     { "${Strings.sourceConfigStartSpeed}: ${vehicleType.getStartSpeed()} km/h" },
                     SOURCE_UI_TEXT_SIZE,
@@ -376,7 +400,7 @@ fun Container.createParameterList(
 
             // Time Diff
             uiContainer {
-                y = 3 * yDist
+                y = 3 * SOURCE_UI_PARAMETER_Y_DIST
                 localizedText(
                     { "${Strings.sourceConfigSpawnInterval}: ${vehicleType.getTimeDiff()} ${Strings.sourceConfigSecondsUnit}" },
                     SOURCE_UI_TEXT_SIZE,
@@ -386,9 +410,48 @@ fun Container.createParameterList(
             }
         }
 
-        // Buttons
+        // Minus Buttons
         uiContainer {
-            x = 150.0
+            x = SOURCE_UI_PARAMETER_START_X + SOURCE_UI_PARAMETER_TEXT_LENGTH
+            y = SOURCE_UI_PARAMETER_BUTTON_Y_PADDING
+
+            val subtractFunctions = listOf(
+                { vehicleType.setMaxAcceleration((vehicleType.getMaxAcceleration() - 10.0).coerceAtLeast(0.0)) },
+                { vehicleType.setMaxSpeed((vehicleType.getMaxSpeed() - 10.0).coerceAtLeast(0.0)) },
+                { vehicleType.setStartSpeed((vehicleType.getStartSpeed() - 10.0).coerceAtLeast(0.0)) },
+                { vehicleType.setTimeDiff((vehicleType.getTimeDiff() - 0.5).coerceAtLeast(0.5)) }
+            )
+            for((index, function) in subtractFunctions.withIndex()) {
+                uiContainer {
+                    y = index * SOURCE_UI_PARAMETER_Y_DIST
+                    renderCircleButton(text = "-")
+                    uiButton("", Size2D(SOURCE_UI_COLOR_BUTTON_INNER_RADIUS * 2, SOURCE_UI_COLOR_BUTTON_INNER_RADIUS * 2)).onClick {
+                        function()
+                    }?.alpha(0.0)
+                }
+            }
+        }
+
+        // Plus Buttons
+        uiContainer {
+            x = SOURCE_UI_PARAMETER_START_X + SOURCE_UI_PARAMETER_TEXT_LENGTH + SOURCE_UI_BUTTON_DIST_X
+            y = SOURCE_UI_PARAMETER_BUTTON_Y_PADDING
+
+            val addFunctions = listOf(
+                { vehicleType.setMaxAcceleration(vehicleType.getMaxAcceleration() + 10.0) },
+                { vehicleType.setMaxSpeed((vehicleType.getMaxSpeed() + 10.0)) },
+                { vehicleType.setStartSpeed((vehicleType.getStartSpeed() + 10.0)) },
+                { vehicleType.setTimeDiff((vehicleType.getTimeDiff() + 0.5)) }
+            )
+            for((index, function) in addFunctions.withIndex()) {
+                uiContainer {
+                    y = index * SOURCE_UI_PARAMETER_Y_DIST
+                    renderCircleButton(text = "+")
+                    uiButton("", Size2D(SOURCE_UI_COLOR_BUTTON_INNER_RADIUS * 2, SOURCE_UI_COLOR_BUTTON_INNER_RADIUS * 2)).onClick {
+                        function()
+                    }?.alpha(0.0)
+                }
+            }
         }
     }
 
