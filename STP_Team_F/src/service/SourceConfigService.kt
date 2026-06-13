@@ -38,6 +38,9 @@ import utils.Constants.DEFAULT_TRUCK_FREQUENCY
 import utils.Constants.SOURCE_UI_TEXT_SIZE
 import utils.Constants.SOURCE_UI_VEHICLE_BUTTON_MINUS_X
 import utils.Constants.SOURCE_UI_VEHICLE_BUTTON_PLUS_X
+import utils.Constants.SOURCE_UI_VERTICAL_BAR_PADDING
+import utils.Constants.SOURCE_UI_VERTICAL_BAR_WIDTH
+import utils.Constants.SOURCE_UI_VERTICAL_BAR_X
 
 
 class SourceConfigService(val source: Source) : Container() {
@@ -115,6 +118,15 @@ class SourceConfigService(val source: Source) : Container() {
                 }
             }
         }
+
+        // Black vertical bar to separate vehicle amount and parameters
+        roundRect(
+            Size2D(SOURCE_UI_VERTICAL_BAR_WIDTH, SOURCE_UI_WINDOW_HEIGHT - 2 * SOURCE_UI_VERTICAL_BAR_PADDING),
+            RectCorners(SOURCE_UI_VERTICAL_BAR_WIDTH / 2),
+            Colors.BLACK)
+        {
+            position(SOURCE_UI_VERTICAL_BAR_X, SOURCE_UI_VERTICAL_BAR_PADDING)
+        }
     }
 
     // Hides all Source UI windows beside the input
@@ -176,7 +188,7 @@ fun Container.vehicleColorService(
                 it.getName() == "Truck" && it.getColor() == color } ?:
             VehicleType("Truck", DEFAULT_TRUCK_LENGTH, color, DEFAULT_TRUCK_MAX_SPEED, DEFAULT_TRUCK_MAX_ACCELERATION, DEFAULT_TRUCK_STARTING_SPEED, DEFAULT_TRUCK_FREQUENCY)
 
-
+        val parameters = mutableListOf<Container>()
         fun drawVehicle(vehicleType: VehicleType): Container {
             return uiContainer {
                 y = when(vehicleType.getName()) {
@@ -188,11 +200,50 @@ fun Container.vehicleColorService(
                 uiContainer {
                     x = 8.0
                     val width = 45.0
-                    val height = SOURCE_UI_COLOR_BUTTON_INNER_RADIUS
+                    val height = 2 * SOURCE_UI_COLOR_BUTTON_INNER_RADIUS
                     renderButton(width, height)
-                    uiButton("", Size2D(width, height)).clicked {
+                    val button = uiButton("", Size2D(width, height))
+                        .clicked {
 
+                        val typeName = vehicleType.getName()
+                        val carContainer = parameters[0]
+                        val bikeContainer = parameters[1]
+                        val truckContainer = parameters[2]
+
+                        when (typeName) {
+                            "Car" -> {
+                                carContainer.visible = true
+                                carContainer.mouseEnabled = true
+
+                                bikeContainer.visible = false
+                                bikeContainer.mouseEnabled = false
+
+                                truckContainer.visible = false
+                                truckContainer.mouseEnabled = false
+                            }
+                            "Bike" -> {
+                                carContainer.visible = false
+                                carContainer.mouseEnabled = false
+
+                                bikeContainer.visible = true
+                                bikeContainer.mouseEnabled = true
+
+                                truckContainer.visible = false
+                                truckContainer.mouseEnabled = false
+                            }
+                            else -> {
+                                carContainer.visible = false
+                                carContainer.mouseEnabled = false
+
+                                bikeContainer.visible = false
+                                bikeContainer.mouseEnabled = false
+
+                                truckContainer.visible = true
+                                truckContainer.mouseEnabled = true
+                            }
+                        }
                     }
+                    button.alpha = 0.0
                 }
                 // Vehicle
                 createVehicleRow(vehicleType, source)
@@ -202,6 +253,7 @@ fun Container.vehicleColorService(
         val types = listOf(car, bike, truck)
         for(vehicleType in types) {
             drawVehicle(vehicleType)
+            parameters += createParameterList(vehicleType)
         }
     }
 }
@@ -277,6 +329,70 @@ fun Container.createVehicleRow(
     }
 }
 
+fun Container.createParameterList(
+    vehicleType: VehicleType
+) : Container {
+    return uiContainer {
+        visible = false
+
+        // Text
+        uiContainer {
+            x = SOURCE_UI_VERTICAL_BAR_X + 20.0
+            y = 70.0
+
+            val yDist = 30.0
+
+            // Max Acceleration
+            uiContainer {
+                localizedText(
+                    { "${Strings.sourceConfigAcceleration}: ${vehicleType.getMaxAcceleration()} km/h^2" },
+                    SOURCE_UI_TEXT_SIZE,
+                    Colors.BLACK,
+                    TextAlignment.MIDDLE_LEFT
+                )
+            }
+
+            // Max Speed
+            uiContainer {
+                y = yDist
+                localizedText(
+                    { "${Strings.sourceConfigMaxSpeed}: ${vehicleType.getMaxSpeed()} km/h" },
+                    SOURCE_UI_TEXT_SIZE,
+                    Colors.BLACK,
+                    TextAlignment.MIDDLE_LEFT
+                    )
+            }
+
+            // Start Speed
+            uiContainer {
+                y = 2 * yDist
+                localizedText(
+                    { "${Strings.sourceConfigStartSpeed}: ${vehicleType.getStartSpeed()} km/h" },
+                    SOURCE_UI_TEXT_SIZE,
+                    Colors.BLACK,
+                    TextAlignment.MIDDLE_LEFT
+                )
+            }
+
+            // Time Diff
+            uiContainer {
+                y = 3 * yDist
+                localizedText(
+                    { "${Strings.sourceConfigSpawnInterval}: ${vehicleType.getTimeDiff()} ${Strings.sourceConfigSecondsUnit}" },
+                    SOURCE_UI_TEXT_SIZE,
+                    Colors.BLACK,
+                    TextAlignment.MIDDLE_LEFT
+                )
+            }
+        }
+
+        // Buttons
+        uiContainer {
+            x = 150.0
+        }
+    }
+
+}
 /*
 class ValueContainer(
     private var type: VehicleType,
