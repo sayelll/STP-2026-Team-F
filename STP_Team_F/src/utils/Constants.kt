@@ -11,6 +11,29 @@ object Constants {
     const val DEADLOCK_THRESHOLD_SECONDS = 5.0
     const val MIN_PROGRESS_PER_SECOND = 0.5
 
+    // Default VehicleType values
+        // Car
+    const val DEFAULT_CAR_LENGTH = 4.0
+    const val DEFAULT_CAR_MAX_SPEED = 130.0
+    const val DEFAULT_CAR_MAX_ACCELERATION = 15.0
+    const val DEFAULT_CAR_STARTING_SPEED = 70.0
+    const val DEFAULT_CAR_FREQUENCY = 1.0
+
+        // Bike
+    const val DEFAULT_BIKE_LENGTH = 2.0
+    const val DEFAULT_BIKE_MAX_SPEED = 110.0
+    const val DEFAULT_BIKE_MAX_ACCELERATION = 30.0
+    const val DEFAULT_BIKE_STARTING_SPEED = 80.0
+    const val DEFAULT_BIKE_FREQUENCY = 1.0
+
+        // Truck
+    const val DEFAULT_TRUCK_LENGTH = 8.0
+    const val DEFAULT_TRUCK_MAX_SPEED = 80.0
+    const val DEFAULT_TRUCK_MAX_ACCELERATION = 8.0
+    const val DEFAULT_TRUCK_STARTING_SPEED = 50.0
+    const val DEFAULT_TRUCK_FREQUENCY = 1.0
+
+
     // vehicle following distances and tolerances
     const val MIN_FOLLOWING_DISTANCE_IN_METERS = 2.0
     const val POSITION_TOLERANCE_IN_METERS = 0.01
@@ -127,9 +150,9 @@ object Constants {
     // SourceConfig layout constants
     const val SOURCE_UI_WINDOW_WIDTH = 450.0
     const val SOURCE_UI_WINDOW_HEIGHT = 180.0
-    const val SOURCE_UI_BUTTON_OUTER_RADIUS = 15.0
-    const val SOURCE_UI_BUTTON_INNER_RADIUS = 13.0
-    const val SOURCE_UI_COLOR_BUTTON_PADDING = SOURCE_UI_BUTTON_OUTER_RADIUS * 2 + 20
+    const val SOURCE_UI_COLOR_BUTTON_OUTER_RADIUS = 15.0
+    const val SOURCE_UI_COLOR_BUTTON_INNER_RADIUS = 13.0
+    const val SOURCE_UI_COLOR_BUTTON_PADDING = SOURCE_UI_COLOR_BUTTON_OUTER_RADIUS * 2 + 20
 
     // Settings layout constants
     const val SETTINGS_BOX_WIDTH = 700.0
