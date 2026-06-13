@@ -10,14 +10,14 @@ import korlibs.korge.view.SContainer
 import korlibs.korge.view.align.centerXOnStage
 import korlibs.korge.view.position
 import korlibs.korge.view.roundRect
-import korlibs.korge.view.text
 import korlibs.math.geom.RectCorners
 import korlibs.math.geom.Size
 import kotlinx.coroutines.launch
-import scenes.SimpleSimulationResult
 import model.Graph
 import model.Level
+import utils.Strings
 import utils.UI
+import utils.localizedText
 import utils.renderButton
 
 // Data container for passing simulation results to this scene
@@ -56,54 +56,58 @@ class ResultScene(
                 }
 
                 val hasFailed = result.isCongested || result.isDeadlocked
-                val titleText = if (hasFailed) "Simulation Fehlgeschlagen :("
-                else "Simulation Erfolgreich"
 
                 // 1. title
-                text(titleText, 32.0, Colors.BLACK, alignment = TextAlignment.MIDDLE_LEFT) {
+                localizedText({
+                    if (hasFailed) Strings.simulationFailed else Strings.simulationSuccessful
+                }, 32.0, Colors.BLACK, alignment = TextAlignment.MIDDLE_LEFT) {
                     position(paddingX, 70.0)
                 }
 
                 // 2. statistic
-                text("Fahrzeuge insgesamt: ${result.totalVehiclesSpawned}", 24.0, Colors.BLACK, alignment = TextAlignment.MIDDLE_LEFT) {
-                    position(paddingX, 160.0)
+                localizedText({
+                    "${Strings.totalVehicles} ${result.totalVehiclesSpawned}"
+                }, 24.0, Colors.BLACK, alignment = TextAlignment.MIDDLE_LEFT) {
+                    position(paddingX, 135.0)
                 }
 
-                val congestionText = if (result.isCongested) "ja" else "Nein"
-                text("Verstopfung: " + congestionText, 24.0, Colors.BLACK, alignment = TextAlignment.MIDDLE_LEFT) {
-                    position(paddingX, 230.0)
+                localizedText({
+                    "${Strings.congestion} ${Strings.booleanLabel(result.isCongested)}"
+                }, 24.0, Colors.BLACK, alignment = TextAlignment.MIDDLE_LEFT) {
+                    position(paddingX, 173.0)
                 }
 
-                val deadlockText = if (result.isDeadlocked) "ja" else "Nein"
-                text("Verklemmung: " + deadlockText, 24.0, Colors.BLACK, alignment = TextAlignment.MIDDLE_LEFT) {
-                    position(paddingX, 300.0)
+                localizedText({
+                    "${Strings.deadlock} ${Strings.booleanLabel(result.isDeadlocked)}"
+                }, 24.0, Colors.BLACK, alignment = TextAlignment.MIDDLE_LEFT) {
+                    position(paddingX, 211.0)
                 }
 
                 // Dynamic Fault Indication
                 if(hasFailed){
-                    text("Fehler:", 24.0, Colors.BLACK, alignment = TextAlignment.MIDDLE_LEFT) {
-                        position(paddingX, 390.0)
+                    localizedText({ Strings.error }, 24.0, Colors.BLACK, alignment = TextAlignment.MIDDLE_LEFT) {
+                        position(paddingX, 272.0)
                     }
 
-                    var currentY = 390.0
+                    var currentY = 308.0
 
                     if (result.isCongested) {
-                        text("„Quelle blockiert“", 24.0, Colors.BLACK, alignment = TextAlignment.MIDDLE_LEFT) {
-                            position(paddingX + 150.0, currentY)
+                        localizedText({ Strings.sourceBlocked }, 20.0, Colors.BLACK, alignment = TextAlignment.MIDDLE_LEFT) {
+                            position(paddingX, currentY)
                         }
-                        currentY += 35.0
+                        currentY += 32.0
                     }
 
                     if (result.isDeadlocked) {
-                        text("Verkehr blockiert (Verklemmung). Der Verkehr war zu lange im Stillstand.", 24.0, Colors.BLACK, alignment = TextAlignment.MIDDLE_LEFT) {
-                            position(paddingX + 150.0, currentY)
+                        localizedText({ Strings.deadlockExplanation }, 20.0, Colors.BLACK, alignment = TextAlignment.MIDDLE_LEFT) {
+                            position(paddingX, currentY)
                         }
-                        currentY += 35.0
+                        currentY += 32.0
                     }
 
                     if (!result.isCongested && !result.isDeadlocked) {
-                        text("Unbekannter Fehler", 24.0, Colors.BLACK, alignment = TextAlignment.MIDDLE_LEFT) {
-                            position(paddingX + 150.0, currentY)
+                        localizedText({ Strings.unknownError }, 20.0, Colors.BLACK, alignment = TextAlignment.MIDDLE_LEFT) {
+                            position(paddingX, currentY)
                         }
                     }
                 }
@@ -116,7 +120,7 @@ class ResultScene(
                 y = UI.Y_POS
 
                 // button visual
-                renderButton(text = "Zurück zur Simulation")
+                renderButton(textProvider = { Strings.backToSimulation })
 
                 // button logic
                 uiButton {

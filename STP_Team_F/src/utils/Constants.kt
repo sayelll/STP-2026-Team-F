@@ -6,23 +6,6 @@ import org.bytedeco.opencv.opencv_core.Scalar
 
 object Constants {
 
-    // car details
-    const val CAR_SPEED = 110.0
-    const val CAR_ACCELERATION = 6.0
-    const val CAR_LENGTH = 4.0
-
-
-    // motorcycle details
-    const val MOTORCYCLE_SPEED = 110.0
-    const val MOTORCYCLE_ACCELERATION = 10.0
-    const val MOTORCYCLE_LENGTH = 2.0
-
-
-    // truck details
-    const val TRUCK_SPEED = 100.0
-    const val TRUCK_ACCELERATION = 7.0
-    const val TRUCK_LENGTH = 8.0
-
     // routing penalties and deadlock detection
     const val OCCUPIED_EDGE_WEIGHT = 9999.0
     const val DEADLOCK_THRESHOLD_SECONDS = 5.0
@@ -42,18 +25,35 @@ object Constants {
     // debug option
     const val DEBUG_SIMULATION = false
 
+    // simulation timing
+    const val MIN_SIMULATION_SPEED = 1
+    const val MAX_SIMULATION_SPEED = 10
+    var SIMULATION_SPEED = MIN_SIMULATION_SPEED
+    const val SIMULATION_STEP_SECONDS = 1.0 / 60.0
+
     // braking deceleration and physics
     const val GRAVITY = 9.81
     const val CAR_BRAKING_DECELERATION = 9.0
     const val MOTORCYCLE_BRAKING_DECELERATION = 8.0
     const val TRUCK_BRAKING_DECELERATION = 6.5
 
-    // level storage locations
-    val playableLevels: LevelJsonStore = LevelJsonStore("resources/levels/playableLevels.json")
-    val savedLevels: LevelJsonStore = LevelJsonStore("resources/levels/savedLevels.json")
+    // Bundled playable levels are read from packaged resources; saved levels live in the user's home directory.
+    val playableLevels: LevelJsonStore = LevelJsonStore.bundled("levels/playableLevels.json")
+    var savedLevels: LevelJsonStore = LevelJsonStore.userDataStore()
 
     // default image used when no road-detection input is supplied
-    const val ROAD_DETECTION_DEFAULT_IMAGE_PATH = "resources/roadExamples/1source_2sinks.png"
+    const val ROAD_DETECTION_DEFAULT_IMAGE_PATH = "resources/roadExamples/road_with_curves.png"
+
+    // Index of the camera OpenCV should open. 0 usually selects the default webcam;
+    // with multiple connected cameras, 1, 2, ... can select another camera.
+    const val ROAD_DETECTION_CAMERA_INDEX = 0
+
+    // Number of initial camera frames to discard after opening the camera.
+    // This stabilizes exposure, autofocus and white balance before detection.
+    const val ROAD_DETECTION_CAMERA_WARMUP_FRAMES = 0
+
+    const val ROAD_DETECTION_CAMERA_WIDTH = 640.0
+    const val ROAD_DETECTION_CAMERA_HEIGHT = 480.0
 
     // real table size in centimeters; used to convert detected pixels into graph coordinates
     const val ROAD_DETECTION_TABLE_WIDTH_CM = 90.0

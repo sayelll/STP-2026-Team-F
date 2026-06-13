@@ -11,14 +11,16 @@ import korlibs.korge.view.align.centerXOnStage
 import korlibs.korge.view.container
 import korlibs.korge.view.position
 import korlibs.korge.view.roundRect
-import korlibs.korge.view.text
 import korlibs.math.geom.RectCorners
 import korlibs.math.geom.Size
 import kotlinx.coroutines.launch
 import model.Graph
 import model.Level
+import utils.AppLanguage
 import utils.Constants
+import utils.Strings
 import utils.UI
+import utils.localizedText
 import utils.renderButton
 
 // This screen comes up after saving a level successfully
@@ -53,7 +55,7 @@ class SettingsScene(
                     size = Size(width - 2 * Constants.SETTINGS_PADDING_X, UI.BUTTON_HEIGHT)
                     position(Constants.SETTINGS_PADDING_X, Constants.SETTINGS_PADDING_Y)
 
-                    text("Farbenblind Modus", Constants.SETTINGS_TEXT_SIZE, Colors.BLACK, alignment = TextAlignment.MIDDLE_LEFT) {
+                    localizedText({ Strings.colorBlindMode }, Constants.SETTINGS_TEXT_SIZE, Colors.BLACK, alignment = TextAlignment.MIDDLE_LEFT) {
                         position(0, UI.BUTTON_HEIGHT / 2 + 6)
                     }
 
@@ -68,12 +70,11 @@ class SettingsScene(
                         position(width - 2 * Constants.SETTINGS_PADDING_X - Constants.SETTINGS_COLORBLIND_BUTTON_WIDTH, 0)
 
                         // Button visual
-                        renderButton(Constants.SETTINGS_COLORBLIND_BUTTON_WIDTH, UI.BUTTON_HEIGHT, "")
-                        val text = text("", 20, alignment = TextAlignment.MIDDLE_CENTER) {
-                            x = Constants.SETTINGS_COLORBLIND_BUTTON_WIDTH / 2.0
-                            y = UI.BUTTON_HEIGHT / 2.0 + 2
-                        }
-                        text.text = if (UI.colorBlind) "Ausschalten" else "Anschalten"
+                        renderButton(
+                            Constants.SETTINGS_COLORBLIND_BUTTON_WIDTH,
+                            UI.BUTTON_HEIGHT,
+                            { if (UI.colorBlind) Strings.colorBlindDisable else Strings.colorBlindEnable }
+                        )
 
                         // Button logic
                         uiButton {
@@ -83,7 +84,6 @@ class SettingsScene(
                             }
                         }.clicked {
                             UI.colorBlind = !UI.colorBlind
-                            text.text = if (UI.colorBlind) "Ausschalten" else "Anschalten"
                         }
                     }
                 }
@@ -93,7 +93,7 @@ class SettingsScene(
                     size = Size(width - 2 * Constants.SETTINGS_PADDING_X, UI.BUTTON_HEIGHT)
                     position(Constants.SETTINGS_PADDING_X, Constants.SETTINGS_PADDING_Y + 3 * UI.BUTTON_HEIGHT)
 
-                    text("Wetterlage", Constants.SETTINGS_TEXT_SIZE, Colors.BLACK, alignment = TextAlignment.MIDDLE_LEFT) {
+                    localizedText({ Strings.weather }, Constants.SETTINGS_TEXT_SIZE, Colors.BLACK, alignment = TextAlignment.MIDDLE_LEFT) {
                         position(0, UI.BUTTON_HEIGHT / 2 + 6)
                     }
 
@@ -118,7 +118,11 @@ class SettingsScene(
                         position(width - 2 * Constants.SETTINGS_PADDING_X - Constants.SETTINGS_WEATHER_BUTTON_WIDTH, 0)
 
                         // Button visual
-                        sunButtonVisual = renderButton(Constants.SETTINGS_WEATHER_BUTTON_WIDTH, UI.BUTTON_HEIGHT, "Sonne")
+                        sunButtonVisual = renderButton(
+                            Constants.SETTINGS_WEATHER_BUTTON_WIDTH,
+                            UI.BUTTON_HEIGHT,
+                            { Strings.weatherSun }
+                        )
 
                         // Button logic
                         uiButton {
@@ -138,7 +142,11 @@ class SettingsScene(
                         position(width - 2 * Constants.SETTINGS_PADDING_X - 2 * Constants.SETTINGS_WEATHER_BUTTON_WIDTH - Constants.SETTINGS_BUTTON_DIST, 0)
 
                         // Button visual
-                        rainButtonVisual = renderButton(Constants.SETTINGS_WEATHER_BUTTON_WIDTH, UI.BUTTON_HEIGHT, "Regen")
+                        rainButtonVisual = renderButton(
+                            Constants.SETTINGS_WEATHER_BUTTON_WIDTH,
+                            UI.BUTTON_HEIGHT,
+                            { Strings.weatherRain }
+                        )
 
                         // Button logic
                         uiButton {
@@ -158,7 +166,11 @@ class SettingsScene(
                         position(width - 2 * Constants.SETTINGS_PADDING_X - 3 * Constants.SETTINGS_WEATHER_BUTTON_WIDTH - 2 * Constants.SETTINGS_BUTTON_DIST, 0)
 
                         // Button visual
-                        snowButtonVisual = renderButton(Constants.SETTINGS_WEATHER_BUTTON_WIDTH, UI.BUTTON_HEIGHT, "Schnee")
+                        snowButtonVisual = renderButton(
+                            Constants.SETTINGS_WEATHER_BUTTON_WIDTH,
+                            UI.BUTTON_HEIGHT,
+                            { Strings.weatherSnow }
+                        )
 
                         // Button logic
                         uiButton {
@@ -175,6 +187,149 @@ class SettingsScene(
                     updateWeatherButtonSelection()
 
                 }
+
+                // Language switch
+                uiContainer {
+                    size = Size(width - 2 * Constants.SETTINGS_PADDING_X, UI.BUTTON_HEIGHT)
+                    position(Constants.SETTINGS_PADDING_X, Constants.SETTINGS_PADDING_Y + 6 * UI.BUTTON_HEIGHT)
+
+                    localizedText({ Strings.language }, Constants.SETTINGS_TEXT_SIZE, Colors.BLACK, alignment = TextAlignment.MIDDLE_LEFT) {
+                        position(0, UI.BUTTON_HEIGHT / 2 + 6)
+                    }
+
+                    // Divider line
+                    roundRect(Size(width - 2 * Constants.SETTINGS_PADDING_X, Constants.SETTINGS_LINE_HEIGHT - 1), RectCorners(2), Colors.BLACK) {
+                        position(0, UI.BUTTON_HEIGHT + Constants.SETTINGS_PADDING_Y - Constants.SETTINGS_LINE_HEIGHT / 2)
+                    }
+
+                    var germanButtonVisual = container { }
+                    var englishButtonVisual = container { }
+
+                    fun updateLanguageButtonSelection() {
+                        germanButtonVisual.alpha = if (Strings.currentLanguage == AppLanguage.GERMAN) 0.5 else 1.0
+                        englishButtonVisual.alpha = if (Strings.currentLanguage == AppLanguage.ENGLISH) 0.5 else 1.0
+                    }
+
+                    // German
+                    uiContainer {
+                        size = Size(Constants.SETTINGS_WEATHER_BUTTON_WIDTH, UI.BUTTON_HEIGHT)
+                        position(width - 2 * Constants.SETTINGS_PADDING_X - Constants.SETTINGS_WEATHER_BUTTON_WIDTH, 0)
+
+                        // Button visual
+                        germanButtonVisual = renderButton(
+                            Constants.SETTINGS_WEATHER_BUTTON_WIDTH,
+                            UI.BUTTON_HEIGHT,
+                            { Strings.languageGerman }
+                        )
+
+                        // Button logic
+                        uiButton {
+                            size = parent!!.size
+                            if (UI.HIDE_BUTTONS) {
+                                this.alpha = 0.0
+                            }
+                        }.clicked {
+                            Strings.currentLanguage = AppLanguage.GERMAN
+                            updateLanguageButtonSelection()
+                        }
+                    }
+
+                    // English
+                    uiContainer {
+                        size = Size(Constants.SETTINGS_WEATHER_BUTTON_WIDTH, UI.BUTTON_HEIGHT)
+                        position(width - 2 * Constants.SETTINGS_PADDING_X - 2 * Constants.SETTINGS_WEATHER_BUTTON_WIDTH - Constants.SETTINGS_BUTTON_DIST, 0)
+
+                        // Button visual
+                        englishButtonVisual = renderButton(
+                            Constants.SETTINGS_WEATHER_BUTTON_WIDTH,
+                            UI.BUTTON_HEIGHT,
+                            { Strings.languageEnglish }
+                        )
+
+                        // Button logic
+                        uiButton {
+                            size = parent!!.size
+                            if (UI.HIDE_BUTTONS) {
+                                this.alpha = 0.0
+                            }
+                        }.clicked {
+                            Strings.currentLanguage = AppLanguage.ENGLISH
+                            updateLanguageButtonSelection()
+                        }
+                    }
+                    updateLanguageButtonSelection()
+
+                }
+
+                // Simulation speed clicker
+                uiContainer {
+                    size = Size(width - 2 * Constants.SETTINGS_PADDING_X, UI.BUTTON_HEIGHT)
+                    position(Constants.SETTINGS_PADDING_X, Constants.SETTINGS_PADDING_Y + 9 * UI.BUTTON_HEIGHT)
+
+                    localizedText({ Strings.simulationSpeed }, Constants.SETTINGS_TEXT_SIZE, Colors.BLACK, alignment = TextAlignment.MIDDLE_LEFT) {
+                        position(0, UI.BUTTON_HEIGHT / 2 + 6)
+                    }
+
+                    // Divider line
+                    roundRect(Size(width - 2 * Constants.SETTINGS_PADDING_X, Constants.SETTINGS_LINE_HEIGHT - 1), RectCorners(2), Colors.BLACK) {
+                        position(0, UI.BUTTON_HEIGHT + Constants.SETTINGS_PADDING_Y - Constants.SETTINGS_LINE_HEIGHT / 2)
+                    }
+
+                    val controlWidth = Constants.SETTINGS_COLORBLIND_BUTTON_WIDTH
+                    val adjustmentButtonWidth = 35.0
+                    val speedButtonSpacing = 5.0
+                    val valueWidth =
+                        controlWidth - 2 * adjustmentButtonWidth - 2 * speedButtonSpacing
+                    val controlX = width - 2 * Constants.SETTINGS_PADDING_X - controlWidth
+
+                    // Decrease button
+                    uiContainer {
+                        size = Size(adjustmentButtonWidth, UI.BUTTON_HEIGHT)
+                        position(controlX, 0)
+
+                        renderButton(adjustmentButtonWidth, UI.BUTTON_HEIGHT, { "-" })
+
+                        uiButton {
+                            size = parent!!.size
+                            if (UI.HIDE_BUTTONS) {
+                                this.alpha = 0.0
+                            }
+                        }.clicked {
+                            if (Constants.SIMULATION_SPEED > Constants.MIN_SIMULATION_SPEED) {
+                                Constants.SIMULATION_SPEED--
+                            }
+                        }
+                    }
+
+                    // Current speed
+                    renderButton(
+                        valueWidth,
+                        UI.BUTTON_HEIGHT,
+                        { "${Constants.SIMULATION_SPEED}x" }
+                    ).position(
+                        controlX + adjustmentButtonWidth + speedButtonSpacing,
+                        0
+                    )
+
+                    // Increase button
+                    uiContainer {
+                        size = Size(adjustmentButtonWidth, UI.BUTTON_HEIGHT)
+                        position(controlX + controlWidth - adjustmentButtonWidth, 0)
+
+                        renderButton(adjustmentButtonWidth, UI.BUTTON_HEIGHT, { "+" })
+
+                        uiButton {
+                            size = parent!!.size
+                            if (UI.HIDE_BUTTONS) {
+                                this.alpha = 0.0
+                            }
+                        }.clicked {
+                            if (Constants.SIMULATION_SPEED < Constants.MAX_SIMULATION_SPEED) {
+                                Constants.SIMULATION_SPEED++
+                            }
+                        }
+                    }
+                }
             }
 
             // Button to return to the saved levels view
@@ -184,7 +339,7 @@ class SettingsScene(
                 y = UI.Y_POS
 
                 // Button visual
-                renderButton(text = "Zurück zum Level")
+                renderButton(textProvider = { Strings.backToLevel })
 
                 // Button logic
                 uiButton {

@@ -23,15 +23,18 @@ import utils.Constants.GRAVITY
 import utils.Constants.INTERSECTION_APPROACH_DISTANCE_IN_METERS
 import utils.Constants.INTERSECTION_BRAKING_BUFFER_IN_METERS
 import utils.Constants.INTERSECTION_EXIT_DISTANCE_IN_METERS
-import utils.Constants.INTERSECTION_QUEUE_JOIN_DISTANCE_IN_METERS
 import utils.Constants.INTERSECTION_STOP_DISTANCE_IN_METERS
 import utils.Constants.MIN_FOLLOWING_DISTANCE_IN_METERS
 import utils.Constants.MIN_PROGRESS_PER_SECOND
 import utils.Constants.MOTORCYCLE_BRAKING_DECELERATION
 import utils.Constants.OCCUPIED_EDGE_WEIGHT
 import utils.Constants.POSITION_TOLERANCE_IN_METERS
+import utils.Constants.SIMULATION_SPEED
+import utils.Constants.SIMULATION_STEP_SECONDS
 import utils.Constants.TRUCK_BRAKING_DECELERATION
+import kotlin.math.abs
 import kotlin.math.min
+import kotlin.math.pow
 import kotlin.math.sqrt
 import kotlin.time.DurationUnit
 import utils.Constants.mu
@@ -69,21 +72,53 @@ class SimulationController(
     private val greyTruckBitmap: Bitmap? = null,
 
     private val onSimulationFinished: (SimpleSimulationResult) -> Unit = {}
-
 ) {
 
     private data class SourceSimulationState(
         val source: Source,
         val graphSource: Source,
         val pathsByColor: Map<String, List<Point>>,
-        var spawnTimer: Double,
         var spawnCount: Int,
-        val maxSpawnCount: Int,
-        val vehicleQueue: MutableList<VehicleType>
+        val vehicleQueue: MutableList<VehicleType>,
+        val nextSpawnTimeByType: MutableMap<VehicleType, Double>,
+        val blockedSinceByType: MutableMap<VehicleType, Double> = mutableMapOf()
+
+    )
+
+    private data class PointKey(
+        val x: Double,
+        val y: Double,
+        val elevation: Int
+    ) : Comparable<PointKey> {
+        override fun compareTo(other: PointKey): Int {
+            compareValuesBy(this, other, PointKey::elevation, PointKey::x, PointKey::y).let { result ->
+                if (result != 0) return result
+            }
+            return 0
+        }
+    }
+
+    private data class DirectedEdgeKey(
+        val start: PointKey,
+        val end: PointKey
+    )
+
+    private data class UndirectedEdgeKey(
+        val first: PointKey,
+        val second: PointKey
+    )
+    internal data class CurveKey(val previous: Point, val current: Point, val next: Point)
+
+    private data class CurveLimit(
+        val point: Point,
+        val distanceMeters: Double,
+        val speedLimitMetersPerSecond: Double
     )
 
     private val activeVehicles = mutableListOf<Vehicle>()
     private val vehicleViews = mutableMapOf<Vehicle, Container>()
+    private val curveRadiusByKey = mutableMapOf<CurveKey, Double>()
+    private val curveKeysByVehicleId = mutableMapOf<Int, List<CurveKey>>()
     private val renderer = VehicleRenderer(
         pixelsPerMeter,
         transform,
@@ -116,16 +151,23 @@ class SimulationController(
 
     private val sourceStates = mutableListOf<SourceSimulationState>()
 
-    private var simulationSpawnTimer = 0.0
     private var simulationElapsedTime = 0.0
+    private var simulationAccumulator = 0.0
+    private var simulationStepCount = 0L
 
     private var congestionOccurred = false
     private var deadlockOccurred = false
     private var totalVehiclesSpawned = 0
+    private var intersectionQueueJoinDistancesByType: Map<VehicleType, Double> = emptyMap()
 
+    companion object {
+        private const val INTERSECTION_QUEUE_JOIN_LOOKAHEAD_SECONDS = 1.0
+        private const val FREE_INTERSECTION_BRAKING_FACTOR = 1.1
+        private const val CURVE_LOOKAHEAD_BUFFER_IN_METERS = 20.0
+        private const val CURVE_AREA_EPSILON = 0.000001
+    }
     private val vehicleLastPositions = mutableMapOf<Int, Position>()
     private val vehicleStuckTimers = mutableMapOf<Int, Double>()
-
 
     /**
      * Initializes and starts the simulation loop.
@@ -138,10 +180,19 @@ class SimulationController(
     fun startSimulation() {
         // end the current simulation
         stopSimulation()
+        require(SIMULATION_SPEED > 0) {
+            "Simulation speed must be greater than zero."
+        }
+        require(SIMULATION_STEP_SECONDS.isFinite() && SIMULATION_STEP_SECONDS > 0.0) {
+            "Simulation step must be finite and greater than zero."
+        }
 
         val roadNetwork = level.getRoadNetwork()
 
         sourceStates.clear()
+        if (DEBUG_SIMULATION) {
+            printGraphDebugAnalysis(roadNetwork.getGraph() ?: visualGraph, roadNetwork)
+        }
         congestionOccurred = false
         deadlockOccurred = false
         totalVehiclesSpawned = 0
@@ -152,7 +203,6 @@ class SimulationController(
 
         configuredSources.forEach { source ->
             val graphSource = graphSourcesByLevelSource[source] ?: source
-
 
             val fallbackPathsByColor = source.getVehicleSpawnQueue()
                 .map { it.getColor() }
@@ -170,121 +220,142 @@ class SimulationController(
                     source = source,
                     graphSource = graphSource,
                     pathsByColor = pathsForSource,
-                    spawnTimer = 0.0,
                     spawnCount = 0,
-                    maxSpawnCount = source.getMaxSpawnCount(),
-                    vehicleQueue = source.getVehicleSpawnQueue().toMutableList()
+                    vehicleQueue = source.getVehicleSpawnQueue().toMutableList(),
+                    nextSpawnTimeByType = source.getVehicleSpawnQueue()
+                        .associateWith { 1.0 }
+                        .toMutableMap(),
+                    blockedSinceByType = mutableMapOf()
                 )
             )
         }
 
         // start the simulation
         updater = simulationLayer.addUpdater { dt ->
-            val dtSec = dt.toDouble(DurationUnit.SECONDS)
+            simulationAccumulator +=
+                dt.toDouble(DurationUnit.SECONDS) * SIMULATION_SPEED
 
-            simulationElapsedTime += dtSec
-            simulationSpawnTimer += dtSec
+            while (
+                updater != null &&
+                simulationAccumulator >= SIMULATION_STEP_SECONDS
+            ) {
+                simulationAccumulator -= SIMULATION_STEP_SECONDS
+                updateSimulation(SIMULATION_STEP_SECONDS)
+            }
+        }
+    }
 
-            // spawn vehicles, if timer is over
+    private fun updateSimulation(dtSec: Double) {
+        simulationStepCount++
+        simulationElapsedTime = simulationStepCount * dtSec
+
+        // spawn vehicles, if timer is over
+        run spawnBlock@{
             sourceStates.forEach { sourceState ->
-                sourceState.spawnTimer += dtSec
 
-                provideSimulationSpawnData(sourceState)?.let { (type, path) ->
+                if (sourceState.vehicleQueue.isEmpty()) return@forEach
+
+                val type = sourceState.vehicleQueue.first()
+
+                val nextAllowedTime =
+                    sourceState.nextSpawnTimeByType[type] ?: 0.0
+
+                if (simulationElapsedTime < nextAllowedTime) return@forEach
+
+                val path = findBestPathForSpawn(sourceState, type)
+                if (path.isEmpty()) return@forEach
+
+                val timeOk = simulationElapsedTime >= nextAllowedTime
+                val spaceOk = hasMinimumSpawnDistance(type, path)
+
+                if (timeOk && spaceOk) {
+
+                    // Reset Blocktimer
+                    sourceState.blockedSinceByType.remove(type)
+
+                    // SPAWN
                     val vehicle = Vehicle(
                         type = type,
                         currentPoint = path.first(),
                         color = type.getColor(),
                         id = nextVehicleId++,
-                        roadNetwork = roadNetwork,
+                        roadNetwork = level.getRoadNetwork(),
                         path = path.drop(1).toMutableList()
                     )
 
+                    assignCurveKeysToVehicle(vehicle, path)
                     activeVehicles.add(vehicle)
-                    roadNetwork.addVehicle(vehicle)
+                    level.getRoadNetwork().addVehicle(vehicle)
                     totalVehiclesSpawned++
 
                     vehicleViews[vehicle] =
                         renderer.run { simulationLayer.createVehicleView(vehicle) }
 
+                    sourceState.vehicleQueue.removeAt(0)
+                    sourceState.spawnCount++
+                    sourceState.source.setSpawnCount(sourceState.source.getSpawnCount()+1)
+                    sourceState.nextSpawnTimeByType[type] =
+                        simulationElapsedTime + type.getTimeDiff()
 
-                    if (DEBUG_SIMULATION) {
-                        println("${type.getName()} spawned with ID ${vehicle.getId()}. actice vehicles. ${activeVehicles.size}")
+                    return@spawnBlock
+                } else{
+                    val lastBlockedTime =
+                        sourceState.blockedSinceByType[type]
+
+                    val startTime = lastBlockedTime ?: simulationElapsedTime
+
+                    if (lastBlockedTime == null) {
+                        sourceState.blockedSinceByType[type] = simulationElapsedTime
                     }
 
+                    val blockedDuration =
+                        simulationElapsedTime - startTime
 
-                }
-            }
+                    if (blockedDuration >= DEADLOCK_THRESHOLD_SECONDS) {
+                        congestionOccurred = true
 
-            // check physical rules and street rules
-            val ruleLimits = applyRules(activeVehicles, dtSec)
-
-            val intersectionStopDistance =
-                metersToGraphDistance(INTERSECTION_STOP_DISTANCE_IN_METERS)
-
-            val intersectionExitDistance =
-                metersToGraphDistance(INTERSECTION_EXIT_DISTANCE_IN_METERS)
-
-            activeVehicles.toList().forEach { vehicle ->
-                vehicle.update(
-                    dtSec,
-                    ruleLimits.speedLimits[vehicle.getId()],
-                    simulationElapsedTime,
-                    intersectionStopDistance,
-                    intersectionExitDistance,
-                    ruleLimits.maxTravelDistances[vehicle.getId()],
-                    brakingDeceleration(vehicle)
-                )
-
-                // check, if sink is reached
-                if (vehicle.getPath().isEmpty()) {
-                    removeVehicle(vehicle)
-                } else {
-                    vehicleViews[vehicle]?.let { view ->
-                        renderer.updateView(view, vehicle)
+                        stopSimulation()
+                        return
                     }
                 }
             }
+        }
 
-            checkDeadlock(dtSec)
+        // check physical rules and street rules
+        val ruleLimits = applyRules(activeVehicles, dtSec)
 
-            if (isSimulationFinished()) {
-                stopSimulation()
+        val intersectionStopDistance =
+            metersToGraphDistance(INTERSECTION_STOP_DISTANCE_IN_METERS)
+
+        val intersectionExitDistance =
+            metersToGraphDistance(INTERSECTION_EXIT_DISTANCE_IN_METERS)
+
+        activeVehicles.toList().forEach { vehicle ->
+            vehicle.update(
+                dtSec,
+                ruleLimits.speedLimits[vehicle.getId()],
+                simulationElapsedTime,
+                intersectionStopDistance,
+                intersectionExitDistance,
+                ruleLimits.maxTravelDistances[vehicle.getId()],
+                brakingDeceleration(vehicle)
+            )
+
+            // check, if sink is reached
+            if (vehicle.getPath().isEmpty()) {
+                removeVehicle(vehicle)
+            } else {
+                vehicleViews[vehicle]?.let { view ->
+                    renderer.updateView(view, vehicle)
+                }
             }
         }
-    }
 
-    /**
-     * Checks whether a new vehicle can be spawned.
-     * Input: The source state.
-     * Output: The vehicle type and path, or null if spawning is not possible.
-     */
-    private fun provideSimulationSpawnData(
-        sourceState: SourceSimulationState
-    ): Pair<VehicleType, List<Point>>? {
-        val nextType = sourceState.vehicleQueue.firstOrNull() ?: return null
+        checkDeadlock(dtSec)
 
-        if (
-            sourceState.spawnTimer < sourceState.source.getSpawnRate() ||
-            sourceState.spawnCount >= sourceState.maxSpawnCount ||
-            sourceState.vehicleQueue.isEmpty()
-        ) {
-            return null
-        }
-
-        val nextPath = findBestPathForSpawn(sourceState, nextType)
-        if (nextPath.isEmpty()) return null
-
-        if (!hasMinimumSpawnDistance(nextType, nextPath)) {
-            congestionOccurred = true
+        if (isSimulationFinished()) {
             stopSimulation()
-            return null
         }
-
-        sourceState.spawnTimer = 0.0
-        sourceState.spawnCount++
-        sourceState.source.setSpawnCount(sourceState.spawnCount)
-
-        return sourceState.vehicleQueue.removeAt(0) to nextPath
     }
 
     /**
@@ -346,6 +417,76 @@ class SimulationController(
         }.toSet()
     }
 
+    private fun printGraphDebugAnalysis(graph: Graph, roadNetwork: model.RoadNetwork) {
+        val points = graph.getPoints()
+        val edges = graph.getEdges()
+        val intersections = points
+            .filter { roadNetwork.isIntersection(it) }
+            .sortedWith(compareBy<Point> { it.getElevation() }.thenBy { it.getX() }.thenBy { it.getY() })
+
+        println("Graph analysis: ${points.size} points, ${edges.size} edges")
+        println("Found ${intersections.size} intersections:")
+        intersections.forEachIndexed { index, intersection ->
+            println(
+                "  #${index + 1} ${formatPoint(intersection)} degree=${degreeOf(graph, intersection)}"
+            )
+        }
+
+        printDuplicateDirectedEdges(edges)
+        printDuplicateUndirectedEdges(edges)
+    }
+
+    private fun printDuplicateDirectedEdges(edges: List<model.Edge>) {
+        val duplicates = edges
+            .groupBy { DirectedEdgeKey(it.getStartPoint().toPointKey(), it.getEndPoint().toPointKey()) }
+            .filterValues { it.size > 1 }
+
+        println("Duplicate directed edge groups: ${duplicates.size}")
+        duplicates.forEach { (key, duplicateEdges) ->
+            println("  ${formatPointKey(key.start)} -> ${formatPointKey(key.end)} count=${duplicateEdges.size}")
+        }
+    }
+
+    private fun printDuplicateUndirectedEdges(edges: List<model.Edge>) {
+        val duplicates = edges
+            .groupBy { edge ->
+                val start = edge.getStartPoint().toPointKey()
+                val end = edge.getEndPoint().toPointKey()
+                if (start <= end) {
+                    UndirectedEdgeKey(start, end)
+                } else {
+                    UndirectedEdgeKey(end, start)
+                }
+            }
+            .filterValues { it.size > 1 }
+
+        println("Duplicate undirected edge groups: ${duplicates.size}")
+        duplicates.forEach { (key, duplicateEdges) ->
+            println("  ${formatPointKey(key.first)} <-> ${formatPointKey(key.second)} count=${duplicateEdges.size}")
+        }
+    }
+
+    private fun degreeOf(graph: Graph, point: Point): Int {
+        return graph.getEdges()
+            .count { it.getStartPoint() === point || it.getEndPoint() === point }
+    }
+
+    private fun Point.toPointKey(): PointKey {
+        return PointKey(getX(), getY(), getElevation())
+    }
+
+    private fun formatPoint(point: Point): String {
+        return formatPointKey(point.toPointKey())
+    }
+
+    private fun formatPointKey(point: PointKey): String {
+        return "(x=${formatDouble(point.x)}, y=${formatDouble(point.y)}, elevation=${point.elevation})"
+    }
+
+    private fun formatDouble(value: Double): String {
+        return "%.3f".format(value)
+    }
+
     // here all logical checks are applied to the vehicles one after the other.
     private data class RuleLimits(
         val speedLimits: Map<Int, Double>,
@@ -361,8 +502,6 @@ class SimulationController(
         activeVehicles: List<Vehicle>,
         dtSec: Double
     ): RuleLimits {
-        level.getRoadNetwork().resetIntersectionStates()
-
         val speedLimits =
             calculateFollowingSpeedLimits(activeVehicles, dtSec).toMutableMap()
 
@@ -375,6 +514,12 @@ class SimulationController(
         intersectionSpeedLimits.forEach { (vehicleId, intersectionLimit) ->
             speedLimits[vehicleId] =
                 min(speedLimits[vehicleId] ?: intersectionLimit, intersectionLimit)
+        }
+
+        val curveSpeedLimits = calculateCurveSpeedLimits(activeVehicles)
+        curveSpeedLimits.forEach { (vehicleId, curveLimit) ->
+            speedLimits[vehicleId] =
+                min(speedLimits[vehicleId] ?: curveLimit, curveLimit)
         }
 
         // TODO: checkRightBeforeLeftRules(activeVehicles)
@@ -433,6 +578,11 @@ class SimulationController(
                 return@forEach
             }
 
+            val availableStoppingDistance =
+                upcomingIntersection.distance - stopDistanceBeforeIntersection
+
+            val brakingDeceleration = brakingDeceleration(vehicle)
+
             if (
                 roadNetwork.canEnterIntersection(
                     vehicle,
@@ -441,21 +591,23 @@ class SimulationController(
                     simulationElapsedTime
                 )
             ) {
+                calculateIntersectionBrakingSpeedLimit(
+                    availableStoppingDistance,
+                    brakingDeceleration * FREE_INTERSECTION_BRAKING_FACTOR,
+                    stopAtIntersection = false
+                )?.let { freeIntersectionLimit ->
+                    speedLimits[vehicle.getId()] = freeIntersectionLimit
+                }
                 return@forEach
             }
 
-            val availableStoppingDistance =
-                upcomingIntersection.distance - stopDistanceBeforeIntersection
+            speedLimits[vehicle.getId()] = calculateIntersectionBrakingSpeedLimit(
+                availableStoppingDistance,
+                brakingDeceleration,
+                stopAtIntersection = true
+            ) ?: 0.0
 
-            val brakingDeceleration = brakingDeceleration(vehicle)
-
-            speedLimits[vehicle.getId()] = if (availableStoppingDistance <= 0.0) {
-                0.0
-            } else {
-                sqrt(2.0 * brakingDeceleration * availableStoppingDistance)
-            }
-
-            if (!isAtIntersectionQueueJoinDistance(availableStoppingDistance)) {
+            if (!isAtIntersectionQueueJoinDistance(vehicle.getType(), availableStoppingDistance)) {
                 return@forEach
             }
 
@@ -479,12 +631,32 @@ class SimulationController(
         return speedLimits
     }
 
+    private fun calculateIntersectionBrakingSpeedLimit(
+        availableStoppingDistance: Double,
+        brakingDeceleration: Double,
+        stopAtIntersection: Boolean
+    ): Double? {
+        if (brakingDeceleration <= 0.0) return null
+        if (availableStoppingDistance <= 0.0) {
+            return if (stopAtIntersection) 0.0 else null
+        }
+
+        return sqrt(2.0 * brakingDeceleration * availableStoppingDistance)
+    }
 
     private fun isAtIntersectionQueueJoinDistance(
+        type: VehicleType,
         availableStoppingDistance: Double
     ): Boolean {
-        return availableStoppingDistance <=
-            metersToGraphDistance(INTERSECTION_QUEUE_JOIN_DISTANCE_IN_METERS)
+        val queueJoinDistance = calculateIntersectionQueueJoinDistance(type)
+
+        return availableStoppingDistance <= queueJoinDistance
+    }
+
+
+    private fun calculateIntersectionQueueJoinDistance(type: VehicleType): Double {
+        val maxSpeedMetersPerSecond = type.getMaxSpeed() / 3.6
+        return metersToGraphDistance(maxSpeedMetersPerSecond * INTERSECTION_QUEUE_JOIN_LOOKAHEAD_SECONDS)
     }
 
     /**
@@ -602,6 +774,129 @@ class SimulationController(
                 val currentLimit = speedLimits[vehicleID]
                 speedLimits[vehicleID] = min(currentLimit ?: speedLimit, speedLimit)
             }
+        }
+
+        return speedLimits
+    }
+
+    internal fun curveRadius(previous: Point, current: Point, next: Point): Double? {
+        val a = previous.distanceTo(current)
+        val b = current.distanceTo(next)
+        val c = next.distanceTo(previous)
+        if (a <= 0.0 || b <= 0.0 || c <= 0.0) return null
+
+        val area = abs(
+            previous.getX() * (current.getY() - next.getY()) +
+                current.getX() * (next.getY() - previous.getY()) +
+                next.getX() * (previous.getY() - current.getY())
+        ) / 2.0
+        if (area < CURVE_AREA_EPSILON) return null
+
+        return (a * b * c) / (4.0 * area)
+    }
+
+    private fun cachedCurveRadius(previous: Point, current: Point, next: Point): Double? {
+        val key = CurveKey(previous, current, next)
+        curveRadiusByKey[key]?.let { return it }
+
+        val radius = curveRadius(previous, current, next) ?: return null
+        curveRadiusByKey[key] = radius
+        return radius
+    }
+
+    internal fun curveSpeedLimit(vehicle: Vehicle, radius: Double): Double {
+        if (radius <= 0.0) return 0.0
+
+        val vehicleMaximumSpeed = vehicle.getType().getMaxSpeed() / 3.6
+        return min(vehicleMaximumSpeed, sqrt(mu * GRAVITY * radius))
+    }
+
+    internal fun distanceAlongRouteToPoint(vehicle: Vehicle, targetPoint: Point): Double? {
+        if (targetPoint === vehicle.getCurrentPoint()) {
+            return if (vehicle.getCurrentPosition().distanceTo(targetPoint) <= metersToGraphDistance(POSITION_TOLERANCE_IN_METERS)) {
+                0.0
+            } else {
+                null
+            }
+        }
+
+        var traveledDistance = 0.0
+        var segmentStart = vehicle.getCurrentPosition()
+        vehicle.getPath().forEach { waypoint ->
+            traveledDistance += segmentStart.distanceTo(waypoint)
+            if (waypoint === targetPoint) {
+                return traveledDistance
+            }
+            segmentStart = waypoint.toPosition()
+        }
+
+        return null
+    }
+
+    internal fun curveKeysForRoute(route: List<Point>): List<CurveKey> {
+        if (route.size < 3) return emptyList()
+
+        return route.windowed(3)
+            .mapNotNull { (previous, current, next) ->
+                cachedCurveRadius(previous, current, next)?.let { CurveKey(previous, current, next) }
+            }
+    }
+
+    private fun assignCurveKeysToVehicle(vehicle: Vehicle, route: List<Point>) {
+        curveKeysByVehicleId[vehicle.getId()] = curveKeysForRoute(route)
+    }
+
+    internal fun hasCurveKeysForVehicle(vehicleId: Int): Boolean {
+        return curveKeysByVehicleId.containsKey(vehicleId)
+    }
+
+    internal fun curveKeyCountForVehicle(vehicleId: Int): Int {
+        return curveKeysByVehicleId[vehicleId]?.size ?: 0
+    }
+
+    private fun findUpcomingCurveLimits(vehicle: Vehicle): List<CurveLimit> {
+        val vehicleMaximumSpeed = vehicle.getType().getMaxSpeed() / 3.6
+
+        return curveKeysByVehicleId[vehicle.getId()]
+            .orEmpty()
+            .mapNotNull { key ->
+                val radiusGraphDistance = curveRadiusByKey[key] ?: return@mapNotNull null
+                val distanceGraph = distanceAlongRouteToPoint(vehicle, key.current) ?: return@mapNotNull null
+                val radiusMeters = graphDistanceToMeters(radiusGraphDistance)
+                val speedLimit = curveSpeedLimit(vehicle, radiusMeters)
+                if (speedLimit >= vehicleMaximumSpeed) return@mapNotNull null
+
+                CurveLimit(
+                    point = key.current,
+                    distanceMeters = graphDistanceToMeters(distanceGraph),
+                    speedLimitMetersPerSecond = speedLimit
+                )
+            }
+            .sortedBy { it.distanceMeters }
+    }
+
+    private fun calculateCurveSpeedLimits(activeVehicles: List<Vehicle>): Map<Int, Double> {
+        val speedLimits = mutableMapOf<Int, Double>()
+
+        activeVehicles.forEach { vehicle ->
+            val brakingDeceleration = brakingDeceleration(vehicle)
+            if (brakingDeceleration <= 0.0) return@forEach
+
+            val brakingDistance = vehicle.getCurrentSpeed().pow(2.0) / (2.0 * brakingDeceleration)
+            val lookaheadDistance = brakingDistance + CURVE_LOOKAHEAD_BUFFER_IN_METERS
+            val speedLimit = findUpcomingCurveLimits(vehicle)
+                .asSequence()
+                .filter { it.distanceMeters <= lookaheadDistance }
+                .map { curveLimit ->
+                    sqrt(
+                        curveLimit.speedLimitMetersPerSecond.pow(2.0) +
+                            2.0 * brakingDeceleration * curveLimit.distanceMeters
+                    )
+                }
+                .minOrNull()
+                ?: return@forEach
+
+            speedLimits[vehicle.getId()] = speedLimit
         }
 
         return speedLimits
@@ -778,35 +1073,34 @@ class SimulationController(
      * Input: The delta time.
      * Output: No return value.
      */
-    private fun checkDeadlock(dtSec: Double) {
-        for (vehicle in activeVehicles) {
-            val id = vehicle.getId()
-            val pos = vehicle.getCurrentPosition()
-            val last = vehicleLastPositions[id]
+    private fun checkDeadlock(dtSec: Double) {        for (vehicle in activeVehicles) {
+        val id = vehicle.getId()
+        val pos = vehicle.getCurrentPosition()
+        val last = vehicleLastPositions[id]
 
-            if (last != null) {
-                val dx = pos.x - last.x
-                val dy = pos.y - last.y
-                val moved = sqrt(dx * dx + dy * dy)
+        if (last != null) {
+            val dx = pos.x - last.x
+            val dy = pos.y - last.y
+            val moved = sqrt(dx * dx + dy * dy)
 
-                if (moved < MIN_PROGRESS_PER_SECOND * dtSec) {
-                    vehicleStuckTimers[id] =
-                        (vehicleStuckTimers[id] ?: 0.0) + dtSec
-                } else {
-                    vehicleStuckTimers[id] = 0.0
-                }
-
-                if (
-                    (vehicleStuckTimers[id] ?: 0.0) >=
-                    DEADLOCK_THRESHOLD_SECONDS
-                ) {
-                    deadlockOccurred = true
-                    stopSimulation()
-                    return
-                }
+            if (moved < MIN_PROGRESS_PER_SECOND * dtSec) {
+                vehicleStuckTimers[id] =
+                    (vehicleStuckTimers[id] ?: 0.0) + dtSec
+            } else {
+                vehicleStuckTimers[id] = 0.0
             }
-            vehicleLastPositions[id] = pos
+
+            if (
+                (vehicleStuckTimers[id] ?: 0.0) >=
+                DEADLOCK_THRESHOLD_SECONDS
+            ) {
+                deadlockOccurred = true
+                stopSimulation()
+                return
+            }
         }
+        vehicleLastPositions[id] = pos
+    }
     }
 
     // * calculates a vehicle's collision radius based on its type.
@@ -826,10 +1120,15 @@ class SimulationController(
         return transform.graphDistance(meters * pixelsPerMeter)
     }
 
+    internal fun graphDistanceToMeters(graphDistance: Double): Double {
+        val graphDistancePerMeter = metersToGraphDistance(1.0)
+        require(graphDistancePerMeter > 0.0) { "Graph distance scale must be positive." }
+        return graphDistance / graphDistancePerMeter
+    }
+
     private fun isSimulationFinished() =
         sourceStates.all { sourceState ->
-            sourceState.spawnCount >= sourceState.maxSpawnCount ||
-                sourceState.vehicleQueue.isEmpty()
+            sourceState.vehicleQueue.isEmpty()
         } && activeVehicles.isEmpty()
 
     /**
@@ -843,6 +1142,8 @@ class SimulationController(
         updater?.cancel()
         updater = null
         simulationElapsedTime = 0.0
+        simulationAccumulator = 0.0
+        simulationStepCount = 0L
 
         vehicleViews.values.forEach { it.removeFromParent() }
         vehicleViews.clear()
@@ -852,6 +1153,8 @@ class SimulationController(
         }
 
         activeVehicles.clear()
+        curveRadiusByKey.clear()
+        curveKeysByVehicleId.clear()
         level.getRoadNetwork().resetIntersectionStates()
 
         vehicleLastPositions.clear()
@@ -875,6 +1178,7 @@ class SimulationController(
      */
     fun removeVehicle(vehicle: Vehicle) {
         activeVehicles.remove(vehicle)
+        curveKeysByVehicleId.remove(vehicle.getId())
 
         if (DEBUG_SIMULATION) {
             println("Vehicle removed! ID: ${vehicle.getId()}. Remaining vehicles: ${activeVehicles.size}")

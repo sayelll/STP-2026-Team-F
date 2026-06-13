@@ -32,7 +32,7 @@ class VehicleLogicTest {
         val level = createTestLevel(graph, "Straight Edge Test")
 
         val vehicle = Vehicle(
-            type = testVehicleType(),
+            type = testVehicleType("blue"),
             currentPoint = start,
             color = "red",
             id = 10,
@@ -57,7 +57,7 @@ class VehicleLogicTest {
         val originalPoints = graph.getPoints().toList()
 
         val vehicle = Vehicle(
-            type = testVehicleType(),
+            type = testVehicleType("blue"),
             currentPoint = start,
             color = "red",
             id = 14,
@@ -78,7 +78,7 @@ class VehicleLogicTest {
         val level = createTestLevel(graph, "Diagonal Edge Test")
 
         val vehicle = Vehicle(
-            type = testVehicleType(),
+            type = testVehicleType("blue"),
             currentPoint = start,
             color = "red",
             id = 11,
@@ -102,7 +102,7 @@ class VehicleLogicTest {
         val level = createTestLevel(graph, "Waypoint Test")
 
         val vehicle = Vehicle(
-            type = testVehicleType(),
+            type = testVehicleType("blue"),
             currentPoint = start,
             color = "blue",
             id = 2,
@@ -124,7 +124,7 @@ class VehicleLogicTest {
         val level = createTestLevel(graph, "Multi Edge Distance Test")
 
         val vehicle = Vehicle(
-            type = testVehicleType(),
+            type = testVehicleType("blue"),
             currentPoint = start,
             color = "red",
             id = 12,
@@ -153,7 +153,7 @@ class VehicleLogicTest {
         val level = createTestLevel(graph, "No Path Test")
 
         val vehicle = Vehicle(
-            type = testVehicleType(speed = 50.0),
+            type = testVehicleType("blue"),
             currentPoint = start,
             color = "yellow",
             id = 4,
@@ -174,7 +174,7 @@ class VehicleLogicTest {
         val level = createTestLevel(graph, "Acceleration Test")
 
         val vehicle = Vehicle(
-            type = testVehicleType(speed = 36.0, acceleration = 2.0),
+            type = testVehicleType("blue"),
             currentPoint = start,
             color = "green",
             id = 5,
@@ -197,7 +197,7 @@ class VehicleLogicTest {
         val level = createTestLevel(graph, "Max Speed Test")
 
         val vehicle = Vehicle(
-            type = testVehicleType(speed = 36.0, acceleration = 100.0),
+            type = testVehicleType("blue"),
             currentPoint = start,
             color = "purple",
             id = 6,
@@ -219,7 +219,7 @@ class VehicleLogicTest {
         val level = createTestLevel(graph, "Temporary Speed Limit Test")
 
         val vehicle = Vehicle(
-            type = VehicleType.BLUECAR,
+            type = testType("blue"),
             currentPoint = start,
             color = "blue",
             id = 15,
@@ -248,7 +248,7 @@ class VehicleLogicTest {
         val level = createTestLevel(graph, "Explicit Braking Deceleration Test")
 
         val vehicle = Vehicle(
-            type = VehicleType.BLUECAR,
+            type = testType("blue"),
             currentPoint = start,
             color = "blue",
             id = 30,
@@ -278,7 +278,7 @@ class VehicleLogicTest {
         val level = createTestLevel(graph, "Default Braking Deceleration Test")
 
         val vehicle = Vehicle(
-            type = VehicleType.BLUECAR,
+            type = testType("blue"),
             currentPoint = start,
             color = "blue",
             id = 31,
@@ -302,7 +302,7 @@ class VehicleLogicTest {
         val level = createTestLevel(graph, "Friction Braking Test")
 
         val vehicle = Vehicle(
-            type = VehicleType.BLUECAR,
+            type = testType("blue"),
             currentPoint = start,
             color = "blue",
             id = 32,
@@ -330,7 +330,7 @@ class VehicleLogicTest {
         val level = createTestLevel(graph, "Angle Test")
 
         val vehicle = Vehicle(
-            type = testVehicleType(),
+            type = testVehicleType("blue"),
             currentPoint = start,
             color = "orange",
             id = 7,
@@ -347,15 +347,14 @@ class VehicleLogicTest {
     fun vehicleArrivingAtSinkIncrementsReceivedCountAndLeavesRoadNetwork() {
         val graph = Graph()
         val source = Source(
-            0.0, 0.0, 0, 0.0, 1.0, 0, 0,
-            vehicleSpawnQueue = mutableListOf<VehicleType>(),
-            graph = graph
+            0.0, 0.0, 0, graph,0.0, 0,
+            vehicleSpawnQueue = mutableListOf<VehicleType>()
         )
         val sink = Sink(10.0, 0.0, 0, "red", 0, graph)
         val level = Level(1, "Sink Arrival Test", listOf(sink), source)
 
         val vehicle = Vehicle(
-            type = testVehicleType(),
+            type = testVehicleType("blue"),
             currentPoint = source,
             color = "red",
             id = 8,
@@ -381,7 +380,7 @@ class VehicleLogicTest {
         val secondLevel = createTestLevel(secondGraph, "Second Network")
 
         val vehicle = Vehicle(
-            type = testVehicleType(),
+            type = testVehicleType("blue"),
             currentPoint = start,
             color = "white",
             id = 9,
@@ -401,7 +400,7 @@ class VehicleLogicTest {
         val point = Point(5.0, 6.0, 0, graph)
         val level = createTestLevel(graph, "Point Sync Test")
         val vehicle = Vehicle(
-            type = testVehicleType(),
+            type = testVehicleType("blue"),
             currentPoint = point,
             color = "black",
             id = 13,
@@ -519,7 +518,7 @@ class VehicleLogicTest {
         val roadNetwork = level.getRoadNetwork()
         val blockingVehicle = testVehicle(26, north, roadNetwork)
         val waitingVehicle = Vehicle(
-            type = testVehicleType(),
+            type = testVehicleType("blue"),
             currentPoint = west,
             color = "blue",
             id = 27,
@@ -555,7 +554,7 @@ class VehicleLogicTest {
         val level = createTestLevel(graph, "Intersection Exit Distance Test")
         val roadNetwork = level.getRoadNetwork()
         val crossingVehicle = Vehicle(
-            type = testVehicleType(),
+            type = testVehicleType("blue"),
             currentPoint = west,
             color = "blue",
             id = 28,
@@ -572,17 +571,69 @@ class VehicleLogicTest {
         assertTrue(crossingVehicle.getPath().contains(east))
         assertTrue(roadNetwork.requestIntersectionAccess(waitingVehicle, north, intersection, 100.0))
     }
+
+    @Test
+    fun vehicleReleasesEarlierIntersectionWhenItOccupiesMultipleCloseIntersections() {
+        val graph = Graph()
+        val west = Point(-1.0, 0.0, 0, graph)
+        val firstNorth = Point(0.0, -1.0, 0, graph)
+        val firstSouth = Point(0.0, 1.0, 0, graph)
+        val firstIntersection = Point(0.0, 0.0, 0, graph)
+        val secondNorth = Point(1.0, -1.0, 0, graph)
+        val secondSouth = Point(1.0, 1.0, 0, graph)
+        val secondIntersection = Point(1.0, 0.0, 0, graph)
+        val east = Point(10.0, 0.0, 0, graph)
+        listOf(
+            Edge(west, firstIntersection, 1.0, graph),
+            Edge(firstNorth, firstIntersection, 1.0, graph),
+            Edge(firstSouth, firstIntersection, 1.0, graph),
+            Edge(firstIntersection, secondIntersection, 1.0, graph),
+            Edge(secondNorth, secondIntersection, 1.0, graph),
+            Edge(secondSouth, secondIntersection, 1.0, graph),
+            Edge(secondIntersection, east, 9.0, graph)
+        ).forEach { graph.addEdge(it) }
+        val level = createTestLevel(graph, "Multiple Close Intersections Test")
+        val roadNetwork = level.getRoadNetwork()
+        val crossingVehicle = Vehicle(
+            type = testVehicleType("blue"),
+            currentPoint = west,
+            color = "blue",
+            id = 33,
+            roadNetwork = roadNetwork,
+            path = mutableListOf(firstIntersection, secondIntersection, east)
+        )
+        val waitingAtFirst = testVehicle(34, firstNorth, roadNetwork)
+        val waitingAtSecond = testVehicle(35, secondNorth, roadNetwork)
+
+        crossingVehicle.update(
+            dt = 1.0,
+            simulationTime = 0.0,
+            intersectionExitDistance = 0.5,
+            maxTravelDistance = 2.0
+        )
+
+        assertSame(secondIntersection, crossingVehicle.getCurrentPoint())
+        assertTrue(roadNetwork.requestIntersectionAccess(waitingAtFirst, firstNorth, firstIntersection, 1.0))
+        assertFalse(roadNetwork.requestIntersectionAccess(waitingAtSecond, secondNorth, secondIntersection, 1.0))
+    }
 }
 
-private fun testVehicleType(speed: Double = 36.0, acceleration: Double = 100.0): VehicleType {
-    return VehicleType.BLUECAR
+private fun testVehicleType(color:String): VehicleType {
+    return VehicleType(
+        "Car",
+        4.0,
+        color,
+        100.0,
+        10.0,
+        30.0,
+        1.0
+    )
 }
 
 private fun createTestLevel(graph: Graph, description: String): Level {
     val source = Source(
-        0.0, 0.0, 0, 0.0, 1.0, 0, 0,
-        vehicleSpawnQueue = mutableListOf<VehicleType>(),
-        graph = graph
+        0.0, 0.0, 0, graph,0.0, 0,
+        vehicleSpawnQueue = mutableListOf<VehicleType>()
     )
     val sink = Sink(20.0, 0.0, 0, "red", 0, graph)
     return Level(1, description, listOf(sink), source)
@@ -590,10 +641,21 @@ private fun createTestLevel(graph: Graph, description: String): Level {
 
 private fun testVehicle(id: Int, start: Point, roadNetwork: RoadNetwork): Vehicle {
     return Vehicle(
-        type = testVehicleType(),
+        type = testVehicleType("blue"),
         currentPoint = start,
         color = "blue",
         id = id,
         roadNetwork = roadNetwork
+    )
+}
+private fun testType(color: String): VehicleType{
+    return VehicleType(
+        "Car",
+        4.0,
+        color,
+        100.0,
+        10.0,
+        30.0,
+        1.0
     )
 }

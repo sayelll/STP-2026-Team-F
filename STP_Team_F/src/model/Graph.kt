@@ -810,4 +810,25 @@ class Graph(
         }
         return Pair(unconnectedSources, unreachableSinks)
     }
+
+    fun getOpenRoads(sources: List<Source>, sinks: List<Sink>, maxEndpointDistance: Double): List<Point> {
+        val endpointNeighbors = (sources + sinks)
+            .mapNotNull { endpoint ->
+                val nearest = findNearestGraphPointOrNull(endpoint)
+                if (nearest != null && nearest.distanceTo(endpoint) <= maxEndpointDistance) nearest
+                else null
+            }
+            .toSet()
+
+        return points
+            // filter special cases
+            .filter { it !is Source && it !is Sink }
+            .filter { it !in endpointNeighbors }
+            .filter { point -> !isIntersection(point) }
+            // filter endPoint: topology-based (degree <= 1) to avoid false positives
+            // from edge orientation when a sink/source is invalidly positioned
+            .filter { point ->
+                edges.count { it.getStartPoint() == point || it.getEndPoint() == point } <= 1
+            }
+    }
 }

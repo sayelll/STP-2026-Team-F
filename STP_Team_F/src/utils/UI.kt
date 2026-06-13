@@ -3,6 +3,8 @@ package utils
 import korlibs.image.color.Colors
 import korlibs.image.color.RGBA
 import korlibs.image.text.TextAlignment
+import korlibs.korge.view.Text
+import korlibs.korge.view.addUpdater
 import korlibs.korge.ui.uiContainer
 import korlibs.math.geom.Size
 import korlibs.korge.view.Container
@@ -89,7 +91,7 @@ fun RGBA.toLetter(): String {
  *
  * Arguments:
  * - width, height: size of the button
- * - text: takes a String and puts it as text in the middle of the button
+ * - textProvider: supplies the label shown in the middle of the button
  * - color: changes the color of the button, the alpha stays somewhat transparent though
  *
  * Returns:
@@ -98,7 +100,7 @@ fun RGBA.toLetter(): String {
 fun Container.renderButton(
     width: Double = UI.BUTTON_WIDTH,
     height: Double = UI.BUTTON_HEIGHT,
-    text: String = "",
+    textProvider: () -> String = { "" },
     color: RGBA = Colors.BLACK,) : Container {
 
     return uiContainer {
@@ -106,11 +108,33 @@ fun Container.renderButton(
             alpha = 0.4
         }
 
-        text(text, UI.BUTTON_TEXT_SIZE, Colors.WHITE, alignment = TextAlignment.MIDDLE_CENTER) {
+        localizedText(textProvider, UI.BUTTON_TEXT_SIZE, Colors.WHITE, alignment = TextAlignment.MIDDLE_CENTER) {
             x = width / 2.0
             y = height / 2.0 + 2
         }
     }
+}
+
+/**
+ * Renders text that automatically refreshes when the language setting changes.
+ */
+fun Container.localizedText(
+    textProvider: () -> String,
+    textSize: Number = UI.BUTTON_TEXT_SIZE,
+    color: RGBA = Colors.WHITE,
+    alignment: TextAlignment = TextAlignment.MIDDLE_CENTER,
+    init: Text.() -> Unit = {}
+): Text {
+    val label = text(textProvider(), textSize, color, alignment = alignment) {
+        init()
+    }
+    addUpdater {
+        val translated = textProvider()
+        if (label.text != translated) {
+            label.text = translated
+        }
+    }
+    return label
 }
 
 /**
@@ -213,7 +237,7 @@ private fun Container.renderSourceSymbolGray() {
 
 private fun Container.renderSymbol(
     directionDeg: Double,
-    color: String,
+    color: String
 ) {
     val rgbaColor = color.toRGBA()
     val letterText = rgbaColor.toLetter()

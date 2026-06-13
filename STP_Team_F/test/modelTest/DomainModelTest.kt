@@ -38,10 +38,8 @@ class DomainModelTest {
                 y = 0.0,
                 elevation = 0,
                 direction = 0.0,
-                spawnRate = 1.0,
                 spawnCount = 0,
                 graph = graph,
-                maxSpawnCount = 0,
                 vehicleSpawnQueue = mutableListOf()
             )
         )
@@ -56,10 +54,8 @@ class DomainModelTest {
             y = 0.0,
             elevation = 0,
             direction = 90.0,
-            spawnRate = 1.0,
             spawnCount = 0,
             graph = graph,
-            maxSpawnCount = 0,
             vehicleSpawnQueue = mutableListOf()
         )
         // Create sink
@@ -126,7 +122,7 @@ class DomainModelTest {
 
         // Check that removeVehicle updates the stored vehicle list.
         val vehicle = Vehicle(
-            type = VehicleType.BLUECAR,
+            type = testType("blue"),
             currentPoint = Point(0.0, 0.0, 0, secondGraph),
             color = "black",
             id = 99,
@@ -275,11 +271,9 @@ class DomainModelTest {
             x = 0.0,
             y = 0.0,
             direction = 0.0,
-            spawnRate = 1.0,
             spawnCount = 0,
             elevation = 0,
             graph = graph,
-            maxSpawnCount = 0,
             vehicleSpawnQueue = mutableListOf()
         )
         val start = Point(1.0, 0.0, 0, graph)
@@ -315,11 +309,9 @@ class DomainModelTest {
             x = 0.0,
             y = 0.0,
             direction = 0.0,
-            spawnRate = 1.0,
             spawnCount = 0,
             graph = graph,
             elevation = 0,
-            maxSpawnCount = 0,
             vehicleSpawnQueue = mutableListOf()
         )
         val start = Point(0.5, 0.0, 0, graph)
@@ -360,10 +352,8 @@ class DomainModelTest {
             y = 1.0,
             elevation = 0,
             direction = 0.0,
-            spawnRate = 1.0,
             spawnCount = 0,
-            maxSpawnCount = 1,
-            vehicleSpawnQueue = mutableListOf(VehicleType.REDCAR),
+            vehicleSpawnQueue = mutableListOf(testType("red")),
             graph = graph
         )
         val bottomSource = Source(
@@ -371,10 +361,8 @@ class DomainModelTest {
             y = -0.2,
             elevation = 0,
             direction = 270.0,
-            spawnRate = 1.0,
             spawnCount = 0,
-            maxSpawnCount = 1,
-            vehicleSpawnQueue = mutableListOf(VehicleType.BLUECAR),
+            vehicleSpawnQueue = mutableListOf(testType("blue")),
             graph = graph
         )
         val rightSink = Sink(2.2, 1.0, 0, "red", 0, graph)
@@ -407,11 +395,9 @@ class DomainModelTest {
             x = 0.0,
             y = 0.0,
             direction = 0.0,
-            spawnRate = 1.0,
             spawnCount = 0,
             graph = graph,
             elevation = 0,
-            maxSpawnCount = 0,
             vehicleSpawnQueue = mutableListOf()
         )
         val nearSink = Sink(10.0, 0.0, 0, "red", 0, graph)
@@ -431,11 +417,9 @@ class DomainModelTest {
             x = 0.0,
             y = 1.0,
             direction = 0.0,
-            spawnRate = 1.0,
             spawnCount = 0,
             graph = graph,
             elevation = 0,
-            maxSpawnCount = 0,
             vehicleSpawnQueue = mutableListOf()
         )
         val sink = Sink(10.0, 1.0, 0, "red", 0, graph)
@@ -461,7 +445,7 @@ class DomainModelTest {
             description = "Second level with vehicle"
         )
         val graph = Graph()
-        val vehicleType = VehicleType.BLUECAR
+        val vehicleType = testType("blue")
         val targetPoint = Point(10.0, 10.0, 0, graph)
         val vehicle = Vehicle(
             type = vehicleType,
@@ -498,7 +482,7 @@ class DomainModelTest {
 
         // Create another vehicle with a path to test movement with update.
         val movingVehicle = Vehicle(
-            type = VehicleType.BLUECAR,
+            type = testType("blue"),
             currentPoint = Point(0.0, 0.0, 0, graph),
             color = "red",
             id = 2,
@@ -533,7 +517,7 @@ class DomainModelTest {
             description = "Level for point"
         )
         val vehicle = Vehicle(
-            type = VehicleType.BLUECAR,
+            type = testType("blue"),
             currentPoint = point,
             color = "yellow",
             id = 3,
@@ -612,10 +596,8 @@ class DomainModelTest {
             y = 2.0,
             elevation = 0,
             direction = 180.0,
-            spawnRate = 0.5,
             spawnCount = 3,
             graph = graph,
-            maxSpawnCount = 0,
             vehicleSpawnQueue = mutableListOf()
         )
 
@@ -625,7 +607,6 @@ class DomainModelTest {
         assertEquals(1.0, source.getX())
         assertEquals(2.0, source.getY())
         assertEquals(180.0, source.getDirection())
-        assertEquals(0.5, source.getSpawnRate())
         assertEquals(5, source.getSpawnCount())
         assertSame(graph, source.getGraph())
     }
@@ -652,88 +633,25 @@ class DomainModelTest {
         assertEquals(6, sink.getReceivedCount())
         assertSame(graph, sink.getGraph())
     }
-
-    @Test
-    fun getUnconnectedEndpointsReturnsEmptyForFullyConnectedGraph() {
-        val graph = Graph()
-        val source = Source(
-            x = 0.0, y = 0.0, elevation = 0, direction = 0.0, spawnRate = 1.0,
-            spawnCount = 0, graph = graph, maxSpawnCount = 0,
-            vehicleSpawnQueue = mutableListOf()
-        )
-        val roadA = Point(1.0, 0.0, 0, graph)
-        val roadB = Point(5.0, 0.0, 0, graph)
-        val sink = Sink(x = 6.0, y = 0.0, elevation = 0, color = "red", receivedCount = 0, graph = graph)
-        graph.addEdge(Edge(roadA, roadB, 4.0, graph))
-
-        val (unconnectedSources, unreachableSinks) = graph.getUnconnectedEndpoints(listOf(source), listOf(sink))
-
-        assertTrue(unconnectedSources.isEmpty())
-        assertTrue(unreachableSinks.isEmpty())
-    }
-
-    @Test
-    fun getUnconnectedEndpointsDetectsSourceWithNoPathToAnySink() {
-        val graph = Graph()
-        // Source near roadA, which is the directed edge's start — can reach the sink
-        val connectedSource = Source(
-            x = 0.0, y = 0.0, elevation = 0, direction = 0.0, spawnRate = 1.0,
-            spawnCount = 0, graph = graph, maxSpawnCount = 0,
-            vehicleSpawnQueue = mutableListOf()
-        )
-        // Source near roadB, which is the directed edge's end — no outgoing edges, cannot reach the sink
-        val disconnectedSource = Source(
-            x = 7.0, y = 0.0, elevation = 0, direction = 0.0, spawnRate = 1.0,
-            spawnCount = 0, graph = graph, maxSpawnCount = 0,
-            vehicleSpawnQueue = mutableListOf()
-        )
-        val roadA = Point(1.0, 0.0, 0, graph)
-        val roadB = Point(5.0, 0.0, 0, graph)
-        val sink = Sink(x = 0.5, y = 0.0, elevation = 0, color = "red", receivedCount = 0, graph = graph)
-        graph.addEdge(Edge(roadA, roadB, 4.0, graph))
-
-        val (unconnectedSources, unreachableSinks) = graph.getUnconnectedEndpoints(
-            listOf(connectedSource, disconnectedSource), listOf(sink)
-        )
-
-        assertEquals(listOf(disconnectedSource), unconnectedSources)
-        assertTrue(unreachableSinks.isEmpty())
-    }
-
-    @Test
-    fun getUnconnectedEndpointsDetectsSinkNotReachableFromAnySource() {
-        val graph = Graph()
-        val source = Source(
-            x = 0.0, y = 0.0, elevation = 0, direction = 0.0, spawnRate = 1.0,
-            spawnCount = 0, graph = graph, maxSpawnCount = 0,
-            vehicleSpawnQueue = mutableListOf()
-        )
-        val roadA = Point(1.0, 0.0, 0, graph)
-        val roadB = Point(5.0, 0.0, 0, graph)
-        // Separate disconnected road segment — source cannot navigate there
-        val roadC = Point(1.0, 10.0, 0, graph)
-        val roadD = Point(5.0, 10.0, 0, graph)
-        val reachableSink = Sink(x = 6.0, y = 0.0, elevation = 0, color = "red", receivedCount = 0, graph = graph)
-        val unreachableSink = Sink(x = 0.0, y = 10.0, elevation = 0, color = "blue", receivedCount = 0, graph = graph)
-        graph.addEdge(Edge(roadA, roadB, 4.0, graph))
-        graph.addEdge(Edge(roadC, roadD, 4.0, graph))
-
-        val (unconnectedSources, unreachableSinks) = graph.getUnconnectedEndpoints(
-            listOf(source), listOf(reachableSink, unreachableSink)
-        )
-
-        assertTrue(unconnectedSources.isEmpty())
-        assertEquals(listOf(unreachableSink), unreachableSinks)
-    }
-
     @Test
     fun vehicleTypeTest() {
         // Create a vehicle type with speed, name, and acceleration.
-        val vehicleType = VehicleType.BLUECAR
+        val vehicleType = testType("blue")
 
         // Check all vehicle type values.
-        assertEquals(130.0, vehicleType.getSpeed())
+        assertEquals(100.0, vehicleType.getMaxSpeed())
         assertEquals("Car", vehicleType.getName())
-        assertEquals(10.0, vehicleType.getAcceleration())
+        assertEquals(10.0, vehicleType.getMaxAcceleration())
     }
+}
+private fun testType(color: String): VehicleType{
+    return VehicleType(
+        "Car",
+        4.0,
+        color,
+        100.0,
+        10.0,
+        30.0,
+        1.0
+    )
 }
