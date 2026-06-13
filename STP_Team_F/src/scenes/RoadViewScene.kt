@@ -29,6 +29,7 @@ import model.*
 import model.Point
 import service.CameraRoadDetectionService
 import service.RoadDetection
+import service.RoadDetectionController
 import service.drawGraphToBitmap
 import utils.Constants
 import service.startLevel
@@ -63,6 +64,9 @@ class RoadViewScene(
         val cameraRoadDetectionService = CameraRoadDetectionService(
             detector = RoadDetection(debugEnabled = false)
         )
+
+        val roadDetectionController= RoadDetectionController(cameraRoadDetectionService)
+
         var symbol = text("")
 
         val simulationResultText = text("", color = Colors.WHITE) {
@@ -108,6 +112,8 @@ class RoadViewScene(
             simulationResultText.visible = false
             roadDetectionStatusText.visible = false
         }
+
+        roadDetectionController.start(this) {graph -> reloadRoadNetwork(graph)}
 
         var warningEntries: List<Pair<RoadViewWarning, Int>> = emptyList()
         var warningOverlay: Container? = null
@@ -284,7 +290,7 @@ class RoadViewScene(
                     val maxEndpointAngleDifference = Constants.ROAD_VIEW_ENDPOINT_ALIGNMENT_MAX_ANGLE_DEGREES
 
                     graphSources.forEach { source ->
-                            if (!activeGraph.isEndpointCloseToRoadAndAligned(
+                        if (!activeGraph.isEndpointCloseToRoadAndAligned(
                                 endpoint = source,
                                 directionDegrees = source.getDirection(),
                                 maxDistance = maxEndpointDistance,
@@ -344,7 +350,7 @@ class RoadViewScene(
                         symbol.text = "+"
                         symbol.textSize = 40.0
 
-                        cameraRoadDetectionService.close()
+                        roadDetectionController.stop()
                         simulationRunning = true
                         simulationResultText.visible = false
                         simulationStartNotice(false)
@@ -385,7 +391,7 @@ class RoadViewScene(
                                 simulationRunning = false
 
                                 launch {
-                                    cameraRoadDetectionService.close()
+                                    roadDetectionController.stop()
                                     sceneContainer.changeTo {
                                         ResultScene(
                                             result = result,
@@ -416,7 +422,7 @@ class RoadViewScene(
                     if (UI.HIDE_BUTTONS) { this.alpha = 0.0 }
                 }.clicked {
                     launch {
-                        cameraRoadDetectionService.close()
+                        roadDetectionController.stop()
                         sceneContainer.changeTo { LevelOverviewScene(Constants.playableLevels.loadLevels(), true) }
                     }
                 }
@@ -436,7 +442,7 @@ class RoadViewScene(
                     if (UI.HIDE_BUTTONS) { this.alpha = 0.0 }
                 }.clicked {
                     launch {
-                        cameraRoadDetectionService.close()
+                        roadDetectionController.stop()
                         Constants.savedLevels.saveLevel(level)
                         sceneContainer.changeTo { LevelSavedNotificationScene() }
                     }
@@ -464,7 +470,7 @@ class RoadViewScene(
                     if (UI.HIDE_BUTTONS) { this.alpha = 0.0 }
                 }.clicked {
                     launch {
-                        cameraRoadDetectionService.close()
+                        roadDetectionController.stop()
                         val lvl = level     // Don't ask me why this is necessary. It just is.
                         sceneContainer.changeTo { SettingsScene(activeGraph, lvl) }
                     }
