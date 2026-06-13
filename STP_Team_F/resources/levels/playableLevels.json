@@ -40,7 +40,8 @@
         "points": [],
         "edges": []
       },
-      "vehicles": []
+      "vehicles": [],
+      "graphPath": "resources/graphs/level1Graph.json"
     }
   },
   {
