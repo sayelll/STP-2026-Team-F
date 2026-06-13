@@ -47,6 +47,7 @@ import utils.Constants.SOURCE_UI_VEHICLE_BUTTON_PLUS_X
 import utils.Constants.SOURCE_UI_VERTICAL_BAR_PADDING
 import utils.Constants.SOURCE_UI_VERTICAL_BAR_WIDTH
 import utils.Constants.SOURCE_UI_VERTICAL_BAR_X
+import utils.Constants.SOURCE_UI_WINDOW_MIN_DIST
 
 
 class SourceConfigService(val source: Source) : Container() {
@@ -86,7 +87,7 @@ class SourceConfigService(val source: Source) : Container() {
 
     init {
         visible = false
-        val positions = definePosition(source.getScreenX(), source.getScreenY())
+        val positions = definePosition(source)
         position(positions.first, positions.second)
 
         roundRect(Size2D(SOURCE_UI_WINDOW_WIDTH, SOURCE_UI_WINDOW_HEIGHT), RectCorners(8.0), Colors.WHITE) {
@@ -156,18 +157,37 @@ class SourceConfigService(val source: Source) : Container() {
         selected.mouseEnabled = newMouseEnabled
     }
 
-    private fun definePosition(posX: Double, posY: Double): Pair<Double, Double> {
-        val x = if (posX <= 350.0) {
-            posX
-        } else {
-            posX - 360.0
+    /**
+     * Calculates where the UI window should be positioned
+     *
+     * Input: [source] - the source the UI window belongs to
+     * Output: A pair consisting of (x, y) coordinates for the window position
+     */
+    private fun definePosition(source: Source): Pair<Double, Double> {
+        val posX = source.getScreenX()
+        val posY = source.getScreenY()
+
+        val maxX = (UI.WINDOW_WIDTH - SOURCE_UI_WINDOW_WIDTH).coerceAtLeast(0.0)
+        val maxY = (UI.WINDOW_HEIGHT - SOURCE_UI_WINDOW_HEIGHT).coerceAtLeast(0.0)
+
+        val x = when {
+            posX < 0.0 -> SOURCE_UI_WINDOW_MIN_DIST.coerceAtMost(maxX)
+            posX + SOURCE_UI_WINDOW_WIDTH > UI.WINDOW_WIDTH ->
+                (UI.WINDOW_WIDTH - SOURCE_UI_WINDOW_WIDTH - SOURCE_UI_WINDOW_MIN_DIST)
+                    .coerceIn(0.0, maxX)
+            else -> posX.coerceIn(0.0, maxX)
         }
 
-        val y: Double = if (posY <= 110.0) {
-            posY
-        } else {
-            posY - 120.0
+        val y = when {
+            posY - SOURCE_UI_WINDOW_HEIGHT >= 0.0 ->
+                (posY - SOURCE_UI_WINDOW_HEIGHT).coerceIn(0.0, maxY)
+            posY + SOURCE_UI_WINDOW_HEIGHT + SOURCE_UI_WINDOW_MIN_DIST <= UI.WINDOW_HEIGHT ->
+                (posY + SOURCE_UI_WINDOW_MIN_DIST).coerceIn(0.0, maxY)
+            else ->
+                (UI.WINDOW_HEIGHT - SOURCE_UI_WINDOW_HEIGHT - SOURCE_UI_WINDOW_MIN_DIST)
+                    .coerceIn(0.0, maxY)
         }
+
         return Pair(x, y)
     }
 }

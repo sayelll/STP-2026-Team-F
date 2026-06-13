@@ -150,6 +150,7 @@ object Constants {
     // SourceConfig layout constants
     const val SOURCE_UI_WINDOW_WIDTH = 700.0
     const val SOURCE_UI_WINDOW_HEIGHT = 180.0
+    const val SOURCE_UI_WINDOW_MIN_DIST = 20.0
     const val SOURCE_UI_TEXT_SIZE = 25.0
     const val SOURCE_UI_COLOR_BUTTON_OUTER_RADIUS = 15.0
     const val SOURCE_UI_COLOR_BUTTON_INNER_RADIUS = 13.0
