@@ -16,6 +16,7 @@ import utils.Constants.SOURCE_UI_WINDOW_WIDTH
 import utils.Constants.SOURCE_UI_WINDOW_HEIGHT
 import utils.Constants.SOURCE_UI_COLOR_BUTTON_OUTER_RADIUS
 import utils.Constants.SOURCE_UI_COLOR_BUTTON_INNER_RADIUS
+import utils.Constants.SOURCE_UI_COLOR_BUTTON_DISTANCE
 import utils.Constants.SOURCE_UI_COLOR_BUTTON_PADDING
 import utils.Constants.DEFAULT_CAR_LENGTH
 import utils.Constants.DEFAULT_CAR_MAX_SPEED
@@ -32,7 +33,9 @@ import utils.Constants.DEFAULT_TRUCK_MAX_SPEED
 import utils.Constants.DEFAULT_TRUCK_MAX_ACCELERATION
 import utils.Constants.DEFAULT_TRUCK_STARTING_SPEED
 import utils.Constants.DEFAULT_TRUCK_FREQUENCY
-
+import utils.Constants.SOURCE_UI_TEXT_SIZE
+import utils.Constants.SOURCE_UI_VEHICLE_BUTTON_MINUS_X
+import utils.Constants.SOURCE_UI_VEHICLE_BUTTON_PLUS_X
 
 
 class SourceConfigService(val source: Source) : Container() {
@@ -83,8 +86,8 @@ class SourceConfigService(val source: Source) : Container() {
         for((index, servicePair) in services.withIndex()) {
             val (service, colorString) = servicePair
             uiContainer {
-                x = SOURCE_UI_COLOR_BUTTON_PADDING / 4 + index * SOURCE_UI_COLOR_BUTTON_PADDING
-                y = SOURCE_UI_COLOR_BUTTON_PADDING / 4
+                x = SOURCE_UI_COLOR_BUTTON_PADDING + index * SOURCE_UI_COLOR_BUTTON_DISTANCE
+                y = SOURCE_UI_COLOR_BUTTON_PADDING
 
                 circle(SOURCE_UI_COLOR_BUTTON_OUTER_RADIUS, Colors.BLACK) {
                     onClick { toggleVisibility(service) }
@@ -115,13 +118,22 @@ class SourceConfigService(val source: Source) : Container() {
     // Hides all Source UI windows beside the input
     private fun toggleVisibility(selected: Container) {
         val newVisibility = !selected.visible
+        val newMouseEnabled = !selected.mouseEnabled
 
         redService.visible = false
+        redService.mouseEnabled = false
+
         blueService.visible = false
+        blueService.mouseEnabled = false
+
         yellowService.visible = false
+        yellowService.mouseEnabled = false
+
         greenService.visible = false
+        greenService.mouseEnabled = false
 
         selected.visible = newVisibility
+        selected.mouseEnabled = newMouseEnabled
     }
 
     private fun definePosition(posX: Double, posY: Double): Pair<Double, Double> {
@@ -145,20 +157,8 @@ fun Container.vehicleColorService(
     color: String
 ): Container {
 
-    var carRow: Container = uiContainer { }
-    var bikeRow: Container = uiContainer { }
-    var truckRow: Container = uiContainer { }
-
-    fun updateVisibility(row: Container) {
-        val newVal = !row.visible
-        carRow.visible = false
-        bikeRow.visible = false
-        truckRow.visible = false
-
-        row.visible = newVal
-    }
-
     return uiContainer {
+        visible = false
         val car =
             source.getVehicleSpawnQueue().find {
                 it.getName() == "Car" && it.getColor() == color } ?:
@@ -174,23 +174,28 @@ fun Container.vehicleColorService(
                 it.getName() == "Truck" && it.getColor() == color } ?:
             VehicleType("Truck", DEFAULT_TRUCK_LENGTH, color, DEFAULT_TRUCK_MAX_SPEED, DEFAULT_TRUCK_MAX_ACCELERATION, DEFAULT_TRUCK_STARTING_SPEED, DEFAULT_TRUCK_FREQUENCY)
 
-
-        carRow = createVehicleRow(car, source).apply {
-            y = 30.0
+        // Car
+        createVehicleRow(car, source).apply {
+            y = 60.0
             onClick {
-                updateVisibility(this)
+                //TODO: open extended parameter (and hide current)
+                //updateVisibility(this)
             }
         }
-        bikeRow = createVehicleRow(bike, source).apply {
-            y = 50.0
+        // Bike
+        createVehicleRow(bike, source).apply {
+            y = 100.0
             onClick {
-                updateVisibility(this)
+                //TODO: open extended parameter (and hide current)
+                //updateVisibility(this)
             }
         }
-        truckRow = createVehicleRow(truck, source).apply {
-            y = 70.0
+        // Truck
+        createVehicleRow(truck, source).apply {
+            y = 140.0
             onClick {
-                updateVisibility(this)
+                //TODO: open extended parameter (and hide current)
+                //updateVisibility(this)
             }
         }
     }
@@ -201,34 +206,69 @@ fun Container.createVehicleRow(
     source: Source,
 ) : Container {
     return uiContainer {
-        localizedText(
-            { ": ${source.getVehicleSpawnQueue().count { it == vehicleType }}" },
-            14,
-            Colors.BLACK,
-            alignment = TextAlignment.TOP_LEFT
-        )
-        val view: Container = createVehicleView(vehicleType)
-        addChild(view)
 
-        val plus = uiContainer {
-            renderCircleButton(text = "+")
-            x = 70.0
+        // Counter
+        val count = text(source.getVehicleSpawnQueue().count { it == vehicleType }.toString(), SOURCE_UI_TEXT_SIZE, Colors.BLACK) {
+            x = 60.0
         }
-        addChild(plus)
 
-        plus.onClick {
+        // Update counter visually
+        fun updateCount() {
+            count.text = source.getVehicleSpawnQueue().count { it == vehicleType }.toString()
+        }
+        updateCount()
+
+        // Vehicle
+        uiContainer {
+            val vehicleLength = vehicleType.getLength() * 6
+            val vehicleWidth = vehicleLength / 2
+            val color = vehicleType.getColor().toRGBA()
+
+            x = 30.0
+            y = 12.0
+
+            when (vehicleType.getName()) {
+                "Car" -> {
+                    solidRect(vehicleLength, vehicleWidth * 0.8, color).position(-vehicleLength / 2, -vehicleWidth * 0.4)
+                    solidRect(vehicleLength * 0.5, vehicleWidth * 0.7, Colors.BLACK.withAd(0.5)).position(-vehicleLength * 0.15, -vehicleWidth * 0.35)
+                }
+
+                "Bike" -> {
+                    val bikeWidth = vehicleWidth * 0.5
+                    solidRect(vehicleLength, bikeWidth, color).position(-vehicleLength / 2, -bikeWidth / 2)
+                    solidRect(vehicleLength * 0.2, bikeWidth * 0.8, Colors.DARKSLATEGRAY).position(0.0, -bikeWidth / 2.5)
+                }
+
+                "Truck" -> {
+                    solidRect(vehicleLength * 0.75, vehicleWidth, color).position(-vehicleLength / 2, -vehicleWidth / 2)
+                    solidRect(vehicleLength * 0.2, vehicleWidth * 0.9, Colors.DIMGRAY).position(vehicleLength / 4, -vehicleWidth * 0.45)
+                    solidRect(vehicleLength * 0.05, vehicleWidth * 0.8, Colors.LIGHTCYAN).position(vehicleLength * 0.4, -vehicleWidth * 0.4)
+                }
+            }
+            if (UI.colorBlind) {
+                text(color.toLetter(), 12, Colors.BLACK, alignment = TextAlignment.MIDDLE_RIGHT)
+            }
+        }
+
+        val radius = 13.0
+
+        // Plus button (add vehicle)
+        uiContainer(Size2D(2 * radius, 2 * radius)) {
+            renderCircleButton(radius, "+")
+            x = SOURCE_UI_VEHICLE_BUTTON_PLUS_X
+        }.onClick {
             source.addVehicle(vehicleType)
+            updateCount()
         }
 
-        val minus = uiContainer {
-            renderCircleButton(text = "-")
-            x = 85.0
-        }
-        addChild(minus)
-
-        minus.onClick {
-            source.removeVehicle(vehicleType)
-        }
+        // Minus button (remove vehicle)
+       uiContainer(Size2D(2 * radius, 2 * radius)) {
+            renderCircleButton(radius, "-")
+           x = SOURCE_UI_VEHICLE_BUTTON_MINUS_X
+       }.onClick {
+           source.removeVehicle(vehicleType)
+           updateCount()
+       }
     }
 }
 
@@ -335,37 +375,5 @@ private fun Container.createButton(label: String, x: Double, y: Double, size: Do
             color = Colors.BLACK
         }
         position(x, y)
-    }
-}
-
-
-
-fun Container.createVehicleView(type: VehicleType): Container {
-    val len = type.getLength() * 4.8
-    val width = len / 2
-    val color = if (UI.colorBlind) Colors.WHITE else type.getColor().toRGBA()
-
-    return container {
-        when (type.getName()) {
-            "Car" -> {
-                solidRect(len, width * 0.8, color).position(-len / 2, -width * 0.4)
-                solidRect(len * 0.5, width * 0.7, Colors.BLACK.withAd(0.5)).position(-len * 0.15, -width * 0.35)
-            }
-
-            "Bike" -> {
-                val bikeWidth = width * 0.3
-                solidRect(len, bikeWidth, color).position(-len / 2, -bikeWidth / 2)
-                solidRect(len * 0.2, bikeWidth * 0.8, Colors.DARKSLATEGRAY).position(0.0, -bikeWidth / 2.5)
-            }
-
-            "Truck" -> {
-                solidRect(len * 0.75, width, color).position(-len / 2, -width / 2)
-                solidRect(len * 0.2, width * 0.9, Colors.DIMGRAY).position(len / 4, -width * 0.45)
-                solidRect(len * 0.05, width * 0.8, Colors.LIGHTCYAN).position(len * 0.4, -width * 0.4)
-            }
-        }
-        if (UI.colorBlind) {
-            text(type.getColor().toRGBA().toLetter(), 12, Colors.BLACK, alignment = TextAlignment.MIDDLE_RIGHT)
-        }
     }
 }

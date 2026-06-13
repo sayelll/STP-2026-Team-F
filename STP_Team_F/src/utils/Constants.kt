@@ -150,11 +150,17 @@ object Constants {
     // SourceConfig layout constants
     const val SOURCE_UI_WINDOW_WIDTH = 450.0
     const val SOURCE_UI_WINDOW_HEIGHT = 180.0
+    const val SOURCE_UI_TEXT_SIZE = 25.0
     const val SOURCE_UI_COLOR_BUTTON_OUTER_RADIUS = 15.0
     const val SOURCE_UI_COLOR_BUTTON_INNER_RADIUS = 13.0
-    const val SOURCE_UI_COLOR_BUTTON_PADDING = SOURCE_UI_COLOR_BUTTON_OUTER_RADIUS * 2 + 20
+    const val SOURCE_UI_COLOR_BUTTON_DISTANCE = SOURCE_UI_COLOR_BUTTON_OUTER_RADIUS * 2 + 20
+    const val SOURCE_UI_COLOR_BUTTON_PADDING = SOURCE_UI_COLOR_BUTTON_DISTANCE / 4
+    const val SOURCE_UI_VEHICLE_BUTTON_MINUS_X = 90.0
+    const val SOURCE_UI_VEHICLE_BUTTON_PLUS_X = 140.0
 
-    // Settings layout constants
+
+
+        // Settings layout constants
     const val SETTINGS_BOX_WIDTH = 700.0
     const val SETTINGS_BOX_HEIGHT = 500.0
     const val SETTINGS_PADDING_X = 50.0

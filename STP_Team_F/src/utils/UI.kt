@@ -16,6 +16,7 @@ import korlibs.korge.view.solidRect
 import korlibs.korge.view.text
 import korlibs.math.geom.Angle
 import korlibs.math.geom.RectCorners
+import utils.Constants.SOURCE_UI_TEXT_SIZE
 
 // A collection of static values, used all around the utils.UI
 object UI {
@@ -117,7 +118,7 @@ fun Container.renderButton(
 }
 
 fun Container.renderCircleButton(
-    radius: Double = 8.0,
+    radius: Double = 13.0,
     text: String = "",
     color: RGBA = Colors.BLACK
 ) : Container {
@@ -126,12 +127,11 @@ fun Container.renderCircleButton(
             alpha = 0.4
         }
 
-        text(text, UI.BUTTON_TEXT_SIZE, Colors.WHITE, alignment = TextAlignment.MIDDLE_CENTER) {
-            x = radius / 2.0
-            y = radius / 2.0
+        text(text, SOURCE_UI_TEXT_SIZE, Colors.WHITE, alignment = TextAlignment.MIDDLE_CENTER) {
+            x = radius + 1.0
+            y = radius + 3.0
         }
     }
-
 }
 
 /**
