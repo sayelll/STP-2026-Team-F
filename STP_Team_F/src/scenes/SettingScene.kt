@@ -269,16 +269,15 @@ class SettingsScene(
                     }
 
                     // Divider line
-                    roundRect(Size(width - 2 * Constants.SETTINGS_PADDING_X, Constants.SETTINGS_LINE_HEIGHT - 1), RectCorners(2), Colors.BLACK) {
+                    roundRect(Size(Constants.SETTINGS_BOX_WIDTH - 2 * Constants.SETTINGS_PADDING_X, Constants.SETTINGS_LINE_HEIGHT - 1), RectCorners(2), Colors.BLACK) {
                         position(0, UI.BUTTON_HEIGHT + Constants.SETTINGS_PADDING_Y - Constants.SETTINGS_LINE_HEIGHT / 2)
                     }
 
-                    val controlWidth = Constants.SETTINGS_COLORBLIND_BUTTON_WIDTH
+                    val controlWidth = Constants.SETTINGS_BUTTON_WIDTH
                     val adjustmentButtonWidth = 35.0
                     val speedButtonSpacing = 5.0
-                    val valueWidth =
-                        controlWidth - 2 * adjustmentButtonWidth - 2 * speedButtonSpacing
-                    val controlX = width - 2 * Constants.SETTINGS_PADDING_X - controlWidth
+                    val valueWidth = controlWidth - 2 * adjustmentButtonWidth - 2 * speedButtonSpacing
+                    val controlX = Constants.SETTINGS_BOX_WIDTH - 2 * Constants.SETTINGS_PADDING_X - Constants.SETTINGS_BUTTON_WIDTH
 
                     // Decrease button
                     uiContainer {

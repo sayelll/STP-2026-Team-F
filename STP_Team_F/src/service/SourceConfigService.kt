@@ -34,6 +34,7 @@ import utils.Constants.DEFAULT_TRUCK_MAX_SPEED
 import utils.Constants.DEFAULT_TRUCK_MAX_ACCELERATION
 import utils.Constants.DEFAULT_TRUCK_STARTING_SPEED
 import utils.Constants.DEFAULT_TRUCK_FREQUENCY
+import utils.Constants.SOURCE_UI_BUTTON_ALPHA
 import utils.Constants.SOURCE_UI_BUTTON_DIST_X
 import utils.Constants.SOURCE_UI_COUNTER_X
 import utils.Constants.SOURCE_UI_PARAMETER_BUTTON_Y_PADDING
@@ -47,6 +48,7 @@ import utils.Constants.SOURCE_UI_VEHICLE_BUTTON_PLUS_X
 import utils.Constants.SOURCE_UI_VERTICAL_BAR_PADDING
 import utils.Constants.SOURCE_UI_VERTICAL_BAR_WIDTH
 import utils.Constants.SOURCE_UI_VERTICAL_BAR_X
+import utils.Constants.SOURCE_UI_WINDOW_ALPHA
 import utils.Constants.SOURCE_UI_WINDOW_MIN_DIST
 
 
@@ -91,7 +93,7 @@ class SourceConfigService(val source: Source) : Container() {
         position(positions.first, positions.second)
 
         roundRect(Size2D(SOURCE_UI_WINDOW_WIDTH, SOURCE_UI_WINDOW_HEIGHT), RectCorners(8.0), Colors.WHITE) {
-            alpha = 0.4
+            alpha = SOURCE_UI_WINDOW_ALPHA
         }
 
         // Color bar at the top of the window that holds all of the vehicle color options
@@ -241,7 +243,7 @@ private fun Container.vehicleColorService(
                     x = SOURCE_UI_COLOR_BUTTON_PADDING
                     val width = 45.0
                     val height = 2 * SOURCE_UI_COLOR_BUTTON_INNER_RADIUS
-                    renderButton(width, height)
+                    renderButton(width, height, alphaVal = SOURCE_UI_BUTTON_ALPHA)
                     val button = uiButton("", Size2D(width, height))
                         .clicked {
 

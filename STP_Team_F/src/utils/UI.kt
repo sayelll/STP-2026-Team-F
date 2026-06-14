@@ -16,6 +16,7 @@ import korlibs.korge.view.solidRect
 import korlibs.korge.view.text
 import korlibs.math.geom.Angle
 import korlibs.math.geom.RectCorners
+import utils.Constants.SOURCE_UI_BUTTON_ALPHA
 import utils.Constants.SOURCE_UI_TEXT_SIZE
 
 // A collection of static values, used all around the utils.UI
@@ -31,6 +32,7 @@ object UI {
     const val BUTTON_WIDTH = 240.0                                  // Width of the standard buttons
     val DEFAULT_BUTTON_SIZE = Size(BUTTON_WIDTH, BUTTON_HEIGHT)     // Size of the default buttons used in all scenes
     const val BUTTON_TEXT_SIZE = 18
+    const val BUTTON_ALPHA = 0.4
     const val Y_POS = 555.0                                         // Position of all buttons on the y-Axis
 
     var colorBlind = false
@@ -103,11 +105,12 @@ fun Container.renderButton(
     width: Double = UI.BUTTON_WIDTH,
     height: Double = UI.BUTTON_HEIGHT,
     textProvider: () -> String = { "" },
-    color: RGBA = Colors.BLACK
+    color: RGBA = Colors.BLACK,
+    alphaVal: Double = UI.BUTTON_ALPHA
 ) : Container {
     return uiContainer {
         roundRect(Size(width, height), RectCorners(15), color) {
-            alpha = 0.4
+            alpha = alphaVal
         }
 
         localizedText(textProvider, UI.BUTTON_TEXT_SIZE, Colors.WHITE, alignment = TextAlignment.MIDDLE_CENTER) {
@@ -124,7 +127,7 @@ fun Container.renderCircleButton(
 ) : Container {
     return uiContainer {
         circle(radius, color) {
-            alpha = 0.4
+            alpha = SOURCE_UI_BUTTON_ALPHA
         }
 
         text(text, SOURCE_UI_TEXT_SIZE, Colors.WHITE, alignment = TextAlignment.MIDDLE_CENTER) {
