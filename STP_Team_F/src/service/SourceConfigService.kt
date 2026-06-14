@@ -7,7 +7,6 @@ import korlibs.korge.ui.clicked
 import korlibs.korge.ui.uiButton
 import korlibs.korge.ui.uiContainer
 import korlibs.korge.view.*
-import korlibs.korge.view.align.centerOn
 import korlibs.math.geom.RectCorners
 import korlibs.math.geom.Size2D
 import model.Source
@@ -36,6 +35,7 @@ import utils.Constants.DEFAULT_TRUCK_MAX_ACCELERATION
 import utils.Constants.DEFAULT_TRUCK_STARTING_SPEED
 import utils.Constants.DEFAULT_TRUCK_FREQUENCY
 import utils.Constants.SOURCE_UI_BUTTON_DIST_X
+import utils.Constants.SOURCE_UI_COUNTER_X
 import utils.Constants.SOURCE_UI_PARAMETER_BUTTON_Y_PADDING
 import utils.Constants.SOURCE_UI_PARAMETER_START_X
 import utils.Constants.SOURCE_UI_PARAMETER_TEXT_LENGTH
@@ -97,6 +97,7 @@ class SourceConfigService(val source: Source) : Container() {
         // Color bar at the top of the window that holds all of the vehicle color options
         for((index, servicePair) in services.withIndex()) {
             val (service, colorString) = servicePair
+            // Colored button
             uiContainer {
                 x = SOURCE_UI_COLOR_BUTTON_PADDING + index * SOURCE_UI_COLOR_BUTTON_DISTANCE
                 y = SOURCE_UI_COLOR_BUTTON_PADDING
@@ -106,8 +107,11 @@ class SourceConfigService(val source: Source) : Container() {
                 }
                 circle(SOURCE_UI_COLOR_BUTTON_INNER_RADIUS) {
                     if(UI.colorBlind) {
-                        val label = text(colorString.toRGBA().toLetter(), 12, Colors.BLACK, alignment = TextAlignment.MIDDLE_CENTER)
-                        label.centerOn(this)
+                        text(colorString.toRGBA().toLetter(), SOURCE_UI_TEXT_SIZE, Colors.BLACK, alignment = TextAlignment.MIDDLE_CENTER) {
+                            x = SOURCE_UI_COLOR_BUTTON_OUTER_RADIUS - 1.5
+                            y = SOURCE_UI_COLOR_BUTTON_OUTER_RADIUS
+                        }
+
                     }
 
                     var color = when(service) {
@@ -306,7 +310,7 @@ private fun Container.createVehicleRow(
 
         // Counter
         val count = text(source.getVehicleSpawnQueue().count { it == vehicleType }.toString(), SOURCE_UI_TEXT_SIZE, Colors.BLACK) {
-            x = 65.0
+            x = SOURCE_UI_COUNTER_X
         }
 
         // Update counter visually
