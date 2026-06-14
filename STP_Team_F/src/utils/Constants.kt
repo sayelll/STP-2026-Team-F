@@ -11,6 +11,29 @@ object Constants {
     const val DEADLOCK_THRESHOLD_SECONDS = 5.0
     const val MIN_PROGRESS_PER_SECOND = 0.5
 
+    // Default VehicleType values
+        // Car
+    const val DEFAULT_CAR_LENGTH = 4.0
+    const val DEFAULT_CAR_MAX_SPEED = 130.0
+    const val DEFAULT_CAR_MAX_ACCELERATION = 15.0
+    const val DEFAULT_CAR_STARTING_SPEED = 70.0
+    const val DEFAULT_CAR_FREQUENCY = 1.0
+
+        // Bike
+    const val DEFAULT_BIKE_LENGTH = 2.0
+    const val DEFAULT_BIKE_MAX_SPEED = 110.0
+    const val DEFAULT_BIKE_MAX_ACCELERATION = 30.0
+    const val DEFAULT_BIKE_STARTING_SPEED = 80.0
+    const val DEFAULT_BIKE_FREQUENCY = 1.0
+
+        // Truck
+    const val DEFAULT_TRUCK_LENGTH = 8.0
+    const val DEFAULT_TRUCK_MAX_SPEED = 80.0
+    const val DEFAULT_TRUCK_MAX_ACCELERATION = 8.0
+    const val DEFAULT_TRUCK_STARTING_SPEED = 50.0
+    const val DEFAULT_TRUCK_FREQUENCY = 1.0
+
+
     // vehicle following distances and tolerances
     const val MIN_FOLLOWING_DISTANCE_IN_METERS = 2.0
     const val POSITION_TOLERANCE_IN_METERS = 0.01
@@ -20,7 +43,6 @@ object Constants {
     const val INTERSECTION_STOP_DISTANCE_IN_METERS = 7.5
     const val INTERSECTION_EXIT_DISTANCE_IN_METERS = 4.0
     const val INTERSECTION_BRAKING_BUFFER_IN_METERS = 20.0
-    const val INTERSECTION_QUEUE_JOIN_DISTANCE_IN_METERS = 5.0
 
     // debug option
     const val DEBUG_SIMULATION = false
@@ -131,13 +153,39 @@ object Constants {
     const val ROAD_VIEW_ENDPOINT_ALIGNMENT_MAX_ANGLE_DEGREES = 45.0
     const val ROAD_VIEW_SIMULATION_PIXELS_PER_METER = 4.8
 
+    // SourceConfig layout constants
+    const val SOURCE_UI_WINDOW_WIDTH = 700.0
+    const val SOURCE_UI_WINDOW_HEIGHT = 180.0
+    const val SOURCE_UI_WINDOW_MIN_DIST = 35.0
+    const val SOURCE_UI_TEXT_SIZE = 25.0
+    const val SOURCE_UI_COLOR_BUTTON_OUTER_RADIUS = 15.0
+    const val SOURCE_UI_COLOR_BUTTON_INNER_RADIUS = 13.0
+    const val SOURCE_UI_COLOR_BUTTON_DISTANCE = SOURCE_UI_COLOR_BUTTON_OUTER_RADIUS * 2 + 20
+    const val SOURCE_UI_COLOR_BUTTON_PADDING = SOURCE_UI_COLOR_BUTTON_DISTANCE / 4
+    const val SOURCE_UI_VERTICAL_BAR_X = 210.0
+    const val SOURCE_UI_VERTICAL_BAR_PADDING = 10.0
+    const val SOURCE_UI_VERTICAL_BAR_WIDTH = 3.0
+    const val SOURCE_UI_COUNTER_X = 80.0
+    const val SOURCE_UI_BUTTON_DIST_X = 50.0
+    const val SOURCE_UI_BUTTON_ALPHA = 0.8
+    const val SOURCE_UI_WINDOW_ALPHA = 0.4
+    const val SOURCE_UI_VEHICLE_BUTTON_MINUS_X = 115.0
+    const val SOURCE_UI_VEHICLE_BUTTON_PLUS_X = SOURCE_UI_VEHICLE_BUTTON_MINUS_X + SOURCE_UI_BUTTON_DIST_X
+    const val SOURCE_UI_PARAMETER_START_X = SOURCE_UI_VERTICAL_BAR_X + 20.0
+    const val SOURCE_UI_PARAMETER_Y_PADDING = 34.0
+    const val SOURCE_UI_PARAMETER_BUTTON_Y_PADDING = 18.0
+    const val SOURCE_UI_PARAMETER_Y_DIST = 40.0
+    const val SOURCE_UI_PARAMETER_TEXT_LENGTH = 380.0
+
+
     // Settings layout constants
+    const val SETTINGS_BOX_WIDTH = 700.0
+    const val SETTINGS_BOX_HEIGHT = 500.0
     const val SETTINGS_PADDING_X = 50.0
-    const val SETTINGS_PADDING_Y = 30.0
+    const val SETTINGS_PADDING_Y = 25.0
     const val SETTINGS_TEXT_SIZE = 26.0
     const val SETTINGS_LINE_HEIGHT = 4.0
-    const val SETTINGS_COLORBLIND_BUTTON_WIDTH = UI.BUTTON_WIDTH / 1.5
-    const val SETTINGS_WEATHER_BUTTON_WIDTH = UI.BUTTON_WIDTH / 3
+    const val SETTINGS_BUTTON_WIDTH = UI.BUTTON_WIDTH / 2
     const val SETTINGS_BUTTON_DIST = 15.0
 
     // Friction coefficient named mu to stay consistent with mechanics

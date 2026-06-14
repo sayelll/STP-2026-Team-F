@@ -37,6 +37,10 @@ import service.sinkDirectionDegrees
 import service.refreshConnectionWarnings
 import kotlin.collections.zipWithNext
 
+private fun Graph.hasRoads(): Boolean  {
+    return getEdges().isNotEmpty()
+}
+
 // This is the main screen where the building phase and simulation will take place
 class RoadViewScene(
     private var graph : Graph? = null,
@@ -100,8 +104,17 @@ class RoadViewScene(
 
 
         // Starts graph logic, including drawing sinks, sources and the graph
-        val initialGraph = graph ?: level.getRoadNetwork().getGraph() ?: Graph()
-
+        // First attempt: use the graph passed directly to RoadViewScene.
+        val initialGraph = graph
+        // If not : Take the graph from the level, but only if it has roads/edges.
+            ?: level.getRoadNetwork().getGraph()?.takeIf { it.hasRoads() }
+            // if not, Create an empty graph.
+            ?: Graph()
+        // This is important for saving later. The scene itself also stores this graph.
+        if (initialGraph.hasRoads()) {
+            level.attachGraph(initialGraph)
+            this@RoadViewScene.graph = initialGraph
+        }
         val graphVals = startLevel(level, initialGraph, vehicleBitmaps)
         val transform = graphVals.transform
         var activeGraph = graphVals.graph
@@ -111,8 +124,6 @@ class RoadViewScene(
         val drawContainers = graphVals.conts
         val warningLayer = graphVals.warningLayer
         val roadNetworkLayer = graphVals.roadNetworkLayer
-
-
         val levelSources = level.getSources()
 
         val xDist = Constants.ROAD_VIEW_EDGE_DISTANCE            // Distance from the edges of the screen on the x-Axis
