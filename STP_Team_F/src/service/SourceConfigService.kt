@@ -253,33 +253,24 @@ private fun Container.vehicleColorService(
                         when (typeName) {
                             "Car" -> {
                                 carContainer.visible = true
-                                carContainer.mouseEnabled = true
 
                                 bikeContainer.visible = false
-                                bikeContainer.mouseEnabled = false
 
                                 truckContainer.visible = false
-                                truckContainer.mouseEnabled = false
                             }
                             "Bike" -> {
                                 carContainer.visible = false
-                                carContainer.mouseEnabled = false
 
                                 bikeContainer.visible = true
-                                bikeContainer.mouseEnabled = true
 
                                 truckContainer.visible = false
-                                truckContainer.mouseEnabled = false
                             }
                             else -> {
                                 carContainer.visible = false
-                                carContainer.mouseEnabled = false
 
                                 bikeContainer.visible = false
-                                bikeContainer.mouseEnabled = false
 
                                 truckContainer.visible = true
-                                truckContainer.mouseEnabled = true
                             }
                         }
                     }
