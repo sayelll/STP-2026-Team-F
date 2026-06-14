@@ -96,12 +96,13 @@ class SourceConfigService(
     )
 
     init {
+
         visible = false
         val positions = definePosition(source)
         position(positions.first, positions.second)
 
         roundRect(Size2D(SOURCE_UI_WINDOW_WIDTH, SOURCE_UI_WINDOW_HEIGHT), RectCorners(8.0), Colors.WHITE) {
-            alpha = SOURCE_UI_WINDOW_ALPHA
+            alpha = 1.0
         }
 
         // Color bar at the top of the window that holds all of the vehicle color options
@@ -147,12 +148,16 @@ class SourceConfigService(
         ) {
             position(SOURCE_UI_VERTICAL_BAR_X, SOURCE_UI_VERTICAL_BAR_PADDING)
         }
+
+        addChild(redService)
+        addChild(blueService)
+        addChild(yellowService)
+        addChild(greenService)
     }
 
     // Hides all Source UI windows beside the input
     private fun toggleVisibility(selected: Container) {
         val newVisibility = !selected.visible
-        val newMouseEnabled = !selected.mouseEnabled
 
         redService.visible = false
         redService.mouseEnabled = false
@@ -167,9 +172,8 @@ class SourceConfigService(
         greenService.mouseEnabled = false
 
         selected.visible = newVisibility
-        selected.mouseEnabled = newMouseEnabled
+        selected.mouseEnabled = newVisibility
     }
-
     /**
      * Calculates where the UI window should be positioned
      *
@@ -275,10 +279,8 @@ private fun Container.vehicleColorService(
                     x = SOURCE_UI_COLOR_BUTTON_PADDING
                     val width = 45.0
                     val height = 2 * SOURCE_UI_COLOR_BUTTON_INNER_RADIUS
-                    renderButton(width, height, alphaVal = SOURCE_UI_BUTTON_ALPHA)
                     val button = uiButton("", Size2D(width, height))
                         .clicked {
-
                             val typeName = vehicleType.getName()
                             val carContainer = parameters[0]
                             val bikeContainer = parameters[1]
@@ -287,25 +289,19 @@ private fun Container.vehicleColorService(
                             when (typeName) {
                                 "Car" -> {
                                     carContainer.visible = true
-
                                     bikeContainer.visible = false
-
                                     truckContainer.visible = false
                                 }
 
                                 "Bike" -> {
                                     carContainer.visible = false
-
                                     bikeContainer.visible = true
-
                                     truckContainer.visible = false
                                 }
 
                                 else -> {
                                     carContainer.visible = false
-
                                     bikeContainer.visible = false
-
                                     truckContainer.visible = true
                                 }
                             }
@@ -349,10 +345,17 @@ private fun Container.createVehicleRow(
 
         // Vehicle
         uiContainer {
-            x = 22.0 + SOURCE_UI_COLOR_BUTTON_PADDING
-            y = 12.0
+            x = SOURCE_UI_COLOR_BUTTON_PADDING
+            val width = 45.0
+            val height = 2 * SOURCE_UI_COLOR_BUTTON_INNER_RADIUS
 
-            createVehiclePreview(vehicleType, vehicleBitmaps)
+            renderButton(width, height, alphaVal = SOURCE_UI_BUTTON_ALPHA)
+
+            uiContainer {
+                x = 22.0
+                y = height / 2.0
+                createVehiclePreview(vehicleType, vehicleBitmaps)
+            }
         }
 
         val radius = 13.0
@@ -491,23 +494,35 @@ private fun Container.createVehiclePreview(
     return container {
         if (bitmap != null) {
             image(bitmap) {
-                when (vehicleType.getName()) {
-                    "Bike", "Motorcycle" -> {
-                        size(34.0, 14.0)
-                        position(-17.0, -7.0)
-                    }
-
-                    "Truck" -> {
-                        size(34.0, 16.0)
-                        position(-17.0, -8.0)
-                    }
-
-                    else -> {
-                        size(28.0, 12.0)
-                        position(-14.0, -6.0)
-                    }
+                val maxWidth = when (vehicleType.getName()) {
+                    "Bike", "Motorcycle" -> 36.0
+                    "Truck" -> 38.0
+                    else -> 32.0
                 }
-                smoothing = true
+
+                val maxHeight = when (vehicleType.getName()) {
+                    "Bike", "Motorcycle" -> 16.0
+                    "Truck" -> 18.0
+                    else -> 14.0
+                }
+
+                val bitmapRatio = bitmap.width.toDouble() / bitmap.height.toDouble()
+                val boxRatio = maxWidth / maxHeight
+
+                val targetWidth: Double
+                val targetHeight: Double
+
+                if (bitmapRatio > boxRatio) {
+                    targetWidth = maxWidth
+                    targetHeight = maxWidth / bitmapRatio
+                } else {
+                    targetHeight = maxHeight
+                    targetWidth = maxHeight * bitmapRatio
+                }
+
+                size(targetWidth, targetHeight)
+                position(-targetWidth / 2, -targetHeight / 2)
+                smoothing = false
             }
         }
 
@@ -521,7 +536,6 @@ private fun Container.createVehiclePreview(
         }
     }
 }
-
 private fun bitmapForVehicle(
     type: VehicleType,
     vehicleBitmaps: VehicleBitmaps
