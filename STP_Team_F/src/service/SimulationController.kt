@@ -28,6 +28,8 @@ import utils.Constants.MIN_PROGRESS_PER_SECOND
 import utils.Constants.MOTORCYCLE_BRAKING_DECELERATION
 import utils.Constants.OCCUPIED_EDGE_WEIGHT
 import utils.Constants.POSITION_TOLERANCE_IN_METERS
+import utils.Constants.SIMULATION_SPEED
+import utils.Constants.SIMULATION_STEP_SECONDS
 import utils.Constants.TRUCK_BRAKING_DECELERATION
 import kotlin.math.abs
 import kotlin.math.min
@@ -102,6 +104,8 @@ class SimulationController(
     private val sourceStates = mutableListOf<SourceSimulationState>()
 
     private var simulationElapsedTime = 0.0
+    private var simulationAccumulator = 0.0
+    private var simulationStepCount = 0L
 
     private var congestionOccurred = false
     private var deadlockOccurred = false
@@ -128,6 +132,12 @@ class SimulationController(
     fun startSimulation() {
         // end the current simulation
         stopSimulation()
+        require(SIMULATION_SPEED > 0) {
+            "Simulation speed must be greater than zero."
+        }
+        require(SIMULATION_STEP_SECONDS.isFinite() && SIMULATION_STEP_SECONDS > 0.0) {
+            "Simulation step must be finite and greater than zero."
+        }
 
         val roadNetwork = level.getRoadNetwork()
 
@@ -174,119 +184,129 @@ class SimulationController(
 
         // start the simulation
         updater = simulationLayer.addUpdater { dt ->
+            simulationAccumulator +=
+                dt.toDouble(DurationUnit.SECONDS) * SIMULATION_SPEED
 
-            val dtSec = dt.toDouble(DurationUnit.SECONDS)
+            while (
+                updater != null &&
+                simulationAccumulator >= SIMULATION_STEP_SECONDS
+            ) {
+                simulationAccumulator -= SIMULATION_STEP_SECONDS
+                updateSimulation(SIMULATION_STEP_SECONDS)
+            }
+        }
+    }
 
-            simulationElapsedTime += dtSec
+    private fun updateSimulation(dtSec: Double) {
+        simulationStepCount++
+        simulationElapsedTime = simulationStepCount * dtSec
 
-            // spawn vehicles, if timer is over
-            run spawnBlock@{
-                sourceStates.forEach { sourceState ->
+        // spawn vehicles, if timer is over
+        run spawnBlock@{
+            sourceStates.forEach { sourceState ->
 
-                    if (sourceState.vehicleQueue.isEmpty()) return@forEach
+                if (sourceState.vehicleQueue.isEmpty()) return@forEach
 
-                    val type = sourceState.vehicleQueue.first()
+                val type = sourceState.vehicleQueue.first()
 
-                    val nextAllowedTime =
-                        sourceState.nextSpawnTimeByType[type] ?: 0.0
+                val nextAllowedTime =
+                    sourceState.nextSpawnTimeByType[type] ?: 0.0
 
-                    if (simulationElapsedTime < nextAllowedTime) return@forEach
+                if (simulationElapsedTime < nextAllowedTime) return@forEach
 
-                    val path = findBestPathForSpawn(sourceState, type)
-                    if (path.isEmpty()) return@forEach
+                val path = findBestPathForSpawn(sourceState, type)
+                if (path.isEmpty()) return@forEach
 
-                    val timeOk = simulationElapsedTime >= nextAllowedTime
-                    val spaceOk = hasMinimumSpawnDistance(type, path)
+                val timeOk = simulationElapsedTime >= nextAllowedTime
+                val spaceOk = hasMinimumSpawnDistance(type, path)
 
-                    if (timeOk && spaceOk) {
+                if (timeOk && spaceOk) {
 
-                        // Reset Blocktimer
-                        sourceState.blockedSinceByType.remove(type)
+                    // Reset Blocktimer
+                    sourceState.blockedSinceByType.remove(type)
 
-                        // SPAWN
-                        val vehicle = Vehicle(
-                            type = type,
-                            currentPoint = path.first(),
-                            color = type.getColor(),
-                            id = nextVehicleId++,
-                            roadNetwork = level.getRoadNetwork(),
-                            path = path.drop(1).toMutableList()
-                        )
+                    // SPAWN
+                    val vehicle = Vehicle(
+                        type = type,
+                        currentPoint = path.first(),
+                        color = type.getColor(),
+                        id = nextVehicleId++,
+                        roadNetwork = level.getRoadNetwork(),
+                        path = path.drop(1).toMutableList()
+                    )
 
-                        assignCurveKeysToVehicle(vehicle, path)
-                        activeVehicles.add(vehicle)
-                        roadNetwork.addVehicle(vehicle)
-                        totalVehiclesSpawned++
+                    assignCurveKeysToVehicle(vehicle, path)
+                    activeVehicles.add(vehicle)
+                    level.getRoadNetwork().addVehicle(vehicle)
+                    totalVehiclesSpawned++
 
-                        vehicleViews[vehicle] =
-                            renderer.run { simulationLayer.createVehicleView(vehicle) }
+                    vehicleViews[vehicle] =
+                        renderer.run { simulationLayer.createVehicleView(vehicle) }
 
-                        sourceState.vehicleQueue.removeAt(0)
-                        sourceState.spawnCount++
-                        sourceState.source.setSpawnCount(sourceState.source.getSpawnCount()+1)
-                        sourceState.nextSpawnTimeByType[type] =
-                            simulationElapsedTime + type.getTimeDiff()
+                    sourceState.vehicleQueue.removeAt(0)
+                    sourceState.spawnCount++
+                    sourceState.source.setSpawnCount(sourceState.source.getSpawnCount()+1)
+                    sourceState.nextSpawnTimeByType[type] =
+                        simulationElapsedTime + type.getTimeDiff()
 
-                        return@spawnBlock
-                    } else{
-                        val lastBlockedTime =
-                            sourceState.blockedSinceByType[type]
+                    return@spawnBlock
+                } else{
+                    val lastBlockedTime =
+                        sourceState.blockedSinceByType[type]
 
-                        val startTime = lastBlockedTime ?: simulationElapsedTime
+                    val startTime = lastBlockedTime ?: simulationElapsedTime
 
-                        if (lastBlockedTime == null) {
-                            sourceState.blockedSinceByType[type] = simulationElapsedTime
-                        }
+                    if (lastBlockedTime == null) {
+                        sourceState.blockedSinceByType[type] = simulationElapsedTime
+                    }
 
-                        val blockedDuration =
-                            simulationElapsedTime - startTime
+                    val blockedDuration =
+                        simulationElapsedTime - startTime
 
-                        if (blockedDuration >= DEADLOCK_THRESHOLD_SECONDS) {
-                            congestionOccurred = true
+                    if (blockedDuration >= DEADLOCK_THRESHOLD_SECONDS) {
+                        congestionOccurred = true
 
-                            stopSimulation()
-                            return@spawnBlock
-                        }
+                        stopSimulation()
+                        return
                     }
                 }
             }
+        }
 
+        // check physical rules and street rules
+        val ruleLimits = applyRules(activeVehicles, dtSec)
 
-            // check physical rules and street rules
-            val ruleLimits = applyRules(activeVehicles, dtSec)
+        val intersectionStopDistance =
+            metersToGraphDistance(INTERSECTION_STOP_DISTANCE_IN_METERS)
 
-            val intersectionStopDistance =
-                metersToGraphDistance(INTERSECTION_STOP_DISTANCE_IN_METERS)
+        val intersectionExitDistance =
+            metersToGraphDistance(INTERSECTION_EXIT_DISTANCE_IN_METERS)
 
-            val intersectionExitDistance =
-                metersToGraphDistance(INTERSECTION_EXIT_DISTANCE_IN_METERS)
+        activeVehicles.toList().forEach { vehicle ->
+            vehicle.update(
+                dtSec,
+                ruleLimits.speedLimits[vehicle.getId()],
+                simulationElapsedTime,
+                intersectionStopDistance,
+                intersectionExitDistance,
+                ruleLimits.maxTravelDistances[vehicle.getId()],
+                brakingDeceleration(vehicle)
+            )
 
-            activeVehicles.toList().forEach { vehicle ->
-                vehicle.update(
-                    dtSec,
-                    ruleLimits.speedLimits[vehicle.getId()],
-                    simulationElapsedTime,
-                    intersectionStopDistance,
-                    intersectionExitDistance,
-                    ruleLimits.maxTravelDistances[vehicle.getId()],
-                    brakingDeceleration(vehicle)
-                )
-
-                // check, if sink is reached
-                if (vehicle.getPath().isEmpty()) {
-                    removeVehicle(vehicle)
-                } else {
-                    vehicleViews[vehicle]?.let { view ->
-                        renderer.updateView(view, vehicle)
-                    }
+            // check, if sink is reached
+            if (vehicle.getPath().isEmpty()) {
+                removeVehicle(vehicle)
+            } else {
+                vehicleViews[vehicle]?.let { view ->
+                    renderer.updateView(view, vehicle)
                 }
             }
+        }
 
-            checkDeadlock(dtSec)
+        checkDeadlock(dtSec)
 
-            if (isSimulationFinished()) {
-                stopSimulation()
-            }
+        if (isSimulationFinished()) {
+            stopSimulation()
         }
     }
 
@@ -1074,6 +1094,8 @@ class SimulationController(
         updater?.cancel()
         updater = null
         simulationElapsedTime = 0.0
+        simulationAccumulator = 0.0
+        simulationStepCount = 0L
 
         vehicleViews.values.forEach { it.removeFromParent() }
         vehicleViews.clear()

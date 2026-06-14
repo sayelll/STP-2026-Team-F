@@ -258,6 +258,76 @@ class SettingsScene(
                     updateLanguageButtonSelection()
 
                 }
+
+                // Simulation speed clicker
+                uiContainer {
+                    size = Size(width - 2 * Constants.SETTINGS_PADDING_X, UI.BUTTON_HEIGHT)
+                    position(Constants.SETTINGS_PADDING_X, Constants.SETTINGS_PADDING_Y + 9 * UI.BUTTON_HEIGHT)
+
+                    localizedText({ Strings.simulationSpeed }, Constants.SETTINGS_TEXT_SIZE, Colors.BLACK, alignment = TextAlignment.MIDDLE_LEFT) {
+                        position(0, UI.BUTTON_HEIGHT / 2 + 6)
+                    }
+
+                    // Divider line
+                    roundRect(Size(width - 2 * Constants.SETTINGS_PADDING_X, Constants.SETTINGS_LINE_HEIGHT - 1), RectCorners(2), Colors.BLACK) {
+                        position(0, UI.BUTTON_HEIGHT + Constants.SETTINGS_PADDING_Y - Constants.SETTINGS_LINE_HEIGHT / 2)
+                    }
+
+                    val controlWidth = Constants.SETTINGS_COLORBLIND_BUTTON_WIDTH
+                    val adjustmentButtonWidth = 35.0
+                    val speedButtonSpacing = 5.0
+                    val valueWidth =
+                        controlWidth - 2 * adjustmentButtonWidth - 2 * speedButtonSpacing
+                    val controlX = width - 2 * Constants.SETTINGS_PADDING_X - controlWidth
+
+                    // Decrease button
+                    uiContainer {
+                        size = Size(adjustmentButtonWidth, UI.BUTTON_HEIGHT)
+                        position(controlX, 0)
+
+                        renderButton(adjustmentButtonWidth, UI.BUTTON_HEIGHT, { "-" })
+
+                        uiButton {
+                            size = parent!!.size
+                            if (UI.HIDE_BUTTONS) {
+                                this.alpha = 0.0
+                            }
+                        }.clicked {
+                            if (Constants.SIMULATION_SPEED > Constants.MIN_SIMULATION_SPEED) {
+                                Constants.SIMULATION_SPEED--
+                            }
+                        }
+                    }
+
+                    // Current speed
+                    renderButton(
+                        valueWidth,
+                        UI.BUTTON_HEIGHT,
+                        { "${Constants.SIMULATION_SPEED}x" }
+                    ).position(
+                        controlX + adjustmentButtonWidth + speedButtonSpacing,
+                        0
+                    )
+
+                    // Increase button
+                    uiContainer {
+                        size = Size(adjustmentButtonWidth, UI.BUTTON_HEIGHT)
+                        position(controlX + controlWidth - adjustmentButtonWidth, 0)
+
+                        renderButton(adjustmentButtonWidth, UI.BUTTON_HEIGHT, { "+" })
+
+                        uiButton {
+                            size = parent!!.size
+                            if (UI.HIDE_BUTTONS) {
+                                this.alpha = 0.0
+                            }
+                        }.clicked {
+                            if (Constants.SIMULATION_SPEED < Constants.MAX_SIMULATION_SPEED) {
+                                Constants.SIMULATION_SPEED++
+                            }
+                        }
+                    }
+                }
             }
 
             // Button to return to the saved levels view

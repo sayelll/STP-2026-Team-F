@@ -47,6 +47,12 @@ object Constants {
     // debug option
     const val DEBUG_SIMULATION = false
 
+    // simulation timing
+    const val MIN_SIMULATION_SPEED = 1
+    const val MAX_SIMULATION_SPEED = 10
+    var SIMULATION_SPEED = MIN_SIMULATION_SPEED
+    const val SIMULATION_STEP_SECONDS = 1.0 / 60.0
+
     // braking deceleration and physics
     const val GRAVITY = 9.81
     const val CAR_BRAKING_DECELERATION = 9.0
