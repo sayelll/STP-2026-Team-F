@@ -112,7 +112,7 @@ class SimulationController(
     private var totalVehiclesSpawned = 0
     private var arrivedVehiclesCount = 0
     private var totalSpeedAccumulatorKmh = 0.0
-    private var speedSampleCount = 0
+    private var speedSampleCount = 0.0
     private var intersectionQueueJoinDistancesByType: Map<VehicleType, Double> = emptyMap()
 
     companion object {
@@ -304,8 +304,8 @@ class SimulationController(
                 arrivedVehiclesCount++
                 removeVehicle(vehicle)
             } else {
-                totalSpeedAccumulatorKmh += vehicle.getCurrentSpeed() * 3.6
-                speedSampleCount++
+                totalSpeedAccumulatorKmh += vehicle.getCurrentSpeed() * 3.6 * dtSec
+                speedSampleCount += dtSec
                 vehicleViews[vehicle]?.let { view ->
                     renderer.updateView(view, vehicle)
                 }
