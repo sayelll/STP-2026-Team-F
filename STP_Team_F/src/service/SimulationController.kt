@@ -153,7 +153,7 @@ class SimulationController(
         totalVehiclesSpawned = 0
         arrivedVehiclesCount = 0
         totalSpeedAccumulatorKmh = 0.0
-        speedSampleCount = 0
+        speedSampleCount = 0.0
         vehicleLastPositions.clear()
         vehicleStuckTimers.clear()
 

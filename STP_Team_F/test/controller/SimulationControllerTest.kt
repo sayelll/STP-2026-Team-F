@@ -644,6 +644,42 @@ class SimulationControllerTest : ViewsForTesting() {
         assertNotNull(result)
         assertTrue(result.simulationDurationSeconds > 0)
     }
+    @Test
+    fun testAverageSpeedKmhIsPositiveAndWithinMaxSpeedInResult() = viewsTest {
+        // verifies that averageSpeedKmh is greater than 0 and does not exceed the vehicle's max speed
+        val levelGraph = Graph()
+        val source = Source(0.0, 0.0, 0, levelGraph, 0.0, 0, mutableListOf(testType("red")), 0.0)
+        val sink = Sink(1.0, 0.0, 0, "red", 0, levelGraph)
+        val level = Level(1, "Test Level", listOf(sink), source)
+
+        val visualGraph = Graph()
+        val startPoint = Point(0.0, 0.0, 0, visualGraph)
+        visualGraph.addPoint(startPoint)
+        visualGraph.addPoint(sink)
+
+        var result: SimpleSimulationResult? = null
+
+        val controller = SimulationController(
+            level = level,
+            simulationLayer = sceneContainer().container(),
+            transform = createGraphScreenTransform(visualGraph, 800, 600),
+            visualGraph = visualGraph,
+            pathPoints = listOf(startPoint, sink),
+            pixelsPerMeter = 4.8,
+            onSimulationFinished = { result = it }
+        )
+
+        controller.startSimulation()
+
+        repeat(500) {
+            if (result != null) return@repeat
+            delay(10.milliseconds)
+        }
+
+        assertNotNull(result)
+        assertTrue(result.averageSpeedKmh > 0.0)
+        assertTrue(result.averageSpeedKmh <= 150.0)
+    }
 }
 private fun testType(color: String): VehicleType{
     return VehicleType(
