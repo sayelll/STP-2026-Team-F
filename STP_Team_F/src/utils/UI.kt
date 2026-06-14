@@ -9,12 +9,15 @@ import korlibs.korge.ui.uiContainer
 import korlibs.math.geom.Size
 import korlibs.korge.view.Container
 import korlibs.korge.view.centered
+import korlibs.korge.view.circle
 import korlibs.korge.view.graphics
 import korlibs.korge.view.roundRect
 import korlibs.korge.view.solidRect
 import korlibs.korge.view.text
 import korlibs.math.geom.Angle
 import korlibs.math.geom.RectCorners
+import utils.Constants.SOURCE_UI_BUTTON_ALPHA
+import utils.Constants.SOURCE_UI_TEXT_SIZE
 
 // A collection of static values, used all around the utils.UI
 object UI {
@@ -25,11 +28,12 @@ object UI {
     const val WINDOW_HEIGHT = 600                                   // Size of the entire window on the y-Axis [default = 600]
     val BACKGROUND_COLOR = Colors["#a2a2a2"]                        // Background color of all scenes
 
-    const val BUTTON_HEIGHT = 30.0                                  // Height of all buttons
+    const val BUTTON_HEIGHT = 35.0                                  // Height of all buttons
     const val BUTTON_WIDTH = 240.0                                  // Width of the standard buttons
     val DEFAULT_BUTTON_SIZE = Size(BUTTON_WIDTH, BUTTON_HEIGHT)     // Size of the default buttons used in all scenes
     const val BUTTON_TEXT_SIZE = 18
-    const val Y_POS = 560.0                                         // Position of all buttons on the y-Axis
+    const val BUTTON_ALPHA = 0.4
+    const val Y_POS = 555.0                                         // Position of all buttons on the y-Axis
 
     var colorBlind = false
 }
@@ -101,16 +105,34 @@ fun Container.renderButton(
     width: Double = UI.BUTTON_WIDTH,
     height: Double = UI.BUTTON_HEIGHT,
     textProvider: () -> String = { "" },
-    color: RGBA = Colors.BLACK,) : Container {
-
+    color: RGBA = Colors.BLACK,
+    alphaVal: Double = UI.BUTTON_ALPHA
+) : Container {
     return uiContainer {
         roundRect(Size(width, height), RectCorners(15), color) {
-            alpha = 0.4
+            alpha = alphaVal
         }
 
         localizedText(textProvider, UI.BUTTON_TEXT_SIZE, Colors.WHITE, alignment = TextAlignment.MIDDLE_CENTER) {
             x = width / 2.0
             y = height / 2.0 + 2
+        }
+    }
+}
+
+fun Container.renderCircleButton(
+    radius: Double = 13.0,
+    text: String = "",
+    color: RGBA = Colors.BLACK
+) : Container {
+    return uiContainer {
+        circle(radius, color) {
+            alpha = SOURCE_UI_BUTTON_ALPHA
+        }
+
+        text(text, SOURCE_UI_TEXT_SIZE, Colors.WHITE, alignment = TextAlignment.MIDDLE_CENTER) {
+            x = radius + 1.0
+            y = radius + 3.0
         }
     }
 }
