@@ -9,11 +9,6 @@ import model.Source
 import model.Vehicle
 import model.VehicleType
 import service.LevelJsonStore
-import kotlinx.serialization.encodeToString
-import kotlinx.serialization.json.Json
-import dto.LevelDTO
-import dto.RoadNetworkDTO
-import dto.toDTO
 import java.io.File
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
@@ -33,52 +28,19 @@ class LevelJsonStoreTest {
         assertTrue(levels.isNotEmpty())
         assertTrue(levels.any { it.getId() == 0 })
     }
-
     @Test
-    fun loadsLevelGraphFromReferencedGraphFile() {
-        val graphFile = File("build/tmp/referenced-graph.json")
-        val levelFile = File("build/tmp/level-with-referenced-graph.json")
-        graphFile.parentFile?.mkdirs()
-        graphFile.delete()
-        levelFile.delete()
+    fun bundledPlayableLevelLoadsInlineGraph() {
+        val level = assertNotNull(LevelJsonStore.bundled("levels/playableLevels.json").loadLevelById(0))
+        val graph = assertNotNull(level.getRoadNetwork().getGraph())
 
-        val graph = Graph()
-        val start = Point(10.0, 20.0, 0, graph)
-        val end = Point(60.0, 80.0, 0, graph)
-        graph.addEdge(Edge(start, end, 12.0, graph))
-
-        val source = Source(10.0, 20.0, 0, Graph(), 0.0, 0, mutableListOf())
-        val sink = Sink(60.0, 80.0, 0, "red", 1, Graph())
-        val levelDTO = LevelDTO(
-            id = 99,
-            description = "Level with referenced graph",
-            sinks = listOf(sink.toDTO()),
-            sources = listOf(source.toDTO()),
-            roadNetwork = RoadNetworkDTO(
-                graph = null,
-                graphPath = graphFile.path,
-                vehicles = emptyList()
-            )
-        )
-        val json = Json {
-            prettyPrint = true
-            ignoreUnknownKeys = true
-        }
-
-        graphFile.writeText(json.encodeToString(graph.toDTO()))
-        levelFile.writeText(json.encodeToString(listOf(levelDTO)))
-
-        val loadedLevel = assertNotNull(LevelJsonStore(levelFile.path).loadLevelById(99))
-        val loadedGraph = assertNotNull(loadedLevel.getRoadNetwork().getGraph())
-
-        assertContainsPoint(loadedGraph, 10.0, 20.0)
-        assertContainsPoint(loadedGraph, 60.0, 80.0)
-        assertContainsEdge(loadedGraph, 10.0, 20.0, 60.0, 80.0, 12.0)
-
-        graphFile.delete()
-        levelFile.delete()
+        assertEquals(5, graph.getPoints().size)
+        assertEquals(4, graph.getEdges().size)
+        assertContainsPoint(graph, 45.0, 25.0)
+        assertContainsEdge(graph, 0.0, 24.0, 45.0, 25.0, 0.0)
+        assertContainsEdge(graph, 55.0, 50.0, 45.0, 25.0, 0.0)
+        assertContainsEdge(graph, 45.0, 25.0, 90.0, 29.0, 0.0)
+        assertContainsEdge(graph, 45.0, 25.0, 49.0, 0.0, 0.0)
     }
-
     // Tests saving and loading of an entire Level object, including all nested classes.
     @Test
     fun savesAndLoadsLevelWithNestedClasses() {

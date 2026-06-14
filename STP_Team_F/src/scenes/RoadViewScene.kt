@@ -29,7 +29,6 @@ import model.*
 import model.Point
 import service.CameraRoadDetectionService
 import service.RoadDetection
-import service.GraphJsonStore
 import service.drawGraphToBitmap
 import utils.Constants
 import service.startLevel
@@ -52,9 +51,6 @@ class RoadViewScene(
         val initialGraph = graph
             // If not : Take the graph from the level, but only if it has roads/edges.
             ?: level.getRoadNetwork().getGraph()?.takeIf { it.hasRoads() }
-            // Even if the level doesn't have a real graph:
-            // Try the standard graph path from Constants.
-            ?: GraphJsonStore().loadGraphOrNull(Constants.ROAD_GRAPH_DEFAULT_FILE_PATH)
             // if not, Create an empty graph.
             ?: Graph()
         // This is important for saving later. The scene itself also stores this graph.

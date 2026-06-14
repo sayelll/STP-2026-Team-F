@@ -43,8 +43,6 @@ object Constants {
 
     // default image used when no road-detection input is supplied
     const val ROAD_DETECTION_DEFAULT_IMAGE_PATH = "resources/roadExamples/road_with_curves.png"
-    // Default path
-    var ROAD_GRAPH_DEFAULT_FILE_PATH: String? = null
 
     // Index of the camera OpenCV should open. 0 usually selects the default webcam;
     // with multiple connected cameras, 1, 2, ... can select another camera.

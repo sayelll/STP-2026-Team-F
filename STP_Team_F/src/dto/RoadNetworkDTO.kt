@@ -3,13 +3,11 @@ package dto
 import kotlinx.serialization.Serializable
 import model.Point
 import model.RoadNetwork
-import service.GraphJsonStore
 
 @Serializable
 data class RoadNetworkDTO(
     val graph: GraphDTO?,
-    val vehicles: List<VehicleDTO>,
-    val graphPath: String? = null
+    val vehicles: List<VehicleDTO>
 )
 
 // Converts a RoadNetwork object to a RoadNetwork DTO.
@@ -36,16 +34,9 @@ fun RoadNetworkDTO.toDomain(): RoadNetwork {
     // Declares a lookup map for Point objects.
     val pointsById: Map<Int, Point>
 
-    val loadedGraph = graph
-        // Use the directed graph only if it has edges.
-        ?.takeIf { graphDTO -> graphDTO.edges.isNotEmpty() }
-        // If the direct graph is empty or null, we try graphPath.
-        // If graphPath exists: load graph from file, convert it back into a GraphDTO
-        ?: graphPath?.let { path -> GraphJsonStore().loadGraphOrNull(path)?.toDTO() }
-
-    if (loadedGraph != null) {
+    if (graph != null) {
         // Returns a GraphDomainResult for the given Graph DTO.
-        val graphDomain = loadedGraph.toDomainWithPoints()
+        val graphDomain = graph.toDomainWithPoints()
         // Splits the GraphDomainResult into a Graph and a Map<Int, Point> to look up the Points.
         roadNetwork.setGraph(graphDomain.graph)
         pointsById = graphDomain.pointsById
