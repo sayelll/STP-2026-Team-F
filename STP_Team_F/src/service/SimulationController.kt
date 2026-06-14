@@ -110,6 +110,9 @@ class SimulationController(
     private var congestionOccurred = false
     private var deadlockOccurred = false
     private var totalVehiclesSpawned = 0
+    private var arrivedVehiclesCount = 0
+    private var totalSpeedAccumulatorKmh = 0.0
+    private var speedSampleCount = 0
     private var intersectionQueueJoinDistancesByType: Map<VehicleType, Double> = emptyMap()
 
     companion object {
@@ -148,6 +151,9 @@ class SimulationController(
         congestionOccurred = false
         deadlockOccurred = false
         totalVehiclesSpawned = 0
+        arrivedVehiclesCount = 0
+        totalSpeedAccumulatorKmh = 0.0
+        speedSampleCount = 0
         vehicleLastPositions.clear()
         vehicleStuckTimers.clear()
 
@@ -295,8 +301,11 @@ class SimulationController(
 
             // check, if sink is reached
             if (vehicle.getPath().isEmpty()) {
+                arrivedVehiclesCount++
                 removeVehicle(vehicle)
             } else {
+                totalSpeedAccumulatorKmh += vehicle.getCurrentSpeed() * 3.6
+                speedSampleCount++
                 vehicleViews[vehicle]?.let { view ->
                     renderer.updateView(view, vehicle)
                 }
@@ -1090,6 +1099,7 @@ class SimulationController(
      */
     fun stopSimulation() {
         val wasRunning = updater != null
+        val finalDuration = simulationElapsedTime
 
         updater?.cancel()
         updater = null
@@ -1117,7 +1127,10 @@ class SimulationController(
                 SimpleSimulationResult(
                     isCongested = congestionOccurred,
                     isDeadlocked = deadlockOccurred,
-                    totalVehiclesSpawned = totalVehiclesSpawned
+                    totalVehiclesSpawned = totalVehiclesSpawned,
+                    arrivedVehiclesCount = arrivedVehiclesCount,
+                    averageSpeedKmh = if (speedSampleCount > 0) totalSpeedAccumulatorKmh / speedSampleCount else 0.0,
+                    simulationDurationSeconds = finalDuration
                 )
             )
         }
