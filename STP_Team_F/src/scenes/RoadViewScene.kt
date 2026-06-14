@@ -1,5 +1,6 @@
 package scenes
 
+import service.VehicleBitmaps
 import service.SimulationController
 import korlibs.image.color.Colors
 import korlibs.image.color.RGBA
@@ -42,18 +43,6 @@ class RoadViewScene(
     private val level : Level
 ) : Scene() {
     override suspend fun SContainer.sceneMain() {
-        // Starts graph logic, including drawing sinks, sources and the graph
-        val initialGraph = graph ?: level.getRoadNetwork().getGraph() ?: Graph()
-        val graphVals = startLevel(level, initialGraph)
-        val transform = graphVals.transform
-        var activeGraph = graphVals.graph
-        val graphSources = graphVals.graphSources
-        val sink = graphVals.graphSinks
-        val simulationLayer = graphVals.simulationLayer
-        val drawContainers = graphVals.conts
-        val warningLayer = graphVals.warningLayer
-        val roadNetworkLayer = graphVals.roadNetworkLayer
-
         // Motorcycle
         val blueMotorcycleBitmap =
             resourcesVfs["vehicles/blue_motorcycle.png"].readBitmap()
@@ -63,8 +52,8 @@ class RoadViewScene(
             resourcesVfs["vehicles/yellow_motorcycle.png"].readBitmap()
         val greenMotorcycleBitmap =
             resourcesVfs["vehicles/green_motorcycle.png"].readBitmap()
-        val greyMotorcycleBitmap =
-            resourcesVfs["vehicles/grey_motorcycle.png"].readBitmap()
+        val whiteMotorcycleBitmap =
+            resourcesVfs["vehicles/white_motorcycle.png"].readBitmap()
 
         // Car
         val blueCarBitmap =
@@ -75,8 +64,8 @@ class RoadViewScene(
             resourcesVfs["vehicles/yellow_car.png"].readBitmap()
         val greenCarBitmap =
             resourcesVfs["vehicles/green_car.png"].readBitmap()
-        val greyCarBitmap =
-            resourcesVfs["vehicles/grey_car.png"].readBitmap()
+        val whiteCarBitmap =
+            resourcesVfs["vehicles/white_car.png"].readBitmap()
 
         // Truck
         val blueTruckBitmap =
@@ -87,8 +76,41 @@ class RoadViewScene(
             resourcesVfs["vehicles/yellow_truck.png"].readBitmap()
         val greenTruckBitmap =
             resourcesVfs["vehicles/green_truck.png"].readBitmap()
-        val greyTruckBitmap =
-            resourcesVfs["vehicles/grey_truck.png"].readBitmap()
+        val whiteTruckBitmap =
+            resourcesVfs["vehicles/white_truck.png"].readBitmap()
+        val vehicleBitmaps = VehicleBitmaps(
+            blueCarBitmap = blueCarBitmap,
+            redCarBitmap = redCarBitmap,
+            yellowCarBitmap = yellowCarBitmap,
+            greenCarBitmap = greenCarBitmap,
+            whiteCarBitmap = whiteCarBitmap,
+
+            blueMotorcycleBitmap = blueMotorcycleBitmap,
+            redMotorcycleBitmap = redMotorcycleBitmap,
+            yellowMotorcycleBitmap = yellowMotorcycleBitmap,
+            greenMotorcycleBitmap = greenMotorcycleBitmap,
+            whiteMotorcycleBitmap = whiteMotorcycleBitmap,
+
+            blueTruckBitmap = blueTruckBitmap,
+            redTruckBitmap = redTruckBitmap,
+            yellowTruckBitmap = yellowTruckBitmap,
+            greenTruckBitmap = greenTruckBitmap,
+            whiteTruckBitmap = whiteTruckBitmap
+        )
+
+
+        // Starts graph logic, including drawing sinks, sources and the graph
+        val initialGraph = graph ?: level.getRoadNetwork().getGraph() ?: Graph()
+
+        val graphVals = startLevel(level, initialGraph, vehicleBitmaps)
+        val transform = graphVals.transform
+        var activeGraph = graphVals.graph
+        val graphSources = graphVals.graphSources
+        val sink = graphVals.graphSinks
+        val simulationLayer = graphVals.simulationLayer
+        val drawContainers = graphVals.conts
+        val warningLayer = graphVals.warningLayer
+        val roadNetworkLayer = graphVals.roadNetworkLayer
 
 
         val levelSources = level.getSources()
@@ -410,6 +432,26 @@ class RoadViewScene(
                         val graphSourcesByLevelSource = levelSources.zip(graphSources).toMap()
 
                         simulationController?.stopSimulation()
+                        val vehicleBitmaps = VehicleBitmaps(
+                            blueCarBitmap = blueCarBitmap,
+                            redCarBitmap = redCarBitmap,
+                            yellowCarBitmap = yellowCarBitmap,
+                            greenCarBitmap = greenCarBitmap,
+                            whiteCarBitmap = whiteCarBitmap,
+
+                            blueMotorcycleBitmap = blueMotorcycleBitmap,
+                            redMotorcycleBitmap = redMotorcycleBitmap,
+                            yellowMotorcycleBitmap = yellowMotorcycleBitmap,
+                            greenMotorcycleBitmap = greenMotorcycleBitmap,
+                            whiteMotorcycleBitmap = whiteMotorcycleBitmap,
+
+                            blueTruckBitmap = blueTruckBitmap,
+                            redTruckBitmap = redTruckBitmap,
+                            yellowTruckBitmap = yellowTruckBitmap,
+                            greenTruckBitmap = greenTruckBitmap,
+                            whiteTruckBitmap = whiteTruckBitmap
+                        )
+
                         simulationController = SimulationController(
                             level = level,
                             simulationLayer = simulationLayer,
@@ -419,28 +461,7 @@ class RoadViewScene(
                             graphSourcesByLevelSource = graphSourcesByLevelSource,
                             graphSinks = sink,
                             pixelsPerMeter = Constants.ROAD_VIEW_SIMULATION_PIXELS_PER_METER,
-
-                            // Motorcycle
-                            blueMotorcycleBitmap = blueMotorcycleBitmap,
-                            redMotorcycleBitmap = redMotorcycleBitmap,
-                            yellowMotorcycleBitmap = yellowMotorcycleBitmap,
-                            greenMotorcycleBitmap = greenMotorcycleBitmap,
-                            greyMotorcycleBitmap = greyMotorcycleBitmap,
-
-                            // Car
-                            blueCarBitmap = blueCarBitmap,
-                            redCarBitmap = redCarBitmap,
-                            yellowCarBitmap = yellowCarBitmap,
-                            greenCarBitmap = greenCarBitmap,
-                            greyCarBitmap = greyCarBitmap,
-
-                            // Truck
-                            blueTruckBitmap = blueTruckBitmap,
-                            redTruckBitmap = redTruckBitmap,
-                            yellowTruckBitmap = yellowTruckBitmap,
-                            greenTruckBitmap = greenTruckBitmap,
-                            greyTruckBitmap = greyTruckBitmap,
-
+                            vehicleBitmaps = vehicleBitmaps,
 
                             onSimulationFinished = { result ->
                                 simulationRunning = false

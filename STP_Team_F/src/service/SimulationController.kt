@@ -39,6 +39,30 @@ import kotlin.math.sqrt
 import kotlin.time.DurationUnit
 import utils.Constants.mu
 
+data class VehicleBitmaps(
+
+    // Car
+    val blueCarBitmap: Bitmap? = null,
+    val redCarBitmap: Bitmap? = null,
+    val yellowCarBitmap: Bitmap? = null,
+    val greenCarBitmap: Bitmap? = null,
+    val whiteCarBitmap: Bitmap? = null,
+
+    // Motorcycle
+    val blueMotorcycleBitmap: Bitmap? = null,
+    val redMotorcycleBitmap: Bitmap? = null,
+    val yellowMotorcycleBitmap: Bitmap? = null,
+    val greenMotorcycleBitmap: Bitmap? = null,
+    val whiteMotorcycleBitmap: Bitmap? = null,
+
+    // Truck
+    val blueTruckBitmap: Bitmap? = null,
+    val redTruckBitmap: Bitmap? = null,
+    val yellowTruckBitmap: Bitmap? = null,
+    val greenTruckBitmap: Bitmap? = null,
+    val whiteTruckBitmap: Bitmap? = null
+)
+
 class SimulationController(
     private val level: Level,
     private val simulationLayer: Container,
@@ -49,28 +73,7 @@ class SimulationController(
     private val sourcePathsByColor: Map<Source, Map<String, List<Point>>> = emptyMap(),
     private val graphSourcesByLevelSource: Map<Source, Source> = emptyMap(),
     private val graphSinks: List<Sink> = emptyList(),
-
-    // Car
-    private val blueCarBitmap: Bitmap? = null,
-    private val redCarBitmap: Bitmap? = null,
-    private val yellowCarBitmap: Bitmap? = null,
-    private val greenCarBitmap: Bitmap? = null,
-    private val greyCarBitmap: Bitmap? = null,
-
-    // Motorcycle
-    private val blueMotorcycleBitmap: Bitmap? = null,
-    private val redMotorcycleBitmap: Bitmap? = null,
-    private val yellowMotorcycleBitmap: Bitmap? = null,
-    private val greenMotorcycleBitmap: Bitmap? = null,
-    private val greyMotorcycleBitmap: Bitmap? = null,
-
-    // Truck
-    private val blueTruckBitmap: Bitmap? = null,
-    private val redTruckBitmap: Bitmap? = null,
-    private val yellowTruckBitmap: Bitmap? = null,
-    private val greenTruckBitmap: Bitmap? = null,
-    private val greyTruckBitmap: Bitmap? = null,
-
+    private val vehicleBitmaps: VehicleBitmaps = VehicleBitmaps(),
     private val onSimulationFinished: (SimpleSimulationResult) -> Unit = {}
 ) {
 
@@ -107,6 +110,7 @@ class SimulationController(
         val first: PointKey,
         val second: PointKey
     )
+
     internal data class CurveKey(val previous: Point, val current: Point, val next: Point)
 
     private data class CurveLimit(
@@ -122,27 +126,7 @@ class SimulationController(
     private val renderer = VehicleRenderer(
         pixelsPerMeter,
         transform,
-
-        // Motorcycle
-        blueMotorcycleBitmap = blueMotorcycleBitmap,
-        redMotorcycleBitmap = redMotorcycleBitmap,
-        yellowMotorcycleBitmap = yellowMotorcycleBitmap,
-        greenMotorcycleBitmap = greenMotorcycleBitmap,
-        greyMotorcycleBitmap = greyMotorcycleBitmap,
-
-        // Car
-        blueCarBitmap = blueCarBitmap,
-        redCarBitmap = redCarBitmap,
-        yellowCarBitmap = yellowCarBitmap,
-        greenCarBitmap = greenCarBitmap,
-        greyCarBitmap = greyCarBitmap,
-
-        // Truck
-        blueTruckBitmap = blueTruckBitmap,
-        redTruckBitmap = redTruckBitmap,
-        yellowTruckBitmap = yellowTruckBitmap,
-        greenTruckBitmap = greenTruckBitmap,
-        greyTruckBitmap = greyTruckBitmap
+        vehicleBitmaps
     )
 
 
@@ -166,6 +150,7 @@ class SimulationController(
         private const val CURVE_LOOKAHEAD_BUFFER_IN_METERS = 20.0
         private const val CURVE_AREA_EPSILON = 0.000001
     }
+
     private val vehicleLastPositions = mutableMapOf<Int, Position>()
     private val vehicleStuckTimers = mutableMapOf<Int, Double>()
 
@@ -293,12 +278,12 @@ class SimulationController(
 
                     sourceState.vehicleQueue.removeAt(0)
                     sourceState.spawnCount++
-                    sourceState.source.setSpawnCount(sourceState.source.getSpawnCount()+1)
+                    sourceState.source.setSpawnCount(sourceState.source.getSpawnCount() + 1)
                     sourceState.nextSpawnTimeByType[type] =
                         simulationElapsedTime + type.getTimeDiff()
 
                     return@spawnBlock
-                } else{
+                } else {
                     val lastBlockedTime =
                         sourceState.blockedSinceByType[type]
 
@@ -813,7 +798,10 @@ class SimulationController(
 
     internal fun distanceAlongRouteToPoint(vehicle: Vehicle, targetPoint: Point): Double? {
         if (targetPoint === vehicle.getCurrentPoint()) {
-            return if (vehicle.getCurrentPosition().distanceTo(targetPoint) <= metersToGraphDistance(POSITION_TOLERANCE_IN_METERS)) {
+            return if (vehicle.getCurrentPosition().distanceTo(targetPoint) <= metersToGraphDistance(
+                    POSITION_TOLERANCE_IN_METERS
+                )
+            ) {
                 0.0
             } else {
                 null
@@ -1073,34 +1061,35 @@ class SimulationController(
      * Input: The delta time.
      * Output: No return value.
      */
-    private fun checkDeadlock(dtSec: Double) {        for (vehicle in activeVehicles) {
-        val id = vehicle.getId()
-        val pos = vehicle.getCurrentPosition()
-        val last = vehicleLastPositions[id]
+    private fun checkDeadlock(dtSec: Double) {
+        for (vehicle in activeVehicles) {
+            val id = vehicle.getId()
+            val pos = vehicle.getCurrentPosition()
+            val last = vehicleLastPositions[id]
 
-        if (last != null) {
-            val dx = pos.x - last.x
-            val dy = pos.y - last.y
-            val moved = sqrt(dx * dx + dy * dy)
+            if (last != null) {
+                val dx = pos.x - last.x
+                val dy = pos.y - last.y
+                val moved = sqrt(dx * dx + dy * dy)
 
-            if (moved < MIN_PROGRESS_PER_SECOND * dtSec) {
-                vehicleStuckTimers[id] =
-                    (vehicleStuckTimers[id] ?: 0.0) + dtSec
-            } else {
-                vehicleStuckTimers[id] = 0.0
+                if (moved < MIN_PROGRESS_PER_SECOND * dtSec) {
+                    vehicleStuckTimers[id] =
+                        (vehicleStuckTimers[id] ?: 0.0) + dtSec
+                } else {
+                    vehicleStuckTimers[id] = 0.0
+                }
+
+                if (
+                    (vehicleStuckTimers[id] ?: 0.0) >=
+                    DEADLOCK_THRESHOLD_SECONDS
+                ) {
+                    deadlockOccurred = true
+                    stopSimulation()
+                    return
+                }
             }
-
-            if (
-                (vehicleStuckTimers[id] ?: 0.0) >=
-                DEADLOCK_THRESHOLD_SECONDS
-            ) {
-                deadlockOccurred = true
-                stopSimulation()
-                return
-            }
+            vehicleLastPositions[id] = pos
         }
-        vehicleLastPositions[id] = pos
-    }
     }
 
     // * calculates a vehicle's collision radius based on its type.

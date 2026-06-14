@@ -1,5 +1,4 @@
 package service
-
 import korlibs.image.bitmap.Bitmap
 import korlibs.image.color.Colors
 import korlibs.image.color.RGBA
@@ -24,24 +23,8 @@ import kotlin.math.sin
 class VehicleRenderer(
     private val pixelsPerMeter: Double,
     private val transform: GraphScreenTransform,
+    private val vehicleBitmaps: VehicleBitmaps,
 
-    private val blueMotorcycleBitmap: Bitmap? = null,
-    private val redMotorcycleBitmap: Bitmap? = null,
-    private val yellowMotorcycleBitmap: Bitmap? = null,
-    private val greenMotorcycleBitmap: Bitmap? = null,
-    private val greyMotorcycleBitmap: Bitmap? = null,
-
-    private val blueCarBitmap: Bitmap? = null,
-    private val redCarBitmap: Bitmap? = null,
-    private val yellowCarBitmap: Bitmap? = null,
-    private val greenCarBitmap: Bitmap? = null,
-    private val greyCarBitmap: Bitmap? = null,
-
-    private val blueTruckBitmap: Bitmap? = null,
-    private val redTruckBitmap: Bitmap? = null,
-    private val yellowTruckBitmap: Bitmap? = null,
-    private val greenTruckBitmap: Bitmap? = null,
-    private val greyTruckBitmap: Bitmap? = null
 ) {
     fun Container.createVehicleView(vehicle: Vehicle): Container {
         val type = vehicle.getType()
@@ -54,7 +37,7 @@ class VehicleRenderer(
                 "Car" -> drawCar(len, width, color, bitmapForCar(vehicle.getColor()))
                 "Motorcycle", "Bike" -> drawMotorcycle(len, width, color, bitmapForMotorcycle(vehicle.getColor()))
                 "Truck" -> drawTruck(len, width, color, bitmapForTruck(vehicle.getColor()))
-                else -> drawCar(len, width, color, greyCarBitmap)
+                else -> drawCar(len, width, color, vehicleBitmaps.whiteCarBitmap)
             }
 
             if (UI.colorBlind) {
@@ -69,35 +52,39 @@ class VehicleRenderer(
     }
 
     private fun bitmapForCar(color: String): Bitmap? {
+        if (UI.colorBlind) return vehicleBitmaps.whiteCarBitmap
+
         return when (color.lowercase()) {
-            "blue" -> blueCarBitmap
-            "red" -> redCarBitmap
-            "yellow" -> yellowCarBitmap
-            "green" -> greenCarBitmap
-            else -> greyCarBitmap
+            "blue" -> vehicleBitmaps.blueCarBitmap
+            "red" -> vehicleBitmaps.redCarBitmap
+            "yellow" -> vehicleBitmaps.yellowCarBitmap
+            "green" -> vehicleBitmaps.greenCarBitmap
+            else -> vehicleBitmaps.whiteCarBitmap
         }
     }
 
     private fun bitmapForMotorcycle(color: String): Bitmap? {
+        if (UI.colorBlind) return vehicleBitmaps.whiteMotorcycleBitmap
+
         return when (color.lowercase()) {
-            "blue" -> blueMotorcycleBitmap
-            "red" -> redMotorcycleBitmap
-            "yellow" -> yellowMotorcycleBitmap
-            "green" -> greenMotorcycleBitmap
-            else -> greyMotorcycleBitmap
+            "blue" -> vehicleBitmaps.blueMotorcycleBitmap
+            "red" -> vehicleBitmaps.redMotorcycleBitmap
+            "yellow" -> vehicleBitmaps.yellowMotorcycleBitmap
+            "green" -> vehicleBitmaps.greenMotorcycleBitmap
+            else -> vehicleBitmaps.whiteMotorcycleBitmap
         }
     }
-
     private fun bitmapForTruck(color: String): Bitmap? {
+        if (UI.colorBlind) return vehicleBitmaps.whiteTruckBitmap
+
         return when (color.lowercase()) {
-            "blue" -> blueTruckBitmap
-            "red" -> redTruckBitmap
-            "yellow" -> yellowTruckBitmap
-            "green" -> greenTruckBitmap
-            else -> greyTruckBitmap
+            "blue" -> vehicleBitmaps.blueTruckBitmap
+            "red" -> vehicleBitmaps.redTruckBitmap
+            "yellow" -> vehicleBitmaps.yellowTruckBitmap
+            "green" -> vehicleBitmaps.greenTruckBitmap
+            else -> vehicleBitmaps.whiteTruckBitmap
         }
     }
-
     private fun Container.drawCar(
         len: Double,
         width: Double,

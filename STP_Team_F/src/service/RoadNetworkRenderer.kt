@@ -84,6 +84,7 @@ data class SourceDrawContainers(
 fun Container.startLevel(
     level: Level,
     graph: Graph? = null,
+    vehicleBitmaps: VehicleBitmaps = VehicleBitmaps()
 ): GraphVals {
     val graph = prepareGraphForLevel(level, graph)
     val hasRoads = graph.getEdges().isNotEmpty() &&
