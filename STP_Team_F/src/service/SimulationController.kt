@@ -299,13 +299,14 @@ class SimulationController(
                 brakingDeceleration(vehicle)
             )
 
+            totalSpeedAccumulatorKmh += vehicle.getCurrentSpeed() * 3.6 * dtSec
+            speedSampleCount += dtSec
+
             // check, if sink is reached
             if (vehicle.getPath().isEmpty()) {
                 arrivedVehiclesCount++
                 removeVehicle(vehicle)
             } else {
-                totalSpeedAccumulatorKmh += vehicle.getCurrentSpeed() * 3.6 * dtSec
-                speedSampleCount += dtSec
                 vehicleViews[vehicle]?.let { view ->
                     renderer.updateView(view, vehicle)
                 }
