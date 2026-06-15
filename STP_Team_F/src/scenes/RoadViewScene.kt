@@ -19,8 +19,6 @@ import korlibs.korge.view.Text
 import korlibs.korge.view.text
 import korlibs.math.geom.*
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
 import utils.UI
 import utils.Strings
 import utils.localizedText
@@ -195,8 +193,8 @@ class RoadViewScene(
                     roadDetectionRunning = true
                     launch {
                         try {
-                            val detectedGraph = RoadDetection(debugEnabled = false)
-                                .createRoadDetectionLevelFromImage(Constants.ROAD_DETECTION_DEFAULT_IMAGE_PATH)
+                            val detectedGraph =
+                                roadDetectionController.createStaticLevel(RoadDetection(debugEnabled = false))
                             reloadRoadNetwork(detectedGraph)
                             showRoadDetectionStatus(null)
                         } catch (error: Exception) {
