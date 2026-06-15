@@ -47,15 +47,23 @@ class RoadViewScene(
     private val level : Level
 ) : Scene() {
 
+    // Service for the Road Detection with a camera
     val cameraRoadDetectionService = CameraRoadDetectionService(
         detector = RoadDetection(debugEnabled = false)
     )
+    // Controller for the Road Detection Service
     val roadDetectionController= RoadDetectionController(cameraRoadDetectionService)
 
+    /**
+     * stops the controller, when this Scene is destroyed
+     */
     override suspend fun sceneAfterDestroy() {
         roadDetectionController.stop()
     }
 
+    /**
+     * stops the controller, when the scene is changed.
+     */
     override suspend fun sceneBeforeLeaving() {
         roadDetectionController.stop()
     }
