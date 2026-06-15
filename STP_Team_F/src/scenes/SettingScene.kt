@@ -34,25 +34,23 @@ class SettingsScene(
 
             // Settings list
             uiContainer {
-                val width = 700.0
-                val height = 400.0
-                size = Size(width, height)
-                x = (UI.WINDOW_WIDTH - width) / 2
-                y = (UI.WINDOW_HEIGHT - height) / 2
+                size = Size(Constants.SETTINGS_BOX_WIDTH, Constants.SETTINGS_BOX_HEIGHT)
+                x = (UI.WINDOW_WIDTH - Constants.SETTINGS_BOX_WIDTH) / 2
+                y = (UI.WINDOW_HEIGHT - Constants.SETTINGS_BOX_HEIGHT) / 2
 
                 // Background
                 uiContainer {
-                    roundRect(Size(width, height), RectCorners(20), Colors.BLACK) {
+                    roundRect(Size(Constants.SETTINGS_BOX_WIDTH, Constants.SETTINGS_BOX_HEIGHT), RectCorners(20), Colors.BLACK) {
                     }
 
-                    roundRect(Size(width - Constants.SETTINGS_LINE_HEIGHT, height - Constants.SETTINGS_LINE_HEIGHT), RectCorners(18), Colors.WHITE) {
+                    roundRect(Size(Constants.SETTINGS_BOX_WIDTH - Constants.SETTINGS_LINE_HEIGHT, Constants.SETTINGS_BOX_HEIGHT - Constants.SETTINGS_LINE_HEIGHT), RectCorners(18), Colors.WHITE) {
                         position(2, 2)
                     }
                 }
 
                 // Colorblind mode toggle
                 uiContainer {
-                    size = Size(width - 2 * Constants.SETTINGS_PADDING_X, UI.BUTTON_HEIGHT)
+                    size = Size(Constants.SETTINGS_BOX_WIDTH - 2 * Constants.SETTINGS_PADDING_X, UI.BUTTON_HEIGHT)
                     position(Constants.SETTINGS_PADDING_X, Constants.SETTINGS_PADDING_Y)
 
                     localizedText({ Strings.colorBlindMode }, Constants.SETTINGS_TEXT_SIZE, Colors.BLACK, alignment = TextAlignment.MIDDLE_LEFT) {
@@ -60,18 +58,18 @@ class SettingsScene(
                     }
 
                     // Divider line
-                    roundRect(Size(width - 2 * Constants.SETTINGS_PADDING_X, Constants.SETTINGS_LINE_HEIGHT - 1), RectCorners(2), Colors.BLACK) {
+                    roundRect(Size(Constants.SETTINGS_BOX_WIDTH - 2 * Constants.SETTINGS_PADDING_X, Constants.SETTINGS_LINE_HEIGHT - 1), RectCorners(2), Colors.BLACK) {
                         position(0, UI.BUTTON_HEIGHT + Constants.SETTINGS_PADDING_Y - Constants.SETTINGS_LINE_HEIGHT / 2)
                     }
 
                     // Button
                     uiContainer {
-                        size = Size(Constants.SETTINGS_COLORBLIND_BUTTON_WIDTH, UI.BUTTON_HEIGHT)
-                        position(width - 2 * Constants.SETTINGS_PADDING_X - Constants.SETTINGS_COLORBLIND_BUTTON_WIDTH, 0)
+                        size = Size(Constants.SETTINGS_BUTTON_WIDTH, UI.BUTTON_HEIGHT)
+                        position(Constants.SETTINGS_BOX_WIDTH - 2 * Constants.SETTINGS_PADDING_X - Constants.SETTINGS_BUTTON_WIDTH, 0)
 
                         // Button visual
                         renderButton(
-                            Constants.SETTINGS_COLORBLIND_BUTTON_WIDTH,
+                            Constants.SETTINGS_BUTTON_WIDTH,
                             UI.BUTTON_HEIGHT,
                             { if (UI.colorBlind) Strings.colorBlindDisable else Strings.colorBlindEnable }
                         )
@@ -90,7 +88,7 @@ class SettingsScene(
 
                 // Friction coefficient switch
                 uiContainer {
-                    size = Size(width - 2 * Constants.SETTINGS_PADDING_X, UI.BUTTON_HEIGHT)
+                    size = Size(Constants.SETTINGS_BOX_WIDTH - 2 * Constants.SETTINGS_PADDING_X, UI.BUTTON_HEIGHT)
                     position(Constants.SETTINGS_PADDING_X, Constants.SETTINGS_PADDING_Y + 3 * UI.BUTTON_HEIGHT)
 
                     localizedText({ Strings.weather }, Constants.SETTINGS_TEXT_SIZE, Colors.BLACK, alignment = TextAlignment.MIDDLE_LEFT) {
@@ -98,7 +96,7 @@ class SettingsScene(
                     }
 
                     // Divider line
-                    roundRect(Size(width - 2 * Constants.SETTINGS_PADDING_X, Constants.SETTINGS_LINE_HEIGHT - 1), RectCorners(2), Colors.BLACK) {
+                    roundRect(Size(Constants.SETTINGS_BOX_WIDTH - 2 * Constants.SETTINGS_PADDING_X, Constants.SETTINGS_LINE_HEIGHT - 1), RectCorners(2), Colors.BLACK) {
                         position(0, UI.BUTTON_HEIGHT + Constants.SETTINGS_PADDING_Y - Constants.SETTINGS_LINE_HEIGHT / 2)
                     }
 
@@ -114,12 +112,12 @@ class SettingsScene(
 
                     // Sun
                     uiContainer {
-                        size = Size(Constants.SETTINGS_WEATHER_BUTTON_WIDTH, UI.BUTTON_HEIGHT)
-                        position(width - 2 * Constants.SETTINGS_PADDING_X - Constants.SETTINGS_WEATHER_BUTTON_WIDTH, 0)
+                        size = Size(Constants.SETTINGS_BUTTON_WIDTH, UI.BUTTON_HEIGHT)
+                        position(Constants.SETTINGS_BOX_WIDTH - 2 * Constants.SETTINGS_PADDING_X - Constants.SETTINGS_BUTTON_WIDTH, 0)
 
                         // Button visual
                         sunButtonVisual = renderButton(
-                            Constants.SETTINGS_WEATHER_BUTTON_WIDTH,
+                            Constants.SETTINGS_BUTTON_WIDTH,
                             UI.BUTTON_HEIGHT,
                             { Strings.weatherSun }
                         )
@@ -138,12 +136,12 @@ class SettingsScene(
 
                     // Rain
                     uiContainer {
-                        size = Size(Constants.SETTINGS_WEATHER_BUTTON_WIDTH, UI.BUTTON_HEIGHT)
-                        position(width - 2 * Constants.SETTINGS_PADDING_X - 2 * Constants.SETTINGS_WEATHER_BUTTON_WIDTH - Constants.SETTINGS_BUTTON_DIST, 0)
+                        size = Size(Constants.SETTINGS_BUTTON_WIDTH, UI.BUTTON_HEIGHT)
+                        position(Constants.SETTINGS_BOX_WIDTH - 2 * Constants.SETTINGS_PADDING_X - 2 * Constants.SETTINGS_BUTTON_WIDTH - Constants.SETTINGS_BUTTON_DIST, 0)
 
                         // Button visual
                         rainButtonVisual = renderButton(
-                            Constants.SETTINGS_WEATHER_BUTTON_WIDTH,
+                            Constants.SETTINGS_BUTTON_WIDTH,
                             UI.BUTTON_HEIGHT,
                             { Strings.weatherRain }
                         )
@@ -162,12 +160,12 @@ class SettingsScene(
 
                     // Snow
                     uiContainer {
-                        size = Size(Constants.SETTINGS_WEATHER_BUTTON_WIDTH, UI.BUTTON_HEIGHT)
-                        position(width - 2 * Constants.SETTINGS_PADDING_X - 3 * Constants.SETTINGS_WEATHER_BUTTON_WIDTH - 2 * Constants.SETTINGS_BUTTON_DIST, 0)
+                        size = Size(Constants.SETTINGS_BUTTON_WIDTH, UI.BUTTON_HEIGHT)
+                        position(Constants.SETTINGS_BOX_WIDTH - 2 * Constants.SETTINGS_PADDING_X - 3 * Constants.SETTINGS_BUTTON_WIDTH - 2 * Constants.SETTINGS_BUTTON_DIST, 0)
 
                         // Button visual
                         snowButtonVisual = renderButton(
-                            Constants.SETTINGS_WEATHER_BUTTON_WIDTH,
+                            Constants.SETTINGS_BUTTON_WIDTH,
                             UI.BUTTON_HEIGHT,
                             { Strings.weatherSnow }
                         )
@@ -190,7 +188,7 @@ class SettingsScene(
 
                 // Language switch
                 uiContainer {
-                    size = Size(width - 2 * Constants.SETTINGS_PADDING_X, UI.BUTTON_HEIGHT)
+                    size = Size(Constants.SETTINGS_BOX_WIDTH - 2 * Constants.SETTINGS_PADDING_X, UI.BUTTON_HEIGHT)
                     position(Constants.SETTINGS_PADDING_X, Constants.SETTINGS_PADDING_Y + 6 * UI.BUTTON_HEIGHT)
 
                     localizedText({ Strings.language }, Constants.SETTINGS_TEXT_SIZE, Colors.BLACK, alignment = TextAlignment.MIDDLE_LEFT) {
@@ -198,7 +196,7 @@ class SettingsScene(
                     }
 
                     // Divider line
-                    roundRect(Size(width - 2 * Constants.SETTINGS_PADDING_X, Constants.SETTINGS_LINE_HEIGHT - 1), RectCorners(2), Colors.BLACK) {
+                    roundRect(Size(Constants.SETTINGS_BOX_WIDTH - 2 * Constants.SETTINGS_PADDING_X, Constants.SETTINGS_LINE_HEIGHT - 1), RectCorners(2), Colors.BLACK) {
                         position(0, UI.BUTTON_HEIGHT + Constants.SETTINGS_PADDING_Y - Constants.SETTINGS_LINE_HEIGHT / 2)
                     }
 
@@ -212,12 +210,12 @@ class SettingsScene(
 
                     // German
                     uiContainer {
-                        size = Size(Constants.SETTINGS_WEATHER_BUTTON_WIDTH, UI.BUTTON_HEIGHT)
-                        position(width - 2 * Constants.SETTINGS_PADDING_X - Constants.SETTINGS_WEATHER_BUTTON_WIDTH, 0)
+                        size = Size(Constants.SETTINGS_BUTTON_WIDTH, UI.BUTTON_HEIGHT)
+                        position(Constants.SETTINGS_BOX_WIDTH - 2 * Constants.SETTINGS_PADDING_X - Constants.SETTINGS_BUTTON_WIDTH, 0)
 
                         // Button visual
                         germanButtonVisual = renderButton(
-                            Constants.SETTINGS_WEATHER_BUTTON_WIDTH,
+                            Constants.SETTINGS_BUTTON_WIDTH,
                             UI.BUTTON_HEIGHT,
                             { Strings.languageGerman }
                         )
@@ -236,12 +234,12 @@ class SettingsScene(
 
                     // English
                     uiContainer {
-                        size = Size(Constants.SETTINGS_WEATHER_BUTTON_WIDTH, UI.BUTTON_HEIGHT)
-                        position(width - 2 * Constants.SETTINGS_PADDING_X - 2 * Constants.SETTINGS_WEATHER_BUTTON_WIDTH - Constants.SETTINGS_BUTTON_DIST, 0)
+                        size = Size(Constants.SETTINGS_BUTTON_WIDTH, UI.BUTTON_HEIGHT)
+                        position(Constants.SETTINGS_BOX_WIDTH - 2 * Constants.SETTINGS_PADDING_X - 2 * Constants.SETTINGS_BUTTON_WIDTH - Constants.SETTINGS_BUTTON_DIST, 0)
 
                         // Button visual
                         englishButtonVisual = renderButton(
-                            Constants.SETTINGS_WEATHER_BUTTON_WIDTH,
+                            Constants.SETTINGS_BUTTON_WIDTH,
                             UI.BUTTON_HEIGHT,
                             { Strings.languageEnglish }
                         )
@@ -271,16 +269,15 @@ class SettingsScene(
                     }
 
                     // Divider line
-                    roundRect(Size(width - 2 * Constants.SETTINGS_PADDING_X, Constants.SETTINGS_LINE_HEIGHT - 1), RectCorners(2), Colors.BLACK) {
+                    roundRect(Size(Constants.SETTINGS_BOX_WIDTH - 2 * Constants.SETTINGS_PADDING_X, Constants.SETTINGS_LINE_HEIGHT - 1), RectCorners(2), Colors.BLACK) {
                         position(0, UI.BUTTON_HEIGHT + Constants.SETTINGS_PADDING_Y - Constants.SETTINGS_LINE_HEIGHT / 2)
                     }
 
-                    val controlWidth = Constants.SETTINGS_COLORBLIND_BUTTON_WIDTH
+                    val controlWidth = Constants.SETTINGS_BUTTON_WIDTH
                     val adjustmentButtonWidth = 35.0
                     val speedButtonSpacing = 5.0
-                    val valueWidth =
-                        controlWidth - 2 * adjustmentButtonWidth - 2 * speedButtonSpacing
-                    val controlX = width - 2 * Constants.SETTINGS_PADDING_X - controlWidth
+                    val valueWidth = controlWidth - 2 * adjustmentButtonWidth - 2 * speedButtonSpacing
+                    val controlX = Constants.SETTINGS_BOX_WIDTH - 2 * Constants.SETTINGS_PADDING_X - Constants.SETTINGS_BUTTON_WIDTH
 
                     // Decrease button
                     uiContainer {
