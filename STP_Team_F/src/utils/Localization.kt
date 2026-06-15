@@ -39,6 +39,10 @@ object Strings {
         val simulationFailed: String,
         val vehiclesSpawned: String,
         val totalVehicles: String,
+        val arrivedVehicles: String,
+        val averageSpeed: String,
+        val simulationDuration: String,
+        val seconds: String,
         val congestion: String,
         val deadlock: String,
         val yes: String,
@@ -99,6 +103,10 @@ object Strings {
         simulationFailed = "Simulation Fehlgeschlagen :(",
         vehiclesSpawned = "Erzeugte Fahrzeuge:",
         totalVehicles = "Fahrzeuge gesamt:",
+        arrivedVehicles = "Angekommene Fahrzeuge:",
+        averageSpeed = "Ø Geschwindigkeit:",
+        simulationDuration = "Simulationsdauer:",
+        seconds = "Sekunden",
         congestion = "Verstopfung:",
         deadlock = "Verklemmung:",
         yes = "Ja",
@@ -170,6 +178,10 @@ object Strings {
         simulationFailed = "Simulation Failed :(",
         vehiclesSpawned = "Vehicles spawned:",
         totalVehicles = "Total vehicles:",
+        arrivedVehicles = "Arrived vehicles:",
+        averageSpeed = "Avg. speed:",
+        simulationDuration = "Simulation duration:",
+        seconds = "seconds",
         congestion = "Congestion:",
         deadlock = "Deadlock:",
         yes = "Yes",
@@ -251,6 +263,10 @@ object Strings {
     val simulationFailed: String get() = current.simulationFailed
     val vehiclesSpawned: String get() = current.vehiclesSpawned
     val totalVehicles: String get() = current.totalVehicles
+    val arrivedVehicles: String get() = current.arrivedVehicles
+    val averageSpeed: String get() = current.averageSpeed
+    val simulationDuration: String get() = current.simulationDuration
+    val seconds: String get() = current.seconds
     val congestion: String get() = current.congestion
     val deadlock: String get() = current.deadlock
     val yes: String get() = current.yes
