@@ -36,6 +36,10 @@ import service.sinkDirectionDegrees
 import service.refreshConnectionWarnings
 import kotlin.collections.zipWithNext
 
+private fun Graph.hasRoads(): Boolean  {
+    return getEdges().isNotEmpty()
+}
+
 // This is the main screen where the building phase and simulation will take place
 class RoadViewScene(
     private var graph : Graph? = null,
@@ -43,7 +47,17 @@ class RoadViewScene(
 ) : Scene() {
     override suspend fun SContainer.sceneMain() {
         // Starts graph logic, including drawing sinks, sources and the graph
-        val initialGraph = graph ?: level.getRoadNetwork().getGraph() ?: Graph()
+            // First attempt: use the graph passed directly to RoadViewScene.
+        val initialGraph = graph
+            // If not : Take the graph from the level, but only if it has roads/edges.
+            ?: level.getRoadNetwork().getGraph()?.takeIf { it.hasRoads() }
+            // if not, Create an empty graph.
+            ?: Graph()
+        // This is important for saving later. The scene itself also stores this graph.
+        if (initialGraph.hasRoads()) {
+            level.attachGraph(initialGraph)
+            this@RoadViewScene.graph = initialGraph
+        }
         val graphVals = startLevel(level, initialGraph)
         val transform = graphVals.transform
         var activeGraph = graphVals.graph

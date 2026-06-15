@@ -28,7 +28,19 @@ class LevelJsonStoreTest {
         assertTrue(levels.isNotEmpty())
         assertTrue(levels.any { it.getId() == 0 })
     }
+    @Test
+    fun bundledPlayableLevelLoadsInlineGraph() {
+        val level = assertNotNull(LevelJsonStore.bundled("levels/playableLevels.json").loadLevelById(0))
+        val graph = assertNotNull(level.getRoadNetwork().getGraph())
 
+        assertEquals(5, graph.getPoints().size)
+        assertEquals(4, graph.getEdges().size)
+        assertContainsPoint(graph, 45.0, 25.0)
+        assertContainsEdge(graph, 0.0, 24.0, 45.0, 25.0, 0.0)
+        assertContainsEdge(graph, 55.0, 50.0, 45.0, 25.0, 0.0)
+        assertContainsEdge(graph, 45.0, 25.0, 90.0, 29.0, 0.0)
+        assertContainsEdge(graph, 45.0, 25.0, 49.0, 0.0, 0.0)
+    }
     // Tests saving and loading of an entire Level object, including all nested classes.
     @Test
     fun savesAndLoadsLevelWithNestedClasses() {
