@@ -17,39 +17,55 @@ class RoadDetectionController(
 ) {
     private var elapsed = 0.0
     private var updater: CloseableCancellable? = null
-    private var detectionIsRunning = false
+
+    private var isRunning = false          // NEW: periodic mode
+    private var isProcessing = false       // snapshot guard
+
+    val running: Boolean get() = isRunning
+    val processing: Boolean get() = isProcessing
+
     private val scope = CoroutineScope(Dispatchers.Default + SupervisorJob())
 
+    // This function starts the Continuous RoadDetection
     fun start(scene: SContainer, onGraph: (Graph) -> Unit) {
-        stop()
+        stop() // ensures single active updater
+
+        isRunning = true
+        elapsed = 0.0
+
         updater = scene.addUpdater { dt ->
+            if (!isRunning) return@addUpdater
+
             elapsed += dt.seconds
 
-            if (elapsed >= 5.0 && !detectionIsRunning) {
-                elapsed = 0.0
-                detectionIsRunning = true
+            if (elapsed < 5.0 || isProcessing) return@addUpdater
 
-                scope.launch {
-                    try {
-                        val graph = withContext(Dispatchers.IO){
-                            service.createGraphFromCameraSnapshot()
-                        }
+            elapsed = 0.0
+            isProcessing = true
 
-                        onGraph(graph)
-                    }catch(e: Exception){
-                        println("Detection error: ${e.message}")
-                    }finally {
-                        detectionIsRunning=false
+            scope.launch {
+                try {
+                    val graph = withContext(Dispatchers.IO) {
+                        service.createGraphFromCameraSnapshot()
                     }
-
+                    onGraph(graph)
+                } catch (e: Exception) {
+                    println("Detection error: ${e.message}")
+                } finally {
+                    isProcessing = false
                 }
             }
         }
     }
 
+    // This function stops the Continuous RoadDetection
     fun stop() {
+        isRunning = false
+        isProcessing = false
+
         updater?.close()
         updater = null
+
         elapsed = 0.0
         service.close()
         scope.coroutineContext.cancelChildren()

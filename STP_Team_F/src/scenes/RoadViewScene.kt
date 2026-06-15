@@ -42,6 +42,19 @@ class RoadViewScene(
     private var graph : Graph? = null,
     private val level : Level
 ) : Scene() {
+
+    val cameraRoadDetectionService = CameraRoadDetectionService(
+        detector = RoadDetection(debugEnabled = false)
+    )
+    val roadDetectionController= RoadDetectionController(cameraRoadDetectionService)
+
+    override suspend fun sceneAfterDestroy() {
+        roadDetectionController.stop()
+    }
+
+    override suspend fun sceneBeforeLeaving() {
+        roadDetectionController.stop()
+    }
     override suspend fun SContainer.sceneMain() {
         // Starts graph logic, including drawing sinks, sources and the graph
         val initialGraph = graph ?: level.getRoadNetwork().getGraph() ?: Graph()
@@ -61,11 +74,6 @@ class RoadViewScene(
         var simulationController: SimulationController? = null   // Initiate but don't yet start the Simulation Controller
         var simulationRunning = false
         var roadDetectionRunning = false
-        val cameraRoadDetectionService = CameraRoadDetectionService(
-            detector = RoadDetection(debugEnabled = false)
-        )
-
-        val roadDetectionController= RoadDetectionController(cameraRoadDetectionService)
 
         var symbol = text("")
 
@@ -113,8 +121,6 @@ class RoadViewScene(
             roadDetectionStatusText.visible = false
         }
 
-        roadDetectionController.start(this) {graph -> reloadRoadNetwork(graph)}
-
         var warningEntries: List<Pair<RoadViewWarning, Int>> = emptyList()
         var warningOverlay: Container? = null
         var warningErrorText: Text? = null
@@ -127,6 +133,7 @@ class RoadViewScene(
             }
         }
 
+        val roadViewScene=this
         // Extendable buttons via logic below
         val extension = uiContainer {
             this.visible = false
@@ -159,8 +166,7 @@ class RoadViewScene(
                         return@clicked
                     }
                     if (roadDetectionRunning) {
-                        println(Strings.roadDetectionRunning)
-                        return@clicked
+                        roadDetectionController.stop()
                     }
 
                     showRoadDetectionStatus("${Strings.startStaticDetection} ...")
@@ -208,21 +214,8 @@ class RoadViewScene(
 
                     showRoadDetectionStatus("${Strings.startCameraDetection} ...")
                     roadDetectionRunning = true
-                    launch {
-                        try {
-                            val detectedGraph = withContext(Dispatchers.IO) {
-                                cameraRoadDetectionService.createGraphFromCameraSnapshot()
-                            }
-                            reloadRoadNetwork(detectedGraph)
-                            showRoadDetectionStatus(null)
-                        } catch (error: Exception) {
-                            val message = "${Strings.cameraDetectionFailed}: ${error.message}"
-                            println(message)
-                            showRoadDetectionStatus(message, Colors.RED)
-                        } finally {
-                            roadDetectionRunning = false
-                        }
-                    }
+
+                    roadDetectionController.start(roadViewScene) {graph -> reloadRoadNetwork(graph)}
                 }
             }
 
@@ -391,7 +384,6 @@ class RoadViewScene(
                                 simulationRunning = false
 
                                 launch {
-                                    roadDetectionController.stop()
                                     sceneContainer.changeTo {
                                         ResultScene(
                                             result = result,
@@ -422,7 +414,6 @@ class RoadViewScene(
                     if (UI.HIDE_BUTTONS) { this.alpha = 0.0 }
                 }.clicked {
                     launch {
-                        roadDetectionController.stop()
                         sceneContainer.changeTo { LevelOverviewScene(Constants.playableLevels.loadLevels(), true) }
                     }
                 }
@@ -442,7 +433,6 @@ class RoadViewScene(
                     if (UI.HIDE_BUTTONS) { this.alpha = 0.0 }
                 }.clicked {
                     launch {
-                        roadDetectionController.stop()
                         Constants.savedLevels.saveLevel(level)
                         sceneContainer.changeTo { LevelSavedNotificationScene() }
                     }
@@ -470,7 +460,6 @@ class RoadViewScene(
                     if (UI.HIDE_BUTTONS) { this.alpha = 0.0 }
                 }.clicked {
                     launch {
-                        roadDetectionController.stop()
                         val lvl = level     // Don't ask me why this is necessary. It just is.
                         sceneContainer.changeTo { SettingsScene(activeGraph, lvl) }
                     }
