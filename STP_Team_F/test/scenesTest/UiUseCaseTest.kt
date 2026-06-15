@@ -217,16 +217,19 @@ class UiUseCaseTest : ViewsForTesting() {
 
             // 3. Switch back to the level overview
             waitForButton(Strings.backToSavedLevels).simulateClick()
+            delay(16.milliseconds)
             val savedLevelOverview = waitForScene<LevelOverviewScene>(container) { !it.isLevelView }
             assertEquals(roadViewLevel.getId(), savedLevelOverview.levelList[levelNr].getId())
             assertEquals(roadViewLevel.getDescription(), savedLevelOverview.levelList[levelNr].getDescription())
             waitForButton(Strings.backToOverview).simulateClick()
+            delay(16.milliseconds)
 
             // 4. The same level (but unedited) is selected
             val playableLevelOverview = waitForScene<LevelOverviewScene>(container) { it.isLevelView }
             assertEquals(roadViewLevel.getId(), playableLevelOverview.levelList[levelNr].getId())
             assertEquals(roadViewLevel.getDescription(), playableLevelOverview.levelList[levelNr].getDescription())
             waitForButton(Strings.levelLabel(levelNr)).simulateClick()
+            delay(16.milliseconds)
             waitForScene<RoadViewScene>(container)
 
         } finally {
