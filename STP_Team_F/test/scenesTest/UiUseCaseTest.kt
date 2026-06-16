@@ -50,7 +50,7 @@ class UiUseCaseTest : ViewsForTesting() {
 
     // Checks if a button with a certain text is found in the UI.
     // Has a timeout counter which fails the test after 9,6 seconds. (Acts as an assertion that the button exists)
-    private suspend fun waitForButton(text: String, frames: Int = 600): UIButton {
+    private suspend fun waitForButton(container: SceneContainer, text: String, frames: Int = 600): UIButton {
         repeat(frames) {
             views.stage.findButtonWithText(text)?.let { return it }
             views.stage.delay(16.milliseconds)
@@ -106,17 +106,17 @@ class UiUseCaseTest : ViewsForTesting() {
             container.changeTo { SettingsScene(graph, level) }
             waitForScene<SettingsScene>(container)
 
-            waitForButton("-").simulateClick()
+            waitForButton(container, "-").simulateClick()
             assertEquals(Constants.MIN_SIMULATION_SPEED, Constants.SIMULATION_SPEED)
 
-            waitForButton("+").simulateClick()
+            waitForButton(container, "+").simulateClick()
             assertEquals(Constants.MIN_SIMULATION_SPEED + 1, Constants.SIMULATION_SPEED)
 
             Constants.SIMULATION_SPEED = Constants.MAX_SIMULATION_SPEED
-            waitForButton("+").simulateClick()
+            waitForButton(container, "+").simulateClick()
             assertEquals(Constants.MAX_SIMULATION_SPEED, Constants.SIMULATION_SPEED)
 
-            waitForButton("-").simulateClick()
+            waitForButton(container, "-").simulateClick()
             assertEquals(Constants.MAX_SIMULATION_SPEED - 1, Constants.SIMULATION_SPEED)
         } finally {
             Constants.SIMULATION_SPEED = originalSpeed
@@ -152,7 +152,7 @@ class UiUseCaseTest : ViewsForTesting() {
 
             // 1. A level is selected in the level overview
             waitForScene<LevelOverviewScene>(container) { it.isLevelView }
-            waitForButton(Strings.levelLabel(levelNr)).simulateClick()
+            waitForButton(container, Strings.levelLabel(levelNr)).simulateClick()
 
             // 2. The level is saved
             val roadViewScene = waitForScene<RoadViewScene>(container)
@@ -162,13 +162,13 @@ class UiUseCaseTest : ViewsForTesting() {
             waitForScene<LevelSavedNotificationScene>(container)
 
             // 3. The level (now in 'saved levels') is selected
-            waitForButton(Strings.backToSavedLevels).simulateClick()
+            waitForButton(container, Strings.backToSavedLevels).simulateClick()
             val savedLevelOverview = waitForScene<LevelOverviewScene>(container) { !it.isLevelView }
 
             assertEquals(roadViewLevel.getId(), savedLevelOverview.levelList[levelNr].getId())
             assertEquals(roadViewLevel.getDescription(), savedLevelOverview.levelList[levelNr].getDescription())
 
-            waitForButton(Strings.levelLabel(levelNr)).simulateClick()
+            waitForButton(container, Strings.levelLabel(levelNr)).simulateClick()
             waitForScene<RoadViewScene>(container)
         } finally {
             Constants.savedLevels = originalSavedLevels
@@ -206,7 +206,8 @@ class UiUseCaseTest : ViewsForTesting() {
 
             // 1. A level is selected in the level overview
             waitForScene<LevelOverviewScene>(container) { it.isLevelView }
-            waitForButton(Strings.levelLabel(levelNr)).simulateClick()
+            waitForButton(container, Strings.levelLabel(levelNr)).simulateClick()
+            delay(16.milliseconds)
 
             // 2. The level is saved
             val roadViewScene = waitForScene<RoadViewScene>(container)
@@ -214,19 +215,23 @@ class UiUseCaseTest : ViewsForTesting() {
             Constants.savedLevels.saveLevel(roadViewLevel)
             container.changeTo { LevelSavedNotificationScene() }
             waitForScene<LevelSavedNotificationScene>(container)
+            delay(16.milliseconds)
 
             // 3. Switch back to the level overview
-            waitForButton(Strings.backToSavedLevels).simulateClick()
+            waitForButton(container, Strings.backToSavedLevels).simulateClick()
+            delay(16.milliseconds)
             val savedLevelOverview = waitForScene<LevelOverviewScene>(container) { !it.isLevelView }
             assertEquals(roadViewLevel.getId(), savedLevelOverview.levelList[levelNr].getId())
             assertEquals(roadViewLevel.getDescription(), savedLevelOverview.levelList[levelNr].getDescription())
-            waitForButton(Strings.backToOverview).simulateClick()
+            waitForButton(container, Strings.backToOverview).simulateClick()
+            delay(16.milliseconds)
 
             // 4. The same level (but unedited) is selected
             val playableLevelOverview = waitForScene<LevelOverviewScene>(container) { it.isLevelView }
             assertEquals(roadViewLevel.getId(), playableLevelOverview.levelList[levelNr].getId())
             assertEquals(roadViewLevel.getDescription(), playableLevelOverview.levelList[levelNr].getDescription())
-            waitForButton(Strings.levelLabel(levelNr)).simulateClick()
+            waitForButton(container, Strings.levelLabel(levelNr)).simulateClick()
+            delay(16.milliseconds)
             waitForScene<RoadViewScene>(container)
 
         } finally {
@@ -235,6 +240,6 @@ class UiUseCaseTest : ViewsForTesting() {
         }
     }
 
- 
+
 
 }

@@ -22,9 +22,12 @@ import utils.renderButton
 
 // Data container for passing simulation results to this scene
 data class SimpleSimulationResult(
-    val isCongested: Boolean,  // is blocked source
-    val isDeadlocked: Boolean, // traffic jam
-    val totalVehiclesSpawned: Int
+    val isCongested: Boolean,
+    val isDeadlocked: Boolean,
+    val totalVehiclesSpawned: Int,
+    val arrivedVehiclesCount: Int,
+    val averageSpeedKmh: Double,
+    val simulationDurationSeconds: Double
 )
 
 class ResultScene(
@@ -41,7 +44,7 @@ class ResultScene(
             // Card Container
             uiContainer {
                 val width = 800.0
-                val height = 500.0
+                val height = 460.0
                 size = Size(width, height)
                 x = (UI.WINDOW_WIDTH - width) / 2
                 y = (UI.WINDOW_HEIGHT - height) / 2
@@ -66,30 +69,48 @@ class ResultScene(
 
                 // 2. statistic
                 localizedText({
-                    "${Strings.totalVehicles} ${result.totalVehiclesSpawned}"
+                    "${Strings.vehiclesSpawned} ${result.totalVehiclesSpawned}"
                 }, 24.0, Colors.BLACK, alignment = TextAlignment.MIDDLE_LEFT) {
                     position(paddingX, 135.0)
                 }
 
                 localizedText({
+                    "${Strings.arrivedVehicles} ${result.arrivedVehiclesCount}"
+                }, 24.0, Colors.BLACK, alignment = TextAlignment.MIDDLE_LEFT) {
+                    position(paddingX, 168.0)
+                }
+
+                localizedText({
                     "${Strings.congestion} ${Strings.booleanLabel(result.isCongested)}"
                 }, 24.0, Colors.BLACK, alignment = TextAlignment.MIDDLE_LEFT) {
-                    position(paddingX, 173.0)
+                    position(paddingX, 201.0)
                 }
 
                 localizedText({
                     "${Strings.deadlock} ${Strings.booleanLabel(result.isDeadlocked)}"
                 }, 24.0, Colors.BLACK, alignment = TextAlignment.MIDDLE_LEFT) {
-                    position(paddingX, 211.0)
+                    position(paddingX, 234.0)
+                }
+
+                localizedText({
+                    "${Strings.averageSpeed} ${"%.1f".format(result.averageSpeedKmh)} km/h"
+                }, 24.0, Colors.BLACK, alignment = TextAlignment.MIDDLE_LEFT) {
+                    position(paddingX, 267.0)
+                }
+
+                localizedText({
+                    "${Strings.simulationDuration} ${"%.1f".format(result.simulationDurationSeconds)} ${Strings.seconds}"
+                }, 24.0, Colors.BLACK, alignment = TextAlignment.MIDDLE_LEFT) {
+                    position(paddingX, 300.0)
                 }
 
                 // Dynamic Fault Indication
                 if(hasFailed){
                     localizedText({ Strings.error }, 24.0, Colors.BLACK, alignment = TextAlignment.MIDDLE_LEFT) {
-                        position(paddingX, 272.0)
+                        position(paddingX, 340.0)
                     }
 
-                    var currentY = 308.0
+                    var currentY = 376.0
 
                     if (result.isCongested) {
                         localizedText({ Strings.sourceBlocked }, 20.0, Colors.BLACK, alignment = TextAlignment.MIDDLE_LEFT) {

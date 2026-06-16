@@ -1,5 +1,4 @@
 package service
-
 import korlibs.image.bitmap.Bitmap
 import korlibs.image.color.Colors
 import korlibs.image.text.TextAlignment
@@ -52,10 +51,11 @@ import utils.Constants.SOURCE_UI_VERTICAL_BAR_X
 import utils.Constants.SOURCE_UI_WINDOW_ALPHA
 import utils.Constants.SOURCE_UI_WINDOW_MIN_DIST
 
+
 class SourceConfigService(
     val source: Source,
     private val vehicleBitmaps: VehicleBitmaps = VehicleBitmaps()
-) : Container() {
+    ) : Container() {
     companion object {
         private var activeInstance: SourceConfigService? = null
 
@@ -83,30 +83,29 @@ class SourceConfigService(
         activeInstance = this
     }
 
-    val redService = vehicleColorService(source, "red", vehicleBitmaps)
-    val blueService = vehicleColorService(source, "blue", vehicleBitmaps)
-    val yellowService = vehicleColorService(source, "yellow", vehicleBitmaps)
-    val greenService = vehicleColorService(source, "green", vehicleBitmaps)
+    val redService = vehicleColorService(source, "red",vehicleBitmaps)
+    val blueService = vehicleColorService(source, "blue",vehicleBitmaps)
+    val yellowService = vehicleColorService(source, "yellow",vehicleBitmaps)
+    val greenService = vehicleColorService(source, "green",vehicleBitmaps)
 
     val services = listOf(
         Pair(redService, "red"),
         Pair(blueService, "blue"),
         Pair(yellowService, "yellow"),
-        Pair(greenService, "green")
+        Pair(greenService,"green")
     )
 
     init {
-
         visible = false
         val positions = definePosition(source)
         position(positions.first, positions.second)
 
         roundRect(Size2D(SOURCE_UI_WINDOW_WIDTH, SOURCE_UI_WINDOW_HEIGHT), RectCorners(8.0), Colors.WHITE) {
-            alpha = 1.0
+            alpha = SOURCE_UI_WINDOW_ALPHA
         }
 
         // Color bar at the top of the window that holds all of the vehicle color options
-        for ((index, servicePair) in services.withIndex()) {
+        for((index, servicePair) in services.withIndex()) {
             val (service, colorString) = servicePair
             // Colored button
             uiContainer {
@@ -117,14 +116,15 @@ class SourceConfigService(
                     onClick { toggleVisibility(service) }
                 }
                 circle(SOURCE_UI_COLOR_BUTTON_INNER_RADIUS) {
-                    if (UI.colorBlind) {
+                    if(UI.colorBlind) {
                         text(colorString.toRGBA().toLetter(), SOURCE_UI_TEXT_SIZE, Colors.BLACK, alignment = TextAlignment.MIDDLE_CENTER) {
                             x = SOURCE_UI_COLOR_BUTTON_OUTER_RADIUS - 1.5
                             y = SOURCE_UI_COLOR_BUTTON_OUTER_RADIUS
                         }
+
                     }
 
-                    val color = when (service) {
+                    var color = when(service) {
                         redService -> Colors.RED
                         blueService -> Colors.BLUE
                         yellowService -> Colors.YELLOW
@@ -132,7 +132,7 @@ class SourceConfigService(
                         else -> Colors.WHITE
                     }
 
-                    fill = if (UI.colorBlind) Colors.WHITE else color
+                    fill = if(UI.colorBlind) Colors.WHITE else color
 
                     val diff = SOURCE_UI_COLOR_BUTTON_OUTER_RADIUS - SOURCE_UI_COLOR_BUTTON_INNER_RADIUS
                     position(diff, diff)
@@ -144,20 +144,17 @@ class SourceConfigService(
         roundRect(
             Size2D(SOURCE_UI_VERTICAL_BAR_WIDTH, SOURCE_UI_WINDOW_HEIGHT - 2 * SOURCE_UI_VERTICAL_BAR_PADDING),
             RectCorners(SOURCE_UI_VERTICAL_BAR_WIDTH / 2),
-            Colors.BLACK
-        ) {
+            Colors.BLACK)
+        {
             position(SOURCE_UI_VERTICAL_BAR_X, SOURCE_UI_VERTICAL_BAR_PADDING)
         }
 
-        addChild(redService)
-        addChild(blueService)
-        addChild(yellowService)
-        addChild(greenService)
     }
 
     // Hides all Source UI windows beside the input
     private fun toggleVisibility(selected: Container) {
         val newVisibility = !selected.visible
+        val newMouseEnabled = !selected.mouseEnabled
 
         redService.visible = false
         redService.mouseEnabled = false
@@ -172,8 +169,9 @@ class SourceConfigService(
         greenService.mouseEnabled = false
 
         selected.visible = newVisibility
-        selected.mouseEnabled = newVisibility
+        selected.mouseEnabled = newMouseEnabled
     }
+
     /**
      * Calculates where the UI window should be positioned
      *
@@ -223,44 +221,9 @@ private fun Container.vehicleColorService(
 ): Container {
     return uiContainer {
         visible = false
-        val car =
-            source.getVehicleSpawnQueue().find {
-                it.getName() == "Car" && it.getColor() == color
-            } ?: VehicleType(
-                "Car",
-                DEFAULT_CAR_LENGTH,
-                color,
-                DEFAULT_CAR_MAX_SPEED,
-                DEFAULT_CAR_MAX_ACCELERATION,
-                DEFAULT_CAR_STARTING_SPEED,
-                DEFAULT_CAR_FREQUENCY
-            )
-
-        val bike =
-            source.getVehicleSpawnQueue().find {
-                it.getName() == "Bike" && it.getColor() == color
-            } ?: VehicleType(
-                "Bike",
-                DEFAULT_BIKE_LENGTH,
-                color,
-                DEFAULT_BIKE_MAX_SPEED,
-                DEFAULT_BIKE_MAX_ACCELERATION,
-                DEFAULT_BIKE_STARTING_SPEED,
-                DEFAULT_BIKE_FREQUENCY
-            )
-
-        val truck =
-            source.getVehicleSpawnQueue().find {
-                it.getName() == "Truck" && it.getColor() == color
-            } ?: VehicleType(
-                "Truck",
-                DEFAULT_TRUCK_LENGTH,
-                color,
-                DEFAULT_TRUCK_MAX_SPEED,
-                DEFAULT_TRUCK_MAX_ACCELERATION,
-                DEFAULT_TRUCK_STARTING_SPEED,
-                DEFAULT_TRUCK_FREQUENCY
-            )
+        val car = source.getVehicleTypeParameters("Car", color)
+        val bike = source.getVehicleTypeParameters("Bike", color)
+        val truck = source.getVehicleTypeParameters("Truck", color)
 
         val parameters = mutableListOf<Container>()
 
@@ -270,15 +233,16 @@ private fun Container.vehicleColorService(
          */
         fun drawVehicle(vehicleType: VehicleType): Container {
             return uiContainer {
-                y = when (vehicleType.getName()) {
+                y = when(vehicleType.getName()) {
                     "Car" -> 60.0
                     "Bike" -> 100.0
-                    else -> 140.0
+                    else -> 140.0   // Truck
                 }
                 uiContainer {
                     x = SOURCE_UI_COLOR_BUTTON_PADDING
                     val width = 45.0
                     val height = 2 * SOURCE_UI_COLOR_BUTTON_INNER_RADIUS
+                    renderButton(width, height, alphaVal = SOURCE_UI_BUTTON_ALPHA)
                     val button = uiButton("", Size2D(width, height))
                         .clicked {
                             val typeName = vehicleType.getName()
@@ -309,12 +273,11 @@ private fun Container.vehicleColorService(
                     button.alpha = 0.0
                 }
                 // Vehicle
-                createVehicleRow(vehicleType, source, vehicleBitmaps)
-            }
+                createVehicleRow(vehicleType, source, vehicleBitmaps)            }
         }
 
         val types = listOf(car, bike, truck)
-        for (vehicleType in types) {
+        for(vehicleType in types) {
             drawVehicle(vehicleType)
             parameters += createParameterList(vehicleType)
         }
@@ -329,33 +292,33 @@ private fun Container.createVehicleRow(
     vehicleType: VehicleType,
     source: Source,
     vehicleBitmaps: VehicleBitmaps
-): Container {
+) : Container {
     return uiContainer {
 
         // Counter
-        val count = text(source.getVehicleSpawnQueue().count { it == vehicleType }.toString(), SOURCE_UI_TEXT_SIZE, Colors.BLACK) {
-            x = SOURCE_UI_COUNTER_X
-        }
+        val count = text(
+            source.getVehicleSpawnQueue().count {
+            (it.getName() == vehicleType.getName()) && (it.getColor() == vehicleType.getColor())
+            }.toString(),
+            SOURCE_UI_TEXT_SIZE,
+            Colors.BLACK
+        ).position(SOURCE_UI_COUNTER_X, 0)
 
         // Update counter visually
         fun updateCount() {
-            count.text = source.getVehicleSpawnQueue().count { it == vehicleType }.toString()
+            count.text =
+                source.getVehicleSpawnQueue().count {
+                    (it.getName() == vehicleType.getName()) && (it.getColor() == vehicleType.getColor())
+                }.toString()
         }
         updateCount()
 
         // Vehicle
         uiContainer {
-            x = SOURCE_UI_COLOR_BUTTON_PADDING
-            val width = 45.0
-            val height = 2 * SOURCE_UI_COLOR_BUTTON_INNER_RADIUS
+            x = 22.0 + SOURCE_UI_COLOR_BUTTON_PADDING
+            y = 12.0
 
-            renderButton(width, height, alphaVal = SOURCE_UI_BUTTON_ALPHA)
-
-            uiContainer {
-                x = 22.0
-                y = height / 2.0
-                createVehiclePreview(vehicleType, vehicleBitmaps)
-            }
+            createVehicleView(vehicleType, vehicleBitmaps)
         }
 
         val radius = 13.0
@@ -370,13 +333,13 @@ private fun Container.createVehicleRow(
         }
 
         // Minus button (remove vehicle)
-        uiContainer(Size2D(2 * radius, 2 * radius)) {
+       uiContainer(Size2D(2 * radius, 2 * radius)) {
             renderCircleButton(radius, "-")
-            x = SOURCE_UI_VEHICLE_BUTTON_MINUS_X
-        }.onClick {
-            source.removeVehicle(vehicleType)
-            updateCount()
-        }
+           x = SOURCE_UI_VEHICLE_BUTTON_MINUS_X
+       }.onClick {
+           source.removeVehicle(vehicleType)
+           updateCount()
+       }
     }
 }
 
@@ -386,7 +349,7 @@ private fun Container.createVehicleRow(
  */
 fun Container.createParameterList(
     vehicleType: VehicleType
-): Container {
+) : Container {
     return uiContainer {
         visible = false
 
@@ -413,7 +376,7 @@ fun Container.createParameterList(
                     SOURCE_UI_TEXT_SIZE,
                     Colors.BLACK,
                     TextAlignment.MIDDLE_LEFT
-                )
+                    )
             }
 
             // Start Speed
@@ -450,7 +413,7 @@ fun Container.createParameterList(
                 { vehicleType.setStartSpeed((vehicleType.getStartSpeed() - 10.0).coerceAtLeast(0.0)) },
                 { vehicleType.setTimeDiff((vehicleType.getTimeDiff() - 0.5).coerceAtLeast(0.5)) }
             )
-            for ((index, function) in subtractFunctions.withIndex()) {
+            for((index, function) in subtractFunctions.withIndex()) {
                 uiContainer {
                     y = index * SOURCE_UI_PARAMETER_Y_DIST
                     renderCircleButton(text = "-")
@@ -472,7 +435,7 @@ fun Container.createParameterList(
                 { vehicleType.setStartSpeed((vehicleType.getStartSpeed() + 10.0)) },
                 { vehicleType.setTimeDiff((vehicleType.getTimeDiff() + 0.5)) }
             )
-            for ((index, function) in addFunctions.withIndex()) {
+            for((index, function) in addFunctions.withIndex()) {
                 uiContainer {
                     y = index * SOURCE_UI_PARAMETER_Y_DIST
                     renderCircleButton(text = "+")
@@ -483,13 +446,14 @@ fun Container.createParameterList(
             }
         }
     }
-}
 
-private fun Container.createVehiclePreview(
+}
+private fun Container.createVehicleView(
     vehicleType: VehicleType,
     vehicleBitmaps: VehicleBitmaps
 ): Container {
     val bitmap = bitmapForVehicle(vehicleType, vehicleBitmaps)
+    val color = vehicleType.getColor().toRGBA()
 
     return container {
         if (bitmap != null) {
@@ -522,20 +486,38 @@ private fun Container.createVehiclePreview(
 
                 size(targetWidth, targetHeight)
                 position(-targetWidth / 2, -targetHeight / 2)
-                smoothing = false
+                smoothing = true
+            }
+        } else {
+            val vehicleLength = vehicleType.getLength() * 6
+            val vehicleWidth = vehicleLength / 2
+
+            when (vehicleType.getName()) {
+                "Car" -> {
+                    solidRect(vehicleLength, vehicleWidth * 0.8, color).position(-vehicleLength / 2, -vehicleWidth * 0.4)
+                    solidRect(vehicleLength * 0.5, vehicleWidth * 0.7, Colors.BLACK.withAd(0.5)).position(-vehicleLength * 0.15, -vehicleWidth * 0.35)
+                }
+
+                "Bike", "Motorcycle" -> {
+                    val bikeWidth = vehicleWidth * 0.5
+                    solidRect(vehicleLength, bikeWidth, color).position(-vehicleLength / 2, -bikeWidth / 2)
+                    solidRect(vehicleLength * 0.2, bikeWidth * 0.8, Colors.DARKSLATEGRAY).position(0.0, -bikeWidth / 2.5)
+                }
+
+                "Truck" -> {
+                    solidRect(vehicleLength * 0.75, vehicleWidth, color).position(-vehicleLength / 2, -vehicleWidth / 2)
+                    solidRect(vehicleLength * 0.2, vehicleWidth * 0.9, Colors.DIMGRAY).position(vehicleLength / 4, -vehicleWidth * 0.45)
+                    solidRect(vehicleLength * 0.05, vehicleWidth * 0.8, Colors.LIGHTCYAN).position(vehicleLength * 0.4, -vehicleWidth * 0.4)
+                }
             }
         }
 
         if (UI.colorBlind) {
-            text(
-                vehicleType.getColor().toRGBA().toLetter(),
-                12,
-                Colors.BLACK,
-                alignment = TextAlignment.MIDDLE_CENTER
-            )
+            text(color.toLetter(), 12, Colors.BLACK, alignment = TextAlignment.MIDDLE_CENTER)
         }
     }
 }
+
 private fun bitmapForVehicle(
     type: VehicleType,
     vehicleBitmaps: VehicleBitmaps

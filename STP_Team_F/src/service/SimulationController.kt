@@ -135,13 +135,16 @@ class SimulationController(
 
     private val sourceStates = mutableListOf<SourceSimulationState>()
 
-    private var simulationElapsedTime = 0.0
+    private var inGameElapsedSeconds = 0.0
     private var simulationAccumulator = 0.0
     private var simulationStepCount = 0L
 
     private var congestionOccurred = false
     private var deadlockOccurred = false
     private var totalVehiclesSpawned = 0
+    private var arrivedVehiclesCount = 0
+    private var totalSpeedAccumulatorKmh = 0.0
+    private var speedSampleCount = 0.0
     private var intersectionQueueJoinDistancesByType: Map<VehicleType, Double> = emptyMap()
 
     companion object {
@@ -181,6 +184,9 @@ class SimulationController(
         congestionOccurred = false
         deadlockOccurred = false
         totalVehiclesSpawned = 0
+        arrivedVehiclesCount = 0
+        totalSpeedAccumulatorKmh = 0.0
+        speedSampleCount = 0.0
         vehicleLastPositions.clear()
         vehicleStuckTimers.clear()
 
@@ -232,7 +238,7 @@ class SimulationController(
 
     private fun updateSimulation(dtSec: Double) {
         simulationStepCount++
-        simulationElapsedTime = simulationStepCount * dtSec
+        inGameElapsedSeconds = simulationStepCount * dtSec
 
         // spawn vehicles, if timer is over
         run spawnBlock@{
@@ -245,12 +251,12 @@ class SimulationController(
                 val nextAllowedTime =
                     sourceState.nextSpawnTimeByType[type] ?: 0.0
 
-                if (simulationElapsedTime < nextAllowedTime) return@forEach
+                if (inGameElapsedSeconds < nextAllowedTime) return@forEach
 
                 val path = findBestPathForSpawn(sourceState, type)
                 if (path.isEmpty()) return@forEach
 
-                val timeOk = simulationElapsedTime >= nextAllowedTime
+                val timeOk = inGameElapsedSeconds >= nextAllowedTime
                 val spaceOk = hasMinimumSpawnDistance(type, path)
 
                 if (timeOk && spaceOk) {
@@ -280,21 +286,21 @@ class SimulationController(
                     sourceState.spawnCount++
                     sourceState.source.setSpawnCount(sourceState.source.getSpawnCount() + 1)
                     sourceState.nextSpawnTimeByType[type] =
-                        simulationElapsedTime + type.getTimeDiff()
+                        inGameElapsedSeconds + type.getTimeDiff()
 
                     return@spawnBlock
                 } else {
                     val lastBlockedTime =
                         sourceState.blockedSinceByType[type]
 
-                    val startTime = lastBlockedTime ?: simulationElapsedTime
+                    val startTime = lastBlockedTime ?: inGameElapsedSeconds
 
                     if (lastBlockedTime == null) {
-                        sourceState.blockedSinceByType[type] = simulationElapsedTime
+                        sourceState.blockedSinceByType[type] = inGameElapsedSeconds
                     }
 
                     val blockedDuration =
-                        simulationElapsedTime - startTime
+                        inGameElapsedSeconds - startTime
 
                     if (blockedDuration >= DEADLOCK_THRESHOLD_SECONDS) {
                         congestionOccurred = true
@@ -319,15 +325,19 @@ class SimulationController(
             vehicle.update(
                 dtSec,
                 ruleLimits.speedLimits[vehicle.getId()],
-                simulationElapsedTime,
+                inGameElapsedSeconds,
                 intersectionStopDistance,
                 intersectionExitDistance,
                 ruleLimits.maxTravelDistances[vehicle.getId()],
                 brakingDeceleration(vehicle)
             )
 
+            totalSpeedAccumulatorKmh += vehicle.getCurrentSpeed() * 3.6 * dtSec
+            speedSampleCount += dtSec
+
             // check, if sink is reached
             if (vehicle.getPath().isEmpty()) {
+                arrivedVehiclesCount++
                 removeVehicle(vehicle)
             } else {
                 vehicleViews[vehicle]?.let { view ->
@@ -573,7 +583,7 @@ class SimulationController(
                     vehicle,
                     upcomingIntersection.incomingPoint,
                     upcomingIntersection.intersection,
-                    simulationElapsedTime
+                    inGameElapsedSeconds
                 )
             ) {
                 calculateIntersectionBrakingSpeedLimit(
@@ -1127,10 +1137,11 @@ class SimulationController(
      */
     fun stopSimulation() {
         val wasRunning = updater != null
+        val finalInGameSeconds = inGameElapsedSeconds
 
         updater?.cancel()
         updater = null
-        simulationElapsedTime = 0.0
+        inGameElapsedSeconds = 0.0
         simulationAccumulator = 0.0
         simulationStepCount = 0L
 
@@ -1154,7 +1165,10 @@ class SimulationController(
                 SimpleSimulationResult(
                     isCongested = congestionOccurred,
                     isDeadlocked = deadlockOccurred,
-                    totalVehiclesSpawned = totalVehiclesSpawned
+                    totalVehiclesSpawned = totalVehiclesSpawned,
+                    arrivedVehiclesCount = arrivedVehiclesCount,
+                    averageSpeedKmh = if (speedSampleCount > 0) totalSpeedAccumulatorKmh / speedSampleCount else 0.0,
+                    simulationDurationSeconds = finalInGameSeconds
                 )
             )
         }

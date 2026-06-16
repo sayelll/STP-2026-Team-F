@@ -71,6 +71,7 @@ data class GraphVals(
     val graph: Graph,
     val graphSources: List<Source>,
     val graphSinks: List<Sink>,
+    val weatherLayer: Container,
     val simulationLayer: Container,
     var conts: List<SourceDrawContainers>,
     val warningLayer: Container,
@@ -127,7 +128,7 @@ fun Container.startLevel(
         graph.orientEdgesFromSources(graphSources, graphSinks)
         roadNetworkLayer.image(drawGraphToBitmap(graph, UI.WINDOW_WIDTH, UI.WINDOW_HEIGHT))
     }
-
+    val weatherLayer = container()
     val simulationLayer = container()
 
     // Draw sources and sinks from level
@@ -140,6 +141,7 @@ fun Container.startLevel(
         graph = graph,
         graphSources = graphSources,
         graphSinks = graphSinks,
+        weatherLayer = weatherLayer,
         simulationLayer = simulationLayer,
         conts = drawContainers,
         warningLayer = warningLayer,
