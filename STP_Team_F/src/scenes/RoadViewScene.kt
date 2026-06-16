@@ -277,12 +277,13 @@ class RoadViewScene(
                         println(Strings.simulationAlreadyRunning)
                         return@clicked
                     }
+                    roadDetectionRunning=false
+                    roadDetectionController.stop()
                     if (activeGraph.getEdges().isEmpty()) {
                         println(Strings.noRoadNetworkLoaded)
                         return@clicked
                     }
-                    roadDetectionRunning=false
-                    roadDetectionController.stop()
+
 
                     val errors = mutableListOf<RoadViewWarning>()
 
