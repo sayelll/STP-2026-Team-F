@@ -168,7 +168,6 @@ object Constants {
     const val SOURCE_UI_PARAMETER_Y_DIST = 40.0
     const val SOURCE_UI_PARAMETER_TEXT_LENGTH = 380.0
 
-
     // Settings layout constants
     const val SETTINGS_BOX_WIDTH = 700.0
     const val SETTINGS_BOX_HEIGHT = 400.0
