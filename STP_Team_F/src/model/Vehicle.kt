@@ -81,11 +81,6 @@ class Vehicle(
 */
     private fun updateSpeed(dt: Double, speedLimit: Double?, brakingDeceleration: Double) {
         val maxSpeedMs = min(type.getMaxSpeed() / 3.6, speedLimit ?: Double.MAX_VALUE)
-        // BUG: getMaxAcceleration() liefert km/h/s (in der UI als "km/h^2" angezeigt), wird aber
-        // direkt als m/s² eingesetzt. currentSpeed + acceleration * dt mischt damit m/s mit km/h,
-        // was Fahrzeuge ca. 3,6× zu stark beschleunigen lässt.
-
-        // Fix: durch 3.6 teilen, analog zur Umrechnung von getMaxSpeed().
         val acceleration = type.getMaxAcceleration() / 3.6
         currentSpeed = if (currentSpeed > maxSpeedMs) {
             max(maxSpeedMs, currentSpeed - brakingDeceleration * dt)
@@ -102,12 +97,6 @@ class Vehicle(
         maxTravelDistance: Double?,
         graphUnitsPerMeter: Double
     ) {
-        // BUG: requestedDistance ist in Metern (currentSpeed [m/s] * dt [s]), aber maxTravelDistance
-        // wird aus SimulationController mit Grapheinheiten übergeben (via distanceTo()-Aufrufe auf
-        // Graphkoordinaten). Der min()-Vergleich mischt damit Meter mit Grapheinheiten.
-
-        // Fix: requestedDistance in Grapheinheiten umrechnen, z.B. indem Vehicle.kt einen
-        // graphUnitsPerMeter-Parameter erhält und requestedDistance mit diesem Faktor skaliert.
         val requestedDistance = currentSpeed * dt * graphUnitsPerMeter
         var distanceToTravel = min(requestedDistance, maxTravelDistance ?: Double.MAX_VALUE)
         if (distanceToTravel < requestedDistance) {
@@ -117,14 +106,8 @@ class Vehicle(
         while (distanceToTravel > 0 && path.isNotEmpty()) {
             val nextWaypoint = path.first()
             currentAngle = calculateAngleTo(nextWaypoint)
-            // BUG: distToNext ist in Grapheinheiten (Pixelkoordinaten), distanceToTravel aber in Metern.
-            // Der direkte Vergleich (distanceToTravel >= distToNext) und die Interpolation
-            // (t = distanceToTravel / distToNext) sind deshalb falsch – 1 Grapheinheit entspricht
-            // je nach Transform ca. 2–3 Metern.
-
-            // Fix: distanceToTravel vor der Schleife mit metersToGraphDistance() in Grapheinheiten
-            // umrechnen, damit beide Werte dieselbe Einheit haben.
             val distToNext = currentPosition.distanceTo(nextWaypoint)
+            
             if (roadNetwork.isVehicleWaitingForIntersection(this, nextWaypoint) &&
                 roadNetwork.isFirstWaitingVehicle(this, currentGraphPoint, nextWaypoint) &&
                 !roadNetwork.canEnterIntersection(this, currentGraphPoint, nextWaypoint, simulationTime)

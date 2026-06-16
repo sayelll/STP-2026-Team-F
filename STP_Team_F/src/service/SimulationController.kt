@@ -605,12 +605,6 @@ class SimulationController(
             return if (stopAtIntersection) 0.0 else null
         }
 
-        // BUG: Einheitenmischung – brakingDeceleration ist in m/s², availableStoppingDistance aber
-        // in Grapheinheiten (stammt aus distanceTo()-Aufrufen auf Graphkoordinaten).
-        // sqrt(m/s² * Grapheinheit) ergibt keine gültige Geschwindigkeit in m/s.
-
-        // Fix: availableStoppingDistance am Aufrufort mit graphDistanceToMeters() umrechnen,
-        // dann gilt: sqrt(2 * [m/s²] * [m]) = [m/s].
         return sqrt(2.0 * brakingDeceleration * availableStoppingDistance)
     }
 
@@ -636,15 +630,6 @@ class SimulationController(
      */
     private fun intersectionApproachDistance(vehicle: Vehicle): Double {
         val brakingDeceleration = brakingDeceleration(vehicle)
-
-        // BUG: brakingDistance wird aus v²/(2a) berechnet und liegt damit in Metern
-        // ([m/s]² / [m/s²] = [m]). minimumApproachDistance, stopDistanceBeforeIntersection
-        // und brakingBuffer werden hingegen mit metersToGraphDistance() in Grapheinheiten
-        // umgerechnet. Die anschließende Addition (brakingDistance + stopDistance + buffer)
-        // mischt Meter mit Grapheinheiten, und auch der maxOf-Vergleich ist dadurch ungültig.
-
-        // Fix: brakingDistance ebenfalls mit metersToGraphDistance() konvertieren, bevor
-        // es mit den anderen Werten kombiniert wird.
         val brakingDistance = if (brakingDeceleration <= 0.0) {
             0.0
         } else {
@@ -742,13 +727,6 @@ class SimulationController(
 
                 val leaderSpeed = vehicleB.getCurrentSpeed()
                 val brakingDeceleration = brakingDeceleration(vehicleA)
-
-                // BUG: Einheitenmischung – leaderSpeed ist in m/s, brakingDeceleration in m/s²,
-                // aber availableClosingDistance ist in Grapheinheiten (stammt aus distanceTo()-Aufrufen).
-                // sqrt([m/s]² + [m/s²] * [Grapheinheit]) ergibt keinen gültigen m/s-Wert.
-
-                // Fix: availableClosingDistance mit graphDistanceToMeters() umrechnen,
-                // dann gilt: sqrt([m/s]² + [m/s²] * [m]) = [m/s].
                 val speedLimit = if (availableClosingDistanceMeters <= 0.0) {
                     leaderSpeed
                 } else {
