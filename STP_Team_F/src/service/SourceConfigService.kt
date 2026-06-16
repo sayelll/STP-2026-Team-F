@@ -19,21 +19,6 @@ import utils.Constants.SOURCE_UI_COLOR_BUTTON_OUTER_RADIUS
 import utils.Constants.SOURCE_UI_COLOR_BUTTON_INNER_RADIUS
 import utils.Constants.SOURCE_UI_COLOR_BUTTON_DISTANCE
 import utils.Constants.SOURCE_UI_COLOR_BUTTON_PADDING
-import utils.Constants.DEFAULT_CAR_LENGTH
-import utils.Constants.DEFAULT_CAR_MAX_SPEED
-import utils.Constants.DEFAULT_CAR_MAX_ACCELERATION
-import utils.Constants.DEFAULT_CAR_STARTING_SPEED
-import utils.Constants.DEFAULT_CAR_FREQUENCY
-import utils.Constants.DEFAULT_BIKE_LENGTH
-import utils.Constants.DEFAULT_BIKE_MAX_SPEED
-import utils.Constants.DEFAULT_BIKE_MAX_ACCELERATION
-import utils.Constants.DEFAULT_BIKE_STARTING_SPEED
-import utils.Constants.DEFAULT_BIKE_FREQUENCY
-import utils.Constants.DEFAULT_TRUCK_LENGTH
-import utils.Constants.DEFAULT_TRUCK_MAX_SPEED
-import utils.Constants.DEFAULT_TRUCK_MAX_ACCELERATION
-import utils.Constants.DEFAULT_TRUCK_STARTING_SPEED
-import utils.Constants.DEFAULT_TRUCK_FREQUENCY
 import utils.Constants.SOURCE_UI_BUTTON_ALPHA
 import utils.Constants.SOURCE_UI_BUTTON_DIST_X
 import utils.Constants.SOURCE_UI_COUNTER_X
@@ -211,20 +196,9 @@ private fun Container.vehicleColorService(
 ): Container {
     return uiContainer {
         visible = false
-        val car =
-            source.getVehicleSpawnQueue().find {
-                it.getName() == "Car" && it.getColor() == color } ?:
-            VehicleType("Car", DEFAULT_CAR_LENGTH, color, DEFAULT_CAR_MAX_SPEED, DEFAULT_CAR_MAX_ACCELERATION, DEFAULT_CAR_STARTING_SPEED, DEFAULT_CAR_FREQUENCY)
-
-        val bike =
-            source.getVehicleSpawnQueue().find {
-                it.getName() == "Bike" && it.getColor() == color } ?:
-            VehicleType("Bike", DEFAULT_BIKE_LENGTH, color, DEFAULT_BIKE_MAX_SPEED, DEFAULT_BIKE_MAX_ACCELERATION, DEFAULT_BIKE_STARTING_SPEED, DEFAULT_BIKE_FREQUENCY)
-
-        val truck =
-            source.getVehicleSpawnQueue().find {
-                it.getName() == "Truck" && it.getColor() == color } ?:
-            VehicleType("Truck", DEFAULT_TRUCK_LENGTH, color, DEFAULT_TRUCK_MAX_SPEED, DEFAULT_TRUCK_MAX_ACCELERATION, DEFAULT_TRUCK_STARTING_SPEED, DEFAULT_TRUCK_FREQUENCY)
+        val car = source.getVehicleTypeParameters("Car", color)
+        val bike = source.getVehicleTypeParameters("Bike", color)
+        val truck = source.getVehicleTypeParameters("Truck", color)
 
         val parameters = mutableListOf<Container>()
 
@@ -246,36 +220,31 @@ private fun Container.vehicleColorService(
                     renderButton(width, height, alphaVal = SOURCE_UI_BUTTON_ALPHA)
                     val button = uiButton("", Size2D(width, height))
                         .clicked {
+                            val typeName = vehicleType.getName()
+                            val carContainer = parameters[0]
+                            val bikeContainer = parameters[1]
+                            val truckContainer = parameters[2]
 
-                        val typeName = vehicleType.getName()
-                        val carContainer = parameters[0]
-                        val bikeContainer = parameters[1]
-                        val truckContainer = parameters[2]
+                            when (typeName) {
+                                "Car" -> {
+                                    carContainer.visible = true
+                                    bikeContainer.visible = false
+                                    truckContainer.visible = false
+                                }
 
-                        when (typeName) {
-                            "Car" -> {
-                                carContainer.visible = true
+                                "Bike" -> {
+                                    carContainer.visible = false
+                                    bikeContainer.visible = true
+                                    truckContainer.visible = false
+                                }
 
-                                bikeContainer.visible = false
-
-                                truckContainer.visible = false
-                            }
-                            "Bike" -> {
-                                carContainer.visible = false
-
-                                bikeContainer.visible = true
-
-                                truckContainer.visible = false
-                            }
-                            else -> {
-                                carContainer.visible = false
-
-                                bikeContainer.visible = false
-
-                                truckContainer.visible = true
+                                else -> {
+                                    carContainer.visible = false
+                                    bikeContainer.visible = false
+                                    truckContainer.visible = true
+                                }
                             }
                         }
-                    }
                     button.alpha = 0.0
                 }
                 // Vehicle
@@ -302,13 +271,20 @@ private fun Container.createVehicleRow(
     return uiContainer {
 
         // Counter
-        val count = text(source.getVehicleSpawnQueue().count { it == vehicleType }.toString(), SOURCE_UI_TEXT_SIZE, Colors.BLACK) {
-            x = SOURCE_UI_COUNTER_X
-        }
+        val count = text(
+            source.getVehicleSpawnQueue().count {
+            (it.getName() == vehicleType.getName()) && (it.getColor() == vehicleType.getColor())
+            }.toString(),
+            SOURCE_UI_TEXT_SIZE,
+            Colors.BLACK
+        ).position(SOURCE_UI_COUNTER_X, 0)
 
         // Update counter visually
         fun updateCount() {
-            count.text = source.getVehicleSpawnQueue().count { it == vehicleType }.toString()
+            count.text =
+                source.getVehicleSpawnQueue().count {
+                    (it.getName() == vehicleType.getName()) && (it.getColor() == vehicleType.getColor())
+                }.toString()
         }
         updateCount()
 
