@@ -33,6 +33,12 @@ class SettingsScene(
     val currentPage: Int = 0
 ) : Scene() {
     override suspend fun SContainer.sceneInit() {
+        fun refreshSettingsScene() {
+            launch {
+                sceneContainer.changeTo { SettingsScene(roadGraph, roadLevel, currentPage) }
+            }
+        }
+
         uiContainer {
             this.scale = UI.SCALE
 
@@ -88,6 +94,7 @@ class SettingsScene(
                                 }
                             }.clicked {
                                 colorBlind = !colorBlind
+                                refreshSettingsScene()
                             }
                         }
                     }
@@ -375,6 +382,7 @@ class SettingsScene(
                                 } else {
                                     currentColorMode = ColorMode.DARK
                                 }
+                                refreshSettingsScene()
                             }
                         }
                     }
@@ -382,7 +390,7 @@ class SettingsScene(
                     // Detection Speed
                     uiContainer {
                         size = Size(width - 2 * Constants.SETTINGS_PADDING_X, UI.BUTTON_HEIGHT)
-                        position(Constants.SETTINGS_PADDING_X, Constants.SETTINGS_PADDING_Y + 3 * Constants.SETTINGS_BUTTON_DIST_Y)
+                        position(Constants.SETTINGS_PADDING_X, Constants.SETTINGS_PADDING_Y + Constants.SETTINGS_BUTTON_DIST_Y)
 
                         localizedText({ Strings.simulationSpeed }, Constants.SETTINGS_TEXT_SIZE, Colorization.text, alignment = TextAlignment.MIDDLE_LEFT) {
                             position(0, UI.BUTTON_HEIGHT / 2 + 6)
