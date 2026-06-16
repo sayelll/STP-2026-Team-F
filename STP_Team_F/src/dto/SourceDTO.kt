@@ -12,6 +12,7 @@ data class SourceDTO(
     val direction: Double,
     val spawnCount: Int,
     val vehicleSpawnQueue: List<VehicleTypeDTO> = emptyList(),
+    val vehicleTypeParameters: List<VehicleTypeDTO> = emptyList(),
     val screenX: Double = -1.0,
     val screenY: Double = -1.0
 )
@@ -25,6 +26,7 @@ fun Source.toDTO(): SourceDTO {
         direction = getDirection(),
         spawnCount = getSpawnCount(),
         vehicleSpawnQueue = getVehicleSpawnQueue().map { it.toDTO() },
+        vehicleTypeParameters = getVehicleTypeParametersList().map { it.toDTO() },
         screenX = getScreenX(),
         screenY = getScreenY()
     )
@@ -40,6 +42,7 @@ fun SourceDTO.toDomain(graph: Graph): Source {
         spawnCount = spawnCount,
         graph = graph,
         vehicleSpawnQueue = vehicleSpawnQueue.map { it.toDomain() }.toMutableList(),
+        vehicleTypeParametersList = vehicleTypeParameters.map { it.toDomain() }.toMutableList(),
         screenX = if (screenX >= 0.0) screenX else x,
         screenY = if (screenY >= 0.0) screenY else y
     )

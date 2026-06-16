@@ -9,6 +9,21 @@ import model.Source
 import model.Vehicle
 import model.VehicleType
 import service.LevelJsonStore
+import utils.Constants.DEFAULT_BIKE_FREQUENCY
+import utils.Constants.DEFAULT_BIKE_LENGTH
+import utils.Constants.DEFAULT_BIKE_MAX_ACCELERATION
+import utils.Constants.DEFAULT_BIKE_MAX_SPEED
+import utils.Constants.DEFAULT_BIKE_STARTING_SPEED
+import utils.Constants.DEFAULT_CAR_FREQUENCY
+import utils.Constants.DEFAULT_CAR_LENGTH
+import utils.Constants.DEFAULT_CAR_MAX_ACCELERATION
+import utils.Constants.DEFAULT_CAR_MAX_SPEED
+import utils.Constants.DEFAULT_CAR_STARTING_SPEED
+import utils.Constants.DEFAULT_TRUCK_FREQUENCY
+import utils.Constants.DEFAULT_TRUCK_LENGTH
+import utils.Constants.DEFAULT_TRUCK_MAX_ACCELERATION
+import utils.Constants.DEFAULT_TRUCK_MAX_SPEED
+import utils.Constants.DEFAULT_TRUCK_STARTING_SPEED
 import java.io.File
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
@@ -41,6 +56,19 @@ class LevelJsonStoreTest {
         assertContainsEdge(graph, 45.0, 25.0, 90.0, 29.0, 0.0)
         assertContainsEdge(graph, 45.0, 25.0, 49.0, 0.0, 0.0)
     }
+
+    @Test
+    fun bundledPlayableLevelSeedsDefaultSourceVehicleConfigs() {
+        val level = assertNotNull(LevelJsonStore.bundled("levels/playableLevels.json").loadLevelById(0))
+        val source = level.getSource()
+        val configs = source.getVehicleTypeParametersList()
+
+        assertEquals(12, configs.size)
+        assertEquals(defaultVehicleType("Car", "red"), findVehicleTypeParameter(source, "Car", "red"))
+        assertEquals(defaultVehicleType("Bike", "blue"), findVehicleTypeParameter(source, "Bike", "blue"))
+        assertEquals(defaultVehicleType("Truck", "green"), findVehicleTypeParameter(source, "Truck", "green"))
+        assertTrue(source.getVehicleSpawnQueue().isEmpty())
+    }
     // Tests saving and loading of an entire Level object, including all nested classes.
     @Test
     fun savesAndLoadsLevelWithNestedClasses() {
@@ -51,6 +79,13 @@ class LevelJsonStoreTest {
         // Creates both a LevelJsonStore and a Level object.
         val store = LevelJsonStore(saveFile.path)
         val level = createTestLevel()
+
+        val redCarConfig = level.getSource().getVehicleTypeParametersList()
+            .first { it.getName() == "Car" && it.getColor() == "red" }
+        redCarConfig.setMaxSpeed(155.0)
+        redCarConfig.setMaxAcceleration(17.5)
+        redCarConfig.setStartSpeed(60.0)
+        redCarConfig.setTimeDiff(2.5)
 
         // Saves the Level to the LevelJsonStore.
         store.saveLevel(level)
@@ -68,6 +103,14 @@ class LevelJsonStoreTest {
         assertEquals(level.getSource().getY(), loadedLevel.getSource().getY())
         assertEquals(level.getSource().getDirection(), loadedLevel.getSource().getDirection())
         assertEquals(level.getSource().getSpawnCount(), loadedLevel.getSource().getSpawnCount())
+
+        val loadedRedCarConfig = loadedLevel.getSource().getVehicleTypeParametersList()
+            .first { it.getName() == "Car" && it.getColor() == "red" }
+        assertEquals(155.0, loadedRedCarConfig.getMaxSpeed())
+        assertEquals(17.5, loadedRedCarConfig.getMaxAcceleration())
+        assertEquals(60.0, loadedRedCarConfig.getStartSpeed())
+        assertEquals(2.5, loadedRedCarConfig.getTimeDiff())
+        assertTrue(loadedLevel.getSource().getVehicleSpawnQueue().isEmpty())
 
         // Compares Sink variables from "level" (saved) to "loadedLevel" (loaded).
         assertEquals(level.getSinks().first().getX(), loadedLevel.getSinks().first().getX())
@@ -285,4 +328,46 @@ private fun testType(color: String): VehicleType{
         30.0,
         1.0
     )
+}
+
+private fun defaultVehicleType(name: String, color: String): VehicleType {
+    return when (name) {
+        "Car" -> VehicleType(
+            "Car",
+            DEFAULT_CAR_LENGTH,
+            color,
+            DEFAULT_CAR_MAX_SPEED,
+            DEFAULT_CAR_MAX_ACCELERATION,
+            DEFAULT_CAR_STARTING_SPEED,
+            DEFAULT_CAR_FREQUENCY
+        )
+
+        "Bike" -> VehicleType(
+            "Bike",
+            DEFAULT_BIKE_LENGTH,
+            color,
+            DEFAULT_BIKE_MAX_SPEED,
+            DEFAULT_BIKE_MAX_ACCELERATION,
+            DEFAULT_BIKE_STARTING_SPEED,
+            DEFAULT_BIKE_FREQUENCY
+        )
+
+        "Truck" -> VehicleType(
+            "Truck",
+            DEFAULT_TRUCK_LENGTH,
+            color,
+            DEFAULT_TRUCK_MAX_SPEED,
+            DEFAULT_TRUCK_MAX_ACCELERATION,
+            DEFAULT_TRUCK_STARTING_SPEED,
+            DEFAULT_TRUCK_FREQUENCY
+        )
+
+        else -> error("Unsupported vehicle type: $name")
+    }
+}
+
+private fun findVehicleTypeParameter(source: Source, name: String, color: String): VehicleType {
+    return source.getVehicleTypeParametersList().first {
+        it.getName() == name && it.getColor() == color
+    }
 }
