@@ -467,7 +467,8 @@ class RoadViewScene(
                     alphaVal = if(currentColorMode == ColorMode.DARK) 1.0 else UI.BUTTON_ALPHA
                 )
 
-                val cogPng = resourcesVfs["images/settings_cog.png"].readBitmap()
+                val cogPath = if(currentColorMode == ColorMode.DARK) "images/settings_cog_black.png" else "images/settings_cog_white.png"
+                val cogPng = resourcesVfs[cogPath].readBitmap()
                 image(cogPng) {
                     size = Size(extenderWidth - cogDist, extenderWidth - cogDist)
                     position(cogDist / 2, cogDist / 2)

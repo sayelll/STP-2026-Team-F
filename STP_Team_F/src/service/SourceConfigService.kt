@@ -328,25 +328,26 @@ private fun Container.createVehicleRow(
             // TODO: replace with image
             val vehicleLength = vehicleType.getLength() * 6
             val vehicleWidth = vehicleLength / 2
-            val color = if(colorBlind) Colorization.colorBlindObjective else vehicleType.getColor().toRGBA()
+            val color = vehicleType.getColor().toRGBA()
+            val renderedColor = if(colorBlind) Colorization.colorBlindObjective else color
 
             x = 22.0 + SOURCE_UI_COLOR_BUTTON_PADDING
             y = 12.0
 
             when (vehicleType.getName()) {
                 "Car" -> {
-                    solidRect(vehicleLength, vehicleWidth * 0.8, color).position(-vehicleLength / 2, -vehicleWidth * 0.4)
+                    solidRect(vehicleLength, vehicleWidth * 0.8, renderedColor).position(-vehicleLength / 2, -vehicleWidth * 0.4)
                     solidRect(vehicleLength * 0.5, vehicleWidth * 0.7, Colors.BLACK.withAd(0.5)).position(-vehicleLength * 0.15, -vehicleWidth * 0.35)
                 }
 
                 "Bike" -> {
                     val bikeWidth = vehicleWidth * 0.5
-                    solidRect(vehicleLength, bikeWidth, color).position(-vehicleLength / 2, -bikeWidth / 2)
+                    solidRect(vehicleLength, bikeWidth, renderedColor).position(-vehicleLength / 2, -bikeWidth / 2)
                     solidRect(vehicleLength * 0.2, bikeWidth * 0.8, Colors.DARKSLATEGRAY).position(0.0, -bikeWidth / 2.5)
                 }
 
                 "Truck" -> {
-                    solidRect(vehicleLength * 0.75, vehicleWidth, color).position(-vehicleLength / 2, -vehicleWidth / 2)
+                    solidRect(vehicleLength * 0.75, vehicleWidth, renderedColor).position(-vehicleLength / 2, -vehicleWidth / 2)
                     solidRect(vehicleLength * 0.2, vehicleWidth * 0.9, Colors.DIMGRAY).position(vehicleLength / 4, -vehicleWidth * 0.45)
                     solidRect(vehicleLength * 0.05, vehicleWidth * 0.8, Colors.LIGHTCYAN).position(vehicleLength * 0.4, -vehicleWidth * 0.4)
                 }
