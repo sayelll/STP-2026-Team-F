@@ -90,7 +90,6 @@ class Source(
     }
 
     // Getter & Setter
-
     fun getDirection(): Double = direction
 
     fun getScreenX(): Double = screenX
