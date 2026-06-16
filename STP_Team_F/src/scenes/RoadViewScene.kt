@@ -240,11 +240,15 @@ class RoadViewScene(
                         return@clicked
                     }
 
+                    warningLayer.removeChildren()
+                    warningOverlay?.visible = false
+                    warningErrorText?.text = ""
+                    warningEntries = emptyList()
                     showRoadDetectionStatus("${Strings.startCameraDetection} ...")
                     roadDetectionRunning = true
 
                     roadDetectionController.start(roadViewScene) {graph -> reloadRoadNetwork(graph)}
-                    warningLayer.refreshConnectionWarnings(graphSources, sink, activeGraph, transform)
+
                 }
             }
 
