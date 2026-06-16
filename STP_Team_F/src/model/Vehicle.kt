@@ -74,6 +74,12 @@ class Vehicle(
         intersectionExitDistance: Double,
         maxTravelDistance: Double?
     ) {
+        // BUG: requestedDistance ist in Metern (currentSpeed [m/s] * dt [s]), aber maxTravelDistance
+        // wird aus SimulationController mit Grapheinheiten übergeben (via distanceTo()-Aufrufe auf
+        // Graphkoordinaten). Der min()-Vergleich mischt damit Meter mit Grapheinheiten.
+
+        // Fix: requestedDistance in Grapheinheiten umrechnen, z.B. indem Vehicle.kt einen
+        // graphUnitsPerMeter-Parameter erhält und requestedDistance mit diesem Faktor skaliert.
         val requestedDistance = currentSpeed * dt
         var distanceToTravel = min(requestedDistance, maxTravelDistance ?: Double.MAX_VALUE)
         if (distanceToTravel < requestedDistance) {
@@ -83,6 +89,13 @@ class Vehicle(
         while (distanceToTravel > 0 && path.isNotEmpty()) {
             val nextWaypoint = path.first()
             currentAngle = calculateAngleTo(nextWaypoint)
+            // BUG: distToNext ist in Grapheinheiten (Pixelkoordinaten), distanceToTravel aber in Metern.
+            // Der direkte Vergleich (distanceToTravel >= distToNext) und die Interpolation
+            // (t = distanceToTravel / distToNext) sind deshalb falsch – 1 Grapheinheit entspricht
+            // je nach Transform ca. 2–3 Metern.
+
+            // Fix: distanceToTravel vor der Schleife mit metersToGraphDistance() in Grapheinheiten
+            // umrechnen, damit beide Werte dieselbe Einheit haben.
             val distToNext = currentPosition.distanceTo(nextWaypoint)
             if (roadNetwork.isVehicleWaitingForIntersection(this, nextWaypoint) &&
                 roadNetwork.isFirstWaitingVehicle(this, currentGraphPoint, nextWaypoint) &&
