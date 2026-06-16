@@ -1,6 +1,6 @@
 package scenes
 
-import service.VehicleBitmaps
+import service.VehicleBitmapCache
 import service.SimulationController
 import korlibs.image.color.Colors
 import korlibs.image.color.RGBA
@@ -68,61 +68,7 @@ class RoadViewScene(
         roadDetectionController.stop()
     }
     override suspend fun SContainer.sceneMain() {
-        // Motorcycle
-        val blueMotorcycleBitmap =
-            resourcesVfs["vehicles/blue_motorcycle.png"].readBitmap()
-        val redMotorcycleBitmap =
-            resourcesVfs["vehicles/red_motorcycle.png"].readBitmap()
-        val yellowMotorcycleBitmap =
-            resourcesVfs["vehicles/yellow_motorcycle.png"].readBitmap()
-        val greenMotorcycleBitmap =
-            resourcesVfs["vehicles/green_motorcycle.png"].readBitmap()
-        val whiteMotorcycleBitmap =
-            resourcesVfs["vehicles/white_motorcycle.png"].readBitmap()
-
-        // Car
-        val blueCarBitmap =
-            resourcesVfs["vehicles/blue_car.png"].readBitmap()
-        val redCarBitmap =
-            resourcesVfs["vehicles/red_car.png"].readBitmap()
-        val yellowCarBitmap =
-            resourcesVfs["vehicles/yellow_car.png"].readBitmap()
-        val greenCarBitmap =
-            resourcesVfs["vehicles/green_car.png"].readBitmap()
-        val whiteCarBitmap =
-            resourcesVfs["vehicles/white_car.png"].readBitmap()
-
-        // Truck
-        val blueTruckBitmap =
-            resourcesVfs["vehicles/blue_truck.png"].readBitmap()
-        val redTruckBitmap =
-            resourcesVfs["vehicles/red_truck.png"].readBitmap()
-        val yellowTruckBitmap =
-            resourcesVfs["vehicles/yellow_truck.png"].readBitmap()
-        val greenTruckBitmap =
-            resourcesVfs["vehicles/green_truck.png"].readBitmap()
-        val whiteTruckBitmap =
-            resourcesVfs["vehicles/white_truck.png"].readBitmap()
-        val vehicleBitmaps = VehicleBitmaps(
-            blueCarBitmap = blueCarBitmap,
-            redCarBitmap = redCarBitmap,
-            yellowCarBitmap = yellowCarBitmap,
-            greenCarBitmap = greenCarBitmap,
-            whiteCarBitmap = whiteCarBitmap,
-
-            blueMotorcycleBitmap = blueMotorcycleBitmap,
-            redMotorcycleBitmap = redMotorcycleBitmap,
-            yellowMotorcycleBitmap = yellowMotorcycleBitmap,
-            greenMotorcycleBitmap = greenMotorcycleBitmap,
-            whiteMotorcycleBitmap = whiteMotorcycleBitmap,
-
-            blueTruckBitmap = blueTruckBitmap,
-            redTruckBitmap = redTruckBitmap,
-            yellowTruckBitmap = yellowTruckBitmap,
-            greenTruckBitmap = greenTruckBitmap,
-            whiteTruckBitmap = whiteTruckBitmap
-        )
-
+        val vehicleBitmaps = VehicleBitmapCache.load()
 
         // Starts graph logic, including drawing sinks, sources and the graph
         // First attempt: use the graph passed directly to RoadViewScene.
@@ -458,27 +404,7 @@ class RoadViewScene(
                         val graphSourcesByLevelSource = levelSources.zip(graphSources).toMap()
 
                         simulationController?.stopSimulation()
-                        val vehicleBitmaps = VehicleBitmaps(
-                            blueCarBitmap = blueCarBitmap,
-                            redCarBitmap = redCarBitmap,
-                            yellowCarBitmap = yellowCarBitmap,
-                            greenCarBitmap = greenCarBitmap,
-                            whiteCarBitmap = whiteCarBitmap,
-
-                            blueMotorcycleBitmap = blueMotorcycleBitmap,
-                            redMotorcycleBitmap = redMotorcycleBitmap,
-                            yellowMotorcycleBitmap = yellowMotorcycleBitmap,
-                            greenMotorcycleBitmap = greenMotorcycleBitmap,
-                            whiteMotorcycleBitmap = whiteMotorcycleBitmap,
-
-                            blueTruckBitmap = blueTruckBitmap,
-                            redTruckBitmap = redTruckBitmap,
-                            yellowTruckBitmap = yellowTruckBitmap,
-                            greenTruckBitmap = greenTruckBitmap,
-                            whiteTruckBitmap = whiteTruckBitmap
-                        )
-
-                        simulationController = SimulationController(
+                            simulationController = SimulationController(
                             level = level,
                             simulationLayer = simulationLayer,
                             transform = transform,

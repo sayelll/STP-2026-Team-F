@@ -1,0 +1,52 @@
+package service
+
+import korlibs.image.format.readBitmap
+import korlibs.io.file.std.resourcesVfs
+import kotlinx.coroutines.Deferred
+import kotlinx.coroutines.GlobalScope
+import kotlinx.coroutines.async
+
+object VehicleBitmapCache {
+    private var cachedBitmaps: VehicleBitmaps? = null
+    private var loadingJob: Deferred<VehicleBitmaps>? = null
+
+    fun preload() {
+        if (cachedBitmaps != null || loadingJob != null) return
+
+        loadingJob = GlobalScope.async {
+            loadBitmaps()
+        }
+    }
+
+    suspend fun load(): VehicleBitmaps {
+        cachedBitmaps?.let { return it }
+
+        loadingJob?.let { job ->
+            return job.await().also { cachedBitmaps = it }
+        }
+
+        return loadBitmaps().also { cachedBitmaps = it }
+    }
+
+    private suspend fun loadBitmaps(): VehicleBitmaps {
+        return VehicleBitmaps(
+            blueCarBitmap = resourcesVfs["vehicles/blue_car.png"].readBitmap(),
+            redCarBitmap = resourcesVfs["vehicles/red_car.png"].readBitmap(),
+            yellowCarBitmap = resourcesVfs["vehicles/yellow_car.png"].readBitmap(),
+            greenCarBitmap = resourcesVfs["vehicles/green_car.png"].readBitmap(),
+            whiteCarBitmap = resourcesVfs["vehicles/white_car.png"].readBitmap(),
+
+            blueMotorcycleBitmap = resourcesVfs["vehicles/blue_motorcycle.png"].readBitmap(),
+            redMotorcycleBitmap = resourcesVfs["vehicles/red_motorcycle.png"].readBitmap(),
+            yellowMotorcycleBitmap = resourcesVfs["vehicles/yellow_motorcycle.png"].readBitmap(),
+            greenMotorcycleBitmap = resourcesVfs["vehicles/green_motorcycle.png"].readBitmap(),
+            whiteMotorcycleBitmap = resourcesVfs["vehicles/white_motorcycle.png"].readBitmap(),
+
+            blueTruckBitmap = resourcesVfs["vehicles/blue_truck.png"].readBitmap(),
+            redTruckBitmap = resourcesVfs["vehicles/red_truck.png"].readBitmap(),
+            yellowTruckBitmap = resourcesVfs["vehicles/yellow_truck.png"].readBitmap(),
+            greenTruckBitmap = resourcesVfs["vehicles/green_truck.png"].readBitmap(),
+            whiteTruckBitmap = resourcesVfs["vehicles/white_truck.png"].readBitmap()
+        )
+    }
+}
