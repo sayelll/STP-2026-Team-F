@@ -77,4 +77,7 @@ class RoadDetectionController(
         service.close()
         scope.coroutineContext.cancelChildren()
     }
+    fun pause(){
+
+    }
 }

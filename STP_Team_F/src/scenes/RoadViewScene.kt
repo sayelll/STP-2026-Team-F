@@ -281,6 +281,8 @@ class RoadViewScene(
                         println(Strings.noRoadNetworkLoaded)
                         return@clicked
                     }
+                    roadDetectionRunning=false
+                    roadDetectionController.stop()
 
                     val errors = mutableListOf<RoadViewWarning>()
 
@@ -371,7 +373,6 @@ class RoadViewScene(
                         symbol.text = "+"
                         symbol.textSize = 40.0
 
-                        roadDetectionController.stop()
                         simulationRunning = true
                         simulationResultText.visible = false
                         simulationStartNotice(false)
