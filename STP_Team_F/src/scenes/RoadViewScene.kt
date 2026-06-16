@@ -244,6 +244,7 @@ class RoadViewScene(
                     roadDetectionRunning = true
 
                     roadDetectionController.start(roadViewScene) {graph -> reloadRoadNetwork(graph)}
+                    warningLayer.refreshConnectionWarnings(graphSources, sink, activeGraph, transform)
                 }
             }
 
