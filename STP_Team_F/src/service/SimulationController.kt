@@ -296,7 +296,8 @@ class SimulationController(
                 intersectionStopDistance,
                 intersectionExitDistance,
                 ruleLimits.maxTravelDistances[vehicle.getId()],
-                brakingDeceleration(vehicle)
+                brakingDeceleration(vehicle),
+                metersToGraphDistance(1.0)
             )
 
             totalSpeedAccumulatorKmh += vehicle.getCurrentSpeed() * 3.6 * dtSec
@@ -542,6 +543,7 @@ class SimulationController(
 
             val availableStoppingDistance =
                 upcomingIntersection.distance - stopDistanceBeforeIntersection
+            val availableStoppingDistanceMeters = graphDistanceToMeters(availableStoppingDistance)
 
             val brakingDeceleration = brakingDeceleration(vehicle)
 
@@ -554,7 +556,7 @@ class SimulationController(
                 )
             ) {
                 calculateIntersectionBrakingSpeedLimit(
-                    availableStoppingDistance,
+                    availableStoppingDistanceMeters,
                     brakingDeceleration * FREE_INTERSECTION_BRAKING_FACTOR,
                     stopAtIntersection = false
                 )?.let { freeIntersectionLimit ->
@@ -564,7 +566,7 @@ class SimulationController(
             }
 
             speedLimits[vehicle.getId()] = calculateIntersectionBrakingSpeedLimit(
-                availableStoppingDistance,
+                availableStoppingDistanceMeters,
                 brakingDeceleration,
                 stopAtIntersection = true
             ) ?: 0.0
@@ -646,9 +648,11 @@ class SimulationController(
         val brakingDistance = if (brakingDeceleration <= 0.0) {
             0.0
         } else {
-            vehicle.getCurrentSpeed() *
-                vehicle.getCurrentSpeed() /
-                (2.0 * brakingDeceleration)
+            metersToGraphDistance(
+                vehicle.getCurrentSpeed() *
+                    vehicle.getCurrentSpeed() /
+                    (2.0 * brakingDeceleration)
+            )
         }
 
         val minimumApproachDistance =
@@ -734,6 +738,7 @@ class SimulationController(
 
                 val availableClosingDistance =
                     edgeDistance - minFollowingDistance()
+                val availableClosingDistanceMeters = graphDistanceToMeters(availableClosingDistance)
 
                 val leaderSpeed = vehicleB.getCurrentSpeed()
                 val brakingDeceleration = brakingDeceleration(vehicleA)
@@ -744,12 +749,12 @@ class SimulationController(
 
                 // Fix: availableClosingDistance mit graphDistanceToMeters() umrechnen,
                 // dann gilt: sqrt([m/s]² + [m/s²] * [m]) = [m/s].
-                val speedLimit = if (availableClosingDistance <= 0.0) {
+                val speedLimit = if (availableClosingDistanceMeters <= 0.0) {
                     leaderSpeed
                 } else {
                     sqrt(
                         leaderSpeed * leaderSpeed +
-                            2.0 * brakingDeceleration * availableClosingDistance
+                            2.0 * brakingDeceleration * availableClosingDistanceMeters
                     )
                 }
 
