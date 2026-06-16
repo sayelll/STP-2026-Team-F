@@ -171,13 +171,14 @@ object Constants {
 
     // Settings layout constants
     const val SETTINGS_BOX_WIDTH = 700.0
-    const val SETTINGS_BOX_HEIGHT = 500.0
+    const val SETTINGS_BOX_HEIGHT = 400.0
     const val SETTINGS_PADDING_X = 50.0
-    const val SETTINGS_PADDING_Y = 25.0
+    const val SETTINGS_PADDING_Y = 33.0
     const val SETTINGS_TEXT_SIZE = 26.0
     const val SETTINGS_LINE_HEIGHT = 4.0
     const val SETTINGS_BUTTON_WIDTH = UI.BUTTON_WIDTH / 2
-    const val SETTINGS_BUTTON_DIST = 15.0
+    const val SETTINGS_BUTTON_DIST_X = 15.0
+    const val SETTINGS_BUTTON_DIST_Y = 2 * SETTINGS_PADDING_Y + UI.BUTTON_HEIGHT
 
     // Friction coefficient named mu to stay consistent with mechanics
     const val WEATHER_SUN = 1.0
