@@ -19,8 +19,6 @@ import korlibs.korge.view.Text
 import korlibs.korge.view.text
 import korlibs.math.geom.*
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
 import utils.UI
 import utils.Strings
 import utils.localizedText
@@ -29,6 +27,7 @@ import model.*
 import model.Point
 import service.CameraRoadDetectionService
 import service.RoadDetection
+import service.RoadDetectionController
 import service.SimulationWeather
 import service.drawGraphToBitmap
 import utils.Constants
@@ -46,6 +45,27 @@ class RoadViewScene(
     private var graph : Graph? = null,
     private val level : Level
 ) : Scene() {
+
+    // Service for the Road Detection with a camera
+    val cameraRoadDetectionService = CameraRoadDetectionService(
+        detector = RoadDetection(debugEnabled = false)
+    )
+    // Controller for the Road Detection Service
+    val roadDetectionController= RoadDetectionController(cameraRoadDetectionService)
+
+    /**
+     * stops the controller, when this Scene is destroyed
+     */
+    override suspend fun sceneAfterDestroy() {
+        roadDetectionController.stop()
+    }
+
+    /**
+     * stops the controller, when the scene is changed.
+     */
+    override suspend fun sceneBeforeLeaving() {
+        roadDetectionController.stop()
+    }
     override suspend fun SContainer.sceneMain() {
         // Starts graph logic, including drawing sinks, sources and the graph
             // First attempt: use the graph passed directly to RoadViewScene.
@@ -77,9 +97,7 @@ class RoadViewScene(
         var simulationRunning = false
         var roadDetectionRunning = false
         val simulationWeather = SimulationWeather(weatherLayer)
-        val cameraRoadDetectionService = CameraRoadDetectionService(
-            detector = RoadDetection(debugEnabled = false)
-        )
+
         var symbol = text("")
 
         val simulationResultText = text("", color = Colors.WHITE) {
@@ -143,6 +161,7 @@ class RoadViewScene(
             }
         }
 
+        val roadViewScene=this
         // Extendable buttons via logic below
         val extension = uiContainer {
             this.visible = false
@@ -175,16 +194,15 @@ class RoadViewScene(
                         return@clicked
                     }
                     if (roadDetectionRunning) {
-                        println(Strings.roadDetectionRunning)
-                        return@clicked
+                        roadDetectionController.stop()
                     }
 
                     showRoadDetectionStatus("${Strings.startStaticDetection} ...")
                     roadDetectionRunning = true
                     launch {
                         try {
-                            val detectedGraph = RoadDetection(debugEnabled = false)
-                                .createRoadDetectionLevelFromImage(Constants.ROAD_DETECTION_DEFAULT_IMAGE_PATH)
+                            val detectedGraph =
+                                roadDetectionController.createStaticLevel(RoadDetection(debugEnabled = false))
                             reloadRoadNetwork(detectedGraph)
                             showRoadDetectionStatus(null)
                         } catch (error: Exception) {
@@ -224,21 +242,8 @@ class RoadViewScene(
 
                     showRoadDetectionStatus("${Strings.startCameraDetection} ...")
                     roadDetectionRunning = true
-                    launch {
-                        try {
-                            val detectedGraph = withContext(Dispatchers.IO) {
-                                cameraRoadDetectionService.createGraphFromCameraSnapshot()
-                            }
-                            reloadRoadNetwork(detectedGraph)
-                            showRoadDetectionStatus(null)
-                        } catch (error: Exception) {
-                            val message = "${Strings.cameraDetectionFailed}: ${error.message}"
-                            println(message)
-                            showRoadDetectionStatus(message, Colors.RED)
-                        } finally {
-                            roadDetectionRunning = false
-                        }
-                    }
+
+                    roadDetectionController.start(roadViewScene) {graph -> reloadRoadNetwork(graph)}
                 }
             }
 
@@ -306,7 +311,7 @@ class RoadViewScene(
                     val maxEndpointAngleDifference = Constants.ROAD_VIEW_ENDPOINT_ALIGNMENT_MAX_ANGLE_DEGREES
 
                     graphSources.forEach { source ->
-                            if (!activeGraph.isEndpointCloseToRoadAndAligned(
+                        if (!activeGraph.isEndpointCloseToRoadAndAligned(
                                 endpoint = source,
                                 directionDegrees = source.getDirection(),
                                 maxDistance = maxEndpointDistance,
@@ -366,7 +371,7 @@ class RoadViewScene(
                         symbol.text = "+"
                         symbol.textSize = 40.0
 
-                        cameraRoadDetectionService.close()
+                        roadDetectionController.stop()
                         simulationRunning = true
                         simulationResultText.visible = false
                         simulationStartNotice(false)
@@ -407,7 +412,6 @@ class RoadViewScene(
                                 simulationRunning = false
 
                                 launch {
-                                    cameraRoadDetectionService.close()
                                     sceneContainer.changeTo {
                                         ResultScene(
                                             result = result,
@@ -438,7 +442,6 @@ class RoadViewScene(
                     if (UI.HIDE_BUTTONS) { this.alpha = 0.0 }
                 }.clicked {
                     launch {
-                        cameraRoadDetectionService.close()
                         sceneContainer.changeTo { LevelOverviewScene(Constants.playableLevels.loadLevels(), true) }
                     }
                 }
@@ -458,7 +461,6 @@ class RoadViewScene(
                     if (UI.HIDE_BUTTONS) { this.alpha = 0.0 }
                 }.clicked {
                     launch {
-                        cameraRoadDetectionService.close()
                         Constants.savedLevels.saveLevel(level)
                         sceneContainer.changeTo { LevelSavedNotificationScene() }
                     }
@@ -486,7 +488,6 @@ class RoadViewScene(
                     if (UI.HIDE_BUTTONS) { this.alpha = 0.0 }
                 }.clicked {
                     launch {
-                        cameraRoadDetectionService.close()
                         val lvl = level     // Don't ask me why this is necessary. It just is.
                         sceneContainer.changeTo { SettingsScene(activeGraph, lvl) }
                     }

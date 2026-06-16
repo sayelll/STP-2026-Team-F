@@ -193,5 +193,5 @@ object Constants {
     const val WEATHER_RAIN = 0.5
     const val WEATHER_SNOW = 0.2
     var mu = WEATHER_SUN
-
+    var detectionInterval = 5.0
 }
