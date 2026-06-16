@@ -29,7 +29,8 @@ import utils.renderButton
 // This screen comes up after saving a level successfully
 class SettingsScene(
     val roadGraph: Graph,
-    val roadLevel: Level
+    val roadLevel: Level,
+    val currentPage: Int = 0
 ) : Scene() {
     override suspend fun SContainer.sceneInit() {
         uiContainer {
@@ -52,7 +53,6 @@ class SettingsScene(
                     }
                 }
 
-                var currentPage = 0
                 if(currentPage == 0) {
                     // Colorblind mode toggle
                     uiContainer {
@@ -359,7 +359,7 @@ class SettingsScene(
                             // Button visual
                             renderButton(
                                 Constants.SETTINGS_BUTTON_WIDTH,
-                                textProvider = { if (colorBlind) Strings.disable else Strings.enable },
+                                textProvider = { if(currentColorMode == ColorMode.DARK) Strings.disable else Strings.enable },
                                 alphaVal = if(currentColorMode == ColorMode.DARK) 1.0 else UI.BUTTON_ALPHA
                             )
 
@@ -379,10 +379,10 @@ class SettingsScene(
                         }
                     }
 
-                    // Simulation Speed
+                    // Detection Speed
                     uiContainer {
                         size = Size(width - 2 * Constants.SETTINGS_PADDING_X, UI.BUTTON_HEIGHT)
-                        position(Constants.SETTINGS_PADDING_X, Constants.SETTINGS_PADDING_Y + Constants.SETTINGS_BUTTON_DIST_Y)
+                        position(Constants.SETTINGS_PADDING_X, Constants.SETTINGS_PADDING_Y + 3 * Constants.SETTINGS_BUTTON_DIST_Y)
 
                         localizedText({ Strings.simulationSpeed }, Constants.SETTINGS_TEXT_SIZE, Colorization.text, alignment = TextAlignment.MIDDLE_LEFT) {
                             position(0, UI.BUTTON_HEIGHT / 2 + 6)
@@ -411,8 +411,8 @@ class SettingsScene(
                                     this.alpha = 0.0
                                 }
                             }.clicked {
-                                if (Constants.SIMULATION_SPEED > Constants.MIN_SIMULATION_SPEED) {
-                                    Constants.SIMULATION_SPEED--
+                                if (Constants.detectionInterval - 1 > 0) {
+                                    Constants.detectionInterval--
                                 }
                             }
                         }
@@ -420,7 +420,7 @@ class SettingsScene(
                         // Current speed
                         renderButton(
                             valueWidth,
-                            textProvider = { "${Constants.SIMULATION_SPEED}x" },
+                            textProvider = { "${Constants.detectionInterval}x" },
                             alphaVal = if(currentColorMode == ColorMode.DARK) 1.0 else UI.BUTTON_ALPHA
                         ).position(
                             controlX + adjustmentButtonWidth + speedButtonSpacing,
@@ -444,36 +444,86 @@ class SettingsScene(
                                     this.alpha = 0.0
                                 }
                             }.clicked {
-                                if (Constants.SIMULATION_SPEED < Constants.MAX_SIMULATION_SPEED) {
-                                    Constants.SIMULATION_SPEED++
-                                }
+                                Constants.detectionInterval++
+
                             }
                         }
                     }
                 }
             }
 
-            // Button to return to the saved levels view
+            // Buttons
             uiContainer {
-                size = UI.DEFAULT_BUTTON_SIZE
-                centerXOnStage()
-                y = UI.Y_POS
+                val xDist = 160.0                   // Distance from the edges of the screen on the x-Axis for buttons and list elements
 
-                // Button visual
-                renderButton(
-                    textProvider = { Strings.backToLevel },
-                    alphaVal = if(currentColorMode == ColorMode.DARK) 1.0 else UI.BUTTON_ALPHA
-                )
+                this.scale = UI.SCALE
 
-                // Button logic
-                uiButton {
-                    size = parent?.size!!
-                    if (UI.HIDE_BUTTONS) {
-                        this.alpha = 0.0
+                // Previous page button
+                uiContainer {
+                    size = UI.DEFAULT_BUTTON_SIZE
+                    position(xDist, UI.Y_POS)
+
+                    // Button visual
+                    renderButton(
+                        textProvider = { Strings.previousPage },
+                        alphaVal = if(currentColorMode == ColorMode.DARK) 1.0 else UI.BUTTON_ALPHA
+                    )
+
+                    // Button logic
+                    uiButton {
+                        size = parent?.size!!
+                        if (UI.HIDE_BUTTONS) { this.alpha = 0.0 }
+                    }.clicked {
+                        launch {
+                            sceneContainer.changeTo { SettingsScene(roadGraph, roadLevel, 0) }
+                        }
                     }
-                }.clicked {
-                    launch {
-                        sceneContainer.changeTo { RoadViewScene(roadGraph, roadLevel) }
+                }
+
+                // Next page button
+                uiContainer {
+                    size = UI.DEFAULT_BUTTON_SIZE
+                    position((UI.WINDOW_WIDTH - (xDist + UI.BUTTON_WIDTH)), UI.Y_POS)
+
+                    // Button visual
+                    renderButton(
+                        textProvider = { Strings.nextPage },
+                        alphaVal = if(currentColorMode == ColorMode.DARK) 1.0 else UI.BUTTON_ALPHA
+                    )
+
+                    // Button logic
+                    uiButton {
+                        size = parent?.size!!
+                        if (UI.HIDE_BUTTONS) { this.alpha = 0.0 }
+                    }.clicked {
+                        launch {
+                            sceneContainer.changeTo { SettingsScene(roadGraph, roadLevel, 1) }
+                        }
+                    }
+                }
+
+                // Button to return to the saved levels view
+                uiContainer {
+                    size = UI.DEFAULT_BUTTON_SIZE
+                    centerXOnStage()
+                    y = UI.Y_POS
+
+                    // Button visual
+                    renderButton(
+                        textProvider = { Strings.backToLevel },
+                        alphaVal = if(currentColorMode == ColorMode.DARK) 1.0 else UI.BUTTON_ALPHA
+                    )
+
+                    // Button logic
+                    uiButton {
+                        size = parent?.size!!
+                        if (UI.HIDE_BUTTONS) {
+                            this.alpha = 0.0
+                        }
+                    }.clicked {
+                        launch {
+                            sceneContainer.changeTo { RoadViewScene(roadGraph, roadLevel) }
+                        }
                     }
                 }
             }
