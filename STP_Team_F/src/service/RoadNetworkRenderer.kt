@@ -4,6 +4,7 @@ import korlibs.image.bitmap.Bitmap
 import korlibs.image.bitmap.NativeImage
 import korlibs.image.bitmap.context2d
 import korlibs.image.color.Colors
+import korlibs.image.color.RGBA
 import korlibs.image.text.TextAlignment
 import korlibs.korge.input.onClick
 import korlibs.korge.view.Container
@@ -441,17 +442,18 @@ fun drawGraphToBitmap(graph: Graph, width: Int, height: Int): Bitmap {
  * - Keeps elevated roads distinguishable in both colorful and colorblind mode.
  * - Falls back to the level-0 color for unsupported or unknown elevations.
  */
-private fun roadColorForElevation(elevation: Int) = if (colorBlind) {
-    when (elevation) {
-        1 -> Constants.ROAD_RENDERER_COLORBLIND_LEVEL_ONE_ROAD_COLOR
-        2 -> Constants.ROAD_RENDERER_COLORBLIND_LEVEL_TWO_ROAD_COLOR
-        else -> Constants.ROAD_RENDERER_COLORBLIND_LEVEL_ZERO_ROAD_COLOR
+private fun roadColorForElevation(elevation: Int) : RGBA {
+    if (colorBlind) {
+        return when (elevation) {
+            1 -> Colors["#666666"]
+            2 -> Colors["#b0b0b0"]
+            else -> Colors["#202020"]
+        }
     }
-} else {
-    when (elevation) {
-        1 -> Constants.ROAD_RENDERER_LEVEL_ONE_ROAD_COLOR
-        2 -> Constants.ROAD_RENDERER_LEVEL_TWO_ROAD_COLOR
-        else -> Constants.ROAD_RENDERER_LEVEL_ZERO_ROAD_COLOR
+    return when (elevation) {
+        1 -> Colorization.roadLevel1
+        2 -> Colorization.roadLevel2
+        else -> Colorization.roadLevel0
     }
 }
 

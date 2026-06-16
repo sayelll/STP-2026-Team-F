@@ -52,7 +52,7 @@ fun Container.renderButton(
     width: Double = UI.BUTTON_WIDTH,
     height: Double = UI.BUTTON_HEIGHT,
     textProvider: () -> String = { "" },
-    color: RGBA = Colorization.menuButton,
+    color: RGBA = Colorization.buttonBackground,
     alphaVal: Double = UI.BUTTON_ALPHA
 ) : Container {
     return uiContainer {
@@ -60,7 +60,7 @@ fun Container.renderButton(
             alpha = alphaVal
         }
 
-        localizedText(textProvider, UI.BUTTON_TEXT_SIZE, Colorization.menuButtonText, alignment = TextAlignment.MIDDLE_CENTER) {
+        localizedText(textProvider, UI.BUTTON_TEXT_SIZE, Colorization.buttonText, alignment = TextAlignment.MIDDLE_CENTER) {
             x = width / 2.0
             y = height / 2.0 + 2
         }
@@ -70,14 +70,14 @@ fun Container.renderButton(
 fun Container.renderCircleButton(
     radius: Double = 13.0,
     text: String = "",
-    color: RGBA = Colorization.menuButton,
+    color: RGBA = Colorization.buttonBackground,
 ) : Container {
     return uiContainer {
         circle(radius, color) {
             alpha = SOURCE_UI_BUTTON_ALPHA
         }
 
-        text(text, SOURCE_UI_TEXT_SIZE, Colorization.menuButtonText, alignment = TextAlignment.MIDDLE_CENTER) {
+        text(text, SOURCE_UI_TEXT_SIZE, Colorization.buttonText, alignment = TextAlignment.MIDDLE_CENTER) {
             x = radius + 1.0
             y = radius + 3.0
         }
@@ -90,7 +90,7 @@ fun Container.renderCircleButton(
 fun Container.localizedText(
     textProvider: () -> String,
     textSize: Number = UI.BUTTON_TEXT_SIZE,
-    color: RGBA = Colorization.menuButtonText,
+    color: RGBA = Colorization.buttonText,
     alignment: TextAlignment = TextAlignment.MIDDLE_CENTER,
     init: Text.() -> Unit = {}
 ): Text {
@@ -221,7 +221,7 @@ private fun Container.renderSymbol(
         }
     // Letter to replace color as an indicator (colorblind mode)
     } else {
-        text(color.toLetter(), 20, alignment = TextAlignment.MIDDLE_CENTER) {
+        text(color.toLetter(), 20, Colorization.buttonText, alignment = TextAlignment.MIDDLE_CENTER) {
             rotation = Angle.fromDegrees(-directionDeg)
             y = 2.0
         }

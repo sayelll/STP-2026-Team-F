@@ -6,22 +6,23 @@ import korlibs.image.color.Colors
 enum class ColorMode {
     LIGHT,
     DARK,
-    COLORBLIND_LIGHT,
-    COLORBLIND_DARK
 }
 
 object Colorization {
-    var currentColorMode: ColorMode = ColorMode.LIGHT
+    var currentColorMode: ColorMode = ColorMode.DARK
     var colorBlind = false
 
     private data class Bundle(
-        val background: RGBA,
-        val windowBackground: RGBA,
+        val applicationBackground: RGBA,
+        val popUpBackground: RGBA,
         val menuBorder: RGBA,
-        val text: RGBA,
         val menuButton: RGBA,
-        val menuButtonText: RGBA,
-        val road: RGBA,
+        val text: RGBA,
+        val buttonBackground: RGBA,
+        val buttonText: RGBA,
+        val roadLevel0: RGBA,
+        val roadLevel1: RGBA,
+        val roadLevel2: RGBA,
         val sinkBackground: RGBA,
         val sourceBackground: RGBA,
         val colorBlindObjective: RGBA,
@@ -29,34 +30,56 @@ object Colorization {
     )
 
     private val light = Bundle(
-        background = Colors["#a2a2a2"],
-        windowBackground = Colors.WHITE,
+        applicationBackground = Colors["#a2a2a2"],
+        popUpBackground = Colors.WHITE,
         menuBorder = Colors.BLACK,
+        menuButton = Colors.WHITE,
         text = Colors.BLACK,
-        menuButton = Colors.BLACK,
-        menuButtonText = Colors.WHITE,
-        road = Colors.BLACK,
+        buttonBackground = Colors.BLACK,
+        buttonText = Colors.WHITE,
+        roadLevel0 = Colors.BLACK,
+        roadLevel1 = Colors["#2e6b4f"],
+        roadLevel2 = Colors["#2e5f8f"],
         sinkBackground = Colors.BLACK,
         sourceBackground = Colors.BLACK,
         colorBlindObjective = Colors.WHITE,
         warning = Colors.RED
     )
 
+    private val dark = Bundle(
+        applicationBackground = Colors.BLACK,
+        popUpBackground = Colors.DARKGRAY,
+        menuBorder = Colors.WHITE,
+        menuButton = Colors.BLACK,
+            //Colors["#332e2c"],
+        text = Colors.WHITE,
+        buttonBackground = Colors.WHITE,
+        buttonText = Colors.BLACK,
+        roadLevel0 = Colors.WHITE,
+        roadLevel1 = Colors["#2e6b4f"],
+        roadLevel2 = Colors["#2e5f8f"],
+        sinkBackground = Colors.LIGHTGRAY,
+        sourceBackground = Colors.LIGHTGRAY,
+        colorBlindObjective = Colors.BLACK,
+        warning = Colors.RED
+    )
+
     private val current: Bundle
         get() = when (currentColorMode) {
             ColorMode.LIGHT -> light
-            ColorMode.DARK -> light             //TODO
-            ColorMode.COLORBLIND_LIGHT -> light //TODO
-            ColorMode.COLORBLIND_DARK -> light  //TODO
+            ColorMode.DARK -> dark
         }
 
-    val background: RGBA get() = current.background
-    val windowBackground: RGBA get() = current.windowBackground
+    val applicationBackground: RGBA get() = current.applicationBackground
+    val popUpBackground: RGBA get() = current.popUpBackground
     val menuBorder: RGBA get() = current.menuBorder
-    val text: RGBA get() = current.text
     val menuButton: RGBA get() = current.menuButton
-    val menuButtonText: RGBA get() = current.menuButtonText
-    val road: RGBA get() = current.road
+    val text: RGBA get() = current.text
+    val buttonBackground: RGBA get() = current.buttonBackground
+    val buttonText: RGBA get() = current.buttonText
+    val roadLevel0: RGBA get() = current.roadLevel0
+    val roadLevel1: RGBA get() = current.roadLevel1
+    val roadLevel2: RGBA get() = current.roadLevel2
     val sinkBackground: RGBA get() = current.sinkBackground
     val sourceBackground: RGBA get() = current.sourceBackground
     val colorBlindObjective: RGBA get() = current.colorBlindObjective

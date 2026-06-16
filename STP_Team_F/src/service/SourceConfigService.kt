@@ -95,7 +95,7 @@ class SourceConfigService(val source: Source) : Container() {
         val positions = definePosition(source)
         position(positions.first, positions.second)
 
-        roundRect(Size2D(SOURCE_UI_WINDOW_WIDTH, SOURCE_UI_WINDOW_HEIGHT), RectCorners(8.0), Colorization.windowBackground) {
+        roundRect(Size2D(SOURCE_UI_WINDOW_WIDTH, SOURCE_UI_WINDOW_HEIGHT), RectCorners(8.0), Colorization.popUpBackground) {
             alpha = SOURCE_UI_WINDOW_ALPHA
         }
 
@@ -107,12 +107,12 @@ class SourceConfigService(val source: Source) : Container() {
                 x = SOURCE_UI_COLOR_BUTTON_PADDING + index * SOURCE_UI_COLOR_BUTTON_DISTANCE
                 y = SOURCE_UI_COLOR_BUTTON_PADDING
 
-                circle(SOURCE_UI_COLOR_BUTTON_OUTER_RADIUS, Colors.BLACK) {
+                circle(SOURCE_UI_COLOR_BUTTON_OUTER_RADIUS, Colorization.buttonBackground) {
                     onClick { toggleVisibility(service) }
                 }
                 circle(SOURCE_UI_COLOR_BUTTON_INNER_RADIUS) {
                     if(colorBlind) {
-                        text(colorString.toLetter(), SOURCE_UI_TEXT_SIZE, Colors.BLACK, alignment = TextAlignment.MIDDLE_CENTER) {
+                        text(colorString.toLetter(), SOURCE_UI_TEXT_SIZE, Colorization.text, alignment = TextAlignment.MIDDLE_CENTER) {
                             x = SOURCE_UI_COLOR_BUTTON_OUTER_RADIUS - 1.5
                             y = SOURCE_UI_COLOR_BUTTON_OUTER_RADIUS
                         }
@@ -124,10 +124,10 @@ class SourceConfigService(val source: Source) : Container() {
                         blueService -> Colors.BLUE
                         yellowService -> Colors.YELLOW
                         greenService -> Colors.GREEN
-                        else -> Colors.WHITE
+                        else -> Colorization.colorBlindObjective
                     }
 
-                    fill = if(colorBlind) Colors.WHITE else color
+                    fill = if(colorBlind) Colorization.colorBlindObjective else color
 
                     val diff = SOURCE_UI_COLOR_BUTTON_OUTER_RADIUS - SOURCE_UI_COLOR_BUTTON_INNER_RADIUS
                     position(diff, diff)
@@ -139,7 +139,7 @@ class SourceConfigService(val source: Source) : Container() {
         roundRect(
             Size2D(SOURCE_UI_VERTICAL_BAR_WIDTH, SOURCE_UI_WINDOW_HEIGHT - 2 * SOURCE_UI_VERTICAL_BAR_PADDING),
             RectCorners(SOURCE_UI_VERTICAL_BAR_WIDTH / 2),
-            Colors.BLACK)
+            Colorization.menuBorder)
         {
             position(SOURCE_UI_VERTICAL_BAR_X, SOURCE_UI_VERTICAL_BAR_PADDING)
         }
@@ -246,7 +246,11 @@ private fun Container.vehicleColorService(
                     x = SOURCE_UI_COLOR_BUTTON_PADDING
                     val width = 45.0
                     val height = 2 * SOURCE_UI_COLOR_BUTTON_INNER_RADIUS
-                    renderButton(width, height, alphaVal = SOURCE_UI_BUTTON_ALPHA)
+                    renderButton(
+                        width,
+                        height,
+                        alphaVal = SOURCE_UI_BUTTON_ALPHA
+                    )
                     val button = uiButton("", Size2D(width, height))
                         .clicked {
 
@@ -305,7 +309,11 @@ private fun Container.createVehicleRow(
     return uiContainer {
 
         // Counter
-        val count = text(source.getVehicleSpawnQueue().count { it == vehicleType }.toString(), SOURCE_UI_TEXT_SIZE, Colors.BLACK) {
+        val count = text(
+            source.getVehicleSpawnQueue().count { it == vehicleType }.toString(),
+            SOURCE_UI_TEXT_SIZE,
+            Colorization.text
+        ) {
             x = SOURCE_UI_COUNTER_X
         }
 
@@ -320,7 +328,7 @@ private fun Container.createVehicleRow(
             // TODO: replace with image
             val vehicleLength = vehicleType.getLength() * 6
             val vehicleWidth = vehicleLength / 2
-            val color = vehicleType.getColor().toRGBA()
+            val color = if(colorBlind) Colorization.colorBlindObjective else vehicleType.getColor().toRGBA()
 
             x = 22.0 + SOURCE_UI_COLOR_BUTTON_PADDING
             y = 12.0
@@ -344,7 +352,7 @@ private fun Container.createVehicleRow(
                 }
             }
             if (colorBlind) {
-                text(color.toLetter(), 12, Colors.BLACK, alignment = TextAlignment.MIDDLE_RIGHT)
+                text(color.toLetter(), 12, Colorization.text, alignment = TextAlignment.MIDDLE_RIGHT)
             }
         }
 
@@ -390,7 +398,7 @@ fun Container.createParameterList(
                 localizedText(
                     { "${Strings.sourceConfigAcceleration}: ${vehicleType.getMaxAcceleration()} km/h^2" },
                     SOURCE_UI_TEXT_SIZE,
-                    Colors.BLACK,
+                    Colorization.text,
                     TextAlignment.MIDDLE_LEFT
                 )
             }
@@ -401,7 +409,7 @@ fun Container.createParameterList(
                 localizedText(
                     { "${Strings.sourceConfigMaxSpeed}: ${vehicleType.getMaxSpeed()} km/h" },
                     SOURCE_UI_TEXT_SIZE,
-                    Colors.BLACK,
+                    Colorization.text,
                     TextAlignment.MIDDLE_LEFT
                     )
             }
@@ -412,7 +420,7 @@ fun Container.createParameterList(
                 localizedText(
                     { "${Strings.sourceConfigStartSpeed}: ${vehicleType.getStartSpeed()} km/h" },
                     SOURCE_UI_TEXT_SIZE,
-                    Colors.BLACK,
+                    Colorization.text,
                     TextAlignment.MIDDLE_LEFT
                 )
             }
@@ -423,7 +431,7 @@ fun Container.createParameterList(
                 localizedText(
                     { "${Strings.sourceConfigSpawnInterval}: ${vehicleType.getTimeDiff()} ${Strings.sourceConfigSecondsUnit}" },
                     SOURCE_UI_TEXT_SIZE,
-                    Colors.BLACK,
+                    Colorization.text,
                     TextAlignment.MIDDLE_LEFT
                 )
             }

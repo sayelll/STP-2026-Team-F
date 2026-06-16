@@ -12,7 +12,9 @@ import korlibs.korge.view.roundRect
 import korlibs.math.geom.RectCorners
 import korlibs.math.geom.Size
 import kotlinx.coroutines.launch
+import utils.ColorMode
 import utils.Colorization
+import utils.Colorization.currentColorMode
 import utils.Constants
 import utils.Strings
 import utils.UI
@@ -34,7 +36,7 @@ class LevelSavedNotificationScene : Scene() {
                     centerYOnStage()
                 }
 
-                roundRect(Size(width - 4, height - 4), RectCorners(18), Colorization.windowBackground) {
+                roundRect(Size(width - 4, height - 4), RectCorners(18), Colorization.menuButton) {
                     centerXOnStage()
                     centerYOnStage()
                 }
@@ -60,7 +62,10 @@ class LevelSavedNotificationScene : Scene() {
                 y = UI.Y_POS
 
                 // Button visual
-                renderButton(textProvider = { Strings.backToSavedLevels })
+                renderButton(
+                    textProvider = { Strings.backToSavedLevels },
+                    alphaVal = if(currentColorMode == ColorMode.DARK) 1.0 else UI.BUTTON_ALPHA
+                )
 
                 // Button logic
                 uiButton {

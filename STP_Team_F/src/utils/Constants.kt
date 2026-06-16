@@ -1,6 +1,5 @@
 package utils
 
-import korlibs.image.color.Colors
 import service.LevelJsonStore
 import org.bytedeco.opencv.opencv_core.Scalar
 
@@ -135,14 +134,6 @@ object Constants {
     const val ROAD_RENDERER_NEAREST_ROAD_SEARCH_RADIUS = 30.0
     const val ROAD_RENDERER_ENDPOINT_TRIM = 4.0
     const val ROAD_RENDERER_GRAPH_PADDING = 10.0
-
-    // road colors for normal and colorblind display modes
-    val ROAD_RENDERER_LEVEL_ZERO_ROAD_COLOR = Colors.BLACK
-    val ROAD_RENDERER_LEVEL_ONE_ROAD_COLOR = Colors["#2e6b4f"]
-    val ROAD_RENDERER_LEVEL_TWO_ROAD_COLOR = Colors["#2e5f8f"]
-    val ROAD_RENDERER_COLORBLIND_LEVEL_ZERO_ROAD_COLOR = Colors["#202020"]
-    val ROAD_RENDERER_COLORBLIND_LEVEL_ONE_ROAD_COLOR = Colors["#666666"]
-    val ROAD_RENDERER_COLORBLIND_LEVEL_TWO_ROAD_COLOR = Colors["#b0b0b0"]
 
     // RoadView layout and simulation constants
     const val ROAD_VIEW_EDGE_DISTANCE = 30.0

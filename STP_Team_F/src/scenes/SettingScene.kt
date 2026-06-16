@@ -16,8 +16,10 @@ import kotlinx.coroutines.launch
 import model.Graph
 import model.Level
 import utils.AppLanguage
+import utils.ColorMode
 import utils.Colorization
 import utils.Colorization.colorBlind
+import utils.Colorization.currentColorMode
 import utils.Constants
 import utils.Strings
 import utils.UI
@@ -45,7 +47,7 @@ class SettingsScene(
                         Colorization.menuBorder) {
                     }
 
-                    roundRect(Size(Constants.SETTINGS_BOX_WIDTH - Constants.SETTINGS_LINE_HEIGHT, Constants.SETTINGS_BOX_HEIGHT - Constants.SETTINGS_LINE_HEIGHT), RectCorners(18), Colorization.windowBackground) {
+                    roundRect(Size(Constants.SETTINGS_BOX_WIDTH - Constants.SETTINGS_LINE_HEIGHT, Constants.SETTINGS_BOX_HEIGHT - Constants.SETTINGS_LINE_HEIGHT), RectCorners(18), Colorization.menuButton) {
                         position(2, 2)
                     }
                 }
@@ -72,8 +74,8 @@ class SettingsScene(
                         // Button visual
                         renderButton(
                             Constants.SETTINGS_BUTTON_WIDTH,
-                            UI.BUTTON_HEIGHT,
-                            { if (colorBlind) Strings.colorBlindDisable else Strings.colorBlindEnable }
+                            textProvider = { if (colorBlind) Strings.colorBlindDisable else Strings.colorBlindEnable },
+                            alphaVal = if(currentColorMode == ColorMode.DARK) 1.0 else UI.BUTTON_ALPHA
                         )
 
                         // Button logic
@@ -120,8 +122,8 @@ class SettingsScene(
                         // Button visual
                         sunButtonVisual = renderButton(
                             Constants.SETTINGS_BUTTON_WIDTH,
-                            UI.BUTTON_HEIGHT,
-                            { Strings.weatherSun }
+                            textProvider = { Strings.weatherSun },
+                            alphaVal = if(currentColorMode == ColorMode.DARK) 1.0 else UI.BUTTON_ALPHA
                         )
 
                         // Button logic
@@ -144,8 +146,8 @@ class SettingsScene(
                         // Button visual
                         rainButtonVisual = renderButton(
                             Constants.SETTINGS_BUTTON_WIDTH,
-                            UI.BUTTON_HEIGHT,
-                            { Strings.weatherRain }
+                            textProvider = { Strings.weatherRain },
+                            alphaVal = if(currentColorMode == ColorMode.DARK) 1.0 else UI.BUTTON_ALPHA
                         )
 
                         // Button logic
@@ -168,8 +170,8 @@ class SettingsScene(
                         // Button visual
                         snowButtonVisual = renderButton(
                             Constants.SETTINGS_BUTTON_WIDTH,
-                            UI.BUTTON_HEIGHT,
-                            { Strings.weatherSnow }
+                            textProvider = { Strings.weatherSnow },
+                            alphaVal = if(currentColorMode == ColorMode.DARK) 1.0 else UI.BUTTON_ALPHA
                         )
 
                         // Button logic
@@ -218,8 +220,8 @@ class SettingsScene(
                         // Button visual
                         germanButtonVisual = renderButton(
                             Constants.SETTINGS_BUTTON_WIDTH,
-                            UI.BUTTON_HEIGHT,
-                            { Strings.languageGerman }
+                            textProvider = { Strings.languageGerman },
+                            alphaVal = if(currentColorMode == ColorMode.DARK) 1.0 else UI.BUTTON_ALPHA
                         )
 
                         // Button logic
@@ -242,8 +244,8 @@ class SettingsScene(
                         // Button visual
                         englishButtonVisual = renderButton(
                             Constants.SETTINGS_BUTTON_WIDTH,
-                            UI.BUTTON_HEIGHT,
-                            { Strings.languageEnglish }
+                            textProvider = { Strings.languageEnglish },
+                            alphaVal = if(currentColorMode == ColorMode.DARK) 1.0 else UI.BUTTON_ALPHA
                         )
 
                         // Button logic
@@ -286,7 +288,11 @@ class SettingsScene(
                         size = Size(adjustmentButtonWidth, UI.BUTTON_HEIGHT)
                         position(controlX, 0)
 
-                        renderButton(adjustmentButtonWidth, UI.BUTTON_HEIGHT, { "-" })
+                        renderButton(
+                            adjustmentButtonWidth,
+                            textProvider = { "-" },
+                            alphaVal = if(currentColorMode == ColorMode.DARK) 1.0 else UI.BUTTON_ALPHA
+                        )
 
                         uiButton {
                             size = parent!!.size
@@ -303,8 +309,8 @@ class SettingsScene(
                     // Current speed
                     renderButton(
                         valueWidth,
-                        UI.BUTTON_HEIGHT,
-                        { "${Constants.SIMULATION_SPEED}x" }
+                        textProvider = { "${Constants.SIMULATION_SPEED}x" },
+                        alphaVal = if(currentColorMode == ColorMode.DARK) 1.0 else UI.BUTTON_ALPHA
                     ).position(
                         controlX + adjustmentButtonWidth + speedButtonSpacing,
                         0
@@ -315,7 +321,11 @@ class SettingsScene(
                         size = Size(adjustmentButtonWidth, UI.BUTTON_HEIGHT)
                         position(controlX + controlWidth - adjustmentButtonWidth, 0)
 
-                        renderButton(adjustmentButtonWidth, UI.BUTTON_HEIGHT, { "+" })
+                        renderButton(
+                            adjustmentButtonWidth,
+                            textProvider = { "+" },
+                            alphaVal = if(currentColorMode == ColorMode.DARK) 1.0 else UI.BUTTON_ALPHA
+                        )
 
                         uiButton {
                             size = parent!!.size
@@ -338,7 +348,10 @@ class SettingsScene(
                 y = UI.Y_POS
 
                 // Button visual
-                renderButton(textProvider = { Strings.backToLevel })
+                renderButton(
+                    textProvider = { Strings.backToLevel },
+                    alphaVal = if(currentColorMode == ColorMode.DARK) 1.0 else UI.BUTTON_ALPHA
+                )
 
                 // Button logic
                 uiButton {

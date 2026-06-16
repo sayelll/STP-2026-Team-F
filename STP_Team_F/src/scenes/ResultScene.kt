@@ -14,7 +14,9 @@ import korlibs.math.geom.Size
 import kotlinx.coroutines.launch
 import model.Graph
 import model.Level
+import utils.ColorMode
 import utils.Colorization
+import utils.Colorization.currentColorMode
 import utils.Strings
 import utils.UI
 import utils.localizedText
@@ -54,7 +56,7 @@ class ResultScene(
 
                 // Background card
                 roundRect(Size(width, height), RectCorners(20), Colorization.menuBorder)
-                roundRect(Size(width - borderThickness, height - borderThickness), RectCorners(18), Colorization.windowBackground) {
+                roundRect(Size(width - borderThickness, height - borderThickness), RectCorners(18), Colorization.menuButton) {
                     position(borderThickness / 2, borderThickness / 2)
                 }
 
@@ -141,7 +143,10 @@ class ResultScene(
                 y = UI.Y_POS
 
                 // button visual
-                renderButton(textProvider = { Strings.backToSimulation })
+                renderButton(
+                    textProvider = { Strings.backToSimulation },
+                    alphaVal = if(currentColorMode == ColorMode.DARK) 1.0 else UI.BUTTON_ALPHA
+                )
 
                 // button logic
                 uiButton {

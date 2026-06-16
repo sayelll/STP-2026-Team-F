@@ -7,6 +7,6 @@ import utils.Constants
 import utils.UI
 
 
-suspend fun main() = Korge(windowSize = Size(UI.WINDOW_WIDTH * UI.SCALE, UI.WINDOW_HEIGHT * UI.SCALE), backgroundColor = Colorization.background, title="STP") {
+suspend fun main() = Korge(windowSize = Size(UI.WINDOW_WIDTH * UI.SCALE, UI.WINDOW_HEIGHT * UI.SCALE), backgroundColor = Colorization.applicationBackground, title="STP") {
     sceneContainer().changeTo { LevelOverviewScene(Constants.playableLevels.loadLevels(), true) }
 }

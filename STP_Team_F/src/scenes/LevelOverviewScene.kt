@@ -13,7 +13,9 @@ import korlibs.math.geom.RectCorners
 import korlibs.math.geom.Size
 import kotlinx.coroutines.launch
 import model.Level
+import utils.ColorMode
 import utils.Colorization
+import utils.Colorization.currentColorMode
 import utils.Constants
 import utils.Strings
 import utils.UI
@@ -45,7 +47,7 @@ class LevelOverviewScene (val levelList : List<Level>, val isLevelView : Boolean
 
             // Border
             roundRect(Size(width, height), RectCorners(20), Colorization.menuBorder)
-            roundRect(Size(width - borderThickness, height - borderThickness), RectCorners(15), Colorization.background) {
+            roundRect(Size(width - borderThickness, height - borderThickness), RectCorners(15), Colorization.applicationBackground) {
                 position(borderThickness / 2, borderThickness / 2)
             }
         }
@@ -67,7 +69,7 @@ class LevelOverviewScene (val levelList : List<Level>, val isLevelView : Boolean
 
                         // Button visual
                         roundRect(Size(selectorWidth, selectorHeight), RectCorners(20), Colorization.menuBorder) { }
-                        roundRect(Size(selectorWidth - borderThickness, selectorHeight - borderThickness), RectCorners(15), Colorization.windowBackground) {
+                        roundRect(Size(selectorWidth - borderThickness, selectorHeight - borderThickness), RectCorners(15), Colorization.menuButton) {
                             position(borderThickness / 2, borderThickness / 2)
                         }
                         localizedText({ Strings.levelLabel(level.getId()) }, 26, Colorization.text, alignment = TextAlignment.MIDDLE_LEFT) {
@@ -124,7 +126,10 @@ class LevelOverviewScene (val levelList : List<Level>, val isLevelView : Boolean
                 position(xDist, UI.Y_POS)
 
                 // Button visual
-                renderButton(textProvider = { Strings.previousPage })
+                renderButton(
+                    textProvider = { Strings.previousPage },
+                    alphaVal = if(currentColorMode == ColorMode.DARK) 1.0 else UI.BUTTON_ALPHA
+                )
 
                 // Button logic
                 uiButton {
@@ -144,7 +149,10 @@ class LevelOverviewScene (val levelList : List<Level>, val isLevelView : Boolean
                 position((UI.WINDOW_WIDTH - (xDist + UI.BUTTON_WIDTH)), UI.Y_POS)
 
                 // Button visual
-                renderButton(textProvider = { Strings.nextPage })
+                renderButton(
+                    textProvider = { Strings.nextPage },
+                    alphaVal = if(currentColorMode == ColorMode.DARK) 1.0 else UI.BUTTON_ALPHA
+                )
 
                 // Button logic
                 uiButton {
@@ -168,7 +176,10 @@ class LevelOverviewScene (val levelList : List<Level>, val isLevelView : Boolean
                 if (isLevelView) {
 
                     // Button visual
-                    renderButton(textProvider = { Strings.savedLevels })
+                    renderButton(
+                        textProvider = { Strings.savedLevels },
+                        alphaVal = if(currentColorMode == ColorMode.DARK) 1.0 else UI.BUTTON_ALPHA
+                    )
 
                     // Button logic
                     uiButton {
@@ -185,7 +196,10 @@ class LevelOverviewScene (val levelList : List<Level>, val isLevelView : Boolean
                 } else {
 
                     // Button visual
-                    renderButton(textProvider = { Strings.backToOverview })
+                    renderButton(
+                        textProvider = { Strings.backToOverview },
+                        alphaVal = if(currentColorMode == ColorMode.DARK) 1.0 else UI.BUTTON_ALPHA
+                    )
 
                     // Button logic
                     uiButton {
