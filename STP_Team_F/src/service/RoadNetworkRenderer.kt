@@ -8,17 +8,11 @@ import korlibs.image.text.TextAlignment
 import korlibs.korge.input.onClick
 import korlibs.korge.view.Container
 import korlibs.korge.view.text
-import korlibs.korge.view.Text
-import korlibs.korge.view.circle
 import korlibs.korge.view.container
 import korlibs.korge.view.graphics
 import korlibs.korge.view.image
-import korlibs.korge.view.position
-import korlibs.korge.view.roundRect
 import korlibs.korge.view.xy
 import korlibs.math.geom.Angle
-import korlibs.math.geom.RectCorners
-import korlibs.math.geom.Size2D
 import korlibs.math.geom.vector.LineCap
 import korlibs.math.geom.vector.LineJoin
 import korlibs.math.geom.vector.StrokeInfo
@@ -27,6 +21,8 @@ import model.Level
 import model.Point
 import model.Sink
 import model.Source
+import utils.Colorization
+import utils.Colorization.colorBlind
 import utils.Constants
 import utils.UI
 import utils.renderSink
@@ -243,7 +239,7 @@ private fun Container.drawWarningSign(posX: Double, posY: Double) {
     val screenWidth = UI.WINDOW_WIDTH * UI.SCALE
     val screenHeight = UI.WINDOW_HEIGHT * UI.SCALE
 
-    text("!", warningSignSize, Colors.RED, alignment = TextAlignment.MIDDLE_CENTER) {
+    text("!", warningSignSize, Colorization.warning, alignment = TextAlignment.MIDDLE_CENTER) {
         when {
             // Point on screen edge
             posY == 0.0 && posX <= screenWidth / 2 -> xy(posX + textSize, posY + textSize / 2)
@@ -445,7 +441,7 @@ fun drawGraphToBitmap(graph: Graph, width: Int, height: Int): Bitmap {
  * - Keeps elevated roads distinguishable in both colorful and colorblind mode.
  * - Falls back to the level-0 color for unsupported or unknown elevations.
  */
-private fun roadColorForElevation(elevation: Int) = if (UI.colorBlind) {
+private fun roadColorForElevation(elevation: Int) = if (colorBlind) {
     when (elevation) {
         1 -> Constants.ROAD_RENDERER_COLORBLIND_LEVEL_ONE_ROAD_COLOR
         2 -> Constants.ROAD_RENDERER_COLORBLIND_LEVEL_TWO_ROAD_COLOR

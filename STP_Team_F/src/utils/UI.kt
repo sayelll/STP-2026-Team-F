@@ -1,6 +1,5 @@
 package utils
 
-import korlibs.image.color.Colors
 import korlibs.image.color.RGBA
 import korlibs.image.text.TextAlignment
 import korlibs.korge.view.Text
@@ -29,7 +28,6 @@ object UI {
 
     const val WINDOW_WIDTH = 1080                                   // Size of the entire window on the x-Axis [default = 1080]
     const val WINDOW_HEIGHT = 600                                   // Size of the entire window on the y-Axis [default = 600]
-    val BACKGROUND_COLOR = Colors["#a2a2a2"]                        // Background color of all scenes
 
     const val BUTTON_HEIGHT = 35.0                                  // Height of all buttons
     const val BUTTON_WIDTH = 240.0                                  // Width of the standard buttons
@@ -54,7 +52,7 @@ fun Container.renderButton(
     width: Double = UI.BUTTON_WIDTH,
     height: Double = UI.BUTTON_HEIGHT,
     textProvider: () -> String = { "" },
-    color: RGBA = Colors.BLACK,
+    color: RGBA = Colorization.menuButton,
     alphaVal: Double = UI.BUTTON_ALPHA
 ) : Container {
     return uiContainer {
@@ -62,7 +60,7 @@ fun Container.renderButton(
             alpha = alphaVal
         }
 
-        localizedText(textProvider, UI.BUTTON_TEXT_SIZE, Colors.WHITE, alignment = TextAlignment.MIDDLE_CENTER) {
+        localizedText(textProvider, UI.BUTTON_TEXT_SIZE, Colorization.menuButtonText, alignment = TextAlignment.MIDDLE_CENTER) {
             x = width / 2.0
             y = height / 2.0 + 2
         }
@@ -72,14 +70,14 @@ fun Container.renderButton(
 fun Container.renderCircleButton(
     radius: Double = 13.0,
     text: String = "",
-    color: RGBA = Colors.BLACK
+    color: RGBA = Colorization.menuButton,
 ) : Container {
     return uiContainer {
         circle(radius, color) {
             alpha = SOURCE_UI_BUTTON_ALPHA
         }
 
-        text(text, SOURCE_UI_TEXT_SIZE, Colors.WHITE, alignment = TextAlignment.MIDDLE_CENTER) {
+        text(text, SOURCE_UI_TEXT_SIZE, Colorization.menuButtonText, alignment = TextAlignment.MIDDLE_CENTER) {
             x = radius + 1.0
             y = radius + 3.0
         }
@@ -92,7 +90,7 @@ fun Container.renderCircleButton(
 fun Container.localizedText(
     textProvider: () -> String,
     textSize: Number = UI.BUTTON_TEXT_SIZE,
-    color: RGBA = Colors.WHITE,
+    color: RGBA = Colorization.menuButtonText,
     alignment: TextAlignment = TextAlignment.MIDDLE_CENTER,
     init: Text.() -> Unit = {}
 ): Text {
@@ -134,7 +132,7 @@ fun Container.renderSource(
     solidRect(
         Constants.ROAD_RENDERER_ENDPOINT_LENGTH / 1.5,
         Constants.ROAD_RENDERER_STROKE_WIDTH * 3.5,
-        Colors.BLACK
+        Colorization.sourceBackground
     ) {
         centered
     }
@@ -180,7 +178,7 @@ fun Container.renderSink(
 
     // Funnel shape to indicate vehicles to drive into it
     graphics {
-        fill(Colors.BLACK) {
+        fill(Colorization.sinkBackground) {
             val height = 12
             val roadSideWidth = 20
             val screenSideWith = 8
@@ -197,7 +195,7 @@ fun Container.renderSink(
 
 private fun Container.renderSourceSymbolGray() {
     graphics {
-        fill(UI.BACKGROUND_COLOR) {
+        fill(Colorization.colorBlindObjective) {
             moveTo(4.0, 0.0)
             lineTo(-4.0, -5.0)
             lineTo(-4.0, 5.0)

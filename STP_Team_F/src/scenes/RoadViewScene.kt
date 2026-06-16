@@ -1,8 +1,6 @@
 package scenes
 
 import service.SimulationController
-import korlibs.image.color.Colors
-import korlibs.image.color.RGBA
 import korlibs.image.format.readBitmap
 import korlibs.image.text.TextAlignment
 import korlibs.io.file.std.resourcesVfs
@@ -33,6 +31,8 @@ import utils.Constants
 import service.startLevel
 import service.sinkDirectionDegrees
 import service.refreshConnectionWarnings
+import utils.Colorization
+import utils.Constants.SOURCE_UI_WINDOW_ALPHA
 import kotlin.collections.zipWithNext
 
 private fun Graph.hasRoads(): Boolean  {
@@ -97,26 +97,10 @@ class RoadViewScene(
 
         var symbol = text("")
 
-        val simulationResultText = text("", color = Colors.WHITE) {
+        val simulationResultText = text("", color = Colorization.menuButtonText) {
             position(40.0, 120.0)
             textSize = 24.0
             visible = false
-        }
-        val roadDetectionStatusText = text("", color = Colors.WHITE) {
-            position(40.0, 170.0)
-            textSize = 20.0
-            visible = false
-        }
-
-        fun showRoadDetectionStatus(message: String?, color: RGBA = Colors.WHITE) {
-            if (message.isNullOrBlank()) {
-                roadDetectionStatusText.visible = false
-                return
-            }
-
-            roadDetectionStatusText.text = message
-            roadDetectionStatusText.color = color
-            roadDetectionStatusText.visible = true
         }
 
         fun reloadRoadNetwork(detectedGraph: Graph) {
@@ -138,7 +122,6 @@ class RoadViewScene(
             activeGraph = graphToDisplay
             this@RoadViewScene.graph = graphToDisplay
             simulationResultText.visible = false
-            roadDetectionStatusText.visible = false
         }
 
         var warningEntries: List<Pair<RoadViewWarning, Int>> = emptyList()
@@ -189,18 +172,14 @@ class RoadViewScene(
                         roadDetectionController.stop()
                     }
 
-                    showRoadDetectionStatus("${Strings.startStaticDetection} ...")
                     roadDetectionRunning = true
                     launch {
                         try {
                             val detectedGraph =
                                 roadDetectionController.createStaticLevel(RoadDetection(debugEnabled = false))
                             reloadRoadNetwork(detectedGraph)
-                            showRoadDetectionStatus(null)
                         } catch (error: Exception) {
-                            val message = "${Strings.error} ${error.message}"
-                            println(message)
-                            showRoadDetectionStatus(message, Colors.RED)
+                            println("Error: ${error.localizedMessage}")
                         } finally {
                             roadDetectionRunning = false
                         }
@@ -231,8 +210,6 @@ class RoadViewScene(
                         println(Strings.roadDetectionRunning)
                         return@clicked
                     }
-
-                    showRoadDetectionStatus("${Strings.startCameraDetection} ...")
                     roadDetectionRunning = true
 
                     roadDetectionController.start(roadViewScene) {graph -> reloadRoadNetwork(graph)}
@@ -245,7 +222,7 @@ class RoadViewScene(
                 position(xDist, UI.Y_POS)
 
                 // Error message that shows up when the sim button is pressed but getBestPath doesn't find a path
-                val notice = localizedText({ Strings.unreachableEndpoints }, UI.BUTTON_TEXT_SIZE - 2, Colors.RED, alignment = TextAlignment.TOP_LEFT) {
+                val notice = localizedText({ Strings.unreachableEndpoints }, UI.BUTTON_TEXT_SIZE - 2, Colorization.warning, alignment = TextAlignment.TOP_LEFT) {
                     x = 0.0
                     y = -40.0
                     visible = false
@@ -497,7 +474,7 @@ class RoadViewScene(
 
             // Button visuals
             renderButton(extenderWidth)
-            symbol = text("+", 45, Colors.WHITE, alignment = TextAlignment.MIDDLE_CENTER) {
+            symbol = text("+", 45, Colorization.menuButtonText, alignment = TextAlignment.MIDDLE_CENTER) {
                 x = extenderWidth / 2.0
                 y = UI.BUTTON_HEIGHT / 2.0 + 5
             }
@@ -530,12 +507,17 @@ class RoadViewScene(
 
             val padding = 10.0
 
-            warningBgRect = roundRect(Size(300.0, 100.0), RectCorners(10), Colors.WHITE) {
+            warningBgRect = roundRect(Size(300.0, 100.0), RectCorners(10), Colorization.windowBackground) {
                 position(padding, padding)
-                alpha = 0.9
+                alpha = SOURCE_UI_WINDOW_ALPHA
             }
 
-            warningErrorText = localizedText({ formatWarningText(warningEntries) }, UI.BUTTON_TEXT_SIZE - 2, Colors.RED, alignment = TextAlignment.TOP_LEFT) {
+            warningErrorText = localizedText(
+                { formatWarningText(warningEntries) },
+                UI.BUTTON_TEXT_SIZE - 2,
+                Colorization.warning,
+                alignment = TextAlignment.TOP_LEFT
+            ) {
                 position(padding * 2, padding * 2)
             }
         }

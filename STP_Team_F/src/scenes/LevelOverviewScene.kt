@@ -1,6 +1,5 @@
 package scenes
 
-import korlibs.image.color.Colors
 import korlibs.image.text.TextAlignment
 import korlibs.korge.scene.Scene
 import korlibs.korge.ui.clicked
@@ -14,6 +13,7 @@ import korlibs.math.geom.RectCorners
 import korlibs.math.geom.Size
 import kotlinx.coroutines.launch
 import model.Level
+import utils.Colorization
 import utils.Constants
 import utils.Strings
 import utils.UI
@@ -44,8 +44,8 @@ class LevelOverviewScene (val levelList : List<Level>, val isLevelView : Boolean
             position(xDist, upperOuterBorder)
 
             // Border
-            roundRect(Size(width, height), RectCorners(20), Colors.BLACK)
-            roundRect(Size(width - borderThickness, height - borderThickness), RectCorners(15), UI.BACKGROUND_COLOR) {
+            roundRect(Size(width, height), RectCorners(20), Colorization.menuBorder)
+            roundRect(Size(width - borderThickness, height - borderThickness), RectCorners(15), Colorization.background) {
                 position(borderThickness / 2, borderThickness / 2)
             }
         }
@@ -66,11 +66,11 @@ class LevelOverviewScene (val levelList : List<Level>, val isLevelView : Boolean
                         position(xDist + innerBorder, upperOuterBorder + innerBorder + index * (selectorHeight + selectorDistY))
 
                         // Button visual
-                        roundRect(Size(selectorWidth, selectorHeight), RectCorners(20), Colors.BLACK) { }
-                        roundRect(Size(selectorWidth - borderThickness, selectorHeight - borderThickness), RectCorners(15), Colors.WHITE) {
+                        roundRect(Size(selectorWidth, selectorHeight), RectCorners(20), Colorization.menuBorder) { }
+                        roundRect(Size(selectorWidth - borderThickness, selectorHeight - borderThickness), RectCorners(15), Colorization.windowBackground) {
                             position(borderThickness / 2, borderThickness / 2)
                         }
-                        localizedText({ Strings.levelLabel(level.getId()) }, 26, Colors.BLACK, alignment = TextAlignment.MIDDLE_LEFT) {
+                        localizedText({ Strings.levelLabel(level.getId()) }, 26, Colorization.text, alignment = TextAlignment.MIDDLE_LEFT) {
                             position(40, selectorHeight / 2)
                         }
                         localizedText({
@@ -79,7 +79,7 @@ class LevelOverviewScene (val levelList : List<Level>, val isLevelView : Boolean
                             } else {
                                 Strings.formatSavedAt(level.getSavedAt())
                             }
-                        }, 18, Colors.BLACK, alignment = TextAlignment.MIDDLE_LEFT) {
+                        }, 18, Colorization.text, alignment = TextAlignment.MIDDLE_LEFT) {
                             position(150, selectorHeight / 2)
                         }
 

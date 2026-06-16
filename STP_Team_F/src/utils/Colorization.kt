@@ -24,8 +24,8 @@ object Colorization {
         val road: RGBA,
         val sinkBackground: RGBA,
         val sourceBackground: RGBA,
-        val vehicleColor: RGBA,
-
+        val colorBlindObjective: RGBA,
+        val warning: RGBA
     )
 
     private val light = Bundle(
@@ -38,10 +38,11 @@ object Colorization {
         road = Colors.BLACK,
         sinkBackground = Colors.BLACK,
         sourceBackground = Colors.BLACK,
-        vehicleColor = TODO(),
+        colorBlindObjective = Colors.WHITE,
+        warning = Colors.RED
     )
 
-    private val current: Colorization.Bundle
+    private val current: Bundle
         get() = when (currentColorMode) {
             ColorMode.LIGHT -> light
             ColorMode.DARK -> light             //TODO
@@ -49,7 +50,17 @@ object Colorization {
             ColorMode.COLORBLIND_DARK -> light  //TODO
         }
 
-    val background: Colorization.Bundle
+    val background: RGBA get() = current.background
+    val windowBackground: RGBA get() = current.windowBackground
+    val menuBorder: RGBA get() = current.menuBorder
+    val text: RGBA get() = current.text
+    val menuButton: RGBA get() = current.menuButton
+    val menuButtonText: RGBA get() = current.menuButtonText
+    val road: RGBA get() = current.road
+    val sinkBackground: RGBA get() = current.sinkBackground
+    val sourceBackground: RGBA get() = current.sourceBackground
+    val colorBlindObjective: RGBA get() = current.colorBlindObjective
+    val warning: RGBA get() = current.warning
 
     // The Colors used for sinks and sources
     private object ObjectiveColors {

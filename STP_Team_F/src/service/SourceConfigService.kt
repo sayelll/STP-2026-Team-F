@@ -95,7 +95,7 @@ class SourceConfigService(val source: Source) : Container() {
         val positions = definePosition(source)
         position(positions.first, positions.second)
 
-        roundRect(Size2D(SOURCE_UI_WINDOW_WIDTH, SOURCE_UI_WINDOW_HEIGHT), RectCorners(8.0), Colorization.) {
+        roundRect(Size2D(SOURCE_UI_WINDOW_WIDTH, SOURCE_UI_WINDOW_HEIGHT), RectCorners(8.0), Colorization.windowBackground) {
             alpha = SOURCE_UI_WINDOW_ALPHA
         }
 
