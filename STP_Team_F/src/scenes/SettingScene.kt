@@ -33,6 +33,12 @@ class SettingsScene(
     val currentPage: Int = 0
 ) : Scene() {
     override suspend fun SContainer.sceneInit() {
+        fun refreshSettingsScene() {
+            launch {
+                sceneContainer.changeTo { SettingsScene(roadGraph, roadLevel, currentPage) }
+            }
+        }
+
         uiContainer {
             this.scale = UI.SCALE
 
@@ -88,6 +94,7 @@ class SettingsScene(
                                 }
                             }.clicked {
                                 colorBlind = !colorBlind
+                                refreshSettingsScene()
                             }
                         }
                     }
@@ -375,6 +382,7 @@ class SettingsScene(
                                 } else {
                                     currentColorMode = ColorMode.DARK
                                 }
+                                refreshSettingsScene()
                             }
                         }
                     }

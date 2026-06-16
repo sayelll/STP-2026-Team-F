@@ -9,8 +9,25 @@ enum class ColorMode {
 }
 
 object Colorization {
+    private var themeChangeListener: (() -> Unit)? = null
+
     var currentColorMode: ColorMode = ColorMode.DARK
+        set(value) {
+            if (field == value) return
+            field = value
+            themeChangeListener?.invoke()
+        }
+
     var colorBlind = false
+        set(value) {
+            if (field == value) return
+            field = value
+            themeChangeListener?.invoke()
+        }
+
+    fun setThemeChangeListener(listener: (() -> Unit)?) {
+        themeChangeListener = listener
+    }
 
     private data class Bundle(
         val applicationBackground: RGBA,
@@ -146,4 +163,3 @@ object Colorization {
     }
 
 }
-
