@@ -42,7 +42,8 @@ class Vehicle(
         intersectionStopDistance: Double = 0.0,
         intersectionExitDistance: Double = 0.0,
         maxTravelDistance: Double? = null,
-        brakingDeceleration: Double = type.getMaxAcceleration()
+        brakingDeceleration: Double = type.getMaxAcceleration(),
+        graphUnitsPerMeter: Double = 1.0
     ) {
         releaseOccupiedIntersectionsIfCleared(simulationTime, intersectionExitDistance)
 
@@ -52,14 +53,19 @@ class Vehicle(
         }
 
         updateSpeed(dt, speedLimit, brakingDeceleration)
-        moveAlongPath(dt, simulationTime, intersectionStopDistance, intersectionExitDistance, maxTravelDistance)
+        moveAlongPath(dt, simulationTime, intersectionStopDistance, intersectionExitDistance, maxTravelDistance, graphUnitsPerMeter)
         releaseOccupiedIntersectionsIfCleared(simulationTime, intersectionExitDistance)
         checkArrivalAtDestination()
     }
 
     private fun updateSpeed(dt: Double, speedLimit: Double?, brakingDeceleration: Double) {
         val maxSpeedMs = min(type.getMaxSpeed() / 3.6, speedLimit ?: Double.MAX_VALUE)
-        val acceleration = type.getMaxAcceleration()
+        // BUG: getMaxAcceleration() liefert km/h/s (in der UI als "km/h^2" angezeigt), wird aber
+        // direkt als m/s² eingesetzt. currentSpeed + acceleration * dt mischt damit m/s mit km/h,
+        // was Fahrzeuge ca. 3,6× zu stark beschleunigen lässt.
+
+        // Fix: durch 3.6 teilen, analog zur Umrechnung von getMaxSpeed().
+        val acceleration = type.getMaxAcceleration() / 3.6
         currentSpeed = if (currentSpeed > maxSpeedMs) {
             max(maxSpeedMs, currentSpeed - brakingDeceleration * dt)
         } else {
@@ -72,7 +78,8 @@ class Vehicle(
         simulationTime: Double,
         intersectionStopDistance: Double,
         intersectionExitDistance: Double,
-        maxTravelDistance: Double?
+        maxTravelDistance: Double?,
+        graphUnitsPerMeter: Double
     ) {
         // BUG: requestedDistance ist in Metern (currentSpeed [m/s] * dt [s]), aber maxTravelDistance
         // wird aus SimulationController mit Grapheinheiten übergeben (via distanceTo()-Aufrufe auf
@@ -80,10 +87,10 @@ class Vehicle(
 
         // Fix: requestedDistance in Grapheinheiten umrechnen, z.B. indem Vehicle.kt einen
         // graphUnitsPerMeter-Parameter erhält und requestedDistance mit diesem Faktor skaliert.
-        val requestedDistance = currentSpeed * dt
+        val requestedDistance = currentSpeed * dt * graphUnitsPerMeter
         var distanceToTravel = min(requestedDistance, maxTravelDistance ?: Double.MAX_VALUE)
         if (distanceToTravel < requestedDistance) {
-            currentSpeed = if (dt > 0.0) distanceToTravel / dt else 0.0
+            currentSpeed = if (dt > 0.0) (distanceToTravel / graphUnitsPerMeter) / dt else 0.0
         }
 
         while (distanceToTravel > 0 && path.isNotEmpty()) {
