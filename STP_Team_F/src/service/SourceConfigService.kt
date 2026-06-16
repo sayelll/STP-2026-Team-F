@@ -12,6 +12,9 @@ import korlibs.math.geom.Size2D
 import model.Source
 import model.VehicleType
 import utils.*
+import utils.Colorization.toLetter
+import utils.Colorization.toRGBA
+import utils.Colorization.colorBlind
 import kotlin.collections.*
 import utils.Constants.SOURCE_UI_WINDOW_WIDTH
 import utils.Constants.SOURCE_UI_WINDOW_HEIGHT
@@ -92,7 +95,7 @@ class SourceConfigService(val source: Source) : Container() {
         val positions = definePosition(source)
         position(positions.first, positions.second)
 
-        roundRect(Size2D(SOURCE_UI_WINDOW_WIDTH, SOURCE_UI_WINDOW_HEIGHT), RectCorners(8.0), Colors.WHITE) {
+        roundRect(Size2D(SOURCE_UI_WINDOW_WIDTH, SOURCE_UI_WINDOW_HEIGHT), RectCorners(8.0), Colorization.) {
             alpha = SOURCE_UI_WINDOW_ALPHA
         }
 
@@ -108,8 +111,8 @@ class SourceConfigService(val source: Source) : Container() {
                     onClick { toggleVisibility(service) }
                 }
                 circle(SOURCE_UI_COLOR_BUTTON_INNER_RADIUS) {
-                    if(UI.colorBlind) {
-                        text(colorString.toRGBA().toLetter(), SOURCE_UI_TEXT_SIZE, Colors.BLACK, alignment = TextAlignment.MIDDLE_CENTER) {
+                    if(colorBlind) {
+                        text(colorString.toLetter(), SOURCE_UI_TEXT_SIZE, Colors.BLACK, alignment = TextAlignment.MIDDLE_CENTER) {
                             x = SOURCE_UI_COLOR_BUTTON_OUTER_RADIUS - 1.5
                             y = SOURCE_UI_COLOR_BUTTON_OUTER_RADIUS
                         }
@@ -124,7 +127,7 @@ class SourceConfigService(val source: Source) : Container() {
                         else -> Colors.WHITE
                     }
 
-                    fill = if(UI.colorBlind) Colors.WHITE else color
+                    fill = if(colorBlind) Colors.WHITE else color
 
                     val diff = SOURCE_UI_COLOR_BUTTON_OUTER_RADIUS - SOURCE_UI_COLOR_BUTTON_INNER_RADIUS
                     position(diff, diff)
@@ -340,7 +343,7 @@ private fun Container.createVehicleRow(
                     solidRect(vehicleLength * 0.05, vehicleWidth * 0.8, Colors.LIGHTCYAN).position(vehicleLength * 0.4, -vehicleWidth * 0.4)
                 }
             }
-            if (UI.colorBlind) {
+            if (colorBlind) {
                 text(color.toLetter(), 12, Colors.BLACK, alignment = TextAlignment.MIDDLE_RIGHT)
             }
         }

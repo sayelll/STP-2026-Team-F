@@ -11,10 +11,9 @@ import korlibs.korge.view.Text
 import korlibs.korge.view.text
 import korlibs.math.geom.Angle
 import model.Vehicle
-import model.VehicleType
+import utils.Colors.toLetter
+import utils.Colors.toRGBA
 import utils.UI
-import utils.toLetter
-import utils.toRGBA
 import kotlin.math.cos
 import kotlin.math.sin
 
@@ -48,7 +47,7 @@ class VehicleRenderer(
 
             }
             if (UI.colorBlind) {
-                text(vehicle.getColor().toRGBA().toLetter(), 18, Colors.BLACK, alignment = TextAlignment.MIDDLE_CENTER)
+                text(vehicle.getColor().toLetter(), 18, Colors.BLACK, alignment = TextAlignment.MIDDLE_CENTER)
             }
         }
     }

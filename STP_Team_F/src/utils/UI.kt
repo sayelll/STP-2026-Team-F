@@ -16,6 +16,9 @@ import korlibs.korge.view.solidRect
 import korlibs.korge.view.text
 import korlibs.math.geom.Angle
 import korlibs.math.geom.RectCorners
+import utils.Colorization.colorBlind
+import utils.Colorization.toLetter
+import utils.Colorization.toRGBA
 import utils.Constants.SOURCE_UI_BUTTON_ALPHA
 import utils.Constants.SOURCE_UI_TEXT_SIZE
 
@@ -34,60 +37,6 @@ object UI {
     const val BUTTON_TEXT_SIZE = 18
     const val BUTTON_ALPHA = 0.4
     const val Y_POS = 555.0                                         // Position of all buttons on the y-Axis
-
-    var colorBlind = false
-}
-
-// The Colors used for level objects like vehicles, sinks and sources
-object LevelColors {
-    val RED = Colors.RED
-    val BLUE = Colors.BLUE
-    val GREEN = Colors.GREEN
-    val YELLOW = Colors.YELLOW
-    val PURPLE = Colors.PURPLE
-    val CYAN = Colors.CYAN
-}
-
-/**
- * Converts a color name String to the RGBA value
- *
- * Arguments:
- * - called on a String variable
- *
- * Returns:
- * - RGBA value
- */
-fun String.toRGBA(): RGBA {
-    return when (lowercase()) {
-        "red" -> LevelColors.RED
-        "blue" -> LevelColors.BLUE
-        "green" -> LevelColors.GREEN
-        "yellow" -> LevelColors.YELLOW
-        "purple" -> LevelColors.PURPLE
-        "cyan" -> LevelColors.CYAN
-        else -> Colors[this]
-    }
-}
-
-/**
- * Converts an RGBA (like Colors.*) value to the colorblind letter
- *
- * Arguments:
- * - called on an RGBA variable
- *
- * Returns:
- * - single letter in form of a String
- */
-fun RGBA.toLetter(): String {
-    return when (this) {
-        LevelColors.RED -> "A"
-        LevelColors.BLUE -> "B"
-        LevelColors.GREEN -> "C"
-        LevelColors.YELLOW -> "D"
-        LevelColors.PURPLE -> "E"
-        LevelColors.CYAN -> "F"
-        else -> toString()
-    }
 }
 
 /**
@@ -261,13 +210,11 @@ private fun Container.renderSymbol(
     directionDeg: Double,
     color: String
 ) {
-    val rgbaColor = color.toRGBA()
-    val letterText = rgbaColor.toLetter()
 
     // Colored triangle shows which color the sinks requires (colorful mode)
-    if (!UI.colorBlind) {
+    if (!colorBlind) {
         graphics {
-            fill(rgbaColor) {
+            fill(color.toRGBA()) {
                 moveTo(4.0, 0.0)
                 lineTo(-4.0, -5.0)
                 lineTo(-4.0, 5.0)
@@ -276,7 +223,7 @@ private fun Container.renderSymbol(
         }
     // Letter to replace color as an indicator (colorblind mode)
     } else {
-        text(letterText, 20, alignment = TextAlignment.MIDDLE_CENTER) {
+        text(color.toLetter(), 20, alignment = TextAlignment.MIDDLE_CENTER) {
             rotation = Angle.fromDegrees(-directionDeg)
             y = 2.0
         }
