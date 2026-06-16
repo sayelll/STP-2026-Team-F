@@ -29,6 +29,7 @@ import model.*
 import model.Point
 import service.CameraRoadDetectionService
 import service.RoadDetection
+import service.SimulationWeather
 import service.drawGraphToBitmap
 import utils.Constants
 import service.startLevel
@@ -63,6 +64,7 @@ class RoadViewScene(
         var activeGraph = graphVals.graph
         val graphSources = graphVals.graphSources
         val sink = graphVals.graphSinks
+        val weatherLayer = graphVals.weatherLayer
         val simulationLayer = graphVals.simulationLayer
         val drawContainers = graphVals.conts
         val warningLayer = graphVals.warningLayer
@@ -74,6 +76,7 @@ class RoadViewScene(
         var simulationController: SimulationController? = null   // Initiate but don't yet start the Simulation Controller
         var simulationRunning = false
         var roadDetectionRunning = false
+        val simulationWeather = SimulationWeather(weatherLayer)
         val cameraRoadDetectionService = CameraRoadDetectionService(
             detector = RoadDetection(debugEnabled = false)
         )
@@ -100,6 +103,9 @@ class RoadViewScene(
             roadDetectionStatusText.color = color
             roadDetectionStatusText.visible = true
         }
+        fun refreshWeatherVisualization() {
+            simulationWeather.applyCurrentWeather()
+        }
 
         fun reloadRoadNetwork(detectedGraph: Graph) {
             if (simulationRunning) {
@@ -122,6 +128,8 @@ class RoadViewScene(
             simulationResultText.visible = false
             roadDetectionStatusText.visible = false
         }
+
+        refreshWeatherVisualization()
 
         var warningEntries: List<Pair<RoadViewWarning, Int>> = emptyList()
         var warningOverlay: Container? = null
