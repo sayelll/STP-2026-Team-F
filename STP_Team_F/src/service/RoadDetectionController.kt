@@ -45,7 +45,7 @@ class RoadDetectionController(
 
             elapsed += dt.seconds
 
-            if (elapsed < 5.0 || isProcessing) return@addUpdater
+            if (elapsed < Constants.detectionInterval|| isProcessing) return@addUpdater
 
             elapsed = 0.0
             isProcessing = true

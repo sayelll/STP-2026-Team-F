@@ -207,6 +207,7 @@ class UiUseCaseTest : ViewsForTesting() {
             // 1. A level is selected in the level overview
             waitForScene<LevelOverviewScene>(container) { it.isLevelView }
             waitForButton(container, Strings.levelLabel(levelNr)).simulateClick()
+            delay(16.milliseconds)
 
             // 2. The level is saved
             val roadViewScene = waitForScene<RoadViewScene>(container)
@@ -214,6 +215,7 @@ class UiUseCaseTest : ViewsForTesting() {
             Constants.savedLevels.saveLevel(roadViewLevel)
             container.changeTo { LevelSavedNotificationScene() }
             waitForScene<LevelSavedNotificationScene>(container)
+            delay(16.milliseconds)
 
             // 3. Switch back to the level overview
             waitForButton(container, Strings.backToSavedLevels).simulateClick()
@@ -238,6 +240,6 @@ class UiUseCaseTest : ViewsForTesting() {
         }
     }
 
- 
+
 
 }
