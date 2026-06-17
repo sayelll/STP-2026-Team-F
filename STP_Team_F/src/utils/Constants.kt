@@ -151,7 +151,7 @@ object Constants {
     const val ROAD_VIEW_SETTINGS_ICON_INSET = 30
     const val ROAD_VIEW_ENDPOINT_ALIGNMENT_SCREEN_DISTANCE = 20.0
     const val ROAD_VIEW_ENDPOINT_ALIGNMENT_MAX_ANGLE_DEGREES = 45.0
-    const val ROAD_VIEW_SIMULATION_PIXELS_PER_METER = 4.8
+    const val ROAD_VIEW_SIMULATION_PIXELS_PER_METER = 6.79
 
     // SourceConfig layout constants
     const val SOURCE_UI_WINDOW_WIDTH = 700.0
