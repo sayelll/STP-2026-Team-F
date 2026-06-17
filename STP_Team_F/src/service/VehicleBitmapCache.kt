@@ -6,10 +6,16 @@ import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.GlobalScope
 import kotlinx.coroutines.async
 
+/**
+ * Caches vehicle bitmaps so scenes can reuse already loaded PNG assets.
+ */
 object VehicleBitmapCache {
     private var cachedBitmaps: VehicleBitmaps? = null
     private var loadingJob: Deferred<VehicleBitmaps>? = null
 
+    /**
+     * Starts loading vehicle bitmaps in the background if they are not cached yet.
+     */
     fun preload() {
         if (cachedBitmaps != null || loadingJob != null) return
 
@@ -18,6 +24,12 @@ object VehicleBitmapCache {
         }
     }
 
+    /**
+     * Returns the cached vehicle bitmaps or waits for the currently running loading job.
+     *
+     * If no preload has been started yet, this method loads the vehicle bitmaps itself
+     * and stores them for later scene changes.
+     */
     suspend fun load(): VehicleBitmaps {
         cachedBitmaps?.let { return it }
 
