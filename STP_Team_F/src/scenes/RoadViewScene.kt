@@ -67,6 +67,10 @@ class RoadViewScene(
     override suspend fun sceneBeforeLeaving() {
         roadDetectionController.stop()
     }
+
+    /**
+     * Builds the complete UI, the road view, and the control elements of the scene.
+     */
     override suspend fun SContainer.sceneMain() {
         val vehicleBitmaps = VehicleBitmapCache.load()
 
