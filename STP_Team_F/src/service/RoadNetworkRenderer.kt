@@ -85,6 +85,7 @@ data class SourceDrawContainers(
 fun Container.startLevel(
     level: Level,
     graph: Graph? = null,
+    vehicleBitmaps: VehicleBitmaps = VehicleBitmaps()
 ): GraphVals {
     val graph = prepareGraphForLevel(level, graph)
     val hasRoads = graph.getEdges().isNotEmpty() &&
@@ -131,7 +132,7 @@ fun Container.startLevel(
     val simulationLayer = container()
 
     // Draw sources and sinks from level
-    val drawContainers = sources.map { source -> drawSource(source) }
+    val drawContainers = sources.map { source -> drawSource(source, vehicleBitmaps) }
     sinks.forEach { sink -> drawSink(sink) }
 
     val warningLayer = container()
@@ -148,7 +149,9 @@ fun Container.startLevel(
     )
 }
 
-private fun Container.drawSource(source: Source): SourceDrawContainers {
+private fun Container.drawSource(source: Source,
+                                 vehicleBitmaps: VehicleBitmaps
+): SourceDrawContainers {
     val posX = source.getScreenX()
     val posY = source.getScreenY()
     val directionDeg = source.getDirection()
@@ -174,7 +177,7 @@ private fun Container.drawSource(source: Source): SourceDrawContainers {
 
     val typeWindowY = colorWindowY + colorWindowHeight + 5.0
 
-    val sourceConfig = SourceConfigService(source)
+    val sourceConfig = SourceConfigService(source, vehicleBitmaps)
     addChild(sourceConfig)
 
 

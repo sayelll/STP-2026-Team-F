@@ -1,5 +1,6 @@
 package scenes
 
+import service.VehicleBitmapCache
 import service.SimulationController
 import korlibs.image.color.Colors
 import korlibs.image.color.RGBA
@@ -66,11 +67,17 @@ class RoadViewScene(
     override suspend fun sceneBeforeLeaving() {
         roadDetectionController.stop()
     }
+
+    /**
+     * Builds the complete UI, the road view, and the control elements of the scene.
+     */
     override suspend fun SContainer.sceneMain() {
+        val vehicleBitmaps = VehicleBitmapCache.load()
+
         // Starts graph logic, including drawing sinks, sources and the graph
-            // First attempt: use the graph passed directly to RoadViewScene.
+        // First attempt: use the graph passed directly to RoadViewScene.
         val initialGraph = graph
-            // If not : Take the graph from the level, but only if it has roads/edges.
+        // If not : Take the graph from the level, but only if it has roads/edges.
             ?: level.getRoadNetwork().getGraph()?.takeIf { it.hasRoads() }
             // if not, Create an empty graph.
             ?: Graph()
@@ -79,7 +86,7 @@ class RoadViewScene(
             level.attachGraph(initialGraph)
             this@RoadViewScene.graph = initialGraph
         }
-        val graphVals = startLevel(level, initialGraph)
+        val graphVals = startLevel(level, initialGraph, vehicleBitmaps)
         val transform = graphVals.transform
         var activeGraph = graphVals.graph
         val graphSources = graphVals.graphSources
@@ -406,7 +413,7 @@ class RoadViewScene(
                         val graphSourcesByLevelSource = levelSources.zip(graphSources).toMap()
 
                         simulationController?.stopSimulation()
-                        simulationController = SimulationController(
+                            simulationController = SimulationController(
                             level = level,
                             simulationLayer = simulationLayer,
                             transform = transform,
@@ -415,6 +422,8 @@ class RoadViewScene(
                             graphSourcesByLevelSource = graphSourcesByLevelSource,
                             graphSinks = sink,
                             pixelsPerMeter = Constants.ROAD_VIEW_SIMULATION_PIXELS_PER_METER,
+                            vehicleBitmaps = vehicleBitmaps,
+
                             onSimulationFinished = { result ->
                                 simulationRunning = false
 
