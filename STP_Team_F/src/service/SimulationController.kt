@@ -90,7 +90,7 @@ data class VehicleBitmaps(
 
     /** White truck bitmap. */
     val whiteTruckBitmap: Bitmap? = null
-))
+)
 
 class SimulationController(
     private val level: Level,
