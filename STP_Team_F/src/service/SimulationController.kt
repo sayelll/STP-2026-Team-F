@@ -1048,7 +1048,7 @@ class SimulationController(
             val dy = pos.y - last.y
             val moved = sqrt(dx * dx + dy * dy)
 
-            if (moved < MIN_PROGRESS_PER_SECOND * dtSec) {
+            if (moved < metersToGraphDistance(MIN_PROGRESS_PER_SECOND) * dtSec) {
                 vehicleStuckTimers[id] =
                     (vehicleStuckTimers[id] ?: 0.0) + dtSec
             } else {

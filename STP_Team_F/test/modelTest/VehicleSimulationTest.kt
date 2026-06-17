@@ -106,7 +106,7 @@ class VehicleSimulationTest {
 
         repeat(10) { vehicle.update(1.0) }
 
-        val maxSpeedMs = 100.0 / 3.6
+        val maxSpeedMs = 90.0 / 3.6
         assertEquals(maxSpeedMs, vehicle.getCurrentSpeed(), 0.001)
     }
 
@@ -175,8 +175,8 @@ private fun testType(color: String): VehicleType {
         "Car",
         4.0,
         color,
-        100.0,
-        10.0,
+        90.0,
+        36.0,
         30.0,
         1.0
     )
