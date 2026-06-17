@@ -46,28 +46,51 @@ import utils.Constants.mu
  * Nullable bitmap fields allow tests and fallback rendering to work without loading PNG resources.
  */
 data class VehicleBitmaps(
-
-    // Car
+    /** Blue car bitmap. */
     val blueCarBitmap: Bitmap? = null,
+
+    /** Red car bitmap. */
     val redCarBitmap: Bitmap? = null,
+
+    /** Yellow car bitmap. */
     val yellowCarBitmap: Bitmap? = null,
+
+    /** Green car bitmap. */
     val greenCarBitmap: Bitmap? = null,
+
+    /** White car bitmap. */
     val whiteCarBitmap: Bitmap? = null,
 
-    // Motorcycle
+    /** Blue motorcycle bitmap. */
     val blueMotorcycleBitmap: Bitmap? = null,
+
+    /** Red motorcycle bitmap. */
     val redMotorcycleBitmap: Bitmap? = null,
+
+    /** Yellow motorcycle bitmap. */
     val yellowMotorcycleBitmap: Bitmap? = null,
+
+    /** Green motorcycle bitmap. */
     val greenMotorcycleBitmap: Bitmap? = null,
+
+    /** White motorcycle bitmap. */
     val whiteMotorcycleBitmap: Bitmap? = null,
 
-    // Truck
+    /** Blue truck bitmap. */
     val blueTruckBitmap: Bitmap? = null,
+
+    /** Red truck bitmap. */
     val redTruckBitmap: Bitmap? = null,
+
+    /** Yellow truck bitmap. */
     val yellowTruckBitmap: Bitmap? = null,
+
+    /** Green truck bitmap. */
     val greenTruckBitmap: Bitmap? = null,
+
+    /** White truck bitmap. */
     val whiteTruckBitmap: Bitmap? = null
-)
+))
 
 class SimulationController(
     private val level: Level,
