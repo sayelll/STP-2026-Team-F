@@ -21,6 +21,7 @@ import utils.Strings
 import utils.UI
 import utils.localizedText
 import utils.renderButton
+import service.VehicleBitmapCache
 
 
 // This screen serves both as the level selector as well as the list of all saved constructions
@@ -213,8 +214,7 @@ class LevelOverviewScene (val levelList : List<Level>, val isLevelView : Boolean
                     }
                 }
             }
-
         }
+        VehicleBitmapCache.preload()
     }
-
 }
