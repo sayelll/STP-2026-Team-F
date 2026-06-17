@@ -42,7 +42,7 @@ class Vehicle(
         intersectionStopDistance: Double = 0.0,
         intersectionExitDistance: Double = 0.0,
         maxTravelDistance: Double? = null,
-        brakingDeceleration: Double = type.getMaxAcceleration(),
+        brakingDeceleration: Double = type.getMaxAcceleration() / 3.6,
         graphUnitsPerMeter: Double = 1.0
     ) {
         releaseOccupiedIntersectionsIfCleared(simulationTime, intersectionExitDistance)

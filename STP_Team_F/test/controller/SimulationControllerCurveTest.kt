@@ -311,8 +311,8 @@ private fun testType(color: String): VehicleType{
         "Car",
         4.0,
         color,
-        100.0,
-        10.0,
+        150.0,
+        36.0,
         30.0,
         1.0
     )
