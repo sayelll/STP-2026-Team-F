@@ -14,9 +14,9 @@ import korlibs.korge.view.solidRect
 import korlibs.korge.view.text
 import korlibs.math.geom.Angle
 import model.Vehicle
-import utils.UI
-import utils.toLetter
-import utils.toRGBA
+import utils.Colorization.colorBlind
+import utils.Colorization.toLetter
+import utils.Colorization.toRGBA
 import kotlin.math.cos
 import kotlin.math.sin
 
@@ -30,7 +30,7 @@ class VehicleRenderer(
         val type = vehicle.getType()
         val len = type.getLength() * pixelsPerMeter
         val width = len / 2
-        val color = if (UI.colorBlind) Colors.WHITE else vehicle.getColor().toRGBA()
+        val color = if (colorBlind) Colors.WHITE else vehicle.getColor().toRGBA()
 
         return container {
             when (type.getName()) {
@@ -40,7 +40,7 @@ class VehicleRenderer(
                 else -> drawCar(len, width, color, vehicleBitmaps.whiteCarBitmap)
             }
 
-            if (UI.colorBlind) {
+            if (colorBlind) {
                 text(
                     vehicle.getColor().toRGBA().toLetter(),
                     18,
@@ -52,7 +52,7 @@ class VehicleRenderer(
     }
 
     private fun bitmapForCar(color: String): Bitmap? {
-        if (UI.colorBlind) return vehicleBitmaps.whiteCarBitmap
+        if (colorBlind) return vehicleBitmaps.whiteCarBitmap
 
         return when (color.lowercase()) {
             "blue" -> vehicleBitmaps.blueCarBitmap
@@ -64,7 +64,7 @@ class VehicleRenderer(
     }
 
     private fun bitmapForMotorcycle(color: String): Bitmap? {
-        if (UI.colorBlind) return vehicleBitmaps.whiteMotorcycleBitmap
+        if (colorBlind) return vehicleBitmaps.whiteMotorcycleBitmap
 
         return when (color.lowercase()) {
             "blue" -> vehicleBitmaps.blueMotorcycleBitmap
@@ -75,7 +75,7 @@ class VehicleRenderer(
         }
     }
     private fun bitmapForTruck(color: String): Bitmap? {
-        if (UI.colorBlind) return vehicleBitmaps.whiteTruckBitmap
+        if (colorBlind) return vehicleBitmaps.whiteTruckBitmap
 
         return when (color.lowercase()) {
             "blue" -> vehicleBitmaps.blueTruckBitmap
