@@ -40,6 +40,9 @@ object VehicleBitmapCache {
         return loadBitmaps().also { cachedBitmaps = it }
     }
 
+    /**
+     * Reads all vehicle PNG resources and bundles them into a VehicleBitmaps instance.
+     */
     private suspend fun loadBitmaps(): VehicleBitmaps {
         return VehicleBitmaps(
             blueCarBitmap = resourcesVfs["vehicles/blue_car.png"].readBitmap(),

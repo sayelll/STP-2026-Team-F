@@ -39,6 +39,12 @@ import kotlin.math.sqrt
 import kotlin.time.DurationUnit
 import utils.Constants.mu
 
+
+/**
+ * Stores optional vehicle bitmap assets for cars, motorcycles and trucks.
+ *
+ * Nullable bitmap fields allow tests and fallback rendering to work without loading PNG resources.
+ */
 data class VehicleBitmaps(
 
     // Car
