@@ -8,6 +8,7 @@ enum class ColorMode {
     DARK,
 }
 
+// Manages all colors of the program to handle both a light and dark mode with distinct colorization
 object Colorization {
     private var themeChangeListener: (() -> Unit)? = null
 
