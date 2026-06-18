@@ -1,6 +1,5 @@
 package scenes
 
-import korlibs.image.color.Colors
 import korlibs.image.text.TextAlignment
 import korlibs.korge.scene.Scene
 import korlibs.korge.ui.clicked
@@ -15,6 +14,9 @@ import korlibs.math.geom.Size
 import kotlinx.coroutines.launch
 import model.Graph
 import model.Level
+import utils.ColorMode
+import utils.Colorization
+import utils.Colorization.currentColorMode
 import utils.Strings
 import utils.UI
 import utils.localizedText
@@ -52,9 +54,9 @@ class ResultScene(
                 val paddingX = 60.0
                 val borderThickness = 4.0
 
-                // backgroud card - (outside black, inside white)
-                roundRect(Size(width, height), RectCorners(20), Colors.BLACK)
-                roundRect(Size(width - borderThickness, height - borderThickness), RectCorners(18), Colors.WHITE) {
+                // Background card
+                roundRect(Size(width, height), RectCorners(20), Colorization.menuBorder)
+                roundRect(Size(width - borderThickness, height - borderThickness), RectCorners(18), Colorization.menuButton) {
                     position(borderThickness / 2, borderThickness / 2)
                 }
 
@@ -63,71 +65,71 @@ class ResultScene(
                 // 1. title
                 localizedText({
                     if (hasFailed) Strings.simulationFailed else Strings.simulationSuccessful
-                }, 32.0, Colors.BLACK, alignment = TextAlignment.MIDDLE_LEFT) {
+                }, 32.0, Colorization.text, alignment = TextAlignment.MIDDLE_LEFT) {
                     position(paddingX, 70.0)
                 }
 
                 // 2. statistic
                 localizedText({
                     "${Strings.vehiclesSpawned} ${result.totalVehiclesSpawned}"
-                }, 24.0, Colors.BLACK, alignment = TextAlignment.MIDDLE_LEFT) {
+                }, 24.0, Colorization.text, alignment = TextAlignment.MIDDLE_LEFT) {
                     position(paddingX, 135.0)
                 }
 
                 localizedText({
                     "${Strings.arrivedVehicles} ${result.arrivedVehiclesCount}"
-                }, 24.0, Colors.BLACK, alignment = TextAlignment.MIDDLE_LEFT) {
+                }, 24.0, Colorization.text, alignment = TextAlignment.MIDDLE_LEFT) {
                     position(paddingX, 168.0)
                 }
 
                 localizedText({
                     "${Strings.congestion} ${Strings.booleanLabel(result.isCongested)}"
-                }, 24.0, Colors.BLACK, alignment = TextAlignment.MIDDLE_LEFT) {
+                }, 24.0, Colorization.text, alignment = TextAlignment.MIDDLE_LEFT) {
                     position(paddingX, 201.0)
                 }
 
                 localizedText({
                     "${Strings.deadlock} ${Strings.booleanLabel(result.isDeadlocked)}"
-                }, 24.0, Colors.BLACK, alignment = TextAlignment.MIDDLE_LEFT) {
+                }, 24.0, Colorization.text, alignment = TextAlignment.MIDDLE_LEFT) {
                     position(paddingX, 234.0)
                 }
 
                 localizedText({
                     "${Strings.averageSpeed} ${"%.1f".format(result.averageSpeedKmh)} km/h"
-                }, 24.0, Colors.BLACK, alignment = TextAlignment.MIDDLE_LEFT) {
+                }, 24.0, Colorization.text, alignment = TextAlignment.MIDDLE_LEFT) {
                     position(paddingX, 267.0)
                 }
 
                 localizedText({
                     "${Strings.simulationDuration} ${"%.1f".format(result.simulationDurationSeconds)} ${Strings.seconds}"
-                }, 24.0, Colors.BLACK, alignment = TextAlignment.MIDDLE_LEFT) {
+                }, 24.0, Colorization.text, alignment = TextAlignment.MIDDLE_LEFT) {
                     position(paddingX, 300.0)
                 }
 
                 // Dynamic Fault Indication
                 if(hasFailed){
-                    localizedText({ Strings.error }, 24.0, Colors.BLACK, alignment = TextAlignment.MIDDLE_LEFT) {
+                    localizedText({ Strings.error }, 24.0, Colorization.text, alignment = TextAlignment.MIDDLE_LEFT) {
                         position(paddingX, 340.0)
                     }
 
                     var currentY = 376.0
 
                     if (result.isCongested) {
-                        localizedText({ Strings.sourceBlocked }, 20.0, Colors.BLACK, alignment = TextAlignment.MIDDLE_LEFT) {
+                        localizedText({ Strings.sourceBlocked }, 20.0, Colorization.text, alignment = TextAlignment.MIDDLE_LEFT) {
                             position(paddingX, currentY)
                         }
                         currentY += 32.0
                     }
 
                     if (result.isDeadlocked) {
-                        localizedText({ Strings.deadlockExplanation }, 20.0, Colors.BLACK, alignment = TextAlignment.MIDDLE_LEFT) {
+                        localizedText({ Strings.deadlockExplanation }, 20.0, Colorization.text, alignment = TextAlignment.MIDDLE_LEFT) {
                             position(paddingX, currentY)
                         }
                         currentY += 32.0
                     }
 
                     if (!result.isCongested && !result.isDeadlocked) {
-                        localizedText({ Strings.unknownError }, 20.0, Colors.BLACK, alignment = TextAlignment.MIDDLE_LEFT) {
+                        localizedText({ Strings.unknownError }, 20.0, Colorization.text, alignment = TextAlignment.MIDDLE_LEFT) {
                             position(paddingX, currentY)
                         }
                     }
@@ -141,7 +143,10 @@ class ResultScene(
                 y = UI.Y_POS
 
                 // button visual
-                renderButton(textProvider = { Strings.backToSimulation })
+                renderButton(
+                    textProvider = { Strings.backToSimulation },
+                    alphaVal = if(currentColorMode == ColorMode.DARK) 1.0 else UI.BUTTON_ALPHA
+                )
 
                 // button logic
                 uiButton {

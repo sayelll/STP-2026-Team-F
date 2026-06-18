@@ -8,17 +8,11 @@ import korlibs.image.text.TextAlignment
 import korlibs.korge.input.onClick
 import korlibs.korge.view.Container
 import korlibs.korge.view.text
-import korlibs.korge.view.Text
-import korlibs.korge.view.circle
 import korlibs.korge.view.container
 import korlibs.korge.view.graphics
 import korlibs.korge.view.image
-import korlibs.korge.view.position
-import korlibs.korge.view.roundRect
 import korlibs.korge.view.xy
 import korlibs.math.geom.Angle
-import korlibs.math.geom.RectCorners
-import korlibs.math.geom.Size2D
 import korlibs.math.geom.vector.LineCap
 import korlibs.math.geom.vector.LineJoin
 import korlibs.math.geom.vector.StrokeInfo
@@ -27,6 +21,8 @@ import model.Level
 import model.Point
 import model.Sink
 import model.Source
+import utils.Colorization
+import utils.Colorization.roadColorForElevation
 import utils.Constants
 import utils.UI
 import utils.renderSink
@@ -149,37 +145,17 @@ fun Container.startLevel(
     )
 }
 
-private fun Container.drawSource(source: Source,
-                                 vehicleBitmaps: VehicleBitmaps
+private fun Container.drawSource(
+    source: Source,
+    vehicleBitmaps: VehicleBitmaps
 ): SourceDrawContainers {
     val posX = source.getScreenX()
     val posY = source.getScreenY()
     val directionDeg = source.getDirection()
     val root = container { }
 
-    val configWindowWidth = 160.0
-    val colorWindowHeight = 45.0
-    val typeWindowHeight = 70.0
-    val margin = 10.0
-
-    val configWindowX = if (
-        posX + configWindowWidth > UI.WINDOW_WIDTH - margin
-    ) {
-        posX - configWindowWidth
-    } else {
-        posX
-    }
-
-    val colorWindowY = (posY - 140.0).coerceIn(
-        margin,
-        UI.WINDOW_HEIGHT - colorWindowHeight - typeWindowHeight - margin
-    )
-
-    val typeWindowY = colorWindowY + colorWindowHeight + 5.0
-
     val sourceConfig = SourceConfigService(source, vehicleBitmaps)
     addChild(sourceConfig)
-
 
     root.container { drawNearestRoad(source, posX, posY, directionDeg) }
     root.container {
@@ -248,7 +224,7 @@ private fun Container.drawWarningSign(posX: Double, posY: Double) {
     val screenWidth = UI.WINDOW_WIDTH * UI.SCALE
     val screenHeight = UI.WINDOW_HEIGHT * UI.SCALE
 
-    text("!", warningSignSize, Colors.RED, alignment = TextAlignment.MIDDLE_CENTER) {
+    text("!", warningSignSize, Colorization.warning, alignment = TextAlignment.MIDDLE_CENTER) {
         when {
             // Point on screen edge
             posY == 0.0 && posX <= screenWidth / 2 -> xy(posX + textSize, posY + textSize / 2)
@@ -435,33 +411,6 @@ fun drawGraphToBitmap(graph: Graph, width: Int, height: Int): Bitmap {
         }
     }
     return bitmapImg
-}
-
-/**
- * Selects the visible road color for a graph edge elevation.
- *
- * Arguments:
- * - elevation: Highest elevation of the edge endpoints.
- *
- * Returns:
- * - A subtle road color for the current UI color mode.
- *
- * Behavior:
- * - Keeps elevated roads distinguishable in both colorful and colorblind mode.
- * - Falls back to the level-0 color for unsupported or unknown elevations.
- */
-private fun roadColorForElevation(elevation: Int) = if (UI.colorBlind) {
-    when (elevation) {
-        1 -> Constants.ROAD_RENDERER_COLORBLIND_LEVEL_ONE_ROAD_COLOR
-        2 -> Constants.ROAD_RENDERER_COLORBLIND_LEVEL_TWO_ROAD_COLOR
-        else -> Constants.ROAD_RENDERER_COLORBLIND_LEVEL_ZERO_ROAD_COLOR
-    }
-} else {
-    when (elevation) {
-        1 -> Constants.ROAD_RENDERER_LEVEL_ONE_ROAD_COLOR
-        2 -> Constants.ROAD_RENDERER_LEVEL_TWO_ROAD_COLOR
-        else -> Constants.ROAD_RENDERER_LEVEL_ZERO_ROAD_COLOR
-    }
 }
 
 private fun prepareGraphForLevel(level: Level, detectedGraph: Graph? = null): Graph {

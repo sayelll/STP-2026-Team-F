@@ -1,6 +1,5 @@
 package utils
 
-import korlibs.image.color.Colors
 import service.LevelJsonStore
 import org.bytedeco.opencv.opencv_core.Scalar
 
@@ -136,14 +135,6 @@ object Constants {
     const val ROAD_RENDERER_ENDPOINT_TRIM = 4.0
     const val ROAD_RENDERER_GRAPH_PADDING = 10.0
 
-    // road colors for normal and colorblind display modes
-    val ROAD_RENDERER_LEVEL_ZERO_ROAD_COLOR = Colors.BLACK
-    val ROAD_RENDERER_LEVEL_ONE_ROAD_COLOR = Colors["#2e6b4f"]
-    val ROAD_RENDERER_LEVEL_TWO_ROAD_COLOR = Colors["#2e5f8f"]
-    val ROAD_RENDERER_COLORBLIND_LEVEL_ZERO_ROAD_COLOR = Colors["#202020"]
-    val ROAD_RENDERER_COLORBLIND_LEVEL_ONE_ROAD_COLOR = Colors["#666666"]
-    val ROAD_RENDERER_COLORBLIND_LEVEL_TWO_ROAD_COLOR = Colors["#b0b0b0"]
-
     // RoadView layout and simulation constants
     const val ROAD_VIEW_EDGE_DISTANCE = 30.0
     const val ROAD_VIEW_EXTENDER_WIDTH = 70.0
@@ -167,8 +158,6 @@ object Constants {
     const val SOURCE_UI_VERTICAL_BAR_WIDTH = 3.0
     const val SOURCE_UI_COUNTER_X = 80.0
     const val SOURCE_UI_BUTTON_DIST_X = 50.0
-    const val SOURCE_UI_BUTTON_ALPHA = 1.0
-    const val SOURCE_UI_WINDOW_ALPHA = 0.9
     const val SOURCE_UI_VEHICLE_BUTTON_MINUS_X = 115.0
     const val SOURCE_UI_VEHICLE_BUTTON_PLUS_X = SOURCE_UI_VEHICLE_BUTTON_MINUS_X + SOURCE_UI_BUTTON_DIST_X
     const val SOURCE_UI_PARAMETER_START_X = SOURCE_UI_VERTICAL_BAR_X + 20.0
@@ -177,16 +166,17 @@ object Constants {
     const val SOURCE_UI_PARAMETER_Y_DIST = 40.0
     const val SOURCE_UI_PARAMETER_TEXT_LENGTH = 380.0
 
-
     // Settings layout constants
     const val SETTINGS_BOX_WIDTH = 700.0
-    const val SETTINGS_BOX_HEIGHT = 500.0
+    const val SETTINGS_BOX_HEIGHT = 400.0
     const val SETTINGS_PADDING_X = 50.0
-    const val SETTINGS_PADDING_Y = 25.0
+    const val SETTINGS_PADDING_Y = 33.0
     const val SETTINGS_TEXT_SIZE = 26.0
     const val SETTINGS_LINE_HEIGHT = 4.0
     const val SETTINGS_BUTTON_WIDTH = UI.BUTTON_WIDTH / 2
-    const val SETTINGS_BUTTON_DIST = 15.0
+    const val SETTINGS_BUTTON_DIST_X = 15.0
+    const val SETTINGS_BUTTON_DIST_Y = 2 * SETTINGS_PADDING_Y + UI.BUTTON_HEIGHT
+    const val SETTINGS_MENU_BUTTON_WIDTH = 200.0
 
     // Friction coefficient named mu to stay consistent with mechanics
     const val WEATHER_SUN = 1.0

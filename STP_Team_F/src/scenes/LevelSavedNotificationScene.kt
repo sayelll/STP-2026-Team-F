@@ -1,6 +1,5 @@
 package scenes
 
-import korlibs.image.color.Colors
 import korlibs.image.text.TextAlignment
 import korlibs.korge.scene.Scene
 import korlibs.korge.ui.clicked
@@ -13,6 +12,9 @@ import korlibs.korge.view.roundRect
 import korlibs.math.geom.RectCorners
 import korlibs.math.geom.Size
 import kotlinx.coroutines.launch
+import utils.ColorMode
+import utils.Colorization
+import utils.Colorization.currentColorMode
 import utils.Constants
 import utils.Strings
 import utils.UI
@@ -29,26 +31,26 @@ class LevelSavedNotificationScene : Scene() {
                 val width = 700.0
                 val height = 400.0
 
-                roundRect(Size(width, height), RectCorners(20), Colors.BLACK) {
+                roundRect(Size(width, height), RectCorners(20), Colorization.menuBorder) {
                     centerXOnStage()
                     centerYOnStage()
                 }
 
-                roundRect(Size(width - 4, height - 4), RectCorners(18), Colors.WHITE) {
+                roundRect(Size(width - 4, height - 4), RectCorners(18), Colorization.menuButton) {
                     centerXOnStage()
                     centerYOnStage()
                 }
             }
 
-            localizedText({ Strings.savedLevelNotificationRow1 }, 20, Colors.BLACK, alignment = TextAlignment.MIDDLE_CENTER) {
+            localizedText({ Strings.savedLevelNotificationRow1 }, 20, Colorization.text, alignment = TextAlignment.MIDDLE_CENTER) {
                 centerXOnStage()
                 y = UI.WINDOW_HEIGHT / 2.0 - 22
             }
-            localizedText({ Strings.savedLevelNotificationRow2 }, 20, Colors.BLACK, alignment = TextAlignment.MIDDLE_CENTER) {
+            localizedText({ Strings.savedLevelNotificationRow2 }, 20, Colorization.text, alignment = TextAlignment.MIDDLE_CENTER) {
                 centerXOnStage()
                 y = UI.WINDOW_HEIGHT / 2.0
             }
-            localizedText({ Strings.savedLevelNotificationRow3 }, 20, Colors.BLACK, alignment = TextAlignment.MIDDLE_CENTER) {
+            localizedText({ Strings.savedLevelNotificationRow3 }, 20, Colorization.text, alignment = TextAlignment.MIDDLE_CENTER) {
                 centerXOnStage()
                 y = UI.WINDOW_HEIGHT / 2.0 + 22
             }
@@ -60,7 +62,10 @@ class LevelSavedNotificationScene : Scene() {
                 y = UI.Y_POS
 
                 // Button visual
-                renderButton(textProvider = { Strings.backToSavedLevels })
+                renderButton(
+                    textProvider = { Strings.backToSavedLevels },
+                    alphaVal = if(currentColorMode == ColorMode.DARK) 1.0 else UI.BUTTON_ALPHA
+                )
 
                 // Button logic
                 uiButton {
