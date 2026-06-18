@@ -3,7 +3,7 @@ name: "🚀 Deploy JS"
 
 on:
   push:
-    branches: [ "main" ]
+    branches: [ "Dev" ]
   workflow_dispatch:
 
 env:
