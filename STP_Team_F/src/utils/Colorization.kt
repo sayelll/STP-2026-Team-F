@@ -12,6 +12,8 @@ enum class ColorMode {
 object Colorization {
     private var themeChangeListener: (() -> Unit)? = null
 
+    // If variable changes, themeChangeListener is invoked:
+    // { views.clearColor = Colorization.applicationBackground }
     var currentColorMode: ColorMode = ColorMode.DARK
         set(value) {
             if (field == value) return
@@ -19,6 +21,8 @@ object Colorization {
             themeChangeListener?.invoke()
         }
 
+    // If variable changes, themeChangeListener is invoked:
+    // { views.clearColor = Colorization.applicationBackground }
     var colorBlind = false
         set(value) {
             if (field == value) return
