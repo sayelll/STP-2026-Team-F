@@ -172,6 +172,7 @@ class RoadViewScene(
         }
 
         val roadViewScene=this
+
         // Extendable buttons via logic below
         val extension = uiContainer {
             this.visible = false
@@ -179,11 +180,13 @@ class RoadViewScene(
             this.scale = UI.SCALE
             val buttonDist = Constants.ROAD_VIEW_BUTTON_DISTANCE
             val detectionButtonGap = 12.0
-            val simulationWarningHeight = 45.0
             val simulationButtonY = UI.Y_POS
-            val staticDetectionButtonY = simulationButtonY - simulationWarningHeight - UI.BUTTON_HEIGHT - detectionButtonGap
+            val staticDetectionButtonY = simulationButtonY - UI.BUTTON_HEIGHT - detectionButtonGap
             val cameraDetectionButtonY = staticDetectionButtonY - UI.BUTTON_HEIGHT - detectionButtonGap
 
+
+            // Static Image Detection is not needed anymore but is still useful for debugging
+            /*
             // Button to reload the RoadNetwork from the static default image
             uiContainer {
                 size = UI.DEFAULT_BUTTON_SIZE
@@ -228,6 +231,7 @@ class RoadViewScene(
                     }
                 }
             }
+            */
 
             // Button to reload the RoadNetwork from one camera snapshot
             uiContainer {
