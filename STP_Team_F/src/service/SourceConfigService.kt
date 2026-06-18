@@ -102,8 +102,16 @@ class SourceConfigService(
         val positions = definePosition(source)
         position(positions.first, positions.second)
 
-        roundRect(Size2D(SOURCE_UI_WINDOW_WIDTH, SOURCE_UI_WINDOW_HEIGHT), RectCorners(8.0), Colors.WHITE) {
+        roundRect(
+            Size2D(SOURCE_UI_WINDOW_WIDTH, SOURCE_UI_WINDOW_HEIGHT),
+            RectCorners(8.0),
+            Colors.WHITE
+        ) {
             alpha = SOURCE_UI_WINDOW_ALPHA
+        }
+
+        services.forEach { (service, _) ->
+            addChild(service)
         }
 
         // Color bar at the top of the window that holds all of the vehicle color options
