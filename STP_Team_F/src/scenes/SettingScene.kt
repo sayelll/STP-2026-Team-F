@@ -387,12 +387,12 @@ class SettingsScene(
                         }
                     }
 
-                    // Detection Speed
+                    // Detection interval
                     uiContainer {
                         size = Size(width - 2 * Constants.SETTINGS_PADDING_X, UI.BUTTON_HEIGHT)
                         position(Constants.SETTINGS_PADDING_X, Constants.SETTINGS_PADDING_Y + Constants.SETTINGS_BUTTON_DIST_Y)
 
-                        localizedText({ Strings.simulationSpeed }, Constants.SETTINGS_TEXT_SIZE, Colorization.text, alignment = TextAlignment.MIDDLE_LEFT) {
+                        localizedText({ Strings.cameraDetectionSpeed }, Constants.SETTINGS_TEXT_SIZE, Colorization.text, alignment = TextAlignment.MIDDLE_LEFT) {
                             position(0, UI.BUTTON_HEIGHT / 2 + 6)
                         }
 
@@ -428,7 +428,7 @@ class SettingsScene(
                         // Current speed
                         renderButton(
                             valueWidth,
-                            textProvider = { "${Constants.detectionInterval}x" },
+                            textProvider = { "${Constants.detectionInterval}s" },
                             alphaVal = if(currentColorMode == ColorMode.DARK) 1.0 else UI.BUTTON_ALPHA
                         ).position(
                             controlX + adjustmentButtonWidth + speedButtonSpacing,
