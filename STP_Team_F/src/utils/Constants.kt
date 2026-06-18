@@ -176,6 +176,7 @@ object Constants {
     const val SETTINGS_BUTTON_WIDTH = UI.BUTTON_WIDTH / 2
     const val SETTINGS_BUTTON_DIST_X = 15.0
     const val SETTINGS_BUTTON_DIST_Y = 2 * SETTINGS_PADDING_Y + UI.BUTTON_HEIGHT
+    const val SETTINGS_MENU_BUTTON_WIDTH = 200.0
 
     // Friction coefficient named mu to stay consistent with mechanics
     const val WEATHER_SUN = 1.0

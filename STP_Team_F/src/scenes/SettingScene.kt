@@ -12,6 +12,7 @@ import korlibs.korge.view.position
 import korlibs.korge.view.roundRect
 import korlibs.math.geom.RectCorners
 import korlibs.math.geom.Size
+import korlibs.math.geom.Size2D
 import kotlinx.coroutines.launch
 import model.Graph
 import model.Level
@@ -21,6 +22,7 @@ import utils.Colorization
 import utils.Colorization.colorBlind
 import utils.Colorization.currentColorMode
 import utils.Constants
+import utils.Constants.SETTINGS_MENU_BUTTON_WIDTH
 import utils.Strings
 import utils.UI
 import utils.localizedText
@@ -462,17 +464,17 @@ class SettingsScene(
 
             // Buttons
             uiContainer {
-                val xDist = 160.0                   // Distance from the edges of the screen on the x-Axis for buttons and list elements
-
                 this.scale = UI.SCALE
 
                 // Previous page button
                 uiContainer {
-                    size = UI.DEFAULT_BUTTON_SIZE
-                    position(xDist, UI.Y_POS)
+                    size = Size2D(SETTINGS_MENU_BUTTON_WIDTH, UI.BUTTON_HEIGHT)
+                    x = (UI.WINDOW_WIDTH - Constants.SETTINGS_BOX_WIDTH) / 2
+                    y = UI.Y_POS
 
                     // Button visual
                     renderButton(
+                        width = SETTINGS_MENU_BUTTON_WIDTH,
                         textProvider = { Strings.previousPage },
                         alphaVal = if(currentColorMode == ColorMode.DARK) 1.0 else UI.BUTTON_ALPHA
                     )
@@ -490,11 +492,13 @@ class SettingsScene(
 
                 // Next page button
                 uiContainer {
-                    size = UI.DEFAULT_BUTTON_SIZE
-                    position((UI.WINDOW_WIDTH - (xDist + UI.BUTTON_WIDTH)), UI.Y_POS)
+                    size = Size2D(SETTINGS_MENU_BUTTON_WIDTH, UI.BUTTON_HEIGHT)
+                    x = (UI.WINDOW_WIDTH - Constants.SETTINGS_BOX_WIDTH) / 2 + (Constants.SETTINGS_BOX_WIDTH - SETTINGS_MENU_BUTTON_WIDTH)
+                    y = UI.Y_POS
 
                     // Button visual
                     renderButton(
+                        width = SETTINGS_MENU_BUTTON_WIDTH,
                         textProvider = { Strings.nextPage },
                         alphaVal = if(currentColorMode == ColorMode.DARK) 1.0 else UI.BUTTON_ALPHA
                     )
@@ -512,12 +516,13 @@ class SettingsScene(
 
                 // Button to return to the saved levels view
                 uiContainer {
-                    size = UI.DEFAULT_BUTTON_SIZE
+                    size = Size2D(SETTINGS_MENU_BUTTON_WIDTH, UI.BUTTON_HEIGHT)
                     centerXOnStage()
                     y = UI.Y_POS
 
                     // Button visual
                     renderButton(
+                        width = SETTINGS_MENU_BUTTON_WIDTH,
                         textProvider = { Strings.backToLevel },
                         alphaVal = if(currentColorMode == ColorMode.DARK) 1.0 else UI.BUTTON_ALPHA
                     )
