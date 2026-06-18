@@ -192,8 +192,8 @@ object Strings {
         simulationSpeed = "Simulation speed",
         darkMode = "Dark Mode",
         cameraDetectionSpeed = "Camera-Detection",
-        enable = "enable",
-        disable = "disable",
+        enable = "Enable",
+        disable = "Disable",
 
         // Navigation
         backToLevel = "Back to Level",
