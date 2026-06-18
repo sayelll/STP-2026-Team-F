@@ -38,7 +38,6 @@ import service.refreshConnectionWarnings
 import utils.ColorMode
 import utils.Colorization
 import utils.Colorization.currentColorMode
-import utils.Constants.SOURCE_UI_WINDOW_ALPHA
 import kotlin.collections.zipWithNext
 
 private fun Graph.hasRoads(): Boolean  {
@@ -581,7 +580,7 @@ class RoadViewScene(
 
             warningBgRect = roundRect(Size(300.0, 100.0), RectCorners(10), Colorization.popUpBackground) {
                 position(padding, padding)
-                alpha = SOURCE_UI_WINDOW_ALPHA
+                alpha = Colorization.popUpBackgroundAlpha
             }
 
             warningErrorText = localizedText(

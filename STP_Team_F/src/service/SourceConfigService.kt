@@ -24,7 +24,6 @@ import utils.Constants.SOURCE_UI_COLOR_BUTTON_OUTER_RADIUS
 import utils.Constants.SOURCE_UI_COLOR_BUTTON_INNER_RADIUS
 import utils.Constants.SOURCE_UI_COLOR_BUTTON_DISTANCE
 import utils.Constants.SOURCE_UI_COLOR_BUTTON_PADDING
-import utils.Constants.SOURCE_UI_BUTTON_ALPHA
 import utils.Constants.SOURCE_UI_BUTTON_DIST_X
 import utils.Constants.SOURCE_UI_COUNTER_X
 import utils.Constants.SOURCE_UI_PARAMETER_BUTTON_Y_PADDING
@@ -38,7 +37,6 @@ import utils.Constants.SOURCE_UI_VEHICLE_BUTTON_PLUS_X
 import utils.Constants.SOURCE_UI_VERTICAL_BAR_PADDING
 import utils.Constants.SOURCE_UI_VERTICAL_BAR_WIDTH
 import utils.Constants.SOURCE_UI_VERTICAL_BAR_X
-import utils.Constants.SOURCE_UI_WINDOW_ALPHA
 import utils.Constants.SOURCE_UI_WINDOW_MIN_DIST
 
 
@@ -90,8 +88,16 @@ class SourceConfigService(
         val positions = definePosition(source)
         position(positions.first, positions.second)
 
-        roundRect(Size2D(SOURCE_UI_WINDOW_WIDTH, SOURCE_UI_WINDOW_HEIGHT), RectCorners(8.0), Colorization.popUpBackground) {
-            alpha = SOURCE_UI_WINDOW_ALPHA
+        roundRect(
+            Size2D(SOURCE_UI_WINDOW_WIDTH, SOURCE_UI_WINDOW_HEIGHT),
+            RectCorners(8.0),
+            Colorization.popUpBackground
+        ) {
+            alpha = Colorization.popUpBackgroundAlpha
+        }
+
+        services.forEach { (service, _) ->
+            addChild(service)
         }
 
         // Color bar at the top of the window that holds all of the vehicle color options
@@ -234,7 +240,7 @@ private fun Container.vehicleColorService(
                     renderButton(
                         width,
                         height,
-                        alphaVal = SOURCE_UI_BUTTON_ALPHA
+                        alphaVal = Colorization.popUpButtonAlpha
                     )
                     val button = uiButton("", Size2D(width, height))
                         .clicked {

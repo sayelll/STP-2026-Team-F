@@ -32,6 +32,8 @@ object Colorization {
     private data class Bundle(
         val applicationBackground: RGBA,
         val popUpBackground: RGBA,
+        val popUpBackgroundAlpha: Double,
+        val popUpButtonAlpha: Double,
         val menuBorder: RGBA,
         val menuButton: RGBA,
         val text: RGBA,
@@ -53,6 +55,8 @@ object Colorization {
     private val light = Bundle(
         applicationBackground = Colors["#a2a2a2"],
         popUpBackground = Colors.WHITE,
+        popUpBackgroundAlpha = 0.7,
+        popUpButtonAlpha = 0.5,
         menuBorder = Colors.BLACK,
         menuButton = Colors.WHITE,
         text = Colors.BLACK,
@@ -74,6 +78,8 @@ object Colorization {
     private val dark = Bundle(
         applicationBackground = Colors.BLACK,
         popUpBackground = Colors.DARKGRAY,
+        popUpBackgroundAlpha = 0.9,
+        popUpButtonAlpha = 0.9,
         menuBorder = Colors.WHITE,
         menuButton = Colors.BLACK,
         text = Colors.WHITE,
@@ -100,6 +106,8 @@ object Colorization {
 
     val applicationBackground: RGBA get() = current.applicationBackground
     val popUpBackground: RGBA get() = current.popUpBackground
+    val popUpBackgroundAlpha: Double get() = current.popUpBackgroundAlpha
+    val popUpButtonAlpha: Double get() = current.popUpButtonAlpha
     val menuBorder: RGBA get() = current.menuBorder
     val menuButton: RGBA get() = current.menuButton
     val text: RGBA get() = current.text

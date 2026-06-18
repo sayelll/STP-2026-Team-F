@@ -18,7 +18,6 @@ import korlibs.math.geom.RectCorners
 import utils.Colorization.colorBlind
 import utils.Colorization.toLetter
 import utils.Colorization.toRGBA
-import utils.Constants.SOURCE_UI_BUTTON_ALPHA
 import utils.Constants.SOURCE_UI_TEXT_SIZE
 
 // A collection of static values, used all around the utils.UI
@@ -74,7 +73,7 @@ fun Container.renderCircleButton(
 ) : Container {
     return uiContainer {
         circle(radius, color) {
-            alpha = SOURCE_UI_BUTTON_ALPHA
+            alpha = Colorization.popUpButtonAlpha
         }
 
         text(text, SOURCE_UI_TEXT_SIZE, Colorization.buttonText, alignment = TextAlignment.MIDDLE_CENTER) {
