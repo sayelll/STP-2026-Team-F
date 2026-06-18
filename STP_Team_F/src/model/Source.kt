@@ -164,30 +164,30 @@ class Source(
      * Output: Nothing - changes [vehicleTypeParametersList] and [vehicleSpawnQueue]
      */
     private fun normalizeVehicleTypeParameters() {
-        val existingConfigurations = vehicleTypeParametersList.toList()
+        val existingParameterList = vehicleTypeParametersList.toList()
         val existingQueue = vehicleSpawnQueue.toList()
-        val configurationsByKey = LinkedHashMap<VehicleTypeKey, VehicleType>()
+        val parametersByKey = LinkedHashMap<VehicleTypeKey, VehicleType>()
 
-        existingConfigurations.forEach { configuration ->
-            configurationsByKey.putIfAbsent(configuration.key(), configuration)
+        existingParameterList.forEach { parameters ->
+            parametersByKey.putIfAbsent(parameters.key(), parameters)
         }
 
         existingQueue.forEach { vehicleType ->
-            configurationsByKey.putIfAbsent(vehicleType.key(), vehicleType)
+            parametersByKey.putIfAbsent(vehicleType.key(), vehicleType)
         }
 
         DEFAULT_VEHICLE_TYPE_KEYS.forEach { key ->
-            configurationsByKey.putIfAbsent(key, defaultVehicleType(key.name, key.color))
+            parametersByKey.putIfAbsent(key, defaultVehicleType(key.name, key.color))
         }
 
         vehicleTypeParametersList.clear()
         vehicleTypeParametersList.addAll(DEFAULT_VEHICLE_TYPE_KEYS.map { key ->
-            configurationsByKey.getValue(key)
+            parametersByKey.getValue(key)
         })
 
         vehicleSpawnQueue.clear()
         vehicleSpawnQueue.addAll(existingQueue.map { vehicleType ->
-            configurationsByKey.getValue(vehicleType.key())
+            parametersByKey.getValue(vehicleType.key())
         })
     }
 
