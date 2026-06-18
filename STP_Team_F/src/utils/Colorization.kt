@@ -43,7 +43,11 @@ object Colorization {
         val sinkBackground: RGBA,
         val sourceBackground: RGBA,
         val colorBlindObjective: RGBA,
-        val warning: RGBA
+        val warning: RGBA,
+        val fallbackCarRoof: RGBA,
+        val fallbackBikeSeat: RGBA,
+        val fallbackTruckCab: RGBA,
+        val fallbackTruckRoof: RGBA,
     )
 
     private val light = Bundle(
@@ -60,7 +64,11 @@ object Colorization {
         sinkBackground = Colors.BLACK,
         sourceBackground = Colors.BLACK,
         colorBlindObjective = Colors.WHITE,
-        warning = Colors.RED
+        warning = Colors.RED,
+        fallbackCarRoof = Colors.BLACK.withAd(0.5),
+        fallbackBikeSeat = Colors.DARKSLATEGRAY,
+        fallbackTruckCab = Colors.DIMGRAY,
+        fallbackTruckRoof = Colors.LIGHTCYAN
     )
 
     private val dark = Bundle(
@@ -68,7 +76,6 @@ object Colorization {
         popUpBackground = Colors.DARKGRAY,
         menuBorder = Colors.WHITE,
         menuButton = Colors.BLACK,
-            //Colors["#332e2c"],
         text = Colors.WHITE,
         buttonBackground = Colors.WHITE,
         buttonText = Colors.BLACK,
@@ -78,7 +85,11 @@ object Colorization {
         sinkBackground = Colors.LIGHTGRAY,
         sourceBackground = Colors.LIGHTGRAY,
         colorBlindObjective = Colors.BLACK,
-        warning = Colors.RED
+        warning = Colors.RED,
+        fallbackCarRoof = Colors.BLACK.withAd(0.5),
+        fallbackBikeSeat = Colors.DARKSLATEGRAY,
+        fallbackTruckCab = Colors.DIMGRAY,
+        fallbackTruckRoof = Colors.LIGHTCYAN
     )
 
     private val current: Bundle
@@ -101,9 +112,13 @@ object Colorization {
     val sourceBackground: RGBA get() = current.sourceBackground
     val colorBlindObjective: RGBA get() = current.colorBlindObjective
     val warning: RGBA get() = current.warning
+    val fallbackCarRoof: RGBA get() = current.fallbackCarRoof
+    val fallbackBikeSeat: RGBA get() = current.fallbackBikeSeat
+    val fallbackTruckCab: RGBA get() = current.fallbackTruckCab
+    val fallbackTruckRoof: RGBA get() = current.fallbackTruckRoof
 
     // The Colors used for sinks and sources
-    private object ObjectiveColors {
+    object ObjectiveColors {
         val RED = Colors.RED
         val BLUE = Colors.BLUE
         val GREEN = Colors.GREEN
@@ -162,4 +177,31 @@ object Colorization {
         }
     }
 
+    /**
+     * Selects the visible road color for a graph edge elevation.
+     *
+     * Arguments:
+     * - elevation: Highest elevation of the edge endpoints.
+     *
+     * Returns:
+     * - A subtle road color for the current UI color mode.
+     *
+     * Behavior:
+     * - Keeps elevated roads distinguishable in both colorful and colorblind mode.
+     * - Falls back to the level-0 color for unsupported or unknown elevations.
+     */
+    fun roadColorForElevation(elevation: Int) : RGBA {
+        if (colorBlind) {
+            return when (elevation) {
+                1 -> Colors["#666666"]
+                2 -> Colors["#b0b0b0"]
+                else -> Colors["#202020"]
+            }
+        }
+        return when (elevation) {
+            1 -> roadLevel1
+            2 -> roadLevel2
+            else -> roadLevel0
+        }
+    }
 }

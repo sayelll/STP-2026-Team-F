@@ -1,7 +1,6 @@
 package service
 
 import korlibs.image.bitmap.Bitmap
-import korlibs.image.color.Colors
 import korlibs.image.color.RGBA
 import korlibs.image.text.TextAlignment
 import korlibs.korge.input.onClick
@@ -17,6 +16,7 @@ import utils.*
 import utils.Colorization.toLetter
 import utils.Colorization.toRGBA
 import utils.Colorization.colorBlind
+import utils.Colorization.ObjectiveColors
 import kotlin.collections.*
 import utils.Constants.SOURCE_UI_WINDOW_WIDTH
 import utils.Constants.SOURCE_UI_WINDOW_HEIGHT
@@ -115,10 +115,10 @@ class SourceConfigService(
                     }
 
                     var color = when(service) {
-                        redService -> Colors.RED
-                        blueService -> Colors.BLUE
-                        yellowService -> Colors.YELLOW
-                        greenService -> Colors.GREEN
+                        redService -> ObjectiveColors.RED
+                        blueService -> ObjectiveColors.BLUE
+                        yellowService -> ObjectiveColors.YELLOW
+                        greenService -> ObjectiveColors.GREEN
                         else -> Colorization.colorBlindObjective
                     }
 
@@ -442,7 +442,6 @@ fun Container.createParameterList(
     }
 }
 
-
 private fun Container.createVehicleView(
     vehicleType: VehicleType,
     vehicleBitmaps: VehicleBitmaps
@@ -519,7 +518,7 @@ private fun Container.drawFallbackCar(
     solidRect(vehicleLength, vehicleWidth * 0.8, color)
         .position(-vehicleLength / 2, -vehicleWidth * 0.4)
 
-    solidRect(vehicleLength * 0.5, vehicleWidth * 0.7, Colors.BLACK.withAd(0.5))
+    solidRect(vehicleLength * 0.5, vehicleWidth * 0.7, Colorization.fallbackCarRoof)
         .position(-vehicleLength * 0.15, -vehicleWidth * 0.35)
 }
 
@@ -533,7 +532,7 @@ private fun Container.drawFallbackBike(
     solidRect(vehicleLength, bikeWidth, color)
         .position(-vehicleLength / 2, -bikeWidth / 2)
 
-    solidRect(vehicleLength * 0.2, bikeWidth * 0.8, Colors.DARKSLATEGRAY)
+    solidRect(vehicleLength * 0.2, bikeWidth * 0.8, Colorization.fallbackBikeSeat)
         .position(0.0, -bikeWidth / 2.5)
 }
 
@@ -545,10 +544,10 @@ private fun Container.drawFallbackTruck(
     solidRect(vehicleLength * 0.75, vehicleWidth, color)
         .position(-vehicleLength / 2, -vehicleWidth / 2)
 
-    solidRect(vehicleLength * 0.2, vehicleWidth * 0.9, Colors.DIMGRAY)
+    solidRect(vehicleLength * 0.2, vehicleWidth * 0.9, Colorization.fallbackTruckCab)
         .position(vehicleLength / 4, -vehicleWidth * 0.45)
 
-    solidRect(vehicleLength * 0.05, vehicleWidth * 0.8, Colors.LIGHTCYAN)
+    solidRect(vehicleLength * 0.05, vehicleWidth * 0.8, Colorization.fallbackTruckRoof)
         .position(vehicleLength * 0.4, -vehicleWidth * 0.4)
 }
 
@@ -558,7 +557,7 @@ private fun Container.drawColorBlindLabel(color: RGBA) {
     text(
         color.toLetter(),
         12,
-        Colors.BLACK,
+        Colorization.text,
         alignment = TextAlignment.MIDDLE_CENTER
     )
 }
@@ -609,4 +608,3 @@ private fun bitmapForTruck(color: String, vehicleBitmaps: VehicleBitmaps): Bitma
         else -> vehicleBitmaps.whiteTruckBitmap
     }
 }
-
