@@ -106,7 +106,7 @@ class RoadDetection(
         debugLog { "Road detection debug image saved: ${outputPath.toAbsolutePath()}" }
     }
 
-    private fun findLargestContourIndex(contours: MatVector): Int {
+    fun findLargestContourIndex(contours: MatVector): Int {
         // Track the contour with the largest area so the main object can be processed next.
         var largestContourIndex = -1
         var largestContourArea = 0.0
@@ -285,7 +285,7 @@ class RoadDetection(
     }
 
     // Draws the approximated polyline onto the image for debugging and visualization.
-    private fun drawPolylineForVisualization(srcImage: Mat, polyline: Mat) {
+    fun Draw_polyline_for_visualization(srcImage: Mat, polyline: Mat) {
         val polylineImage = srcImage.clone()
         val polyVec = MatVector(1)
         polyVec.put(0, polyline)
@@ -541,7 +541,7 @@ class RoadDetection(
     // Finds all contours in the skeleton image and filters out short fragments.
     // Only long contours (actual road centerlines) are kept and merged into a
     // single continuous contour list.
-    private fun mergeRoadContours(skel: Mat): Mat {
+    fun mergeRoadContours(skel: Mat): Mat {
         // 8.Road contour
         // Find contours of the red line
         val contours = MatVector()
@@ -581,7 +581,7 @@ class RoadDetection(
 
     // Converts the polyline pixel coordinates into real‑world centimeters using
     // the previously computed scaling factors scaleX and scaleY.
-    private fun convertToWorld(poly: Mat, scaleX: Double, scaleY: Double): List<RoadPoint> {
+    fun convertToWorld(poly: Mat, scaleX: Double, scaleY: Double): List<RoadPoint> {
         val points = mutableListOf<RoadPoint>()
 
         for (i in 0 until poly.rows()) {
@@ -916,7 +916,7 @@ class RoadDetection(
             val mergedAllRoad = mergeRoadContours(skelImage)
             val polyline = Mat()
             approxPolyDP(mergedAllRoad, polyline, Constants.ROAD_DETECTION_LOOP_APPROX_EPSILON, false)
-            drawPolylineForVisualization(highResTable, polyline)
+            Draw_polyline_for_visualization(highResTable, polyline)
             return listOf(convertToWorld(polyline, highResScaleX, highResScaleY).map { it.copy(elevation = elevation) })
         }
 
