@@ -1,4 +1,4 @@
-package model.modelTest
+package modelTest
 
 import org.bytedeco.opencv.global.opencv_core.CV_8UC1
 import org.bytedeco.opencv.global.opencv_core.CV_8UC3

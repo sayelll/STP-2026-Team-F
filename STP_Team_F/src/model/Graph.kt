@@ -34,7 +34,6 @@ class Graph(
         addPoint(edge.getStartPoint())
         addPoint(edge.getEndPoint())
         edges.add(edge)
-
     }
 
     /**
