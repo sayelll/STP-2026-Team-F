@@ -270,12 +270,25 @@ class RoadDetection(
         )
         showProcessingStep("03 Blurred Image", blurredImage)
 
+        // Calculate the average brightness of the blurred grayscale image and use a lower
+        // threshold for dark images.
+        val meanBrightness = mean(blurredImage).get(0)
+        val tableThreshold = if (meanBrightness < Constants.ROAD_DETECTION_DARK_IMAGE_BRIGHTNESS_LIMIT) {
+            Constants.ROAD_DETECTION_TABLE_THRESHOLD_DARK
+        } else {
+            Constants.ROAD_DETECTION_TABLE_THRESHOLD
+        }
+        debugLog {
+            "[RoadDetection] mean brightness=${String.format(Locale.US, "%.1f", meanBrightness)} " +
+                "table threshold=$tableThreshold"
+        }
+
         // Threshold to create binary image
         val binaryImage = Mat()
         threshold(
             blurredImage,
             binaryImage,
-            Constants.ROAD_DETECTION_TABLE_THRESHOLD,
+            tableThreshold,
             Constants.ROAD_DETECTION_BINARY_MAX_VALUE,
             THRESH_BINARY
         )
