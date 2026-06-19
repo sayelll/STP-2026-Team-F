@@ -25,6 +25,7 @@ import utils.Strings
 import utils.localizedText
 import utils.renderButton
 import model.*
+import model.Point
 import service.CameraRoadDetectionService
 import service.RoadDetection
 import service.RoadDetectionController
@@ -558,10 +559,12 @@ class RoadViewScene(
                     return@clicked
                 } else if (extension.visible) {
                     extension.visible = false
+                    //extension.mouseEnabled = false
                     symbol.text = "+"
                     symbol.textSize = 40.0
                 } else {
                     extension.visible = true
+                    //extension.mouseEnabled = true
                     symbol.text = "-"
                     symbol.textSize = 52.0
                 }
