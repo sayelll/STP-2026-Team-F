@@ -2,7 +2,6 @@ package utils
 
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
-import kotlin.String
 
 enum class AppLanguage {
     GERMAN,
