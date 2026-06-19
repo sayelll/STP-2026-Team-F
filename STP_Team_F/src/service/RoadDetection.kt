@@ -285,7 +285,7 @@ class RoadDetection(
     }
 
     // Draws the approximated polyline onto the image for debugging and visualization.
-    fun drawPolylineForVisualization(srcImage: Mat, polyline: Mat) {
+    fun Draw_polyline_for_visualization(srcImage: Mat, polyline: Mat) {
         val polylineImage = srcImage.clone()
         val polyVec = MatVector(1)
         polyVec.put(0, polyline)
@@ -916,7 +916,7 @@ class RoadDetection(
             val mergedAllRoad = mergeRoadContours(skelImage)
             val polyline = Mat()
             approxPolyDP(mergedAllRoad, polyline, Constants.ROAD_DETECTION_LOOP_APPROX_EPSILON, false)
-            drawPolylineForVisualization(highResTable, polyline)
+            Draw_polyline_for_visualization(highResTable, polyline)
             return listOf(convertToWorld(polyline, highResScaleX, highResScaleY).map { it.copy(elevation = elevation) })
         }
 
