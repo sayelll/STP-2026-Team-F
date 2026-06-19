@@ -56,28 +56,6 @@ class Vehicle(
         checkArrivalAtDestination()
     }
 
-    /*
-    fun drive(parent: Container, pixelsPerMeter: Double = 1.0, transform: GraphScreenTransform): Container {
-        val vehicleRenderer = VehicleRenderer(pixelsPerMeter, transform)
-        val vehicleView = with(vehicleRenderer) {
-            parent.createVehicleView(this@Vehicle)
-        }
-
-        vehicleRenderer.updateView(vehicleView, this)
-        var updater: CloseableCancellable? = null
-        updater = vehicleView.addUpdater { dt: Duration ->
-            update(dt.toDouble(DurationUnit.SECONDS))
-            vehicleRenderer.updateView(vehicleView, this@Vehicle)
-
-            if (path.isEmpty()) {
-                updater?.close()
-                vehicleView.removeFromParent()
-            }
-        }
-
-        return vehicleView
-    }
-*/
     private fun updateSpeed(dt: Double, speedLimit: Double?, brakingDeceleration: Double) {
         val maxSpeedMs = min(type.getMaxSpeed() / 3.6, speedLimit ?: Double.MAX_VALUE)
         val acceleration = type.getMaxAcceleration()
