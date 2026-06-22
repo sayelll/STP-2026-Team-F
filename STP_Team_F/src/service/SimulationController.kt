@@ -1113,7 +1113,7 @@ class SimulationController(
                 val dy = pos.y - last.y
                 val moved = sqrt(dx * dx + dy * dy)
 
-                if (moved < MIN_PROGRESS_PER_SECOND * dtSec) {
+                if (moved < metersToGraphDistance(MIN_PROGRESS_PER_SECOND) * dtSec) {
                     vehicleStuckTimers[id] =
                         (vehicleStuckTimers[id] ?: 0.0) + dtSec
                 } else {
@@ -1147,7 +1147,6 @@ class SimulationController(
     }
 
     private fun metersToGraphDistance(meters: Double): Double {
-        return transform.graphDistance(meters * pixelsPerMeter)
         return meters * SIMULATION_GRAPH_UNITS_PER_METER
     }
 

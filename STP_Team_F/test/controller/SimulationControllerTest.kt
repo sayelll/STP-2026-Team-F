@@ -301,7 +301,7 @@ class SimulationControllerTest : ViewsForTesting() {
         )
 
         controller.startSimulation()
-        delay(2500.milliseconds)
+        delay(2000.milliseconds)
 
         val vehicles = controller.getActiveVehicles()
         assertEquals(2, vehicles.size)
