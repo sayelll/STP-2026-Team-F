@@ -10,7 +10,8 @@ class Vehicle(
     private val color: String,
     private val id: Int,
     private var roadNetwork: RoadNetwork,
-    private val path: MutableList<Point> = mutableListOf()
+    private val path: MutableList<Point> = mutableListOf(),
+    initialSpeed: Double = 0.0
 ) {
     companion object {
         private const val INTERSECTION_CLEARANCE_TIME_SECONDS = 0.1
@@ -29,7 +30,7 @@ class Vehicle(
     private var currentGraphPoint: Point = currentPoint
 
     private var currentAngle: Double = 0.0
-    private var currentSpeed: Double = 0.0
+    private var currentSpeed: Double = initialSpeed
     private val occupiedIntersections = mutableSetOf<Point>()
 
     // Functions

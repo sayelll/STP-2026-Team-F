@@ -36,15 +36,15 @@ class SimulationControllerTest : ViewsForTesting() {
                 levelGraph,
                 0.0,
                 0,
-                mutableListOf(testType("red"), testType("red")),
+                mutableListOf(testType("red")),
                 0.0
             )
-        val sink = Sink(1.0, 0.0, 0, "red", 0, levelGraph)
+        val sink = Sink(30.0, 0.0, 0, "red", 0, levelGraph)
         val level = Level(1, "Test Level", listOf(sink), source)
 
         val visualGraph = Graph()
         val startPoint = Point(0.0, 0.0, 0, visualGraph)
-        val endPoint = Point(1.0, 0.0, 0, visualGraph)
+        val endPoint = Point(30.0, 0.0, 0, visualGraph)
         visualGraph.addPoint(startPoint)
         visualGraph.addPoint(endPoint)
 
