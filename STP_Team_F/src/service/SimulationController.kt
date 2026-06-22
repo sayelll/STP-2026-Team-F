@@ -300,7 +300,8 @@ class SimulationController(
                         color = type.getColor(),
                         id = nextVehicleId++,
                         roadNetwork = level.getRoadNetwork(),
-                        path = path.drop(1).toMutableList()
+                        path = path.drop(1).toMutableList(),
+                        initialSpeed = type.getSpawnSpeed() / 3.6
                     )
 
                     assignCurveKeysToVehicle(vehicle, path)
