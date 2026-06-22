@@ -2,7 +2,6 @@ package scenes
 
 import korlibs.image.text.TextAlignment
 import korlibs.korge.scene.Scene
-import korlibs.korge.ui.clicked
 import korlibs.korge.ui.uiButton
 import korlibs.korge.ui.uiContainer
 import korlibs.korge.view.SContainer
@@ -22,11 +21,17 @@ import utils.UI
 import utils.localizedText
 import utils.renderButton
 import service.VehicleBitmapCache
+import service.ProjectionButtonRegistry
+import service.ProjectionInputController
+import utils.clickedByMouseOrProjection
 
 
 // This screen serves both as the level selector as well as the list of all saved constructions
 class LevelOverviewScene (val levelList : List<Level>, val isLevelView : Boolean = true) : Scene() {
     override suspend fun SContainer.sceneMain() {
+        ProjectionButtonRegistry.clear()
+        ProjectionInputController.start(this)
+
         val maxElements = 4                // Changeable variable for the maximum amount of displayed results per page
         val levelAmount = levelList.size   // Total amount of all levels / saves
         val xDist = 70.0                   // Distance from the edges of the screen on the x-Axis for buttons and list elements
@@ -87,10 +92,7 @@ class LevelOverviewScene (val levelList : List<Level>, val isLevelView : Boolean
                         }
 
                         // Button logic
-                        uiButton {
-                            size = parent?.size!!
-                            if (UI.HIDE_BUTTONS) { this.alpha = 0.0 }
-                        }.clicked {
+                        val selectLevelAction = {
                             launch {
                                 // Decide which view to switch to, depending on which one we are on right now
                                 val level = if (isLevelView) {
@@ -110,6 +112,11 @@ class LevelOverviewScene (val levelList : List<Level>, val isLevelView : Boolean
                                 }
                             }
                         }
+
+                        uiButton {
+                            size = parent?.size!!
+                            if (UI.HIDE_BUTTONS) { this.alpha = 0.0 }
+                        }.clickedByMouseOrProjection(selectLevelAction)
                     }
                 }
             }
@@ -133,15 +140,17 @@ class LevelOverviewScene (val levelList : List<Level>, val isLevelView : Boolean
                 )
 
                 // Button logic
-                uiButton {
-                    size = parent?.size!!
-                    if (UI.HIDE_BUTTONS) { this.alpha = 0.0 }
-                }.clicked {
+                val previousPageAction = {
                     if (currentPage > 0) {
                         currentPage--
                         updateList()
                     }
                 }
+
+                uiButton {
+                    size = parent?.size!!
+                    if (UI.HIDE_BUTTONS) { this.alpha = 0.0 }
+                }.clickedByMouseOrProjection(previousPageAction)
             }
 
             // Next page button
@@ -156,15 +165,17 @@ class LevelOverviewScene (val levelList : List<Level>, val isLevelView : Boolean
                 )
 
                 // Button logic
-                uiButton {
-                    size = parent?.size!!
-                    if (UI.HIDE_BUTTONS) { this.alpha = 0.0 }
-                }.clicked {
+                val nextPageAction = {
                     if ((currentPage + 1) * maxElements < levelAmount) {
                         currentPage++
                         updateList()
                     }
                 }
+
+                uiButton {
+                    size = parent?.size!!
+                    if (UI.HIDE_BUTTONS) { this.alpha = 0.0 }
+                }.clickedByMouseOrProjection(nextPageAction)
             }
 
             // Button to switch between level overview and saved levels
@@ -183,15 +194,17 @@ class LevelOverviewScene (val levelList : List<Level>, val isLevelView : Boolean
                     )
 
                     // Button logic
-                    uiButton {
-                        size = parent?.size!!
-                        if (UI.HIDE_BUTTONS) { this.alpha = 0.0 }
-                    }.clicked {
+                    val savedLevelsAction = {
                         launch {
                             currentPage = 0
                             sceneContainer.changeTo { LevelOverviewScene(Constants.savedLevels.loadLevels(), false) }
                         }
                     }
+
+                    uiButton {
+                        size = parent?.size!!
+                        if (UI.HIDE_BUTTONS) { this.alpha = 0.0 }
+                    }.clickedByMouseOrProjection(savedLevelsAction)
 
                 // Switch to level overview
                 } else {
@@ -203,15 +216,17 @@ class LevelOverviewScene (val levelList : List<Level>, val isLevelView : Boolean
                     )
 
                     // Button logic
-                    uiButton {
-                        size = parent?.size!!
-                        if (UI.HIDE_BUTTONS) { this.alpha = 0.0 }
-                    }.clicked {
+                    val backToOverviewAction = {
                         launch {
                             currentPage = 0
                             sceneContainer.changeTo { LevelOverviewScene(Constants.playableLevels.loadLevels(), true) }
                         }
                     }
+
+                    uiButton {
+                        size = parent?.size!!
+                        if (UI.HIDE_BUTTONS) { this.alpha = 0.0 }
+                    }.clickedByMouseOrProjection(backToOverviewAction)
                 }
             }
         }

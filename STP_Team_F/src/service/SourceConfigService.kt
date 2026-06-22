@@ -104,12 +104,13 @@ class SourceConfigService(
         for((index, servicePair) in services.withIndex()) {
             val (service, colorString) = servicePair
             // Colored button
-            uiContainer {
+            val colorButtonAction = { toggleVisibility(service) }
+            val colorButton = uiContainer {
                 x = SOURCE_UI_COLOR_BUTTON_PADDING + index * SOURCE_UI_COLOR_BUTTON_DISTANCE
                 y = SOURCE_UI_COLOR_BUTTON_PADDING
 
                 circle(SOURCE_UI_COLOR_BUTTON_OUTER_RADIUS, Colorization.buttonBackground) {
-                    onClick { toggleVisibility(service) }
+                    onClick { colorButtonAction() }
                 }
                 circle(SOURCE_UI_COLOR_BUTTON_INNER_RADIUS) {
                     if(colorBlind) {
@@ -134,6 +135,7 @@ class SourceConfigService(
                     position(diff, diff)
                 }
             }
+            ProjectionButtonRegistry.register(colorButton, colorButtonAction)
         }
 
         // Black vertical bar to separate vehicle amount and parameters
@@ -242,33 +244,37 @@ private fun Container.vehicleColorService(
                         height,
                         alphaVal = Colorization.popUpButtonAlpha
                     )
-                    val button = uiButton("", Size2D(width, height))
-                        .clicked {
-                            val typeName = vehicleType.getName()
-                            val carContainer = parameters[0]
-                            val bikeContainer = parameters[1]
-                            val truckContainer = parameters[2]
+                    val selectVehicleTypeAction = {
+                        val typeName = vehicleType.getName()
+                        val carContainer = parameters[0]
+                        val bikeContainer = parameters[1]
+                        val truckContainer = parameters[2]
 
-                            when (typeName) {
-                                "Car" -> {
-                                    carContainer.visible = true
-                                    bikeContainer.visible = false
-                                    truckContainer.visible = false
-                                }
+                        when (typeName) {
+                            "Car" -> {
+                                carContainer.visible = true
+                                bikeContainer.visible = false
+                                truckContainer.visible = false
+                            }
 
-                                "Bike" -> {
-                                    carContainer.visible = false
-                                    bikeContainer.visible = true
-                                    truckContainer.visible = false
-                                }
+                            "Bike" -> {
+                                carContainer.visible = false
+                                bikeContainer.visible = true
+                                truckContainer.visible = false
+                            }
 
-                                else -> {
-                                    carContainer.visible = false
-                                    bikeContainer.visible = false
-                                    truckContainer.visible = true
-                                }
+                            else -> {
+                                carContainer.visible = false
+                                bikeContainer.visible = false
+                                truckContainer.visible = true
                             }
                         }
+                    }
+                    val button = uiButton("", Size2D(width, height))
+                        .clicked {
+                            selectVehicleTypeAction()
+                        }
+                    ProjectionButtonRegistry.register(button, selectVehicleTypeAction)
                     button.alpha = 0.0
                 }
                 // Vehicle
@@ -324,22 +330,34 @@ private fun Container.createVehicleRow(
         val radius = 13.0
 
         // Plus button (add vehicle)
-        uiContainer(Size2D(2 * radius, 2 * radius)) {
-            renderCircleButton(radius, "+")
-            x = SOURCE_UI_VEHICLE_BUTTON_PLUS_X
-        }.onClick {
+        val addVehicleAction = {
             source.addVehicle(vehicleType)
             updateCount()
         }
 
+        val plusButton = uiContainer(Size2D(2 * radius, 2 * radius)) {
+            renderCircleButton(radius, "+")
+            x = SOURCE_UI_VEHICLE_BUTTON_PLUS_X
+        }
+        plusButton.onClick {
+            addVehicleAction()
+        }
+        ProjectionButtonRegistry.register(plusButton, addVehicleAction)
+
         // Minus button (remove vehicle)
-       uiContainer(Size2D(2 * radius, 2 * radius)) {
+        val removeVehicleAction = {
+            source.removeVehicle(vehicleType)
+            updateCount()
+        }
+
+       val minusButton = uiContainer(Size2D(2 * radius, 2 * radius)) {
             renderCircleButton(radius, "-")
            x = SOURCE_UI_VEHICLE_BUTTON_MINUS_X
-       }.onClick {
-           source.removeVehicle(vehicleType)
-           updateCount()
        }
+       minusButton.onClick {
+           removeVehicleAction()
+       }
+       ProjectionButtonRegistry.register(minusButton, removeVehicleAction)
     }
 }
 
@@ -417,9 +435,11 @@ fun Container.createParameterList(
                 uiContainer {
                     y = index * SOURCE_UI_PARAMETER_Y_DIST
                     renderCircleButton(text = "-")
-                    uiButton("", Size2D(SOURCE_UI_COLOR_BUTTON_INNER_RADIUS * 2, SOURCE_UI_COLOR_BUTTON_INNER_RADIUS * 2)).onClick {
+                    val button = uiButton("", Size2D(SOURCE_UI_COLOR_BUTTON_INNER_RADIUS * 2, SOURCE_UI_COLOR_BUTTON_INNER_RADIUS * 2))
+                    button.onClick {
                         function()
                     }?.alpha(0.0)
+                    ProjectionButtonRegistry.register(button) { function() }
                 }
             }
         }
@@ -439,9 +459,11 @@ fun Container.createParameterList(
                 uiContainer {
                     y = index * SOURCE_UI_PARAMETER_Y_DIST
                     renderCircleButton(text = "+")
-                    uiButton("", Size2D(SOURCE_UI_COLOR_BUTTON_INNER_RADIUS * 2, SOURCE_UI_COLOR_BUTTON_INNER_RADIUS * 2)).onClick {
+                    val button = uiButton("", Size2D(SOURCE_UI_COLOR_BUTTON_INNER_RADIUS * 2, SOURCE_UI_COLOR_BUTTON_INNER_RADIUS * 2))
+                    button.onClick {
                         function()
                     }?.alpha(0.0)
+                    ProjectionButtonRegistry.register(button) { function() }
                 }
             }
         }

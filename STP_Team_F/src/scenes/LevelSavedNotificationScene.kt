@@ -2,7 +2,6 @@ package scenes
 
 import korlibs.image.text.TextAlignment
 import korlibs.korge.scene.Scene
-import korlibs.korge.ui.clicked
 import korlibs.korge.ui.uiButton
 import korlibs.korge.ui.uiContainer
 import korlibs.korge.view.SContainer
@@ -12,6 +11,8 @@ import korlibs.korge.view.roundRect
 import korlibs.math.geom.RectCorners
 import korlibs.math.geom.Size
 import kotlinx.coroutines.launch
+import service.ProjectionButtonRegistry
+import service.ProjectionInputController
 import utils.ColorMode
 import utils.Colorization
 import utils.Colorization.currentColorMode
@@ -20,10 +21,14 @@ import utils.Strings
 import utils.UI
 import utils.localizedText
 import utils.renderButton
+import utils.clickedByMouseOrProjection
 
 // This screen comes up after saving a level successfully
 class LevelSavedNotificationScene : Scene() {
     override suspend fun SContainer.sceneInit() {
+        ProjectionButtonRegistry.clear()
+        ProjectionInputController.start(this)
+
         uiContainer {
             this.scale = UI.SCALE
 
@@ -68,14 +73,16 @@ class LevelSavedNotificationScene : Scene() {
                 )
 
                 // Button logic
-                uiButton {
-                    size = parent?.size!!
-                    if (UI.HIDE_BUTTONS) { this.alpha = 0.0 }
-                }.clicked {
+                val backToSavedLevelsAction = {
                     launch {
                         sceneContainer.changeTo { LevelOverviewScene(Constants.savedLevels.loadLevels(), false) }
                     }
                 }
+
+                uiButton {
+                    size = parent?.size!!
+                    if (UI.HIDE_BUTTONS) { this.alpha = 0.0 }
+                }.clickedByMouseOrProjection(backToSavedLevelsAction)
             }
         }
     }

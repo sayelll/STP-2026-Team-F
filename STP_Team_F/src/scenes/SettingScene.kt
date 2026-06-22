@@ -2,7 +2,6 @@ package scenes
 
 import korlibs.image.text.TextAlignment
 import korlibs.korge.scene.Scene
-import korlibs.korge.ui.clicked
 import korlibs.korge.ui.uiButton
 import korlibs.korge.ui.uiContainer
 import korlibs.korge.view.SContainer
@@ -16,6 +15,8 @@ import korlibs.math.geom.Size2D
 import kotlinx.coroutines.launch
 import model.Graph
 import model.Level
+import service.ProjectionButtonRegistry
+import service.ProjectionInputController
 import utils.AppLanguage
 import utils.ColorMode
 import utils.Colorization
@@ -27,6 +28,7 @@ import utils.Strings
 import utils.UI
 import utils.localizedText
 import utils.renderButton
+import utils.clickedByMouseOrProjection
 
 // This screen comes up after saving a level successfully
 class SettingsScene(
@@ -35,6 +37,9 @@ class SettingsScene(
     val currentPage: Int = 0
 ) : Scene() {
     override suspend fun SContainer.sceneInit() {
+        ProjectionButtonRegistry.clear()
+        ProjectionInputController.start(this)
+
         fun refreshSettingsScene() {
             launch {
                 sceneContainer.changeTo { SettingsScene(roadGraph, roadLevel, currentPage) }
@@ -89,15 +94,17 @@ class SettingsScene(
                             )
 
                             // Button logic
+                            val toggleColorBlindAction = {
+                                colorBlind = !colorBlind
+                                refreshSettingsScene()
+                            }
+
                             uiButton {
                                 size = parent!!.size
                                 if (UI.HIDE_BUTTONS) {
                                     this.alpha = 0.0
                                 }
-                            }.clicked {
-                                colorBlind = !colorBlind
-                                refreshSettingsScene()
-                            }
+                            }.clickedByMouseOrProjection(toggleColorBlindAction)
                         }
                     }
 
@@ -138,15 +145,17 @@ class SettingsScene(
                             )
 
                             // Button logic
+                            val selectSunAction = {
+                                Constants.mu = Constants.WEATHER_SUN
+                                updateWeatherButtonSelection()
+                            }
+
                             uiButton {
                                 size = parent!!.size
                                 if (UI.HIDE_BUTTONS) {
                                     this.alpha = 0.0
                                 }
-                            }.clicked {
-                                Constants.mu = Constants.WEATHER_SUN
-                                updateWeatherButtonSelection()
-                            }
+                            }.clickedByMouseOrProjection(selectSunAction)
                         }
 
                         // Rain
@@ -162,15 +171,17 @@ class SettingsScene(
                             )
 
                             // Button logic
+                            val selectRainAction = {
+                                Constants.mu = Constants.WEATHER_RAIN
+                                updateWeatherButtonSelection()
+                            }
+
                             uiButton {
                                 size = parent!!.size
                                 if (UI.HIDE_BUTTONS) {
                                     this.alpha = 0.0
                                 }
-                            }.clicked {
-                                Constants.mu = Constants.WEATHER_RAIN
-                                updateWeatherButtonSelection()
-                            }
+                            }.clickedByMouseOrProjection(selectRainAction)
                         }
 
                         // Snow
@@ -186,15 +197,17 @@ class SettingsScene(
                             )
 
                             // Button logic
+                            val selectSnowAction = {
+                                Constants.mu = Constants.WEATHER_SNOW
+                                updateWeatherButtonSelection()
+                            }
+
                             uiButton {
                                 size = parent!!.size
                                 if (UI.HIDE_BUTTONS) {
                                     this.alpha = 0.0
                                 }
-                            }.clicked {
-                                Constants.mu = Constants.WEATHER_SNOW
-                                updateWeatherButtonSelection()
-                            }
+                            }.clickedByMouseOrProjection(selectSnowAction)
                         }
 
                         updateWeatherButtonSelection()
@@ -236,15 +249,17 @@ class SettingsScene(
                             )
 
                             // Button logic
+                            val selectGermanAction = {
+                                Strings.currentLanguage = AppLanguage.GERMAN
+                                updateLanguageButtonSelection()
+                            }
+
                             uiButton {
                                 size = parent!!.size
                                 if (UI.HIDE_BUTTONS) {
                                     this.alpha = 0.0
                                 }
-                            }.clicked {
-                                Strings.currentLanguage = AppLanguage.GERMAN
-                                updateLanguageButtonSelection()
-                            }
+                            }.clickedByMouseOrProjection(selectGermanAction)
                         }
 
                         // English
@@ -260,15 +275,17 @@ class SettingsScene(
                             )
 
                             // Button logic
+                            val selectEnglishAction = {
+                                Strings.currentLanguage = AppLanguage.ENGLISH
+                                updateLanguageButtonSelection()
+                            }
+
                             uiButton {
                                 size = parent!!.size
                                 if (UI.HIDE_BUTTONS) {
                                     this.alpha = 0.0
                                 }
-                            }.clicked {
-                                Strings.currentLanguage = AppLanguage.ENGLISH
-                                updateLanguageButtonSelection()
-                            }
+                            }.clickedByMouseOrProjection(selectEnglishAction)
                         }
                         updateLanguageButtonSelection()
 
@@ -300,16 +317,18 @@ class SettingsScene(
                                 alphaVal = if(currentColorMode == ColorMode.DARK) 1.0 else UI.BUTTON_ALPHA
                             )
 
+                            val decreaseSimulationSpeedAction = {
+                                if (Constants.SIMULATION_SPEED > Constants.MIN_SIMULATION_SPEED) {
+                                    Constants.SIMULATION_SPEED--
+                                }
+                            }
+
                             uiButton {
                                 size = parent!!.size
                                 if (UI.HIDE_BUTTONS) {
                                     this.alpha = 0.0
                                 }
-                            }.clicked {
-                                if (Constants.SIMULATION_SPEED > Constants.MIN_SIMULATION_SPEED) {
-                                    Constants.SIMULATION_SPEED--
-                                }
-                            }
+                            }.clickedByMouseOrProjection(decreaseSimulationSpeedAction)
                         }
 
                         // Current speed
@@ -333,16 +352,18 @@ class SettingsScene(
                                 alphaVal = if(currentColorMode == ColorMode.DARK) 1.0 else UI.BUTTON_ALPHA
                             )
 
+                            val increaseSimulationSpeedAction = {
+                                if (Constants.SIMULATION_SPEED < Constants.MAX_SIMULATION_SPEED) {
+                                    Constants.SIMULATION_SPEED++
+                                }
+                            }
+
                             uiButton {
                                 size = parent!!.size
                                 if (UI.HIDE_BUTTONS) {
                                     this.alpha = 0.0
                                 }
-                            }.clicked {
-                                if (Constants.SIMULATION_SPEED < Constants.MAX_SIMULATION_SPEED) {
-                                    Constants.SIMULATION_SPEED++
-                                }
-                            }
+                            }.clickedByMouseOrProjection(increaseSimulationSpeedAction)
                         }
                     }
                 } else {
@@ -373,12 +394,7 @@ class SettingsScene(
                             )
 
                             // Button logic
-                            uiButton {
-                                size = parent!!.size
-                                if (UI.HIDE_BUTTONS) {
-                                    this.alpha = 0.0
-                                }
-                            }.clicked {
+                            val toggleDarkModeAction = {
                                 if(currentColorMode == ColorMode.DARK) {
                                     currentColorMode = ColorMode.LIGHT
                                 } else {
@@ -386,6 +402,13 @@ class SettingsScene(
                                 }
                                 refreshSettingsScene()
                             }
+
+                            uiButton {
+                                size = parent!!.size
+                                if (UI.HIDE_BUTTONS) {
+                                    this.alpha = 0.0
+                                }
+                            }.clickedByMouseOrProjection(toggleDarkModeAction)
                         }
                     }
 
@@ -420,16 +443,18 @@ class SettingsScene(
                                 alphaVal = if(currentColorMode == ColorMode.DARK) 1.0 else UI.BUTTON_ALPHA
                             )
 
+                            val decreaseDetectionIntervalAction = {
+                                if (Constants.detectionInterval - 1 > 0) {
+                                    Constants.detectionInterval--
+                                }
+                            }
+
                             uiButton {
                                 size = parent!!.size
                                 if (UI.HIDE_BUTTONS) {
                                     this.alpha = 0.0
                                 }
-                            }.clicked {
-                                if (Constants.detectionInterval - 1 > 0) {
-                                    Constants.detectionInterval--
-                                }
-                            }
+                            }.clickedByMouseOrProjection(decreaseDetectionIntervalAction)
                         }
 
                         // Current speed
@@ -453,15 +478,16 @@ class SettingsScene(
                                 alphaVal = if(currentColorMode == ColorMode.DARK) 1.0 else UI.BUTTON_ALPHA
                             )
 
+                            val increaseDetectionIntervalAction = {
+                                Constants.detectionInterval++
+                            }
+
                             uiButton {
                                 size = parent!!.size
                                 if (UI.HIDE_BUTTONS) {
                                     this.alpha = 0.0
                                 }
-                            }.clicked {
-                                Constants.detectionInterval++
-
-                            }
+                            }.clickedByMouseOrProjection(increaseDetectionIntervalAction)
                         }
                     }
 
@@ -484,16 +510,18 @@ class SettingsScene(
                                 alphaVal = if(currentColorMode == ColorMode.DARK) 1.0 else UI.BUTTON_ALPHA
                             )
 
+                            val openCharucoCalibrationAction = {
+                                launch {
+                                    sceneContainer.changeTo { CharucoCalibrationScene(roadGraph, roadLevel) }
+                                }
+                            }
+
                             uiButton {
                                 size = parent!!.size
                                 if (UI.HIDE_BUTTONS) {
                                     this.alpha = 0.0
                                 }
-                            }.clicked {
-                                launch {
-                                    sceneContainer.changeTo { CharucoCalibrationScene(roadGraph, roadLevel) }
-                                }
-                            }
+                            }.clickedByMouseOrProjection(openCharucoCalibrationAction)
                         }
                     }
                 }
@@ -517,14 +545,16 @@ class SettingsScene(
                     )
 
                     // Button logic
-                    uiButton {
-                        size = parent?.size!!
-                        if (UI.HIDE_BUTTONS) { this.alpha = 0.0 }
-                    }.clicked {
+                    val previousSettingsPageAction = {
                         launch {
                             sceneContainer.changeTo { SettingsScene(roadGraph, roadLevel, 0) }
                         }
                     }
+
+                    uiButton {
+                        size = parent?.size!!
+                        if (UI.HIDE_BUTTONS) { this.alpha = 0.0 }
+                    }.clickedByMouseOrProjection(previousSettingsPageAction)
                 }
 
                 // Next page button
@@ -541,14 +571,16 @@ class SettingsScene(
                     )
 
                     // Button logic
-                    uiButton {
-                        size = parent?.size!!
-                        if (UI.HIDE_BUTTONS) { this.alpha = 0.0 }
-                    }.clicked {
+                    val nextSettingsPageAction = {
                         launch {
                             sceneContainer.changeTo { SettingsScene(roadGraph, roadLevel, 1) }
                         }
                     }
+
+                    uiButton {
+                        size = parent?.size!!
+                        if (UI.HIDE_BUTTONS) { this.alpha = 0.0 }
+                    }.clickedByMouseOrProjection(nextSettingsPageAction)
                 }
 
                 // Button to return to the saved levels view
@@ -565,16 +597,18 @@ class SettingsScene(
                     )
 
                     // Button logic
+                    val backToLevelAction = {
+                        launch {
+                            sceneContainer.changeTo { RoadViewScene(roadGraph, roadLevel) }
+                        }
+                    }
+
                     uiButton {
                         size = parent?.size!!
                         if (UI.HIDE_BUTTONS) {
                             this.alpha = 0.0
                         }
-                    }.clicked {
-                        launch {
-                            sceneContainer.changeTo { RoadViewScene(roadGraph, roadLevel) }
-                        }
-                    }
+                    }.clickedByMouseOrProjection(backToLevelAction)
                 }
             }
         }

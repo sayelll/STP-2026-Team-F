@@ -5,7 +5,6 @@ import korlibs.image.format.readBitmap
 import korlibs.image.text.TextAlignment
 import korlibs.io.file.std.localVfs
 import korlibs.korge.scene.Scene
-import korlibs.korge.ui.clicked
 import korlibs.korge.ui.uiButton
 import korlibs.korge.ui.uiContainer
 import korlibs.korge.view.Container
@@ -19,21 +18,24 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import model.Graph
 import model.Level
-import service.CameraRoadDetectionService
 import service.CharucoCalibrationService
+import service.ProjectionButtonRegistry
+import service.ProjectionInputController
+import service.SharedCameraService
 import utils.ColorMode
 import utils.Colorization
 import utils.Colorization.currentColorMode
 import utils.Constants
 import utils.Strings
 import utils.UI
+import utils.clickedByMouseOrProjection
 import utils.renderButton
 
 class CharucoCalibrationScene(
     private val roadGraph: Graph,
     private val roadLevel: Level
 ) : Scene() {
-    private val cameraRoadDetectionService = CameraRoadDetectionService()
+    private val cameraRoadDetectionService = SharedCameraService.cameraRoadDetectionService
 
     override suspend fun sceneAfterDestroy() {
         cameraRoadDetectionService.close()
@@ -44,6 +46,9 @@ class CharucoCalibrationScene(
     }
 
     override suspend fun SContainer.sceneMain() {
+        ProjectionButtonRegistry.clear()
+        ProjectionInputController.start(this)
+
         val boardPath = CharucoCalibrationService.writeProjectionBoard()
         val boardBitmap = localVfs(boardPath.toString()).readBitmap()
 
@@ -73,10 +78,7 @@ class CharucoCalibrationScene(
                     alphaVal = if(currentColorMode == ColorMode.DARK) 1.0 else UI.BUTTON_ALPHA
                 )
 
-                uiButton {
-                    size = parent?.size!!
-                    if (UI.HIDE_BUTTONS) this.alpha = 0.0
-                }.clicked {
+                val runCalibrationAction = {
                     launch {
                         statusText.visible = false
                         controls.visible = false
@@ -101,6 +103,11 @@ class CharucoCalibrationScene(
                         }
                     }
                 }
+
+                uiButton {
+                    size = parent?.size!!
+                    if (UI.HIDE_BUTTONS) this.alpha = 0.0
+                }.clickedByMouseOrProjection(runCalibrationAction)
             }
 
             uiContainer {
@@ -114,14 +121,16 @@ class CharucoCalibrationScene(
                     alphaVal = if(currentColorMode == ColorMode.DARK) 1.0 else UI.BUTTON_ALPHA
                 )
 
-                uiButton {
-                    size = parent?.size!!
-                    if (UI.HIDE_BUTTONS) this.alpha = 0.0
-                }.clicked {
+                val backToSettingsAction = {
                     launch {
                         sceneContainer.changeTo { SettingsScene(roadGraph, roadLevel, 1) }
                     }
                 }
+
+                uiButton {
+                    size = parent?.size!!
+                    if (UI.HIDE_BUTTONS) this.alpha = 0.0
+                }.clickedByMouseOrProjection(backToSettingsAction)
             }
         }
     }

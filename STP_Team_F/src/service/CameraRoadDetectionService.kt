@@ -49,6 +49,9 @@ class CameraRoadDetectionService(
         return result
     }
 
+    fun captureCameraFrame(): Mat = captureFrame()
+
+    @Synchronized
     private fun captureFrame(): Mat {
         val capture = openCapture()
 
@@ -152,6 +155,7 @@ class CameraRoadDetectionService(
         return indices
     }
 
+    @Synchronized
     fun close() {
         val activeCapture = capture ?: return
         val releaseStart = System.nanoTime()

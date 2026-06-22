@@ -95,6 +95,14 @@ object Constants {
     const val CHARUCO_BOARD_IMAGE_MARGIN = 40
     const val CHARUCO_BOARD_IMAGE_BORDER_BITS = 1
 
+    // Projection control with a printed ArUco marker on the table.
+    // -1 accepts any marker from DICT_4X4_50; set a concrete id to restrict input to one marker.
+    const val PROJECTION_CONTROL_MARKER_ID = -1
+    const val PROJECTION_CONTROL_DETECTION_INTERVAL_SECONDS = 0.15
+    const val PROJECTION_CONTROL_MARKER_STALE_SECONDS = 0.5
+    const val PROJECTION_CONTROL_HOLD_SECONDS = 1.0
+    const val PROJECTION_CONTROL_AFTER_PRESS_COOLDOWN_SECONDS = 5.0
+
     const val ROAD_DETECTION_BINARY_MAX_VALUE = 255.0
     const val ROAD_DETECTION_TABLE_CLOSE_KERNEL_SIZE = 3
 
