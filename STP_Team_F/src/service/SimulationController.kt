@@ -547,9 +547,6 @@ class SimulationController(
                 min(speedLimits[vehicleId] ?: curveLimit, curveLimit)
         }
 
-        // TODO: checkRightBeforeLeftRules(activeVehicles)
-        // TODO: checkTrafficRules(activeVehicles)
-
         return RuleLimits(speedLimits, maxTravelDistances)
     }
 

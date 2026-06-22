@@ -34,8 +34,6 @@ class Level(
 
     fun getId(): Int = id
 
-    //fun getName(): String = name
-
     fun getDescription(): String = description
 
     fun getSinks(): List<Sink> = sinks
