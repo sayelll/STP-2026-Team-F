@@ -8,6 +8,9 @@ import model.Sink
 import model.Source
 import model.Vehicle
 import model.VehicleType
+import service.GraphScreenTransform
+import service.createGraphScreenTransformForLevel
+import service.extendRoadDeadEndsToLevelEndpoints
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -431,6 +434,57 @@ class DomainModelTest {
         assertTrue(graph.isEndpointCloseToRoadAndAligned(source, directionDegrees = 0.0, maxDistance = 2.0, maxAngleDifferenceDegrees = 10.0))
         assertFalse(graph.isEndpointCloseToRoadAndAligned(source, directionDegrees = 90.0, maxDistance = 2.0, maxAngleDifferenceDegrees = 10.0))
         assertTrue(graph.isEndpointCloseToRoadAndAligned(sink, directionDegrees = 0.0, maxDistance = 2.0, maxAngleDifferenceDegrees = 10.0))
+    }
+
+    @Test
+    fun extendRoadDeadEndsToLevelEndpointsConnectsNearbySourceAndSink() {
+        val endpointGraph = Graph()
+        val source = Source(
+            x = 0.0,
+            y = 0.0,
+            direction = 0.0,
+            spawnCount = 0,
+            graph = endpointGraph,
+            elevation = 0,
+            vehicleSpawnQueue = mutableListOf(),
+            screenX = 0.0,
+            screenY = 0.0
+        )
+        val sink = Sink(0.0, 0.0, 0, "red", 0, endpointGraph, screenX = 100.0, screenY = 0.0)
+        val level = Level(1, "Endpoint extension", listOf(sink), source)
+
+        val roadGraph = Graph()
+        val roadStart = Point(4.0, 0.0, 0, roadGraph)
+        val roadEnd = Point(96.0, 0.0, 0, roadGraph)
+        roadGraph.addEdge(Edge(roadStart, roadEnd, roadStart.distanceTo(roadEnd), roadGraph))
+
+        val transform = GraphScreenTransform(
+            minX = 0.0,
+            minY = 0.0,
+            scale = 1.0,
+            offsetX = 0.0,
+            offsetY = 0.0
+        )
+
+        extendRoadDeadEndsToLevelEndpoints(level, roadGraph, transform, maxScreenDistance = 5.0)
+
+        assertTrue(roadGraph.getPoints().any { it.getX() == 0.0 && it.getY() == 0.0 })
+        assertTrue(roadGraph.getPoints().any { it.getX() == 100.0 && it.getY() == 0.0 })
+        assertEquals(3, roadGraph.getEdges().size)
+    }
+
+    @Test
+    fun tableCoordinateGraphsUseFixedTableTransformWhenLoaded() {
+        val graph = Graph()
+        val start = Point(0.0, 25.0, 0, graph)
+        val end = Point(90.0, 25.0, 0, graph)
+        graph.addEdge(Edge(start, end, start.distanceTo(end), graph))
+
+        val transform = createGraphScreenTransformForLevel(graph, width = 1080, height = 600)
+
+        assertEquals(0.0, transform.screenX(0.0))
+        assertEquals(1080.0, transform.screenX(90.0))
+        assertEquals(300.0, transform.screenY(25.0))
     }
 
     @Test

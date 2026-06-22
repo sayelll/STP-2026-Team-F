@@ -39,7 +39,9 @@ private data class GapCandidate(
     val first: RoadEndpoint,
     val second: RoadEndpoint,
     val score: Double
-)
+) : Comparable<GapCandidate> {
+    override fun compareTo(other: GapCandidate): Int = score.compareTo(other.score)
+}
 private data class RoadColorRange(
     val lower: Scalar,
     val upper: Scalar
@@ -134,81 +136,6 @@ class RoadDetection(
         debugLog { "Road detection debug image saved: ${outputPath.toAbsolutePath()}" }
     }
 
-    fun findLargestContourIndex(contours: MatVector): Int {
-        // Track the contour with the largest area so the main object can be processed next.
-        var largestContourIndex = -1
-        var largestContourArea = 0.0
-
-        for (contourIndex in 0 until contours.size().toInt()) {
-            val contour = contours[contourIndex.toLong()]
-            val currentContourArea = contourArea(contour)
-            if (currentContourArea > largestContourArea) {
-                largestContourArea = currentContourArea
-                largestContourIndex = contourIndex
-            }
-        }
-
-        return largestContourIndex
-    }
-
-    /**
-     * Computes one crop rectangle that covers the full simulation table.
-     *
-     * Arguments:
-     * - contours: Contours found in the binary table-mask image.
-     * - imageWidth: Width of the source image in pixels.
-     * - imageHeight: Height of the source image in pixels.
-     *
-     * Returns:
-     * - A Rect in source-image pixel coordinates that should contain the whole table.
-     *
-     * Behavior:
-     * - Ignores tiny contours that are likely noise.
-     * - Combines the bounding boxes of all large table parts instead of using only the largest contour.
-     * - This is necessary because dark/red roads can split the white table area into multiple contours.
-     * - Falls back to the largest contour if no contour passes the area filter.
-     */
-    private fun findTableBoundingRect(contours: MatVector, imageWidth: Int, imageHeight: Int): Rect {
-        val minimumTablePartArea = imageWidth * imageHeight * Constants.ROAD_DETECTION_MIN_TABLE_PART_AREA_RATIO
-        var minX = imageWidth
-        var minY = imageHeight
-        var maxX = 0
-        var maxY = 0
-        var foundTablePart = false
-
-        // Merge all sufficiently large white regions into one rectangle. This keeps both halves of the
-        // table when a road line divides the thresholded table mask.
-        for (contourIndex in 0 until contours.size().toInt()) {
-            val contour = contours[contourIndex.toLong()]
-            if (contourArea(contour) < minimumTablePartArea) continue
-
-            val rect = boundingRect(contour)
-            minX = minOf(minX, rect.x())
-            minY = minOf(minY, rect.y())
-            maxX = maxOf(maxX, rect.x() + rect.width())
-            maxY = maxOf(maxY, rect.y() + rect.height())
-            foundTablePart = true
-        }
-
-        // The fallback keeps older single-contour behavior for images where the area filter is too strict.
-        if (!foundTablePart) {
-            val largestContourIndex = findLargestContourIndex(contours)
-            if (largestContourIndex < 0) {
-                throw IllegalStateException("No table contour found")
-            }
-            return boundingRect(contours[largestContourIndex.toLong()])
-        }
-
-        val paddingX = (imageWidth * Constants.ROAD_DETECTION_TABLE_PADDING_RATIO).toInt()
-        val paddingY = (imageHeight * Constants.ROAD_DETECTION_TABLE_PADDING_RATIO).toInt()
-        val x = (minX - paddingX).coerceAtLeast(0)
-        val y = (minY - paddingY).coerceAtLeast(0)
-        val right = (maxX + paddingX).coerceAtMost(imageWidth)
-        val bottom = (maxY + paddingY).coerceAtMost(imageHeight)
-
-        return Rect(x, y, right - x, bottom - y)
-    }
-
     // Sorts the polyline points so that they form a continuous ordered path.
     // Starts with the point with the smallest X value, then repeatedly selects
     // the nearest remaining point (nearest‑neighbor heuristic).
@@ -235,79 +162,20 @@ class RoadDetection(
         return sorted
     }
 
-    // Extracts the simulation table from the full image.
-    // Steps follow the official guideline:
-    // 1. Convert to grayscale because the table is best detected via luminance.
-    // 2. Apply Gaussian blur to remove noise and close small gaps caused by colored roads.
-    // 3. Apply threshold to obtain a binary image (table = white, background = black).
-    // 4. Apply morphological closing to fill remaining holes in the table region.
-    // 5. Detect all relevant table contours and combine their bounding boxes.
-    // 6. Crop the ORIGINAL color image to the detected table rectangle.
+    // Extracts and rectifies the simulation table using the ChArUco calibration created in settings.
     fun extractTable(image: Mat): Triple<Mat, Double, Double> {
-        // Read the image into an OpenCV matrix.
         val sourceImage: Mat = image
 
-        // Stop if the image could not be found or read.
         if (sourceImage.empty()) {
             throw IllegalArgumentException("Image not found: $image or Input image is empty")
         }
         showProcessingStep("01 Original Image", sourceImage)
 
-        // 1.
-        // Grayscale
-        val gray = Mat()
-        cvtColor(sourceImage, gray, COLOR_BGR2GRAY)
-        showProcessingStep("02 Gray Image", gray)
-
-        // 2.
-        // Smooth: blur to reduce image noise and details
-        val blurredImage = Mat()
-        GaussianBlur(
-            gray,
-            blurredImage,
-            Size(Constants.ROAD_DETECTION_TABLE_BLUR_KERNEL_SIZE, Constants.ROAD_DETECTION_TABLE_BLUR_KERNEL_SIZE),
-            0.0
-        )
-        showProcessingStep("03 Blurred Image", blurredImage)
-
-        // Threshold to create binary image
-        val binaryImage = Mat()
-        threshold(
-            blurredImage,
-            binaryImage,
-            Constants.ROAD_DETECTION_TABLE_THRESHOLD,
-            Constants.ROAD_DETECTION_BINARY_MAX_VALUE,
-            THRESH_BINARY
-        )
-        showProcessingStep("04 Binary Image", binaryImage)
-
-        // Closing to fill holes in the table region
-        val kernel = getStructuringElement(
-            MORPH_RECT,
-            Size(Constants.ROAD_DETECTION_TABLE_CLOSE_KERNEL_SIZE, Constants.ROAD_DETECTION_TABLE_CLOSE_KERNEL_SIZE)
-        )
-        val closedImage = Mat()
-        morphologyEx(binaryImage, closedImage, MORPH_CLOSE, kernel)
-        showProcessingStep("05 Closed Image", closedImage)
-
-        // 3.
-        // Find relevant table contours and combine their bounds. The road can split the white table
-        // into multiple contours, so using only the largest contour would crop away other table parts.
-        val contourDetectionImage = closedImage.clone()
-        val tableContours = MatVector()
-        findContours(contourDetectionImage, tableContours, RETR_EXTERNAL, CHAIN_APPROX_SIMPLE)
-
-        // 4.
-        // Crop original image to table region
-        val tableRect = findTableBoundingRect(tableContours, sourceImage.cols(), sourceImage.rows())
-        //a cropped section from sourceImage.
-        val tableImage = Mat(sourceImage, tableRect).clone()
+        val tableImage = CharucoCalibrationService.rectifyTable(sourceImage)
         showProcessingStep("06 Extracted Table", tableImage)
 
-        // 5.
-        // Compute scaling factor (real size vs pixel size)
-        val scaleX = Constants.ROAD_DETECTION_TABLE_WIDTH_CM / tableRect.width()
-        val scaleY = Constants.ROAD_DETECTION_TABLE_HEIGHT_CM / tableRect.height()
+        val scaleX = Constants.ROAD_DETECTION_TABLE_WIDTH_CM / tableImage.cols()
+        val scaleY = Constants.ROAD_DETECTION_TABLE_HEIGHT_CM / tableImage.rows()
 
         return Triple(tableImage, scaleX, scaleY)
     }
@@ -1054,17 +922,16 @@ class RoadDetection(
         val usedEndpoints = mutableSetOf<Pair<Int, Boolean>>()
         val transitionSegments = mutableListOf<List<RoadPoint>>()
 
-        candidates
-            .sortedBy { it.score }
-            .forEach { candidate ->
-                val firstKey = candidate.first.segmentIndex to candidate.first.isStart
-                val secondKey = candidate.second.segmentIndex to candidate.second.isStart
-                if (firstKey in usedEndpoints || secondKey in usedEndpoints) return@forEach
+        candidates.sort()
+        for (candidate in candidates) {
+            val firstKey = candidate.first.segmentIndex to candidate.first.isStart
+            val secondKey = candidate.second.segmentIndex to candidate.second.isStart
+            if (firstKey in usedEndpoints || secondKey in usedEndpoints) continue
 
-                usedEndpoints.add(firstKey)
-                usedEndpoints.add(secondKey)
-                transitionSegments.add(listOf(candidate.first.point, candidate.second.point))
-            }
+            usedEndpoints.add(firstKey)
+            usedEndpoints.add(secondKey)
+            transitionSegments.add(listOf(candidate.first.point, candidate.second.point))
+        }
 
         return segments + transitionSegments
     }

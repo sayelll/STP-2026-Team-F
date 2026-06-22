@@ -31,6 +31,8 @@ import service.RoadDetection
 import service.RoadDetectionController
 import service.SimulationWeather
 import service.drawGraphToBitmap
+import service.createTableScreenTransform
+import service.extendRoadDeadEndsToLevelEndpoints
 import utils.Constants
 import service.startLevel
 import service.sinkDirectionDegrees
@@ -90,10 +92,10 @@ class RoadViewScene(
             this@RoadViewScene.graph = initialGraph
         }
         val graphVals = startLevel(level, initialGraph, vehicleBitmaps)
-        val transform = graphVals.transform
+        var transform = graphVals.transform
         var activeGraph = graphVals.graph
-        val graphSources = graphVals.graphSources
-        val sink = graphVals.graphSinks
+        var graphSources = graphVals.graphSources
+        var sink = graphVals.graphSinks
         val weatherLayer = graphVals.weatherLayer
         val simulationLayer = graphVals.simulationLayer
         val drawContainers = graphVals.conts
@@ -142,12 +144,40 @@ class RoadViewScene(
             }
 
             val graphToDisplay = detectedGraph
+            transform = createTableScreenTransform(UI.WINDOW_WIDTH, UI.WINDOW_HEIGHT)
+            extendRoadDeadEndsToLevelEndpoints(level, graphToDisplay, transform)
+            graphSources = level.getSources().map { source ->
+                Source(
+                    x = transform.graphX(source.getScreenX()),
+                    y = transform.graphY(source.getScreenY()),
+                    elevation = source.getElevation(),
+                    direction = source.getDirection(),
+                    spawnCount = source.getSpawnCount(),
+                    vehicleSpawnQueue = source.getVehicleSpawnQueue().toMutableList(),
+                    graph = Graph(),
+                    screenX = source.getScreenX(),
+                    screenY = source.getScreenY()
+                )
+            }
+            sink = level.getSinks().map { levelSink ->
+                Sink(
+                    x = transform.graphX(levelSink.getScreenX()),
+                    y = transform.graphY(levelSink.getScreenY()),
+                    elevation = levelSink.getElevation(),
+                    color = levelSink.getColor(),
+                    receivedCount = levelSink.getReceivedCount(),
+                    graph = Graph(),
+                    screenX = levelSink.getScreenX(),
+                    screenY = levelSink.getScreenY()
+                )
+            }
+
             if (graphToDisplay.getEdges().isNotEmpty()) {
                 graphToDisplay.orientEdgesFromSources(graphSources, sink)
             }
 
             roadNetworkLayer.removeChildren()
-            roadNetworkLayer.image(drawGraphToBitmap(graphToDisplay, UI.WINDOW_WIDTH, UI.WINDOW_HEIGHT))
+            roadNetworkLayer.image(drawGraphToBitmap(graphToDisplay, UI.WINDOW_WIDTH, UI.WINDOW_HEIGHT, transform))
 
             // Only replace the Level state after the redraw above has completed successfully.
             level.attachGraph(graphToDisplay)

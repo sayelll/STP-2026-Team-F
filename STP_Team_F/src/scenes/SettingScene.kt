@@ -398,6 +398,11 @@ class SettingsScene(
                             position(0, UI.BUTTON_HEIGHT / 2 + 6)
                         }
 
+                        // Divider line
+                        roundRect(Size(Constants.SETTINGS_BOX_WIDTH - 2 * Constants.SETTINGS_PADDING_X, Constants.SETTINGS_LINE_HEIGHT - 1), RectCorners(2), Colorization.menuBorder) {
+                            position(0, UI.BUTTON_HEIGHT + Constants.SETTINGS_PADDING_Y - Constants.SETTINGS_LINE_HEIGHT / 2)
+                        }
+
                         val controlWidth = Constants.SETTINGS_BUTTON_WIDTH
                         val adjustmentButtonWidth = 35.0
                         val speedButtonSpacing = 5.0
@@ -456,6 +461,38 @@ class SettingsScene(
                             }.clicked {
                                 Constants.detectionInterval++
 
+                            }
+                        }
+                    }
+
+                    // ChArUco calibration board
+                    uiContainer {
+                        size = Size(Constants.SETTINGS_BOX_WIDTH - 2 * Constants.SETTINGS_PADDING_X, UI.BUTTON_HEIGHT)
+                        position(Constants.SETTINGS_PADDING_X, Constants.SETTINGS_PADDING_Y + 2 * Constants.SETTINGS_BUTTON_DIST_Y)
+
+                        localizedText({ Strings.charucoCalibration }, Constants.SETTINGS_TEXT_SIZE, Colorization.text, alignment = TextAlignment.MIDDLE_LEFT) {
+                            position(0, UI.BUTTON_HEIGHT / 2 + 6)
+                        }
+
+                        uiContainer {
+                            size = Size(Constants.SETTINGS_BUTTON_WIDTH, UI.BUTTON_HEIGHT)
+                            position(Constants.SETTINGS_BOX_WIDTH - 2 * Constants.SETTINGS_PADDING_X - Constants.SETTINGS_BUTTON_WIDTH, 0)
+
+                            renderButton(
+                                Constants.SETTINGS_BUTTON_WIDTH,
+                                textProvider = { Strings.openCharucoCalibration },
+                                alphaVal = if(currentColorMode == ColorMode.DARK) 1.0 else UI.BUTTON_ALPHA
+                            )
+
+                            uiButton {
+                                size = parent!!.size
+                                if (UI.HIDE_BUTTONS) {
+                                    this.alpha = 0.0
+                                }
+                            }.clicked {
+                                launch {
+                                    sceneContainer.changeTo { CharucoCalibrationScene(roadGraph, roadLevel) }
+                                }
                             }
                         }
                     }

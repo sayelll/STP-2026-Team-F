@@ -3,13 +3,18 @@ package model.modelTest
 import org.bytedeco.opencv.global.opencv_core.CV_8UC1
 import org.bytedeco.opencv.global.opencv_core.CV_8UC3
 import org.bytedeco.opencv.global.opencv_core.countNonZero
+import org.bytedeco.opencv.global.opencv_imgproc.COLOR_GRAY2BGR
 import org.bytedeco.opencv.global.opencv_imgproc.LINE_8
+import org.bytedeco.opencv.global.opencv_imgproc.cvtColor
 import org.bytedeco.opencv.global.opencv_imgproc.line
 import org.bytedeco.opencv.opencv_core.Mat
 import org.bytedeco.opencv.opencv_core.Point
 import org.bytedeco.opencv.opencv_core.Scalar
+import org.bytedeco.opencv.opencv_core.Size
+import service.CharucoCalibrationService
 import service.RoadDetection
 import service.RoadPoint
+import utils.Constants
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotEquals
@@ -205,10 +210,11 @@ class RoadDetectionTest {
     @Test
     fun detectRoadSegmentsReturnsSegmentsForMultipleElevations() {
         val detector = RoadDetection()
-        val image = Mat(180, 300, CV_8UC3, Scalar(255.0, 255.0, 255.0, 0.0))
-        line(image, Point(20, 40), Point(280, 40), Scalar(0.0, 0.0, 255.0, 0.0), 12, LINE_8, 0)
-        line(image, Point(20, 90), Point(280, 90), Scalar(0.0, 255.0, 0.0, 0.0), 12, LINE_8, 0)
-        line(image, Point(20, 140), Point(280, 140), Scalar(255.0, 0.0, 0.0, 0.0), 12, LINE_8, 0)
+        val image = createCharucoRoadImage()
+        line(image, Point(120, 160), Point(780, 160), Scalar(0.0, 0.0, 255.0, 0.0), 12, LINE_8, 0)
+        line(image, Point(120, 250), Point(780, 250), Scalar(0.0, 255.0, 0.0, 0.0), 12, LINE_8, 0)
+        line(image, Point(120, 340), Point(780, 340), Scalar(255.0, 0.0, 0.0, 0.0), 12, LINE_8, 0)
+        CharucoCalibrationService.calibrateFromCameraImage(image)
 
         val segments = detector.detectRoadSegments(image)
         val elevations = segments.flatten().map { it.elevation }.toSet()
@@ -220,13 +226,27 @@ class RoadDetectionTest {
     }
 
     @Test
-    fun createRoadDetectionLevelFromImageLoadsBundledResourcePath() {
+    fun extractTableRequiresCharucoBoard() {
+        CharucoCalibrationService.clearCalibration()
         val detector = RoadDetection(debugEnabled = false)
         val result = runCatching {
             detector.createRoadDetectionLevelFromImage("roadExamples/road_with_curves.png")
         }
 
-        assertTrue(result.isSuccess)
+        assertTrue(result.isFailure)
+    }
+
+    private fun createCharucoRoadImage(): Mat {
+        val grayBoard = Mat()
+        CharucoCalibrationService.createBoard().generateImage(
+            Size(Constants.CHARUCO_RECTIFIED_WIDTH_PX, Constants.CHARUCO_RECTIFIED_HEIGHT_PX),
+            grayBoard,
+            0,
+            Constants.CHARUCO_BOARD_IMAGE_BORDER_BITS
+        )
+        val colorBoard = Mat()
+        cvtColor(grayBoard, colorBoard, COLOR_GRAY2BGR)
+        return colorBoard
     }
 
     private fun maskValueAt(mask: Mat, x: Int, y: Int): Int {

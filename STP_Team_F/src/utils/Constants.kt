@@ -80,11 +80,21 @@ object Constants {
     const val ROAD_DETECTION_TABLE_WIDTH_CM = 90.0
     const val ROAD_DETECTION_TABLE_HEIGHT_CM = 50.0
 
-    // table extraction thresholds; ratios are relative to the source image size
-    const val ROAD_DETECTION_MIN_TABLE_PART_AREA_RATIO = 0.01
-    const val ROAD_DETECTION_TABLE_PADDING_RATIO = 0.01
-    const val ROAD_DETECTION_TABLE_BLUR_KERNEL_SIZE = 5
-    const val ROAD_DETECTION_TABLE_THRESHOLD = 170.0
+    // ChArUco table calibration. The square grid aspect ratio matches the physical table size.
+    const val CHARUCO_SQUARES_X = 9
+    const val CHARUCO_SQUARES_Y = 5
+    const val CHARUCO_SQUARE_LENGTH_CM = 10.0
+    const val CHARUCO_MARKER_LENGTH_CM = 7.0
+    const val CHARUCO_RECTIFIED_WIDTH_PX = 900
+    const val CHARUCO_RECTIFIED_HEIGHT_PX = 500
+    const val CHARUCO_PROJECTION_WIDTH = UI.WINDOW_WIDTH
+    const val CHARUCO_PROJECTION_HEIGHT = UI.WINDOW_HEIGHT
+    const val CHARUCO_PROJECTION_MARGIN = 40
+    const val CHARUCO_BOARD_IMAGE_WIDTH = 1800
+    const val CHARUCO_BOARD_IMAGE_HEIGHT = 1000
+    const val CHARUCO_BOARD_IMAGE_MARGIN = 40
+    const val CHARUCO_BOARD_IMAGE_BORDER_BITS = 1
+
     const val ROAD_DETECTION_BINARY_MAX_VALUE = 255.0
     const val ROAD_DETECTION_TABLE_CLOSE_KERNEL_SIZE = 3
 
@@ -134,6 +144,7 @@ object Constants {
     const val ROAD_RENDERER_NEAREST_ROAD_SEARCH_RADIUS = 30.0
     const val ROAD_RENDERER_ENDPOINT_TRIM = 4.0
     const val ROAD_RENDERER_GRAPH_PADDING = 10.0
+    const val ROAD_RENDERER_ENDPOINT_EXTENSION_MAX_DISTANCE_PX = 55.0
 
     // RoadView layout and simulation constants
     const val ROAD_VIEW_EDGE_DISTANCE = 30.0
