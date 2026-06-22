@@ -361,7 +361,7 @@ fun Container.createParameterList(
             // Max Acceleration
             uiContainer {
                 localizedText(
-                    { "${Strings.sourceConfigAcceleration}: ${vehicleType.getMaxAcceleration()} km/h^2" },
+                    { "${Strings.sourceConfigAcceleration}: ${vehicleType.getMaxAcceleration()} km/(h*s)" },
                     SOURCE_UI_TEXT_SIZE,
                     Colors.BLACK,
                     TextAlignment.MIDDLE_LEFT
