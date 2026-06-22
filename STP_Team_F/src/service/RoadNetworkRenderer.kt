@@ -30,6 +30,7 @@ import utils.renderSource
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.max
+import kotlin.math.pow
 import kotlin.math.sin
 import kotlin.math.sqrt
 
@@ -123,6 +124,7 @@ fun Container.startLevel(
     if (hasRoads) {
         graph.orientEdgesFromSources(graphSources, graphSinks)
         roadNetworkLayer.image(drawGraphToBitmap(graph, UI.WINDOW_WIDTH, UI.WINDOW_HEIGHT))
+
     }
     val weatherLayer = container()
     val simulationLayer = container()
@@ -396,18 +398,43 @@ fun drawGraphToBitmap(graph: Graph, width: Int, height: Int): Bitmap {
         lineCap = LineCap.ROUND
         lineJoin = LineJoin.ROUND
 
+        var roadLength = 0.0
+        val arrowInterval = 5
+
         // For every edge in the graph
         for (edge in graph.getEdges()) {
             // get the coordinates of the start- and endpoint
             val startPoint = edge.getStartPoint()
             val target = edge.getEndPoint()
+
+            val startX = startPoint.getX()
+            val startY = startPoint.getY()
+            val endX = target.getX()
+            val endY = target.getY()
+
             strokeStyle = roadColorForElevation(maxOf(startPoint.getElevation(), target.getElevation()))
 
             // and add a line between them to the path.
             beginPath()
-            moveTo(transform.screenX(startPoint.getX()), transform.screenY(startPoint.getY()))
-            lineTo(transform.screenX(target.getX()), transform.screenY(target.getY()))
+            moveTo(transform.screenX(startX), transform.screenY(startY))
+            lineTo(transform.screenX(endX), transform.screenY(endY))
             stroke()
+
+
+            val segmentLenX = startX - endX
+            val segmentLenY = startY - endY
+            roadLength += sqrt(segmentLenX.pow(2) * segmentLenY.pow(2))
+
+            val incline = if (segmentLenX != 0.0) segmentLenY / segmentLenX else 0.0
+            val yAxisIntersect  = startY - incline * startX
+            //TODO: calculate position along line that lies at arrowInterval
+
+            if (roadLength >= arrowInterval) {
+                beginPath()
+                moveTo(transform.screenX(target.getX()), transform.screenY(target.getY()))
+
+                roadLength = 0.0
+            }
         }
     }
     return bitmapImg
