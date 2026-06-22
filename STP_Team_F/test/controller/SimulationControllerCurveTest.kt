@@ -51,7 +51,7 @@ class SimulationControllerCurveTest : ViewsForTesting() {
         val controller = testController(graph, transform = transform)
 
         val meters = 12.5
-        val graphDistance = transform.graphDistance(meters * TEST_PIXELS_PER_METER)
+        val graphDistance = meters * Constants.SIMULATION_GRAPH_UNITS_PER_METER
 
         assertEquals(meters, controller.graphDistanceToMeters(graphDistance), 0.000001)
     }

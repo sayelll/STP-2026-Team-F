@@ -30,6 +30,7 @@ import utils.Constants.MOTORCYCLE_BRAKING_DECELERATION
 import utils.Constants.OCCUPIED_EDGE_WEIGHT
 import utils.Constants.POSITION_TOLERANCE_IN_METERS
 import utils.Constants.SIMULATION_SPEED
+import utils.Constants.SIMULATION_GRAPH_UNITS_PER_METER
 import utils.Constants.SIMULATION_STEP_SECONDS
 import utils.Constants.TRUCK_BRAKING_DECELERATION
 import kotlin.math.abs
@@ -1147,6 +1148,7 @@ class SimulationController(
 
     private fun metersToGraphDistance(meters: Double): Double {
         return transform.graphDistance(meters * pixelsPerMeter)
+        return meters * SIMULATION_GRAPH_UNITS_PER_METER
     }
 
     internal fun graphDistanceToMeters(graphDistance: Double): Double {
