@@ -1,9 +1,7 @@
 package scenes
 
-import korlibs.image.color.Colors
 import korlibs.image.text.TextAlignment
 import korlibs.korge.scene.Scene
-import korlibs.korge.ui.clicked
 import korlibs.korge.ui.uiButton
 import korlibs.korge.ui.uiContainer
 import korlibs.korge.view.SContainer
@@ -14,16 +12,28 @@ import korlibs.math.geom.RectCorners
 import korlibs.math.geom.Size
 import kotlinx.coroutines.launch
 import model.Level
+import utils.ColorMode
+import utils.Colorization
+import utils.Colorization.currentColorMode
 import utils.Constants
 import utils.Strings
 import utils.UI
 import utils.localizedText
 import utils.renderButton
+import service.VehicleBitmapCache
+import service.ProjectionButtonRegistry
+import service.ProjectionInputController
+import utils.clickedByMouseOrProjection
+import utils.UI.DARK_MODE_BUTTON_BORDER
+import utils.UI.SQUARE_OFFSET
 
 
 // This screen serves both as the level selector as well as the list of all saved constructions
 class LevelOverviewScene (val levelList : List<Level>, val isLevelView : Boolean = true) : Scene() {
     override suspend fun SContainer.sceneMain() {
+        ProjectionButtonRegistry.clear()
+        ProjectionInputController.start(this)
+
         val maxElements = 4                // Changeable variable for the maximum amount of displayed results per page
         val levelAmount = levelList.size   // Total amount of all levels / saves
         val xDist = 70.0                   // Distance from the edges of the screen on the x-Axis for buttons and list elements
@@ -34,7 +44,7 @@ class LevelOverviewScene (val levelList : List<Level>, val isLevelView : Boolean
         var currentPage = 0
 
         val selectorWidth = UI.WINDOW_WIDTH - (2 * xDist + 2 * innerBorder)
-        val selectorHeight = 100
+        val selectorHeight = 90
         val selectorDistY = 32
 
         uiContainer {
@@ -44,8 +54,8 @@ class LevelOverviewScene (val levelList : List<Level>, val isLevelView : Boolean
             position(xDist, upperOuterBorder)
 
             // Border
-            roundRect(Size(width, height), RectCorners(20), Colors.BLACK)
-            roundRect(Size(width - borderThickness, height - borderThickness), RectCorners(15), UI.BACKGROUND_COLOR) {
+            roundRect(Size(width, height), RectCorners(20), Colorization.menuBorder)
+            roundRect(Size(width - borderThickness, height - borderThickness), RectCorners(15), Colorization.applicationBackground) {
                 position(borderThickness / 2, borderThickness / 2)
             }
         }
@@ -66,11 +76,11 @@ class LevelOverviewScene (val levelList : List<Level>, val isLevelView : Boolean
                         position(xDist + innerBorder, upperOuterBorder + innerBorder + index * (selectorHeight + selectorDistY))
 
                         // Button visual
-                        roundRect(Size(selectorWidth, selectorHeight), RectCorners(20), Colors.BLACK) { }
-                        roundRect(Size(selectorWidth - borderThickness, selectorHeight - borderThickness), RectCorners(15), Colors.WHITE) {
+                        roundRect(Size(selectorWidth, selectorHeight), RectCorners(20), Colorization.menuBorder) { }
+                        roundRect(Size(selectorWidth - borderThickness, selectorHeight - borderThickness), RectCorners(15), Colorization.menuButton) {
                             position(borderThickness / 2, borderThickness / 2)
                         }
-                        localizedText({ Strings.levelLabel(level.getId()) }, 26, Colors.BLACK, alignment = TextAlignment.MIDDLE_LEFT) {
+                        localizedText({ Strings.levelLabel(level.getId()) }, 26, Colorization.text, alignment = TextAlignment.MIDDLE_LEFT) {
                             position(40, selectorHeight / 2)
                         }
                         localizedText({
@@ -79,15 +89,33 @@ class LevelOverviewScene (val levelList : List<Level>, val isLevelView : Boolean
                             } else {
                                 Strings.formatSavedAt(level.getSavedAt())
                             }
-                        }, 18, Colors.BLACK, alignment = TextAlignment.MIDDLE_LEFT) {
+                        }, 18, Colorization.text, alignment = TextAlignment.MIDDLE_LEFT) {
                             position(150, selectorHeight / 2)
+                        }
+                        // Interact Square
+                        uiContainer {
+                            val offset = SQUARE_OFFSET * 4
+                            x = selectorWidth - selectorHeight + 10
+                            y = offset / 2.0
+
+                            roundRect(
+                                Size(selectorHeight - offset, selectorHeight - offset),
+                                RectCorners(8),
+                                Colorization.buttonSquareOuter
+                            )
+                            roundRect(
+                                Size(selectorHeight - offset - DARK_MODE_BUTTON_BORDER,
+                                    selectorHeight - offset - DARK_MODE_BUTTON_BORDER),
+                                    RectCorners(6),
+                                    Colorization.buttonSquareInner)
+                            {
+                                x = DARK_MODE_BUTTON_BORDER / 2.0
+                                y = DARK_MODE_BUTTON_BORDER / 2.0
+                            }
                         }
 
                         // Button logic
-                        uiButton {
-                            size = parent?.size!!
-                            if (UI.HIDE_BUTTONS) { this.alpha = 0.0 }
-                        }.clicked {
+                        val selectLevelAction = {
                             launch {
                                 // Decide which view to switch to, depending on which one we are on right now
                                 val level = if (isLevelView) {
@@ -107,6 +135,11 @@ class LevelOverviewScene (val levelList : List<Level>, val isLevelView : Boolean
                                 }
                             }
                         }
+
+                        uiButton {
+                            size = parent?.size!!
+                            if (UI.HIDE_BUTTONS) { this.alpha = 0.0 }
+                        }.clickedByMouseOrProjection(selectLevelAction)
                     }
                 }
             }
@@ -124,18 +157,23 @@ class LevelOverviewScene (val levelList : List<Level>, val isLevelView : Boolean
                 position(xDist, UI.Y_POS)
 
                 // Button visual
-                renderButton(textProvider = { Strings.previousPage })
+                renderButton(
+                    textProvider = { Strings.previousPage },
+                    alphaVal = if(currentColorMode == ColorMode.DARK) 1.0 else UI.BUTTON_ALPHA
+                )
 
                 // Button logic
-                uiButton {
-                    size = parent?.size!!
-                    if (UI.HIDE_BUTTONS) { this.alpha = 0.0 }
-                }.clicked {
+                val previousPageAction = {
                     if (currentPage > 0) {
                         currentPage--
                         updateList()
                     }
                 }
+
+                uiButton {
+                    size = parent?.size!!
+                    if (UI.HIDE_BUTTONS) { this.alpha = 0.0 }
+                }.clickedByMouseOrProjection(previousPageAction)
             }
 
             // Next page button
@@ -144,18 +182,23 @@ class LevelOverviewScene (val levelList : List<Level>, val isLevelView : Boolean
                 position((UI.WINDOW_WIDTH - (xDist + UI.BUTTON_WIDTH)), UI.Y_POS)
 
                 // Button visual
-                renderButton(textProvider = { Strings.nextPage })
+                renderButton(
+                    textProvider = { Strings.nextPage },
+                    alphaVal = if(currentColorMode == ColorMode.DARK) 1.0 else UI.BUTTON_ALPHA
+                )
 
                 // Button logic
-                uiButton {
-                    size = parent?.size!!
-                    if (UI.HIDE_BUTTONS) { this.alpha = 0.0 }
-                }.clicked {
+                val nextPageAction = {
                     if ((currentPage + 1) * maxElements < levelAmount) {
                         currentPage++
                         updateList()
                     }
                 }
+
+                uiButton {
+                    size = parent?.size!!
+                    if (UI.HIDE_BUTTONS) { this.alpha = 0.0 }
+                }.clickedByMouseOrProjection(nextPageAction)
             }
 
             // Button to switch between level overview and saved levels
@@ -168,39 +211,48 @@ class LevelOverviewScene (val levelList : List<Level>, val isLevelView : Boolean
                 if (isLevelView) {
 
                     // Button visual
-                    renderButton(textProvider = { Strings.savedLevels })
+                    renderButton(
+                        textProvider = { Strings.savedLevels },
+                        alphaVal = if(currentColorMode == ColorMode.DARK) 1.0 else UI.BUTTON_ALPHA
+                    )
 
                     // Button logic
-                    uiButton {
-                        size = parent?.size!!
-                        if (UI.HIDE_BUTTONS) { this.alpha = 0.0 }
-                    }.clicked {
+                    val savedLevelsAction = {
                         launch {
                             currentPage = 0
                             sceneContainer.changeTo { LevelOverviewScene(Constants.savedLevels.loadLevels(), false) }
                         }
                     }
 
+                    uiButton {
+                        size = parent?.size!!
+                        if (UI.HIDE_BUTTONS) { this.alpha = 0.0 }
+                    }.clickedByMouseOrProjection(savedLevelsAction)
+
                 // Switch to level overview
                 } else {
 
                     // Button visual
-                    renderButton(textProvider = { Strings.backToOverview })
+                    renderButton(
+                        textProvider = { Strings.backToOverview },
+                        alphaVal = if(currentColorMode == ColorMode.DARK) 1.0 else UI.BUTTON_ALPHA
+                    )
 
                     // Button logic
-                    uiButton {
-                        size = parent?.size!!
-                        if (UI.HIDE_BUTTONS) { this.alpha = 0.0 }
-                    }.clicked {
+                    val backToOverviewAction = {
                         launch {
                             currentPage = 0
                             sceneContainer.changeTo { LevelOverviewScene(Constants.playableLevels.loadLevels(), true) }
                         }
                     }
+
+                    uiButton {
+                        size = parent?.size!!
+                        if (UI.HIDE_BUTTONS) { this.alpha = 0.0 }
+                    }.clickedByMouseOrProjection(backToOverviewAction)
                 }
             }
-
         }
+        VehicleBitmapCache.preload()
     }
-
 }

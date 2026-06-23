@@ -1,5 +1,7 @@
 package model
 
+import kotlin.math.min
+
 data class VehicleType(
     private val name: String,
     private val length: Double,
@@ -25,6 +27,12 @@ data class VehicleType(
     fun setStartSpeed(startSpeed: Double) {
         this.startSpeed = startSpeed
     }
+
+    /**
+     * Returns the speed a vehicle should actually spawn with.
+     * The configured start speed is capped at the vehicle's maximum speed.
+     */
+    fun getSpawnSpeed(): Double = min(startSpeed, maxSpeed)
 
     fun getTimeDiff(): Double = timeDiff
     fun setTimeDiff(timeDiff: Double) {

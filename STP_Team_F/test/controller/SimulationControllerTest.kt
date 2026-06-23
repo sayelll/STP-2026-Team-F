@@ -36,15 +36,15 @@ class SimulationControllerTest : ViewsForTesting() {
                 levelGraph,
                 0.0,
                 0,
-                mutableListOf(testType("red"), testType("red")),
+                mutableListOf(testType("red")),
                 0.0
             )
-        val sink = Sink(1.0, 0.0, 0, "red", 0, levelGraph)
+        val sink = Sink(30.0, 0.0, 0, "red", 0, levelGraph)
         val level = Level(1, "Test Level", listOf(sink), source)
 
         val visualGraph = Graph()
         val startPoint = Point(0.0, 0.0, 0, visualGraph)
-        val endPoint = Point(1.0, 0.0, 0, visualGraph)
+        val endPoint = Point(30.0, 0.0, 0, visualGraph)
         visualGraph.addPoint(startPoint)
         visualGraph.addPoint(endPoint)
 
@@ -72,7 +72,7 @@ class SimulationControllerTest : ViewsForTesting() {
         assertTrue(simulationLayer.numChildren > 0)
         assertEquals(1, source.getSpawnCount())
 
-        delay(2000.milliseconds)
+        delay(8000.milliseconds)
         // after simulation ends all vehicles must be removed
         assertEquals(0, simulationLayer.numChildren)
     }
@@ -114,7 +114,7 @@ class SimulationControllerTest : ViewsForTesting() {
 
         controller.startSimulation()
 
-        delay(2500.milliseconds)
+        delay(9000.milliseconds)
         // all vehicles should be removed
         assertTrue(controller.getActiveVehicles().isEmpty())
         assertEquals(0, simulationLayer.numChildren)
@@ -183,13 +183,13 @@ class SimulationControllerTest : ViewsForTesting() {
 
         controller.startSimulation()
 
-        delay(1000.milliseconds)
+        delay(1200.milliseconds)
 
         // vehicle exists but hasn't reached the sink yet
         assertEquals(1, controller.getActiveVehicles().size)
         assertEquals(0, sink.getReceivedCount())
 
-        delay(2000.milliseconds)
+        delay(7000.milliseconds)
 
         // vehicle got removed and sink counter got increased
         assertTrue(controller.getActiveVehicles().isEmpty())
@@ -301,7 +301,7 @@ class SimulationControllerTest : ViewsForTesting() {
         )
 
         controller.startSimulation()
-        delay(1500.milliseconds)
+        delay(2000.milliseconds)
 
         val vehicles = controller.getActiveVehicles()
         assertEquals(2, vehicles.size)
@@ -572,6 +572,113 @@ class SimulationControllerTest : ViewsForTesting() {
         assertSame(blueStart, spawnedBlueVehicle.getCurrentPoint())
         assertEquals(1, spawnedBlueVehicle.getPath().size)
         assertSame(blueTarget, spawnedBlueVehicle.getPath().first())
+    }
+    @Test
+    fun testTotalVehiclesArrivedCountedInResult() = viewsTest {
+        // verifies that vehicles reaching their destination are counted in totalVehiclesArrived
+        val levelGraph = Graph()
+        val source = Source(0.0, 0.0, 0, levelGraph, 0.0, 0, mutableListOf(testType("red")), 0.0)
+        val sink = Sink(1.0, 0.0, 0, "red", 0, levelGraph)
+        val level = Level(1, "Test Level", listOf(sink), source)
+
+        val visualGraph = Graph()
+        val startPoint = Point(0.0, 0.0, 0, visualGraph)
+        visualGraph.addPoint(startPoint)
+        visualGraph.addPoint(sink)
+
+        var result: SimpleSimulationResult? = null
+
+        val controller = SimulationController(
+            level = level,
+            simulationLayer = sceneContainer().container(),
+            transform = createGraphScreenTransform(visualGraph, 800, 600),
+            visualGraph = visualGraph,
+            pathPoints = listOf(startPoint, sink),
+            pixelsPerMeter = 4.8,
+            onSimulationFinished = { result = it }
+        )
+
+        controller.startSimulation()
+
+        repeat(1000) {
+            if (result != null) return@repeat
+            delay(10.milliseconds)
+        }
+
+        assertNotNull(result)
+        assertEquals(1, result.arrivedVehiclesCount)
+    }
+
+    @Test
+    fun testSimulationDurationIsPositiveInResult() = viewsTest {
+        // verifies that simulationDurationSeconds is greater than 0 after a completed simulation
+        val levelGraph = Graph()
+        val source = Source(0.0, 0.0, 0, levelGraph, 0.0, 0, mutableListOf(testType("red")), 0.0)
+        val sink = Sink(1.0, 0.0, 0, "red", 0, levelGraph)
+        val level = Level(1, "Test Level", listOf(sink), source)
+
+        val visualGraph = Graph()
+        val startPoint = Point(0.0, 0.0, 0, visualGraph)
+        visualGraph.addPoint(startPoint)
+        visualGraph.addPoint(sink)
+
+        var result: SimpleSimulationResult? = null
+
+        val controller = SimulationController(
+            level = level,
+            simulationLayer = sceneContainer().container(),
+            transform = createGraphScreenTransform(visualGraph, 800, 600),
+            visualGraph = visualGraph,
+            pathPoints = listOf(startPoint, sink),
+            pixelsPerMeter = 4.8,
+            onSimulationFinished = { result = it }
+        )
+
+        controller.startSimulation()
+
+        repeat(1000) {
+            if (result != null) return@repeat
+            delay(10.milliseconds)
+        }
+
+        assertNotNull(result)
+        assertTrue(result.simulationDurationSeconds > 0)
+    }
+    @Test
+    fun testAverageSpeedKmhIsPositiveAndWithinMaxSpeedInResult() = viewsTest {
+        // verifies that averageSpeedKmh is greater than 0 and does not exceed the vehicle's max speed
+        val levelGraph = Graph()
+        val source = Source(0.0, 0.0, 0, levelGraph, 0.0, 0, mutableListOf(testType("red")), 0.0)
+        val sink = Sink(1.0, 0.0, 0, "red", 0, levelGraph)
+        val level = Level(1, "Test Level", listOf(sink), source)
+
+        val visualGraph = Graph()
+        val startPoint = Point(0.0, 0.0, 0, visualGraph)
+        visualGraph.addPoint(startPoint)
+        visualGraph.addPoint(sink)
+
+        var result: SimpleSimulationResult? = null
+
+        val controller = SimulationController(
+            level = level,
+            simulationLayer = sceneContainer().container(),
+            transform = createGraphScreenTransform(visualGraph, 800, 600),
+            visualGraph = visualGraph,
+            pathPoints = listOf(startPoint, sink),
+            pixelsPerMeter = 4.8,
+            onSimulationFinished = { result = it }
+        )
+
+        controller.startSimulation()
+
+        repeat(1000) {
+            if (result != null) return@repeat
+            delay(10.milliseconds)
+        }
+
+        assertNotNull(result)
+        assertTrue(result.averageSpeedKmh > 0.0)
+        assertTrue(result.averageSpeedKmh <= 150.0)
     }
 }
 private fun testType(color: String): VehicleType{

@@ -1,6 +1,5 @@
 package utils
 
-import korlibs.image.color.Colors
 import service.LevelJsonStore
 import org.bytedeco.opencv.opencv_core.Scalar
 
@@ -11,8 +10,31 @@ object Constants {
     const val DEADLOCK_THRESHOLD_SECONDS = 5.0
     const val MIN_PROGRESS_PER_SECOND = 0.5
 
+    // Default VehicleType values
+        // Car
+    const val DEFAULT_CAR_LENGTH = 4.0
+    const val DEFAULT_CAR_MAX_SPEED = 130.0
+    const val DEFAULT_CAR_MAX_ACCELERATION = 15.0
+    const val DEFAULT_CAR_STARTING_SPEED = 70.0
+    const val DEFAULT_CAR_FREQUENCY = 1.0
+
+        // Bike
+    const val DEFAULT_BIKE_LENGTH = 2.0
+    const val DEFAULT_BIKE_MAX_SPEED = 110.0
+    const val DEFAULT_BIKE_MAX_ACCELERATION = 30.0
+    const val DEFAULT_BIKE_STARTING_SPEED = 80.0
+    const val DEFAULT_BIKE_FREQUENCY = 1.0
+
+        // Truck
+    const val DEFAULT_TRUCK_LENGTH = 8.0
+    const val DEFAULT_TRUCK_MAX_SPEED = 80.0
+    const val DEFAULT_TRUCK_MAX_ACCELERATION = 8.0
+    const val DEFAULT_TRUCK_STARTING_SPEED = 50.0
+    const val DEFAULT_TRUCK_FREQUENCY = 1.0
+
+
     // vehicle following distances and tolerances
-    const val MIN_FOLLOWING_DISTANCE_IN_METERS = 2.0
+    const val MIN_FOLLOWING_DISTANCE_IN_METERS = 5.0
     const val POSITION_TOLERANCE_IN_METERS = 0.01
 
     // intersection approach and queuing distances
@@ -20,10 +42,15 @@ object Constants {
     const val INTERSECTION_STOP_DISTANCE_IN_METERS = 7.5
     const val INTERSECTION_EXIT_DISTANCE_IN_METERS = 4.0
     const val INTERSECTION_BRAKING_BUFFER_IN_METERS = 20.0
-    const val INTERSECTION_QUEUE_JOIN_DISTANCE_IN_METERS = 5.0
 
     // debug option
     const val DEBUG_SIMULATION = false
+
+    // simulation timing
+    const val MIN_SIMULATION_SPEED = 1
+    const val MAX_SIMULATION_SPEED = 10
+    var SIMULATION_SPEED = MIN_SIMULATION_SPEED
+    const val SIMULATION_STEP_SECONDS = 1.0 / 60.0
 
     // braking deceleration and physics
     const val GRAVITY = 9.81
@@ -53,11 +80,37 @@ object Constants {
     const val ROAD_DETECTION_TABLE_WIDTH_CM = 90.0
     const val ROAD_DETECTION_TABLE_HEIGHT_CM = 50.0
 
+    // ChArUco table calibration. The square grid aspect ratio matches the physical table size.
+    const val CHARUCO_SQUARES_X = 9
+    const val CHARUCO_SQUARES_Y = 5
+    const val CHARUCO_SQUARE_LENGTH_CM = 10.0
+    const val CHARUCO_MARKER_LENGTH_CM = 7.0
+    const val CHARUCO_RECTIFIED_WIDTH_PX = 900
+    const val CHARUCO_RECTIFIED_HEIGHT_PX = 500
+    const val CHARUCO_PROJECTION_WIDTH = UI.WINDOW_WIDTH
+    const val CHARUCO_PROJECTION_HEIGHT = UI.WINDOW_HEIGHT
+    const val CHARUCO_PROJECTION_MARGIN = 40
+    const val CHARUCO_BOARD_IMAGE_WIDTH = 1800
+    const val CHARUCO_BOARD_IMAGE_HEIGHT = 1000
+    const val CHARUCO_BOARD_IMAGE_MARGIN = 40
+    const val CHARUCO_BOARD_IMAGE_BORDER_BITS = 1
+
+    // Projection control with a printed ArUco marker on the table.
+    // -1 accepts any marker from DICT_4X4_50; set a concrete id to restrict input to one marker.
+    const val PROJECTION_CONTROL_MARKER_ID = -1
+    const val PROJECTION_CONTROL_DETECTION_INTERVAL_SECONDS = 0.15
+    const val PROJECTION_CONTROL_MARKER_STALE_SECONDS = 0.5
+    const val PROJECTION_CONTROL_HOLD_SECONDS = 1.0
+    const val PROJECTION_CONTROL_AFTER_PRESS_COOLDOWN_SECONDS = 5.0
+    const val PROJECTION_BUTTON_HIT_BUFFER_PX = 24.0
+
     // table extraction thresholds; ratios are relative to the source image size
     const val ROAD_DETECTION_MIN_TABLE_PART_AREA_RATIO = 0.01
     const val ROAD_DETECTION_TABLE_PADDING_RATIO = 0.01
     const val ROAD_DETECTION_TABLE_BLUR_KERNEL_SIZE = 5
     const val ROAD_DETECTION_TABLE_THRESHOLD = 170.0
+    const val ROAD_DETECTION_TABLE_THRESHOLD_DARK = 100.0
+    const val ROAD_DETECTION_DARK_IMAGE_BRIGHTNESS_LIMIT = 140.0
     const val ROAD_DETECTION_BINARY_MAX_VALUE = 255.0
     const val ROAD_DETECTION_TABLE_CLOSE_KERNEL_SIZE = 3
 
@@ -89,9 +142,20 @@ object Constants {
     const val ROAD_DETECTION_GRAPH_POINT_MERGE_TOLERANCE_CM = 1.0
 
     // gap bridging between broken same-level road segments
-    const val ROAD_DETECTION_MAX_GAP_DISTANCE_CM = 3.0
+    const val ROAD_DETECTION_MAX_GAP_DISTANCE_CM = 1.5
     const val ROAD_DETECTION_MAX_FORWARD_ANGLE_DEGREES = 60.0
     const val ROAD_DETECTION_MAX_DIRECTION_MISMATCH_DEGREES = 45.0
+    const val ROAD_DETECTION_MAX_OCCLUDED_GAP_DISTANCE_CM = 24.0
+    const val ROAD_DETECTION_MAX_OCCLUDED_GAP_FORWARD_ANGLE_DEGREES = 25.0
+    const val ROAD_DETECTION_MAX_OCCLUDED_GAP_DIRECTION_MISMATCH_DEGREES = 30.0
+    const val ROAD_DETECTION_MAX_OCCLUDED_GAP_LATERAL_OFFSET_CM = 2.0
+    const val ROAD_DETECTION_SHORT_OCCLUDED_GAP_DISTANCE_CM = 4.5
+    const val ROAD_DETECTION_SHORT_OCCLUDED_GAP_FORWARD_ANGLE_DEGREES = 35.0
+    const val ROAD_DETECTION_SHORT_OCCLUDED_GAP_DIRECTION_MISMATCH_DEGREES = 60.0
+    const val ROAD_DETECTION_SHORT_OCCLUDED_GAP_LATERAL_OFFSET_CM = 3.0
+    const val ROAD_DETECTION_OCCLUDING_SEGMENT_DISTANCE_CM = 3.0
+    const val ROAD_DETECTION_ENDPOINT_DIRECTION_SAMPLE_DISTANCE_CM = 4.0
+    const val ROAD_DETECTION_DEBUG_OCCLUDED_BRIDGES = false
 
     // transition bridging between neighboring elevation levels
     const val ROAD_DETECTION_MAX_ELEVATION_TRANSITION_DISTANCE_CM = 3.0
@@ -107,14 +171,7 @@ object Constants {
     const val ROAD_RENDERER_NEAREST_ROAD_SEARCH_RADIUS = 30.0
     const val ROAD_RENDERER_ENDPOINT_TRIM = 4.0
     const val ROAD_RENDERER_GRAPH_PADDING = 10.0
-
-    // road colors for normal and colorblind display modes
-    val ROAD_RENDERER_LEVEL_ZERO_ROAD_COLOR = Colors.BLACK
-    val ROAD_RENDERER_LEVEL_ONE_ROAD_COLOR = Colors["#2e6b4f"]
-    val ROAD_RENDERER_LEVEL_TWO_ROAD_COLOR = Colors["#2e5f8f"]
-    val ROAD_RENDERER_COLORBLIND_LEVEL_ZERO_ROAD_COLOR = Colors["#202020"]
-    val ROAD_RENDERER_COLORBLIND_LEVEL_ONE_ROAD_COLOR = Colors["#666666"]
-    val ROAD_RENDERER_COLORBLIND_LEVEL_TWO_ROAD_COLOR = Colors["#b0b0b0"]
+    const val ROAD_RENDERER_ENDPOINT_EXTENSION_MAX_DISTANCE_PX = 45.0
 
     // RoadView layout and simulation constants
     const val ROAD_VIEW_EDGE_DISTANCE = 30.0
@@ -123,21 +180,47 @@ object Constants {
     const val ROAD_VIEW_SETTINGS_ICON_INSET = 30
     const val ROAD_VIEW_ENDPOINT_ALIGNMENT_SCREEN_DISTANCE = 20.0
     const val ROAD_VIEW_ENDPOINT_ALIGNMENT_MAX_ANGLE_DEGREES = 45.0
-    const val ROAD_VIEW_SIMULATION_PIXELS_PER_METER = 4.8
+    const val ROAD_VIEW_SIMULATION_PIXELS_PER_METER = 6.79
+    const val SIMULATION_GRAPH_UNITS_PER_METER = 0.4
+
+    // SourceConfig layout constants
+    const val SOURCE_UI_WINDOW_WIDTH = 700.0
+    const val SOURCE_UI_WINDOW_HEIGHT = 180.0
+    const val SOURCE_UI_WINDOW_MIN_DIST = 35.0
+    const val SOURCE_UI_TEXT_SIZE = 25.0
+    const val SOURCE_UI_COLOR_BUTTON_OUTER_RADIUS = 15.0
+    const val SOURCE_UI_COLOR_BUTTON_INNER_RADIUS = 13.0
+    const val SOURCE_UI_COLOR_BUTTON_DISTANCE = SOURCE_UI_COLOR_BUTTON_OUTER_RADIUS * 2 + 20
+    const val SOURCE_UI_COLOR_BUTTON_PADDING = SOURCE_UI_COLOR_BUTTON_DISTANCE / 4
+    const val SOURCE_UI_VERTICAL_BAR_X = 210.0
+    const val SOURCE_UI_VERTICAL_BAR_PADDING = 10.0
+    const val SOURCE_UI_VERTICAL_BAR_WIDTH = 3.0
+    const val SOURCE_UI_COUNTER_X = 80.0
+    const val SOURCE_UI_BUTTON_DIST_X = 50.0
+    const val SOURCE_UI_VEHICLE_BUTTON_MINUS_X = 115.0
+    const val SOURCE_UI_VEHICLE_BUTTON_PLUS_X = SOURCE_UI_VEHICLE_BUTTON_MINUS_X + SOURCE_UI_BUTTON_DIST_X
+    const val SOURCE_UI_PARAMETER_START_X = SOURCE_UI_VERTICAL_BAR_X + 20.0
+    const val SOURCE_UI_PARAMETER_Y_PADDING = 34.0
+    const val SOURCE_UI_PARAMETER_BUTTON_Y_PADDING = 18.0
+    const val SOURCE_UI_PARAMETER_Y_DIST = 40.0
+    const val SOURCE_UI_PARAMETER_TEXT_LENGTH = 380.0
 
     // Settings layout constants
+    const val SETTINGS_BOX_WIDTH = 700.0
+    const val SETTINGS_BOX_HEIGHT = 400.0
     const val SETTINGS_PADDING_X = 50.0
-    const val SETTINGS_PADDING_Y = 30.0
+    const val SETTINGS_PADDING_Y = 42.0
     const val SETTINGS_TEXT_SIZE = 26.0
     const val SETTINGS_LINE_HEIGHT = 4.0
-    const val SETTINGS_COLORBLIND_BUTTON_WIDTH = UI.BUTTON_WIDTH / 1.5
-    const val SETTINGS_WEATHER_BUTTON_WIDTH = UI.BUTTON_WIDTH / 3
-    const val SETTINGS_BUTTON_DIST = 15.0
+    const val SETTINGS_BUTTON_WIDTH = UI.BUTTON_WIDTH / 2
+    const val SETTINGS_BUTTON_DIST_X = 15.0
+    const val SETTINGS_BUTTON_DIST_Y = 2 * SETTINGS_PADDING_Y + UI.BUTTON_HEIGHT
+    const val SETTINGS_MENU_BUTTON_WIDTH = 200.0
 
     // Friction coefficient named mu to stay consistent with mechanics
     const val WEATHER_SUN = 1.0
     const val WEATHER_RAIN = 0.5
     const val WEATHER_SNOW = 0.2
     var mu = WEATHER_SUN
-
+    var detectionInterval = 5
 }

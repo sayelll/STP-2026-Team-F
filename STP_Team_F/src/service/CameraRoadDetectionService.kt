@@ -35,6 +35,23 @@ class CameraRoadDetectionService(
         return graph
     }
 
+    fun createCalibrationFromCameraSnapshot(): CharucoCalibrationResult {
+        val totalStart = System.nanoTime()
+        debugLog { "[CameraDetection] start ChArUco calibration cameraIndex=$cameraIndex" }
+
+        val frame = captureFrame()
+        val result = CharucoCalibrationService.calibrateFromCameraImage(frame)
+        debugLog {
+            "[CameraDetection] ChArUco calibration success=${result.success} " +
+                "corners=${result.detectedCorners} missing=${result.missingCornerIds} " +
+                "took ${formatDurationSince(totalStart)}"
+        }
+        return result
+    }
+
+    fun captureCameraFrame(): Mat = captureFrame()
+
+    @Synchronized
     private fun captureFrame(): Mat {
         val capture = openCapture()
 
@@ -138,6 +155,7 @@ class CameraRoadDetectionService(
         return indices
     }
 
+    @Synchronized
     fun close() {
         val activeCapture = capture ?: return
         val releaseStart = System.nanoTime()

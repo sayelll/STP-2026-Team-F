@@ -95,6 +95,63 @@ class VehicleSimulationTest {
     }
 
     @Test
+    fun vehicleStartsWithConfiguredInitialSpeed() {
+        val graph = Graph()
+        val start = Point(0.0, 0.0, 0, graph)
+        val level = testLevel(graph)
+        val type = VehicleType(
+            name = "Car",
+            length = 4.0,
+            color = "blue",
+            maxSpeed = 100.0,
+            maxAcceleration = 10.0,
+            startSpeed = 36.0,
+            timeDiff = 1.0
+        )
+
+        val vehicle = Vehicle(
+            type = type,
+            currentPoint = start,
+            color = "blue",
+            id = 4,
+            roadNetwork = level.getRoadNetwork(),
+            initialSpeed = type.getStartSpeed() / 3.6
+        )
+
+        assertEquals(10.0, vehicle.getCurrentSpeed(), 0.001)
+    }
+
+    @Test
+    fun spawnSpeedUsesConfiguredStartSpeedWhenItIsWithinTheLimit() {
+        val type = VehicleType(
+            name = "Car",
+            length = 4.0,
+            color = "blue",
+            maxSpeed = 100.0,
+            maxAcceleration = 10.0,
+            startSpeed = 70.0,
+            timeDiff = 1.0
+        )
+
+        assertEquals(70.0, type.getSpawnSpeed(), 0.0001)
+    }
+
+    @Test
+    fun spawnSpeedIsCappedAtMaxSpeed() {
+        val type = VehicleType(
+            name = "Car",
+            length = 4.0,
+            color = "red",
+            maxSpeed = 50.0,
+            maxAcceleration = 10.0,
+            startSpeed = 70.0,
+            timeDiff = 1.0
+        )
+
+        assertEquals(50.0, type.getSpawnSpeed(), 0.0001)
+    }
+
+    @Test
     fun vehicleMaxSpeedTest() {
         val graph = Graph()
         val start = Point(0.0, 0.0, 0, graph)
@@ -106,7 +163,7 @@ class VehicleSimulationTest {
 
         repeat(10) { vehicle.update(1.0) }
 
-        val maxSpeedMs = 100.0 / 3.6
+        val maxSpeedMs = 90.0 / 3.6
         assertEquals(maxSpeedMs, vehicle.getCurrentSpeed(), 0.001)
     }
 
@@ -175,8 +232,8 @@ private fun testType(color: String): VehicleType {
         "Car",
         4.0,
         color,
-        100.0,
-        10.0,
+        90.0,
+        36.0,
         30.0,
         1.0
     )

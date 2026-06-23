@@ -2,6 +2,7 @@ package utils
 
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
+import kotlin.String
 
 enum class AppLanguage {
     GERMAN,
@@ -12,9 +13,8 @@ object Strings {
     var currentLanguage: AppLanguage = AppLanguage.GERMAN
 
     private data class Bundle(
+        // Settings
         val colorBlindMode: String,
-        val colorBlindEnable: String,
-        val colorBlindDisable: String,
         val weather: String,
         val weatherSun: String,
         val weatherRain: String,
@@ -22,6 +22,18 @@ object Strings {
         val language: String,
         val languageGerman: String,
         val languageEnglish: String,
+        val simulationSpeed: String,
+        val darkMode: String,
+        val cameraDetectionSpeed: String,
+        val charucoCalibration: String,
+        val openCharucoCalibration: String,
+        val runCharucoCalibration: String,
+        val charucoCalibrationReady: String,
+        val charucoCalibrationFailed: String,
+        val enable: String,
+        val disable: String,
+
+        // Navigation
         val backToLevel: String,
         val backToSavedLevels: String,
         val backToOverview: String,
@@ -29,15 +41,23 @@ object Strings {
         val previousPage: String,
         val nextPage: String,
         val savedLevels: String,
+
+        // LevelSaved
         val unknownSavedDate: String,
         val savedLevelNotificationRow1: String,
         val savedLevelNotificationRow2: String,
         val savedLevelNotificationRow3: String,
         val levelPrefix: String,
+
+        // Results
         val simulationSuccessful: String,
         val simulationFailed: String,
         val vehiclesSpawned: String,
         val totalVehicles: String,
+        val arrivedVehicles: String,
+        val averageSpeed: String,
+        val simulationDuration: String,
+        val seconds: String,
         val congestion: String,
         val deadlock: String,
         val yes: String,
@@ -46,10 +66,11 @@ object Strings {
         val sourceBlocked: String,
         val deadlockExplanation: String,
         val unknownError: String,
+
+        // RoadView
         val startSimulation: String,
         val startStaticDetection: String,
         val startCameraDetection: String,
-        val cameraDetectionFailed: String,
         val roadDetectionRunning: String,
         val noRoadNetworkLoaded: String,
         val sourceSinkMismatch: String,
@@ -61,19 +82,22 @@ object Strings {
         val roadViewOpenRoad: String,
         val roadViewInvalidSourcePosition: String,
         val roadViewInvalidSinkPosition: String,
+
+        // SourceConfig
         val sourceConfigAcceleration: String,
         val sourceConfigMaxSpeed: String,
         val sourceConfigStartSpeed: String,
         val sourceConfigSpawnInterval: String,
         val sourceConfigSecondsUnit: String,
+
+        // SaveFormat
         val savedAtPattern: String,
         val levelDescriptions: Map<Int, String>,
     )
 
     private val german = Bundle(
+        // Settings
         colorBlindMode = "Farbenblind Modus",
-        colorBlindEnable = "Anschalten",
-        colorBlindDisable = "Ausschalten",
         weather = "Wetterlage",
         weatherSun = "Sonne",
         weatherRain = "Regen",
@@ -81,22 +105,42 @@ object Strings {
         language = "Sprache",
         languageGerman = "Deutsch",
         languageEnglish = "Englisch",
+        simulationSpeed = "Simulationsgeschwindigkeit",
+        darkMode = "Dunkler Modus",
+        cameraDetectionSpeed = "Kamera Erfassung",
+        charucoCalibration = "ChArUco Kalibrierung",
+        openCharucoCalibration = "Kalibrieren",
+        runCharucoCalibration = "Rahmen erfassen",
+        charucoCalibrationReady = "Kalibrierung gespeichert",
+        charucoCalibrationFailed = "Kalibrierung fehlgeschlagen",
+        enable = "Anschalten",
+        disable = "Ausschalten",
+
+        // Navigation
         backToLevel = "Zurück zum Level",
-        backToSavedLevels = "Zu den gespeicherten Leveln",
+        backToSavedLevels = "Gespeicherte Level",
         backToOverview = "Zur Übersicht",
         backToSimulation = "Zurück zur Simulation",
         previousPage = "Vorherige Seite",
         nextPage = "Nächste Seite",
         savedLevels = "Gespeicherte Level",
+
+        // LevelSaved
         unknownSavedDate = "Unbekanntes Speicherdatum",
         savedLevelNotificationRow1 = "Der Spielzustand wurde erfolgreich gespeichert.",
         savedLevelNotificationRow2 = "Du kannst jederzeit unter 'Gespeicherte Level' den Spielstand wiederherstellen",
         savedLevelNotificationRow3 = "und das Level zu Ende bringen.",
         levelPrefix = "Level ",
+
+        // Results
         simulationSuccessful = "Simulation Erfolgreich!",
         simulationFailed = "Simulation Fehlgeschlagen :(",
         vehiclesSpawned = "Erzeugte Fahrzeuge:",
         totalVehicles = "Fahrzeuge gesamt:",
+        arrivedVehicles = "Angekommene Fahrzeuge:",
+        averageSpeed = "Ø Geschwindigkeit:",
+        simulationDuration = "Simulationsdauer:",
+        seconds = "Sekunden",
         congestion = "Verstopfung:",
         deadlock = "Verklemmung:",
         yes = "Ja",
@@ -105,12 +149,13 @@ object Strings {
         sourceBlocked = "Quelle blockiert",
         deadlockExplanation = "Verkehr blockiert (Verklemmung). Der Verkehr war zu lange im Stillstand.",
         unknownError = "Unbekannter Fehler",
+
+        // RoadView
         startSimulation = "Starte Simulation",
         startStaticDetection = "Statische Erkennung",
-        startCameraDetection = "Kamera-Erkennung",
-        cameraDetectionFailed = "Kamera-Erkennung fehlgeschlagen",
-        roadDetectionRunning = "Bilderkennung laeuft bereits. Klick blockiert.",
-        noRoadNetworkLoaded = "Kein Strassennetz geladen. Bitte zuerst eine Erkennung starten.",
+        startCameraDetection = "Kamera Erfassung",
+        roadDetectionRunning = "Erkennung läuft",
+        noRoadNetworkLoaded = "Kein Graph geladen",
         sourceSinkMismatch = "Quelle oder Senke passt\nnicht zur Straße",
         unreachableEndpoints = "Manche Autos können ihre\nEndpunkte nicht erreichen",
         save = "Speichern",
@@ -120,14 +165,18 @@ object Strings {
         roadViewOpenRoad = "Straße ist offen",
         roadViewInvalidSourcePosition = "Quelle ist falsch positioniert",
         roadViewInvalidSinkPosition = "Senke ist falsch positioniert",
+
+        // SourceConfig
         sourceConfigAcceleration = "Beschleunigung",
         sourceConfigMaxSpeed = "Höchstgeschwindigkeit",
         sourceConfigStartSpeed = "Startgeschwindigkeit",
         sourceConfigSpawnInterval = "Zeitlicher Abstand",
         sourceConfigSecondsUnit = "sek.",
+
+        // SaveFormat
         savedAtPattern = "dd.MM.yyyy 'um' HH:mm 'Uhr'",
         levelDescriptions = mapOf(
-            0 to "Let's get started! Hier lernst du das Spiel kennen und machst dich mit den Funktionen vertraut.",
+            0 to "Hier lernst du das Spiel kennen und machst dich mit den Funktionen vertraut.",
             1 to "Hier geht's richtig los! Mehr Autos, mehr Arbeit für dich!",
             2 to "Hier gibt es mehr Quellen, die gleichzeitig Autos produzieren.",
             3 to "Eine Quelle, zwei Senken, vier Farben",
@@ -141,9 +190,8 @@ object Strings {
     )
 
     private val english = Bundle(
+        // Settings
         colorBlindMode = "Colorblind mode",
-        colorBlindEnable = "Enable",
-        colorBlindDisable = "Disable",
         weather = "Weather",
         weatherSun = "Sun",
         weatherRain = "Rain",
@@ -151,6 +199,18 @@ object Strings {
         language = "Language",
         languageGerman = "German",
         languageEnglish = "English",
+        simulationSpeed = "Simulation speed",
+        darkMode = "Dark Mode",
+        cameraDetectionSpeed = "Camera-Detection",
+        charucoCalibration = "ChArUco calibration",
+        openCharucoCalibration = "Calibrate",
+        runCharucoCalibration = "Capture frame",
+        charucoCalibrationReady = "Calibration saved",
+        charucoCalibrationFailed = "Calibration failed",
+        enable = "Enable",
+        disable = "Disable",
+
+        // Navigation
         backToLevel = "Back to Level",
         backToSavedLevels = "To Saved Levels",
         backToOverview = "Back to Overview",
@@ -158,15 +218,23 @@ object Strings {
         previousPage = "Previous Page",
         nextPage = "Next Page",
         savedLevels = "Saved Levels",
+
+        // LevelSaved
         unknownSavedDate = "Unknown save date",
         savedLevelNotificationRow1 = "The game state was saved successfully.",
         savedLevelNotificationRow2 = "You can restore the save anytime under 'Saved Levels'",
         savedLevelNotificationRow3 = "and finish the level.",
         levelPrefix = "Level ",
+
+        // Results
         simulationSuccessful = "Simulation Successful!",
         simulationFailed = "Simulation Failed :(",
         vehiclesSpawned = "Vehicles spawned:",
         totalVehicles = "Total vehicles:",
+        arrivedVehicles = "Arrived vehicles:",
+        averageSpeed = "Avg. speed:",
+        simulationDuration = "Simulation duration:",
+        seconds = "seconds",
         congestion = "Congestion:",
         deadlock = "Deadlock:",
         yes = "Yes",
@@ -175,10 +243,11 @@ object Strings {
         sourceBlocked = "Source blocked",
         deadlockExplanation = "Traffic blocked (deadlock). Traffic was stopped for too long.",
         unknownError = "Unknown error",
+
+        // RoadView
         startSimulation = "Start Simulation",
         startStaticDetection = "Static Detection",
         startCameraDetection = "Camera Detection",
-        cameraDetectionFailed = "Camera detection failed",
         roadDetectionRunning = "Road detection is already running. Click blocked.",
         noRoadNetworkLoaded = "No road network loaded. Please run detection first.",
         sourceSinkMismatch = "Source or sink does not match\nthe road",
@@ -190,14 +259,18 @@ object Strings {
         roadViewOpenRoad = "Road is open",
         roadViewInvalidSourcePosition = "Source is positioned incorrectly",
         roadViewInvalidSinkPosition = "Sink is positioned incorrectly",
+
+        // SourceConfig
         sourceConfigAcceleration = "Acceleration",
         sourceConfigMaxSpeed = "Maximum speed",
         sourceConfigStartSpeed = "Starting speed",
         sourceConfigSpawnInterval = "Spawn interval",
         sourceConfigSecondsUnit = "sec.",
+
+        // SaveFormat
         savedAtPattern = "MM/dd/yyyy 'at' HH:mm",
         levelDescriptions = mapOf(
-            0 to "Let's get started! Here you learn the game and get familiar with its features.",
+            0 to "Here you learn the game and get familiar with its features.",
             1 to "This is where it really starts! More cars, more work for you!",
             2 to "Here there are more sources that produce cars at the same time.",
             3 to "One source, two sinks, four colors",
@@ -222,9 +295,8 @@ object Strings {
             AppLanguage.ENGLISH -> english
         }
 
+    // Settings
     val colorBlindMode: String get() = current.colorBlindMode
-    val colorBlindEnable: String get() = current.colorBlindEnable
-    val colorBlindDisable: String get() = current.colorBlindDisable
     val weather: String get() = current.weather
     val weatherSun: String get() = current.weatherSun
     val weatherRain: String get() = current.weatherRain
@@ -232,6 +304,18 @@ object Strings {
     val language: String get() = current.language
     val languageGerman: String get() = current.languageGerman
     val languageEnglish: String get() = current.languageEnglish
+    val simulationSpeed: String get() = current.simulationSpeed
+    val darkMode: String get() = current.darkMode
+    val cameraDetectionSpeed: String get() = current.cameraDetectionSpeed
+    val charucoCalibration: String get() = current.charucoCalibration
+    val openCharucoCalibration: String get() = current.openCharucoCalibration
+    val runCharucoCalibration: String get() = current.runCharucoCalibration
+    val charucoCalibrationReady: String get() = current.charucoCalibrationReady
+    val charucoCalibrationFailed: String get() = current.charucoCalibrationFailed
+    val enable: String get() = current.enable
+    val disable: String get() = current.disable
+
+    // Navigation
     val backToLevel: String get() = current.backToLevel
     val backToSavedLevels: String get() = current.backToSavedLevels
     val backToOverview: String get() = current.backToOverview
@@ -239,14 +323,22 @@ object Strings {
     val previousPage: String get() = current.previousPage
     val nextPage: String get() = current.nextPage
     val savedLevels: String get() = current.savedLevels
+
+    // LevelSaved
     val unknownSavedDate: String get() = current.unknownSavedDate
     val savedLevelNotificationRow1: String get() = current.savedLevelNotificationRow1
     val savedLevelNotificationRow2: String get() = current.savedLevelNotificationRow2
     val savedLevelNotificationRow3: String get() = current.savedLevelNotificationRow3
+
+    // Results
     val simulationSuccessful: String get() = current.simulationSuccessful
     val simulationFailed: String get() = current.simulationFailed
     val vehiclesSpawned: String get() = current.vehiclesSpawned
     val totalVehicles: String get() = current.totalVehicles
+    val arrivedVehicles: String get() = current.arrivedVehicles
+    val averageSpeed: String get() = current.averageSpeed
+    val simulationDuration: String get() = current.simulationDuration
+    val seconds: String get() = current.seconds
     val congestion: String get() = current.congestion
     val deadlock: String get() = current.deadlock
     val yes: String get() = current.yes
@@ -255,10 +347,11 @@ object Strings {
     val sourceBlocked: String get() = current.sourceBlocked
     val deadlockExplanation: String get() = current.deadlockExplanation
     val unknownError: String get() = current.unknownError
+
+    // RoadView
     val startSimulation: String get() = current.startSimulation
     val startStaticDetection: String get() = current.startStaticDetection
     val startCameraDetection: String get() = current.startCameraDetection
-    val cameraDetectionFailed: String get() = current.cameraDetectionFailed
     val roadDetectionRunning: String get() = current.roadDetectionRunning
     val noRoadNetworkLoaded: String get() = current.noRoadNetworkLoaded
     val unreachableEndpoints: String get() = current.unreachableEndpoints
@@ -269,6 +362,8 @@ object Strings {
     val roadViewOpenRoad: String get() = current.roadViewOpenRoad
     val roadViewInvalidSourcePosition: String get() = current.roadViewInvalidSourcePosition
     val roadViewInvalidSinkPosition: String get() = current.roadViewInvalidSinkPosition
+
+    // SourceConfig
     val sourceConfigAcceleration: String get() = current.sourceConfigAcceleration
     val sourceConfigMaxSpeed: String get() = current.sourceConfigMaxSpeed
     val sourceConfigStartSpeed: String get() = current.sourceConfigStartSpeed
