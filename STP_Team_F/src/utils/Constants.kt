@@ -104,6 +104,13 @@ object Constants {
     const val PROJECTION_CONTROL_AFTER_PRESS_COOLDOWN_SECONDS = 5.0
     const val PROJECTION_BUTTON_HIT_BUFFER_PX = 24.0
 
+    // table extraction thresholds; ratios are relative to the source image size
+    const val ROAD_DETECTION_MIN_TABLE_PART_AREA_RATIO = 0.01
+    const val ROAD_DETECTION_TABLE_PADDING_RATIO = 0.01
+    const val ROAD_DETECTION_TABLE_BLUR_KERNEL_SIZE = 5
+    const val ROAD_DETECTION_TABLE_THRESHOLD = 170.0
+    const val ROAD_DETECTION_TABLE_THRESHOLD_DARK = 100.0
+    const val ROAD_DETECTION_DARK_IMAGE_BRIGHTNESS_LIMIT = 140.0
     const val ROAD_DETECTION_BINARY_MAX_VALUE = 255.0
     const val ROAD_DETECTION_TABLE_CLOSE_KERNEL_SIZE = 3
 
