@@ -44,6 +44,8 @@ object Colorization {
         val text: RGBA,
         val buttonBackground: RGBA,
         val buttonText: RGBA,
+        val buttonSquareOuter: RGBA,
+        val buttonSquareInner: RGBA,
         val roadLevel0: RGBA,
         val roadLevel1: RGBA,
         val roadLevel2: RGBA,
@@ -67,6 +69,8 @@ object Colorization {
         text = Colors.BLACK,
         buttonBackground = Colors.BLACK,
         buttonText = Colors.WHITE,
+        buttonSquareOuter = Colors.RED,
+        buttonSquareInner = Colors.BLACK,
         roadLevel0 = Colors.BLACK,
         roadLevel1 = Colors["#2e6b4f"],
         roadLevel2 = Colors["#2e5f8f"],
@@ -90,6 +94,8 @@ object Colorization {
         text = Colors.WHITE,
         buttonBackground = Colors.WHITE,
         buttonText = Colors.WHITE,
+        buttonSquareOuter = Colors.RED,
+        buttonSquareInner = Colors.BLACK,
         roadLevel0 = Colors.WHITE,
         roadLevel1 = Colors["#2e6b4f"],
         roadLevel2 = Colors["#2e5f8f"],
@@ -118,6 +124,8 @@ object Colorization {
     val text: RGBA get() = current.text
     val buttonBackground: RGBA get() = current.buttonBackground
     val buttonText: RGBA get() = current.buttonText
+    val buttonSquareOuter: RGBA get() = current.buttonSquareOuter
+    val buttonSquareInner: RGBA get() = current.buttonSquareInner
     val roadLevel0: RGBA get() = current.roadLevel0
     val roadLevel1: RGBA get() = current.roadLevel1
     val roadLevel2: RGBA get() = current.roadLevel2

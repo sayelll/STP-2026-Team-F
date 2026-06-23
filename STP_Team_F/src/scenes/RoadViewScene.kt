@@ -555,12 +555,22 @@ class RoadViewScene(
                 interactable = false
             )
 
+            // Interact Square
             uiContainer {
-                x = extenderWidth / 2 - UI.BUTTON_HEIGHT / 2 + 3
+                val squareLen = UI.BUTTON_HEIGHT - SQUARE_OFFSET
+                x = extenderWidth / 2 - squareLen / 2
                 y = SQUARE_OFFSET / 2.0
 
-                roundRect(Size(UI.BUTTON_HEIGHT - SQUARE_OFFSET, UI.BUTTON_HEIGHT - SQUARE_OFFSET), RectCorners(8), Colors.RED)
-                roundRect(Size(UI.BUTTON_HEIGHT - SQUARE_OFFSET - DARK_MODE_BUTTON_BORDER, UI.BUTTON_HEIGHT - SQUARE_OFFSET - DARK_MODE_BUTTON_BORDER), RectCorners(6), Colors.BLACK) {
+                roundRect(
+                    Size(squareLen, squareLen),
+                    RectCorners(8),
+                    Colorization.buttonSquareOuter
+                )
+                roundRect(
+                    Size(squareLen - DARK_MODE_BUTTON_BORDER, squareLen - DARK_MODE_BUTTON_BORDER),
+                    RectCorners(6),
+                    Colorization.buttonSquareInner)
+                {
                     x = DARK_MODE_BUTTON_BORDER / 2.0
                     y = DARK_MODE_BUTTON_BORDER / 2.0
                 }

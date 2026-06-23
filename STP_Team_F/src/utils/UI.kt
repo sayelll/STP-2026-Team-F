@@ -1,6 +1,5 @@
 package utils
 
-import korlibs.image.color.Colors
 import korlibs.image.color.RGBA
 import korlibs.image.text.TextAlignment
 import korlibs.korge.view.Text
@@ -34,7 +33,7 @@ object UI {
     const val BUTTON_HEIGHT = 50.0                                  // Height of all buttons
     const val BUTTON_WIDTH = 240.0                                  // Width of the standard buttons
     const val DARK_MODE_BUTTON_BORDER = 4
-    const val SQUARE_OFFSET = 6.0
+    const val SQUARE_OFFSET = 8.0
     val DEFAULT_BUTTON_SIZE = Size(BUTTON_WIDTH, BUTTON_HEIGHT)     // Size of the default buttons used in all scenes
     const val BUTTON_TEXT_SIZE = 18
     const val BUTTON_ALPHA = 0.4
@@ -80,12 +79,21 @@ fun Container.renderButton(
         }
 
         if(interactable){
+            // Interact square
             uiContainer {
-                x = width - (height + SQUARE_OFFSET * 2)
+                x = width - (height + SQUARE_OFFSET)
                 y = SQUARE_OFFSET / 2.0
 
-                roundRect(Size(height - SQUARE_OFFSET, height - SQUARE_OFFSET), RectCorners(8), Colors.RED)
-                roundRect(Size(height - SQUARE_OFFSET - DARK_MODE_BUTTON_BORDER, height - SQUARE_OFFSET - DARK_MODE_BUTTON_BORDER), RectCorners(6), Colors.BLACK) {
+                roundRect(
+                    Size(height - SQUARE_OFFSET, height - SQUARE_OFFSET),
+                    RectCorners(8),
+                    Colorization.buttonSquareOuter
+                )
+                roundRect(
+                    Size(height - SQUARE_OFFSET - DARK_MODE_BUTTON_BORDER, height - SQUARE_OFFSET - DARK_MODE_BUTTON_BORDER),
+                    RectCorners(6),
+                    Colorization.buttonSquareInner)
+                {
                     x = DARK_MODE_BUTTON_BORDER / 2.0
                     y = DARK_MODE_BUTTON_BORDER / 2.0
                 }
