@@ -59,8 +59,17 @@ fun Container.renderButton(
             alpha = alphaVal
         }
 
-        localizedText(textProvider, UI.BUTTON_TEXT_SIZE, Colorization.buttonText, alignment = TextAlignment.MIDDLE_CENTER) {
-            x = width / 2.0
+        if(Colorization.currentColorMode == ColorMode.DARK){
+            val borderThickness = 4
+            roundRect(Size(width - borderThickness, height - borderThickness), RectCorners(13), Colorization.menuButton) {
+                x = borderThickness / 2.0
+                y = borderThickness / 2.0
+                alpha = alphaVal
+            }
+        }
+
+        localizedText(textProvider, UI.BUTTON_TEXT_SIZE, Colorization.buttonText, alignment = TextAlignment.MIDDLE_LEFT) {
+            x = 12.0
             y = height / 2.0 + 2
         }
     }

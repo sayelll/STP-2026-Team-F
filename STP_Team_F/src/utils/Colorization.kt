@@ -89,7 +89,7 @@ object Colorization {
         menuButton = Colors.BLACK,
         text = Colors.WHITE,
         buttonBackground = Colors.WHITE,
-        buttonText = Colors.BLACK,
+        buttonText = Colors.WHITE,
         roadLevel0 = Colors.WHITE,
         roadLevel1 = Colors["#2e6b4f"],
         roadLevel2 = Colors["#2e5f8f"],
