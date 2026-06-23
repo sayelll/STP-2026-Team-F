@@ -250,6 +250,7 @@ class RoadViewScene(
                         this.alpha = 0.0
                     }
                 }.clicked {
+                    this.parent?.visible = false
                     if (simulationRunning) {
                         println(Strings.simulationAlreadyRunning)
                         return@clicked
