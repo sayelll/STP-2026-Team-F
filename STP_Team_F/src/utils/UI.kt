@@ -112,7 +112,7 @@ fun Container.renderCircleButton(
             alpha = Colorization.popUpButtonAlpha
         }
 
-        text(text, SOURCE_UI_TEXT_SIZE, Colorization.buttonText, alignment = TextAlignment.MIDDLE_CENTER) {
+        text(text, SOURCE_UI_TEXT_SIZE, Colorization.configButtonText, alignment = TextAlignment.MIDDLE_CENTER) {
             x = radius + 1.0
             y = radius + 3.0
         }

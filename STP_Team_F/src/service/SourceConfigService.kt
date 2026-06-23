@@ -9,6 +9,7 @@ import korlibs.korge.ui.uiButton
 import korlibs.korge.ui.uiContainer
 import korlibs.korge.view.*
 import korlibs.math.geom.RectCorners
+import korlibs.math.geom.Size
 import korlibs.math.geom.Size2D
 import model.Source
 import model.VehicleType
@@ -237,11 +238,10 @@ private fun Container.vehicleColorService(
                     x = SOURCE_UI_COLOR_BUTTON_PADDING
                     val width = 45.0
                     val height = 2 * SOURCE_UI_COLOR_BUTTON_INNER_RADIUS
-                    renderButton(
-                        width,
-                        height,
-                        alphaVal = Colorization.popUpButtonAlpha
-                    )
+                    // Button visual
+                    roundRect(Size(width, height), RectCorners(15), Colorization.buttonBackground) {
+                        alpha = Colorization.popUpButtonAlpha
+                    }
                     val button = uiButton("", Size2D(width, height))
                         .clicked {
                             val typeName = vehicleType.getName()
