@@ -1,99 +1,1165 @@
 [
   {
     "id": 0,
-    "description": "Hier lernst du das Spiel kennen und machst dich mit den Funktionen vertraut.",
+    "description": "Hier geht`s richtig los! Mehr Autos, mehr Arbeit für dich!",
     "sinks": [
       {
         "x": 1080.0,
-        "y": 350.0,
+        "y": 305.0,
         "color": "red",
-        "receivedCount": 5
-      },
-      {
-        "x": 590.0,
-        "y": 0.0,
-        "color": "red",
-        "receivedCount": 5
+        "receivedCount": 5,
+        "screenX": 1080.0,
+        "screenY": 305.0
       }
     ],
     "sources": [
       {
         "x": 13.0,
-        "y": 290.0,
+        "y": 300.0,
         "direction": 0.0,
-        "color": "red",
-        "spawnCount": 0,
-        "vehicleSpawnQueue": []
-      },
-      {
-        "x": 660.0,
-        "y": 587.0,
-        "direction": 270.0,
-        "color": "red",
-        "spawnCount": 0,
-        "vehicleSpawnQueue": []
+        "spawnCount": 5,
+        "vehicleSpawnQueue": [
+          {
+            "speed": 130.0,
+            "name": "Car",
+            "acceleration": 15.0,
+            "length": 4.0,
+            "timeDiff": 1.0,
+            "color": "red",
+            "startSpeed": 70.0
+          },
+          {
+            "speed": 130.0,
+            "name": "Car",
+            "acceleration": 15.0,
+            "length": 4.0,
+            "timeDiff": 1.0,
+            "color": "red",
+            "startSpeed": 70.0
+          },
+          {
+            "speed": 130.0,
+            "name": "Car",
+            "acceleration": 15.0,
+            "length": 4.0,
+            "timeDiff": 1.0,
+            "color": "red",
+            "startSpeed": 70.0
+          },
+          {
+            "speed": 130.0,
+            "name": "Car",
+            "acceleration": 15.0,
+            "length": 4.0,
+            "timeDiff": 1.0,
+            "color": "red",
+            "startSpeed": 70.0
+          },
+          {
+            "speed": 130.0,
+            "name": "Car",
+            "acceleration": 15.0,
+            "length": 4.0,
+            "timeDiff": 1.0,
+            "color": "red",
+            "startSpeed": 70.0
+          }
+        ],
+        "vehicleTypeParameters": [
+          {
+            "speed": 130.0,
+            "name": "Car",
+            "acceleration": 15.0,
+            "length": 4.0,
+            "timeDiff": 1.0,
+            "color": "red",
+            "startSpeed": 70.0
+          },
+          {
+            "speed": 110.0,
+            "name": "Bike",
+            "acceleration": 30.0,
+            "length": 2.0,
+            "timeDiff": 1.0,
+            "color": "red",
+            "startSpeed": 80.0
+          },
+          {
+            "speed": 80.0,
+            "name": "Truck",
+            "acceleration": 8.0,
+            "length": 8.0,
+            "timeDiff": 1.0,
+            "color": "red",
+            "startSpeed": 50.0
+          },
+          {
+            "speed": 130.0,
+            "name": "Car",
+            "acceleration": 15.0,
+            "length": 4.0,
+            "timeDiff": 1.0,
+            "color": "blue",
+            "startSpeed": 70.0
+          },
+          {
+            "speed": 110.0,
+            "name": "Bike",
+            "acceleration": 30.0,
+            "length": 2.0,
+            "timeDiff": 1.0,
+            "color": "blue",
+            "startSpeed": 80.0
+          },
+          {
+            "speed": 80.0,
+            "name": "Truck",
+            "acceleration": 8.0,
+            "length": 8.0,
+            "timeDiff": 1.0,
+            "color": "blue",
+            "startSpeed": 50.0
+          },
+          {
+            "speed": 130.0,
+            "name": "Car",
+            "acceleration": 15.0,
+            "length": 4.0,
+            "timeDiff": 1.0,
+            "color": "yellow",
+            "startSpeed": 70.0
+          },
+          {
+            "speed": 110.0,
+            "name": "Bike",
+            "acceleration": 30.0,
+            "length": 2.0,
+            "timeDiff": 1.0,
+            "color": "yellow",
+            "startSpeed": 80.0
+          },
+          {
+            "speed": 80.0,
+            "name": "Truck",
+            "acceleration": 8.0,
+            "length": 8.0,
+            "timeDiff": 1.0,
+            "color": "yellow",
+            "startSpeed": 50.0
+          },
+          {
+            "speed": 130.0,
+            "name": "Car",
+            "acceleration": 15.0,
+            "length": 4.0,
+            "timeDiff": 1.0,
+            "color": "green",
+            "startSpeed": 70.0
+          },
+          {
+            "speed": 110.0,
+            "name": "Bike",
+            "acceleration": 30.0,
+            "length": 2.0,
+            "timeDiff": 1.0,
+            "color": "green",
+            "startSpeed": 80.0
+          },
+          {
+            "speed": 80.0,
+            "name": "Truck",
+            "acceleration": 8.0,
+            "length": 8.0,
+            "timeDiff": 1.0,
+            "color": "green",
+            "startSpeed": 50.0
+          }
+        ],
+        "screenX": 13.0,
+        "screenY": 300.0
       }
-
     ],
+    "source": {
+      "x": 13.0,
+      "y": 300.0,
+      "direction": 0.0,
+      "spawnCount": 5,
+      "vehicleSpawnQueue": [
+        {
+          "speed": 130.0,
+          "name": "Car",
+          "acceleration": 15.0,
+          "length": 4.0,
+          "timeDiff": 1.0,
+          "color": "red",
+          "startSpeed": 70.0
+        },
+        {
+          "speed": 130.0,
+          "name": "Car",
+          "acceleration": 15.0,
+          "length": 4.0,
+          "timeDiff": 1.0,
+          "color": "red",
+          "startSpeed": 70.0
+        },
+        {
+          "speed": 130.0,
+          "name": "Car",
+          "acceleration": 15.0,
+          "length": 4.0,
+          "timeDiff": 1.0,
+          "color": "red",
+          "startSpeed": 70.0
+        },
+        {
+          "speed": 130.0,
+          "name": "Car",
+          "acceleration": 15.0,
+          "length": 4.0,
+          "timeDiff": 1.0,
+          "color": "red",
+          "startSpeed": 70.0
+        },
+        {
+          "speed": 130.0,
+          "name": "Car",
+          "acceleration": 15.0,
+          "length": 4.0,
+          "timeDiff": 1.0,
+          "color": "red",
+          "startSpeed": 70.0
+        }
+      ],
+      "vehicleTypeParameters": [
+        {
+          "speed": 130.0,
+          "name": "Car",
+          "acceleration": 15.0,
+          "length": 4.0,
+          "timeDiff": 1.0,
+          "color": "red",
+          "startSpeed": 70.0
+        },
+        {
+          "speed": 110.0,
+          "name": "Bike",
+          "acceleration": 30.0,
+          "length": 2.0,
+          "timeDiff": 1.0,
+          "color": "red",
+          "startSpeed": 80.0
+        },
+        {
+          "speed": 80.0,
+          "name": "Truck",
+          "acceleration": 8.0,
+          "length": 8.0,
+          "timeDiff": 1.0,
+          "color": "red",
+          "startSpeed": 50.0
+        },
+        {
+          "speed": 130.0,
+          "name": "Car",
+          "acceleration": 15.0,
+          "length": 4.0,
+          "timeDiff": 1.0,
+          "color": "blue",
+          "startSpeed": 70.0
+        },
+        {
+          "speed": 110.0,
+          "name": "Bike",
+          "acceleration": 30.0,
+          "length": 2.0,
+          "timeDiff": 1.0,
+          "color": "blue",
+          "startSpeed": 80.0
+        },
+        {
+          "speed": 80.0,
+          "name": "Truck",
+          "acceleration": 8.0,
+          "length": 8.0,
+          "timeDiff": 1.0,
+          "color": "blue",
+          "startSpeed": 50.0
+        },
+        {
+          "speed": 130.0,
+          "name": "Car",
+          "acceleration": 15.0,
+          "length": 4.0,
+          "timeDiff": 1.0,
+          "color": "yellow",
+          "startSpeed": 70.0
+        },
+        {
+          "speed": 110.0,
+          "name": "Bike",
+          "acceleration": 30.0,
+          "length": 2.0,
+          "timeDiff": 1.0,
+          "color": "yellow",
+          "startSpeed": 80.0
+        },
+        {
+          "speed": 80.0,
+          "name": "Truck",
+          "acceleration": 8.0,
+          "length": 8.0,
+          "timeDiff": 1.0,
+          "color": "yellow",
+          "startSpeed": 50.0
+        },
+        {
+          "speed": 130.0,
+          "name": "Car",
+          "acceleration": 15.0,
+          "length": 4.0,
+          "timeDiff": 1.0,
+          "color": "green",
+          "startSpeed": 70.0
+        },
+        {
+          "speed": 110.0,
+          "name": "Bike",
+          "acceleration": 30.0,
+          "length": 2.0,
+          "timeDiff": 1.0,
+          "color": "green",
+          "startSpeed": 80.0
+        },
+        {
+          "speed": 80.0,
+          "name": "Truck",
+          "acceleration": 8.0,
+          "length": 8.0,
+          "timeDiff": 1.0,
+          "color": "green",
+          "startSpeed": 50.0
+        }
+      ],
+      "screenX": 13.0,
+      "screenY": 300.0
+    },
     "roadNetwork": {
       "graph": {
         "points": [
           {
             "id": 0,
-            "x": 0.0,
-            "elevation": 0,
-            "y": 24.0
+            "x": 28.700000000000003,
+            "y": 13.4
           },
           {
             "id": 1,
-            "x": 45.0,
-            "elevation": 0,
-            "y": 25.0
+            "x": 31.200000000000003,
+            "y": 13.100000000000001
           },
           {
             "id": 2,
-            "x": 90.0,
-            "elevation": 0,
-            "y": 29.0
+            "x": 32.2,
+            "y": 13.200000000000001
           },
           {
             "id": 3,
-            "x": 49.0,
-            "elevation": 0,
-            "y": 0.0
+            "x": 27.6,
+            "y": 13.9
           },
           {
             "id": 4,
-            "x": 55.0,
-            "elevation": 0,
-            "y": 50.0
+            "x": 33.2,
+            "y": 13.5
+          },
+          {
+            "id": 5,
+            "x": 34.1,
+            "y": 14.100000000000001
+          },
+          {
+            "id": 6,
+            "x": 26.6,
+            "y": 14.200000000000001
+          },
+          {
+            "id": 7,
+            "x": 35.1,
+            "y": 14.5
+          },
+          {
+            "id": 8,
+            "x": 25.8,
+            "y": 14.8
+          },
+          {
+            "id": 9,
+            "x": 35.9,
+            "y": 15.5
+          },
+          {
+            "id": 10,
+            "x": 24.6,
+            "y": 15.5
+          },
+          {
+            "id": 11,
+            "x": 23.200000000000003,
+            "y": 16.0
+          },
+          {
+            "id": 12,
+            "x": 21.900000000000002,
+            "y": 16.2
+          },
+          {
+            "id": 13,
+            "x": 36.7,
+            "y": 16.3
+          },
+          {
+            "id": 14,
+            "x": 20.0,
+            "y": 17.1
+          },
+          {
+            "id": 15,
+            "x": 37.5,
+            "y": 17.0
+          },
+          {
+            "id": 16,
+            "x": 19.0,
+            "y": 17.5
+          },
+          {
+            "id": 17,
+            "x": 38.300000000000004,
+            "y": 17.6
+          },
+          {
+            "id": 18,
+            "x": 18.1,
+            "y": 18.0
+          },
+          {
+            "id": 19,
+            "x": 39.1,
+            "y": 18.3
+          },
+          {
+            "id": 20,
+            "x": 17.3,
+            "y": 18.8
+          },
+          {
+            "id": 21,
+            "x": 39.7,
+            "y": 19.1
+          },
+          {
+            "id": 22,
+            "x": 16.400000000000002,
+            "y": 19.3
+          },
+          {
+            "id": 23,
+            "x": 15.4,
+            "y": 20.0
+          },
+          {
+            "id": 24,
+            "x": 40.300000000000004,
+            "y": 19.900000000000002
+          },
+          {
+            "id": 25,
+            "x": 14.5,
+            "y": 20.8
+          },
+          {
+            "id": 26,
+            "x": 40.900000000000006,
+            "y": 20.700000000000003
+          },
+          {
+            "id": 27,
+            "x": 13.600000000000001,
+            "y": 21.3
+          },
+          {
+            "id": 28,
+            "x": 41.7,
+            "y": 21.400000000000002
+          },
+          {
+            "id": 29,
+            "x": 12.600000000000001,
+            "y": 21.700000000000003
+          },
+          {
+            "id": 30,
+            "x": 11.600000000000001,
+            "y": 22.200000000000003
+          },
+          {
+            "id": 31,
+            "x": 42.400000000000006,
+            "y": 22.200000000000003
+          },
+          {
+            "id": 32,
+            "x": 10.700000000000001,
+            "y": 22.700000000000003
+          },
+          {
+            "id": 33,
+            "x": 43.300000000000004,
+            "y": 22.700000000000003
+          },
+          {
+            "id": 34,
+            "x": 44.1,
+            "y": 23.400000000000002
+          },
+          {
+            "id": 35,
+            "x": 9.3,
+            "y": 23.3
+          },
+          {
+            "id": 36,
+            "x": 8.3,
+            "y": 23.8
+          },
+          {
+            "id": 37,
+            "x": 45.0,
+            "y": 24.200000000000003
+          },
+          {
+            "id": 38,
+            "x": 7.1000000000000005,
+            "y": 24.400000000000002
+          },
+          {
+            "id": 39,
+            "x": 5.9,
+            "y": 24.700000000000003
+          },
+          {
+            "id": 40,
+            "x": 3.6,
+            "y": 24.8
+          },
+          {
+            "id": 41,
+            "x": 45.900000000000006,
+            "y": 24.700000000000003
+          },
+          {
+            "id": 42,
+            "x": 1.7000000000000002,
+            "y": 24.8
+          },
+          {
+            "id": 43,
+            "x": 47.2,
+            "y": 26.0
+          },
+          {
+            "id": 44,
+            "x": 87.5,
+            "y": 25.400000000000002
+          },
+          {
+            "id": 45,
+            "x": 86.30000000000001,
+            "y": 25.5
+          },
+          {
+            "id": 46,
+            "x": 84.7,
+            "y": 25.700000000000003
+          },
+          {
+            "id": 47,
+            "x": 83.30000000000001,
+            "y": 25.900000000000002
+          },
+          {
+            "id": 48,
+            "x": 82.2,
+            "y": 26.1
+          },
+          {
+            "id": 49,
+            "x": 80.9,
+            "y": 26.400000000000002
+          },
+          {
+            "id": 50,
+            "x": 79.9,
+            "y": 26.6
+          },
+          {
+            "id": 51,
+            "x": 47.900000000000006,
+            "y": 26.8
+          },
+          {
+            "id": 52,
+            "x": 79.0,
+            "y": 27.1
+          },
+          {
+            "id": 53,
+            "x": 77.30000000000001,
+            "y": 28.0
+          },
+          {
+            "id": 54,
+            "x": 76.10000000000001,
+            "y": 28.200000000000003
+          },
+          {
+            "id": 55,
+            "x": 74.7,
+            "y": 28.3
+          },
+          {
+            "id": 56,
+            "x": 48.800000000000004,
+            "y": 27.8
+          },
+          {
+            "id": 57,
+            "x": 73.60000000000001,
+            "y": 28.5
+          },
+          {
+            "id": 58,
+            "x": 72.3,
+            "y": 28.900000000000002
+          },
+          {
+            "id": 59,
+            "x": 50.300000000000004,
+            "y": 29.3
+          },
+          {
+            "id": 60,
+            "x": 71.2,
+            "y": 29.5
+          },
+          {
+            "id": 61,
+            "x": 51.2,
+            "y": 29.8
+          },
+          {
+            "id": 62,
+            "x": 69.8,
+            "y": 30.1
+          },
+          {
+            "id": 63,
+            "x": 52.0,
+            "y": 30.5
+          },
+          {
+            "id": 64,
+            "x": 68.7,
+            "y": 30.5
+          },
+          {
+            "id": 65,
+            "x": 52.800000000000004,
+            "y": 31.1
+          },
+          {
+            "id": 66,
+            "x": 67.8,
+            "y": 31.1
+          },
+          {
+            "id": 67,
+            "x": 66.9,
+            "y": 31.700000000000003
+          },
+          {
+            "id": 68,
+            "x": 53.7,
+            "y": 31.900000000000002
+          },
+          {
+            "id": 69,
+            "x": 65.60000000000001,
+            "y": 32.5
+          },
+          {
+            "id": 70,
+            "x": 54.6,
+            "y": 32.5
+          },
+          {
+            "id": 71,
+            "x": 55.5,
+            "y": 33.4
+          },
+          {
+            "id": 72,
+            "x": 64.60000000000001,
+            "y": 32.800000000000004
+          },
+          {
+            "id": 73,
+            "x": 63.6,
+            "y": 33.2
+          },
+          {
+            "id": 74,
+            "x": 62.300000000000004,
+            "y": 33.6
+          },
+          {
+            "id": 75,
+            "x": 61.0,
+            "y": 34.2
+          },
+          {
+            "id": 76,
+            "x": 59.900000000000006,
+            "y": 34.300000000000004
+          },
+          {
+            "id": 77,
+            "x": 56.300000000000004,
+            "y": 34.0
+          },
+          {
+            "id": 78,
+            "x": 57.900000000000006,
+            "y": 34.300000000000004
+          },
+          {
+            "id": 79,
+            "x": 1.0833333333333333,
+            "y": 25.0
+          },
+          {
+            "id": 80,
+            "x": 90.0,
+            "y": 25.416666666666668
           }
         ],
         "edges": [
           {
             "startPointId": 0,
             "endPointId": 1,
-            "weight": 0.0
-          },
-          {
-            "startPointId": 4,
-            "endPointId": 1,
-            "weight": 0.0
+            "weight": 2.517935662402834
           },
           {
             "startPointId": 1,
             "endPointId": 2,
-            "weight": 0.0
+            "weight": 1.004987562112089
           },
           {
-            "startPointId": 1,
+            "startPointId": 3,
+            "endPointId": 0,
+            "weight": 1.2083045973594584
+          },
+          {
+            "startPointId": 2,
+            "endPointId": 4,
+            "weight": 1.0440306508910548
+          },
+          {
+            "startPointId": 4,
+            "endPointId": 5,
+            "weight": 1.0816653826391964
+          },
+          {
+            "startPointId": 6,
             "endPointId": 3,
-            "weight": 0.0
+            "weight": 1.0440306508910553
+          },
+          {
+            "startPointId": 5,
+            "endPointId": 7,
+            "weight": 1.0770329614269003
+          },
+          {
+            "startPointId": 8,
+            "endPointId": 6,
+            "weight": 1.0000000000000002
+          },
+          {
+            "startPointId": 7,
+            "endPointId": 9,
+            "weight": 1.280624847486568
+          },
+          {
+            "startPointId": 10,
+            "endPointId": 8,
+            "weight": 1.3892443989449796
+          },
+          {
+            "startPointId": 11,
+            "endPointId": 10,
+            "weight": 1.4866068747318493
+          },
+          {
+            "startPointId": 12,
+            "endPointId": 11,
+            "weight": 1.3152946437965911
+          },
+          {
+            "startPointId": 9,
+            "endPointId": 13,
+            "weight": 1.1313708498984796
+          },
+          {
+            "startPointId": 14,
+            "endPointId": 12,
+            "weight": 2.102379604162867
+          },
+          {
+            "startPointId": 13,
+            "endPointId": 15,
+            "weight": 1.0630145812734624
+          },
+          {
+            "startPointId": 16,
+            "endPointId": 14,
+            "weight": 1.0770329614269003
+          },
+          {
+            "startPointId": 15,
+            "endPointId": 17,
+            "weight": 1.0000000000000042
+          },
+          {
+            "startPointId": 18,
+            "endPointId": 16,
+            "weight": 1.0295630140986987
+          },
+          {
+            "startPointId": 17,
+            "endPointId": 19,
+            "weight": 1.0630145812734624
+          },
+          {
+            "startPointId": 20,
+            "endPointId": 18,
+            "weight": 1.1313708498984771
+          },
+          {
+            "startPointId": 19,
+            "endPointId": 21,
+            "weight": 1.0000000000000013
+          },
+          {
+            "startPointId": 22,
+            "endPointId": 20,
+            "weight": 1.0295630140986987
+          },
+          {
+            "startPointId": 23,
+            "endPointId": 22,
+            "weight": 1.2206555615733712
+          },
+          {
+            "startPointId": 21,
+            "endPointId": 24,
+            "weight": 1.0000000000000013
+          },
+          {
+            "startPointId": 25,
+            "endPointId": 23,
+            "weight": 1.2041594578792303
+          },
+          {
+            "startPointId": 24,
+            "endPointId": 26,
+            "weight": 1.0000000000000013
+          },
+          {
+            "startPointId": 27,
+            "endPointId": 25,
+            "weight": 1.0295630140986987
+          },
+          {
+            "startPointId": 26,
+            "endPointId": 28,
+            "weight": 1.0630145812734624
+          },
+          {
+            "startPointId": 29,
+            "endPointId": 27,
+            "weight": 1.0770329614269016
+          },
+          {
+            "startPointId": 30,
+            "endPointId": 29,
+            "weight": 1.118033988749895
+          },
+          {
+            "startPointId": 28,
+            "endPointId": 31,
+            "weight": 1.0630145812734675
+          },
+          {
+            "startPointId": 32,
+            "endPointId": 30,
+            "weight": 1.0295630140987002
+          },
+          {
+            "startPointId": 31,
+            "endPointId": 33,
+            "weight": 1.0295630140986987
+          },
+          {
+            "startPointId": 33,
+            "endPointId": 34,
+            "weight": 1.0630145812734624
+          },
+          {
+            "startPointId": 35,
+            "endPointId": 32,
+            "weight": 1.523154621172781
+          },
+          {
+            "startPointId": 36,
+            "endPointId": 35,
+            "weight": 1.118033988749895
+          },
+          {
+            "startPointId": 34,
+            "endPointId": 37,
+            "weight": 1.204159457879229
+          },
+          {
+            "startPointId": 38,
+            "endPointId": 36,
+            "weight": 1.3416407864998745
+          },
+          {
+            "startPointId": 39,
+            "endPointId": 38,
+            "weight": 1.2369316876852985
+          },
+          {
+            "startPointId": 40,
+            "endPointId": 39,
+            "weight": 2.302172886644268
+          },
+          {
+            "startPointId": 37,
+            "endPointId": 41,
+            "weight": 1.029563014098705
+          },
+          {
+            "startPointId": 42,
+            "endPointId": 40,
+            "weight": 1.9
+          },
+          {
+            "startPointId": 41,
+            "endPointId": 43,
+            "weight": 1.8384776310850195
+          },
+          {
+            "startPointId": 45,
+            "endPointId": 44,
+            "weight": 1.204159457879218
+          },
+          {
+            "startPointId": 46,
+            "endPointId": 45,
+            "weight": 1.6124515496597187
+          },
+          {
+            "startPointId": 47,
+            "endPointId": 46,
+            "weight": 1.4142135623730865
+          },
+          {
+            "startPointId": 48,
+            "endPointId": 47,
+            "weight": 1.1180339887499031
+          },
+          {
+            "startPointId": 49,
+            "endPointId": 48,
+            "weight": 1.3341664064126308
+          },
+          {
+            "startPointId": 50,
+            "endPointId": 49,
+            "weight": 1.0198039027185568
+          },
+          {
+            "startPointId": 43,
+            "endPointId": 51,
+            "weight": 1.0630145812734675
+          },
+          {
+            "startPointId": 52,
+            "endPointId": 50,
+            "weight": 1.029563014098705
+          },
+          {
+            "startPointId": 53,
+            "endPointId": 52,
+            "weight": 1.9235384061671237
+          },
+          {
+            "startPointId": 54,
+            "endPointId": 53,
+            "weight": 1.2165525060596472
+          },
+          {
+            "startPointId": 55,
+            "endPointId": 54,
+            "weight": 1.4035668847618255
+          },
+          {
+            "startPointId": 51,
+            "endPointId": 56,
+            "weight": 1.34536240470737
+          },
+          {
+            "startPointId": 57,
+            "endPointId": 55,
+            "weight": 1.1180339887498891
+          },
+          {
+            "startPointId": 58,
+            "endPointId": 57,
+            "weight": 1.3601470508735558
+          },
+          {
+            "startPointId": 56,
+            "endPointId": 59,
+            "weight": 2.1213203435596424
+          },
+          {
+            "startPointId": 60,
+            "endPointId": 58,
+            "weight": 1.2529964086141607
+          },
+          {
+            "startPointId": 59,
+            "endPointId": 61,
+            "weight": 1.0295630140986987
+          },
+          {
+            "startPointId": 62,
+            "endPointId": 60,
+            "weight": 1.5231546211727873
+          },
+          {
+            "startPointId": 61,
+            "endPointId": 63,
+            "weight": 1.0630145812734624
+          },
+          {
+            "startPointId": 64,
+            "endPointId": 62,
+            "weight": 1.1704699910719567
+          },
+          {
+            "startPointId": 63,
+            "endPointId": 65,
+            "weight": 1.0000000000000042
+          },
+          {
+            "startPointId": 66,
+            "endPointId": 64,
+            "weight": 1.0816653826392022
+          },
+          {
+            "startPointId": 67,
+            "endPointId": 66,
+            "weight": 1.0816653826391904
+          },
+          {
+            "startPointId": 65,
+            "endPointId": 68,
+            "weight": 1.204159457879229
+          },
+          {
+            "startPointId": 69,
+            "endPointId": 67,
+            "weight": 1.526433752247371
+          },
+          {
+            "startPointId": 68,
+            "endPointId": 70,
+            "weight": 1.0816653826391944
+          },
+          {
+            "startPointId": 70,
+            "endPointId": 71,
+            "weight": 1.2727922061357835
+          },
+          {
+            "startPointId": 72,
+            "endPointId": 69,
+            "weight": 1.0440306508910562
+          },
+          {
+            "startPointId": 73,
+            "endPointId": 72,
+            "weight": 1.0770329614269067
+          },
+          {
+            "startPointId": 74,
+            "endPointId": 73,
+            "weight": 1.3601470508735412
+          },
+          {
+            "startPointId": 75,
+            "endPointId": 74,
+            "weight": 1.4317821063276397
+          },
+          {
+            "startPointId": 76,
+            "endPointId": 75,
+            "weight": 1.1045361017187205
+          },
+          {
+            "startPointId": 71,
+            "endPointId": 77,
+            "weight": 1.0000000000000042
+          },
+          {
+            "startPointId": 77,
+            "endPointId": 78,
+            "weight": 1.6278820596099728
+          },
+          {
+            "startPointId": 78,
+            "endPointId": 76,
+            "weight": 2.0
+          },
+          {
+            "startPointId": 79,
+            "endPointId": 42,
+            "weight": 0.6482883446258908
+          },
+          {
+            "startPointId": 44,
+            "endPointId": 80,
+            "weight": 2.5000555549382852
           }
         ]
       },
       "vehicles": []
-    }
+    },
+    "savedAt": "2026-06-19T19:14:22.832889",
+    "saveStateId": "2de5c632-8ff1-46e1-a84d-1141bd7fba66"
   },
   {
     "id": 1,
