@@ -17,6 +17,7 @@ import korlibs.math.geom.vector.LineCap
 import korlibs.math.geom.vector.LineJoin
 import korlibs.math.geom.vector.StrokeInfo
 import model.Graph
+import model.Edge
 import model.Level
 import model.Point
 import model.Sink
@@ -62,6 +63,21 @@ private val DEFAULT_GRAPH_SCREEN_TRANSFORM = GraphScreenTransform(
     offsetY = 106.03170124639001
 )
 
+fun createTableScreenTransform(width: Int, height: Int): GraphScreenTransform {
+    val tableWidth = Constants.ROAD_DETECTION_TABLE_WIDTH_CM
+    val tableHeight = Constants.ROAD_DETECTION_TABLE_HEIGHT_CM
+    val scale = minOf(width / tableWidth, height / tableHeight)
+    val offsetX = (width - tableWidth * scale) / 2.0
+    val offsetY = (height - tableHeight * scale) / 2.0
+    return GraphScreenTransform(
+        minX = 0.0,
+        minY = 0.0,
+        scale = scale,
+        offsetX = offsetX,
+        offsetY = offsetY
+    )
+}
+
 data class GraphVals(
     val transform: GraphScreenTransform,
     val graph: Graph,
@@ -78,6 +94,12 @@ data class SourceDrawContainers(
     val root: Container, val configWindows: List<Container>
 )
 
+private data class EndpointExtensionTarget(
+    val x: Double,
+    val y: Double,
+    val elevation: Int
+)
+
 fun Container.startLevel(
     level: Level,
     graph: Graph? = null,
@@ -87,11 +109,12 @@ fun Container.startLevel(
     val hasRoads = graph.getEdges().isNotEmpty() &&
         graph.getPoints().any { it !is Source && it !is Sink }
     val transform = if (hasRoads) {
-        createGraphScreenTransform(graph, UI.WINDOW_WIDTH, UI.WINDOW_HEIGHT)
+        createGraphScreenTransformForLevel(graph, UI.WINDOW_WIDTH, UI.WINDOW_HEIGHT)
     } else {
         DEFAULT_GRAPH_SCREEN_TRANSFORM
     }
     updateEndpointScreenCoordinates(level, transform)
+    extendRoadDeadEndsToLevelEndpoints(level, graph, transform)
     val sources = level.getSources()
     val sinks = level.getSinks()
     val graphSources = sources.map { source ->
@@ -122,7 +145,7 @@ fun Container.startLevel(
     val roadNetworkLayer = container()
     if (hasRoads) {
         graph.orientEdgesFromSources(graphSources, graphSinks)
-        roadNetworkLayer.image(drawGraphToBitmap(graph, UI.WINDOW_WIDTH, UI.WINDOW_HEIGHT))
+        roadNetworkLayer.image(drawGraphToBitmap(graph, UI.WINDOW_WIDTH, UI.WINDOW_HEIGHT, transform))
     }
     val weatherLayer = container()
     val simulationLayer = container()
@@ -371,8 +394,34 @@ fun createGraphScreenTransform(
     return GraphScreenTransform(minX, minY, scale, offsetX, offsetY)
 }
 
+fun createGraphScreenTransformForLevel(graph: Graph, width: Int, height: Int): GraphScreenTransform {
+    return if (isTableCoordinateGraph(graph)) {
+        createTableScreenTransform(width, height)
+    } else {
+        createGraphScreenTransform(graph, width, height)
+    }
+}
+
+private fun isTableCoordinateGraph(graph: Graph): Boolean {
+    val roadPoints = graph.getPoints().filter { it !is Source && it !is Sink }
+    if (roadPoints.isEmpty()) return false
+
+    val tolerance = 2.0
+    return roadPoints.all { point ->
+        point.getX() >= -tolerance &&
+            point.getX() <= Constants.ROAD_DETECTION_TABLE_WIDTH_CM + tolerance &&
+            point.getY() >= -tolerance &&
+            point.getY() <= Constants.ROAD_DETECTION_TABLE_HEIGHT_CM + tolerance
+    }
+}
+
 // Function that creates a bitmap of all the edges from a Graph
-fun drawGraphToBitmap(graph: Graph, width: Int, height: Int): Bitmap {
+fun drawGraphToBitmap(
+    graph: Graph,
+    width: Int,
+    height: Int,
+    transform: GraphScreenTransform? = null
+): Bitmap {
     // Use NativeImage to store the bitmap in order to increase performance
     val bitmapImg = NativeImage(width, height)
 
@@ -387,7 +436,7 @@ fun drawGraphToBitmap(graph: Graph, width: Int, height: Int): Bitmap {
         return bitmapImg
     }
 
-    val transform = createGraphScreenTransform(graph, width, height)
+    val graphTransform = transform ?: createGraphScreenTransform(graph, width, height)
 
     // Open a separate drawing context in order to use vector graphics.
     bitmapImg.context2d {
@@ -405,8 +454,8 @@ fun drawGraphToBitmap(graph: Graph, width: Int, height: Int): Bitmap {
 
             // and add a line between them to the path.
             beginPath()
-            moveTo(transform.screenX(startPoint.getX()), transform.screenY(startPoint.getY()))
-            lineTo(transform.screenX(target.getX()), transform.screenY(target.getY()))
+            moveTo(graphTransform.screenX(startPoint.getX()), graphTransform.screenY(startPoint.getY()))
+            lineTo(graphTransform.screenX(target.getX()), graphTransform.screenY(target.getY()))
             stroke()
         }
     }
@@ -416,6 +465,60 @@ fun drawGraphToBitmap(graph: Graph, width: Int, height: Int): Bitmap {
 private fun prepareGraphForLevel(level: Level, detectedGraph: Graph? = null): Graph {
     val levelGraph = level.getRoadNetwork().getGraph()
     return detectedGraph ?: levelGraph ?: Graph()
+}
+
+fun extendRoadDeadEndsToLevelEndpoints(
+    level: Level,
+    graph: Graph,
+    transform: GraphScreenTransform,
+    maxScreenDistance: Double = Constants.ROAD_RENDERER_ENDPOINT_EXTENSION_MAX_DISTANCE_PX
+) {
+    if (graph.getEdges().isEmpty()) return
+
+    val maxDistance = transform.graphDistance(maxScreenDistance)
+    val targets = levelEndpointTargets(level, transform)
+    val usedRoadEnds = mutableSetOf<Point>()
+
+    targets.forEach { target ->
+        val nearestDeadEnd = graph.getPoints()
+            .filter { it !is Source && it !is Sink }
+            .filter { point -> graph.getEdges().count { it.getStartPoint() === point || it.getEndPoint() === point } <= 1 }
+            .filter { point -> point.getElevation() == target.elevation }
+            .filter { it !in usedRoadEnds }
+            .map { point -> point to distance(point.getX(), point.getY(), target.x, target.y) }
+            .filter { (_, distance) -> distance > 0.0 && distance <= maxDistance }
+            .minByOrNull { (_, distance) -> distance }
+            ?.first
+            ?: return@forEach
+
+        val endpointPoint = Point(target.x, target.y, target.elevation, graph)
+        graph.addEdge(Edge(nearestDeadEnd, endpointPoint, nearestDeadEnd.distanceTo(endpointPoint), graph))
+        usedRoadEnds.add(nearestDeadEnd)
+    }
+}
+
+private fun levelEndpointTargets(level: Level, transform: GraphScreenTransform): List<EndpointExtensionTarget> {
+    val sourceTargets = level.getSources().map { source ->
+        EndpointExtensionTarget(
+            x = transform.graphX(source.getScreenX()),
+            y = transform.graphY(source.getScreenY()),
+            elevation = source.getElevation()
+        )
+    }
+    val sinkTargets = level.getSinks().map { sink ->
+        EndpointExtensionTarget(
+            x = transform.graphX(sink.getScreenX()),
+            y = transform.graphY(sink.getScreenY()),
+            elevation = sink.getElevation()
+        )
+    }
+    return sourceTargets + sinkTargets
+}
+
+private fun distance(firstX: Double, firstY: Double, secondX: Double, secondY: Double): Double {
+    val dx = secondX - firstX
+    val dy = secondY - firstY
+    return sqrt(dx * dx + dy * dy)
 }
 
 private fun updateEndpointScreenCoordinates(level: Level, transform: GraphScreenTransform) {

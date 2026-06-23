@@ -2,7 +2,6 @@ package scenes
 
 import korlibs.image.text.TextAlignment
 import korlibs.korge.scene.Scene
-import korlibs.korge.ui.clicked
 import korlibs.korge.ui.uiButton
 import korlibs.korge.ui.uiContainer
 import korlibs.korge.view.SContainer
@@ -14,6 +13,8 @@ import korlibs.math.geom.Size
 import kotlinx.coroutines.launch
 import model.Graph
 import model.Level
+import service.ProjectionButtonRegistry
+import service.ProjectionInputController
 import utils.ColorMode
 import utils.Colorization
 import utils.Colorization.currentColorMode
@@ -21,6 +22,7 @@ import utils.Strings
 import utils.UI
 import utils.localizedText
 import utils.renderButton
+import utils.clickedByMouseOrProjection
 
 // Data container for passing simulation results to this scene
 data class SimpleSimulationResult(
@@ -40,6 +42,9 @@ class ResultScene(
 ) : Scene() {
 
     override suspend fun SContainer.sceneMain() {
+        ProjectionButtonRegistry.clear()
+        ProjectionInputController.start(this)
+
         uiContainer {
             this.scale = UI.SCALE
 
@@ -149,17 +154,19 @@ class ResultScene(
                 )
 
                 // button logic
-                uiButton {
-                    size = parent?.size!!
-                    if (UI.HIDE_BUTTONS) {
-                        this.alpha = 0.0
-                    }
-                }.clicked {
+                val backToSimulationAction = {
                     launch {
                         // switch to simulation with old graph and level
                         sceneContainer.changeTo { RoadViewScene(roadGraph, roadLevel) }
                     }
                 }
+
+                uiButton {
+                    size = parent?.size!!
+                    if (UI.HIDE_BUTTONS) {
+                        this.alpha = 0.0
+                    }
+                }.clickedByMouseOrProjection(backToSimulationAction)
             }
         }
     }

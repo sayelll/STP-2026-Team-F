@@ -25,6 +25,11 @@ object Strings {
         val simulationSpeed: String,
         val darkMode: String,
         val cameraDetectionSpeed: String,
+        val charucoCalibration: String,
+        val openCharucoCalibration: String,
+        val runCharucoCalibration: String,
+        val charucoCalibrationReady: String,
+        val charucoCalibrationFailed: String,
         val enable: String,
         val disable: String,
 
@@ -103,6 +108,11 @@ object Strings {
         simulationSpeed = "Simulationsgeschwindigkeit",
         darkMode = "Dunkler Modus",
         cameraDetectionSpeed = "Kamera Erfassung",
+        charucoCalibration = "ChArUco Kalibrierung",
+        openCharucoCalibration = "Kalibrieren",
+        runCharucoCalibration = "Rahmen erfassen",
+        charucoCalibrationReady = "Kalibrierung gespeichert",
+        charucoCalibrationFailed = "Kalibrierung fehlgeschlagen",
         enable = "Anschalten",
         disable = "Ausschalten",
 
@@ -192,6 +202,11 @@ object Strings {
         simulationSpeed = "Simulation speed",
         darkMode = "Dark Mode",
         cameraDetectionSpeed = "Camera-Detection",
+        charucoCalibration = "ChArUco calibration",
+        openCharucoCalibration = "Calibrate",
+        runCharucoCalibration = "Capture frame",
+        charucoCalibrationReady = "Calibration saved",
+        charucoCalibrationFailed = "Calibration failed",
         enable = "Enable",
         disable = "Disable",
 
@@ -292,6 +307,11 @@ object Strings {
     val simulationSpeed: String get() = current.simulationSpeed
     val darkMode: String get() = current.darkMode
     val cameraDetectionSpeed: String get() = current.cameraDetectionSpeed
+    val charucoCalibration: String get() = current.charucoCalibration
+    val openCharucoCalibration: String get() = current.openCharucoCalibration
+    val runCharucoCalibration: String get() = current.runCharucoCalibration
+    val charucoCalibrationReady: String get() = current.charucoCalibrationReady
+    val charucoCalibrationFailed: String get() = current.charucoCalibrationFailed
     val enable: String get() = current.enable
     val disable: String get() = current.disable
 

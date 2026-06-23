@@ -8,7 +8,6 @@ import korlibs.image.format.readBitmap
 import korlibs.image.text.TextAlignment
 import korlibs.io.file.std.resourcesVfs
 import korlibs.korge.scene.Scene
-import korlibs.korge.ui.clicked
 import korlibs.korge.ui.uiButton
 import korlibs.korge.ui.uiContainer
 import korlibs.korge.view.Container
@@ -26,11 +25,14 @@ import utils.localizedText
 import utils.renderButton
 import model.*
 import model.Point
-import service.CameraRoadDetectionService
-import service.RoadDetection
+import service.SharedCameraService
 import service.RoadDetectionController
 import service.SimulationWeather
+import service.ProjectionButtonRegistry
+import service.ProjectionInputController
 import service.drawGraphToBitmap
+import service.createTableScreenTransform
+import service.extendRoadDeadEndsToLevelEndpoints
 import utils.Constants
 import service.startLevel
 import service.sinkDirectionDegrees
@@ -38,6 +40,7 @@ import service.refreshConnectionWarnings
 import utils.ColorMode
 import utils.Colorization
 import utils.Colorization.currentColorMode
+import utils.clickedByMouseOrProjection
 import utils.UI.DARK_MODE_BUTTON_BORDER
 import utils.UI.SQUARE_OFFSET
 import kotlin.collections.zipWithNext
@@ -53,9 +56,7 @@ class RoadViewScene(
 ) : Scene() {
 
     // Service for the Road Detection with a camera
-    val cameraRoadDetectionService = CameraRoadDetectionService(
-        detector = RoadDetection(debugEnabled = false)
-    )
+    val cameraRoadDetectionService = SharedCameraService.cameraRoadDetectionService
     // Controller for the Road Detection Service
     val roadDetectionController= RoadDetectionController(cameraRoadDetectionService)
 
@@ -77,6 +78,10 @@ class RoadViewScene(
      * Builds the complete UI, the road view, and the control elements of the scene.
      */
     override suspend fun SContainer.sceneMain() {
+        ProjectionButtonRegistry.clear()
+        ProjectionInputController.start(this)
+        Colorization.simulationRoadColorsActive = false
+
         val vehicleBitmaps = VehicleBitmapCache.load()
 
         // Starts graph logic, including drawing sinks, sources and the graph
@@ -92,10 +97,10 @@ class RoadViewScene(
             this@RoadViewScene.graph = initialGraph
         }
         val graphVals = startLevel(level, initialGraph, vehicleBitmaps)
-        val transform = graphVals.transform
+        var transform = graphVals.transform
         var activeGraph = graphVals.graph
-        val graphSources = graphVals.graphSources
-        val sink = graphVals.graphSinks
+        var graphSources = graphVals.graphSources
+        var sink = graphVals.graphSinks
         val weatherLayer = graphVals.weatherLayer
         val simulationLayer = graphVals.simulationLayer
         val drawContainers = graphVals.conts
@@ -143,13 +148,42 @@ class RoadViewScene(
                 return
             }
 
+            Colorization.simulationRoadColorsActive = false
             val graphToDisplay = detectedGraph
+            transform = createTableScreenTransform(UI.WINDOW_WIDTH, UI.WINDOW_HEIGHT)
+            extendRoadDeadEndsToLevelEndpoints(level, graphToDisplay, transform)
+            graphSources = level.getSources().map { source ->
+                Source(
+                    x = transform.graphX(source.getScreenX()),
+                    y = transform.graphY(source.getScreenY()),
+                    elevation = source.getElevation(),
+                    direction = source.getDirection(),
+                    spawnCount = source.getSpawnCount(),
+                    vehicleSpawnQueue = source.getVehicleSpawnQueue().toMutableList(),
+                    graph = Graph(),
+                    screenX = source.getScreenX(),
+                    screenY = source.getScreenY()
+                )
+            }
+            sink = level.getSinks().map { levelSink ->
+                Sink(
+                    x = transform.graphX(levelSink.getScreenX()),
+                    y = transform.graphY(levelSink.getScreenY()),
+                    elevation = levelSink.getElevation(),
+                    color = levelSink.getColor(),
+                    receivedCount = levelSink.getReceivedCount(),
+                    graph = Graph(),
+                    screenX = levelSink.getScreenX(),
+                    screenY = levelSink.getScreenY()
+                )
+            }
+
             if (graphToDisplay.getEdges().isNotEmpty()) {
                 graphToDisplay.orientEdgesFromSources(graphSources, sink)
             }
 
             roadNetworkLayer.removeChildren()
-            roadNetworkLayer.image(drawGraphToBitmap(graphToDisplay, UI.WINDOW_WIDTH, UI.WINDOW_HEIGHT))
+            roadNetworkLayer.image(drawGraphToBitmap(graphToDisplay, UI.WINDOW_WIDTH, UI.WINDOW_HEIGHT, transform))
 
             // Only replace the Level state after the redraw above has completed successfully.
             level.attachGraph(graphToDisplay)
@@ -176,64 +210,14 @@ class RoadViewScene(
         val roadViewScene=this
 
         // Extendable buttons via logic below
-        val extension = uiContainer {
+        val extension = uiContainer extensionControls@ {
             this.visible = false
             this.mouseEnabled = false
             this.scale = UI.SCALE
             val buttonDist = Constants.ROAD_VIEW_BUTTON_DISTANCE
             val detectionButtonGap = 12.0
             val simulationButtonY = UI.Y_POS
-            val staticDetectionButtonY = simulationButtonY - UI.BUTTON_HEIGHT - detectionButtonGap
-            val cameraDetectionButtonY = staticDetectionButtonY - UI.BUTTON_HEIGHT - detectionButtonGap
-
-            // Static Image Detection is not needed anymore but is still useful for debugging
-            /*
-            // Button to reload the RoadNetwork from the static default image
-            uiContainer {
-                size = UI.DEFAULT_BUTTON_SIZE
-                position(xDist, staticDetectionButtonY)
-
-                // Button visuals
-                renderButton(
-                    textProvider = { Strings.startStaticDetection },
-                    alphaVal = if(currentColorMode == ColorMode.DARK) 1.0 else UI.BUTTON_ALPHA,
-                    interactable = false
-                )
-
-                // Button logic
-                uiButton {
-                    size = parent?.size!!
-                    if (UI.HIDE_BUTTONS) {
-                        this.alpha = 0.0
-                    }
-                }.clicked {
-                    if (simulationRunning) {
-                        println(Strings.simulationAlreadyRunning)
-                        return@clicked
-                    }
-                    if (roadDetectionRunning) {
-                        roadDetectionController.stop()
-                    }
-
-                    showRoadDetectionStatus("${Strings.startStaticDetection} ...")
-                    roadDetectionRunning = true
-                    launch {
-                        try {
-                            val detectedGraph =
-                                roadDetectionController.createStaticLevel(RoadDetection(debugEnabled = false))
-                            reloadRoadNetwork(detectedGraph)
-                            showRoadDetectionStatus(null)
-                        } catch (error: Exception) {
-                            val message = "${Strings.error} ${error.message}"
-                            println(message)
-                            showRoadDetectionStatus(message, Colors.RED)
-                        } finally {
-                            roadDetectionRunning = false
-                        }
-                    }
-                }
-            }
-            */
+            val cameraDetectionButtonY = simulationButtonY - UI.BUTTON_HEIGHT - detectionButtonGap
 
             // Button to reload the RoadNetwork from one camera snapshot
             uiContainer {
@@ -247,32 +231,31 @@ class RoadViewScene(
                 )
 
                 // Button logic
+                val startCameraDetectionAction = {
+                    when {
+                        simulationRunning -> println(Strings.simulationAlreadyRunning)
+                        roadDetectionRunning -> println(Strings.roadDetectionRunning)
+                        else -> {
+                            warningLayer.removeChildren()
+                            warningOverlay?.visible = false
+                            warningErrorText?.text = ""
+                            warningEntries = emptyList()
+                            showRoadDetectionStatus("${Strings.startCameraDetection} ...")
+                            roadDetectionRunning = true
+                            this@extensionControls.visible = false
+                            this@extensionControls.mouseEnabled = false
+
+                            roadDetectionController.start(roadViewScene) { graph -> reloadRoadNetwork(graph) }
+                        }
+                    }
+                }
+
                 uiButton {
                     size = parent?.size!!
                     if (UI.HIDE_BUTTONS) {
                         this.alpha = 0.0
                     }
-                }.clicked {
-                    this.parent?.visible = false
-                    if (simulationRunning) {
-                        println(Strings.simulationAlreadyRunning)
-                        return@clicked
-                    }
-                    if (roadDetectionRunning) {
-                        println(Strings.roadDetectionRunning)
-                        return@clicked
-                    }
-
-                    warningLayer.removeChildren()
-                    warningOverlay?.visible = false
-                    warningErrorText?.text = ""
-                    warningEntries = emptyList()
-                    showRoadDetectionStatus("${Strings.startCameraDetection} ...")
-                    roadDetectionRunning = true
-
-                    roadDetectionController.start(roadViewScene) {graph -> reloadRoadNetwork(graph)}
-
-                }
+                }.clickedByMouseOrProjection(startCameraDetectionAction)
             }
 
             // Button to start the Simulation
@@ -296,22 +279,16 @@ class RoadViewScene(
                     textProvider = { Strings.startSimulation },
                     alphaVal = if(currentColorMode == ColorMode.DARK) 1.0 else UI.BUTTON_ALPHA
                 )
-                // Button logic
-                uiButton {
-                    size = parent?.size!!
-                    if (UI.HIDE_BUTTONS) {
-                        this.alpha = 0.0
-                    }
-                }.clicked {
+                fun startSimulationAction() {
                     if (simulationRunning) {
                         println(Strings.simulationAlreadyRunning)
-                        return@clicked
+                        return
                     }
                     roadDetectionRunning=false
                     roadDetectionController.stop()
                     if (activeGraph.getEdges().isEmpty()) {
                         println(Strings.noRoadNetworkLoaded)
-                        return@clicked
+                        return
                     }
 
 
@@ -376,7 +353,7 @@ class RoadViewScene(
                         warningEntries = deduplicatedErrors
                         warningErrorText!!.text = formatWarningText(deduplicatedErrors)
                         warningOverlay!!.visible = true
-                        return@clicked
+                        return
                     }
 
                     warningOverlay!!.visible = false
@@ -402,12 +379,17 @@ class RoadViewScene(
                         this.parent?.visible = false
                         this.parent?.mouseEnabled = false
                         /*
+                        this@extensionControls.visible = false
+                        this@extensionControls.mouseEnabled = false
                         symbol.text = "+"
                         symbol.textSize = 40.0
 
                          */
 
                         simulationRunning = true
+                        Colorization.simulationRoadColorsActive = true
+                        roadNetworkLayer.removeChildren()
+                        roadNetworkLayer.image(drawGraphToBitmap(activeGraph, UI.WINDOW_WIDTH, UI.WINDOW_HEIGHT, transform))
                         simulationResultText.visible = false
                         simulationStartNotice(false)
                         drawContainers.forEach { drawContainer ->
@@ -462,6 +444,14 @@ class RoadViewScene(
                         simulationController.startSimulation()
                     }
                 }
+
+                // Button logic
+                uiButton {
+                    size = parent?.size!!
+                    if (UI.HIDE_BUTTONS) {
+                        this.alpha = 0.0
+                    }
+                }.clickedByMouseOrProjection(::startSimulationAction)
             }
 
 
@@ -476,14 +466,16 @@ class RoadViewScene(
                     alphaVal = if(currentColorMode == ColorMode.DARK) 1.0 else UI.BUTTON_ALPHA
                 )
                 // Button logic
-                uiButton {
-                    size = parent?.size!!
-                    if (UI.HIDE_BUTTONS) { this.alpha = 0.0 }
-                }.clicked {
+                val backToOverviewAction = {
                     launch {
                         sceneContainer.changeTo { LevelOverviewScene(Constants.playableLevels.loadLevels(), true) }
                     }
                 }
+
+                uiButton {
+                    size = parent?.size!!
+                    if (UI.HIDE_BUTTONS) { this.alpha = 0.0 }
+                }.clickedByMouseOrProjection(backToOverviewAction)
             }
 
             // Button to save the current gamestate and switch to the save notice
@@ -497,15 +489,17 @@ class RoadViewScene(
                     alphaVal = if(currentColorMode == ColorMode.DARK) 1.0 else UI.BUTTON_ALPHA
                 )
                 // Button logic
-                uiButton {
-                    size = parent?.size!!
-                    if (UI.HIDE_BUTTONS) { this.alpha = 0.0 }
-                }.clicked {
+                val saveLevelAction = {
                     launch {
                         Constants.savedLevels.saveLevel(level)
                         sceneContainer.changeTo { LevelSavedNotificationScene() }
                     }
                 }
+
+                uiButton {
+                    size = parent?.size!!
+                    if (UI.HIDE_BUTTONS) { this.alpha = 0.0 }
+                }.clickedByMouseOrProjection(saveLevelAction)
             }
 
             // Button to open an options and accessibility menu
@@ -531,15 +525,17 @@ class RoadViewScene(
                 }
 
                 // Button logic
-                uiButton {
-                    size = parent!!.size
-                    if (UI.HIDE_BUTTONS) { this.alpha = 0.0 }
-                }.clicked {
+                val openSettingsAction = {
                     launch {
                         val lvl = level     // Don't ask me why this is necessary. It just is.
                         sceneContainer.changeTo { SettingsScene(activeGraph, lvl) }
                     }
                 }
+
+                uiButton {
+                    size = parent!!.size
+                    if (UI.HIDE_BUTTONS) { this.alpha = 0.0 }
+                }.clickedByMouseOrProjection(openSettingsAction)
             }
         }
 
@@ -588,12 +584,9 @@ class RoadViewScene(
              */
 
             // Button logic
-            uiButton {
-                size = parent?.size!!
-                if (UI.HIDE_BUTTONS) { this.alpha = 0.0 }
-            }.clicked {
+            val toggleExtensionAction = {
                 if (simulationRunning) {
-                    return@clicked
+                    Unit
                 } else if (extension.visible) {
                     extension.visible = false
                     /*
@@ -603,6 +596,11 @@ class RoadViewScene(
 
                      */
                 } else {
+                    if (roadDetectionRunning) {
+                        roadDetectionController.stop()
+                        roadDetectionRunning = false
+                        showRoadDetectionStatus(null)
+                    }
                     extension.visible = true
                     /*
                     extension.mouseEnabled = true
@@ -612,6 +610,11 @@ class RoadViewScene(
                      */
                 }
             }
+
+            uiButton {
+                size = parent?.size!!
+                if (UI.HIDE_BUTTONS) { this.alpha = 0.0 }
+            }.clickedByMouseOrProjection(toggleExtensionAction)
         }
 
 
@@ -657,4 +660,3 @@ private fun RoadViewWarning.localizedLabel(): String {
         RoadViewWarning.INVALID_SINK_POSITION -> Strings.roadViewInvalidSinkPosition
     }
 }
-

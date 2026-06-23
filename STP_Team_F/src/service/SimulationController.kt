@@ -181,7 +181,7 @@ class SimulationController(
         private const val INTERSECTION_QUEUE_JOIN_LOOKAHEAD_SECONDS = 1.0
         private const val FREE_INTERSECTION_BRAKING_FACTOR = 1.1
         private const val CURVE_LOOKAHEAD_BUFFER_IN_METERS = 20.0
-        private const val CURVE_AREA_EPSILON = 0.000001
+        private const val CURVE_AREA_EPSILON = 0.00001
     }
 
     private val vehicleLastPositions = mutableMapOf<Int, Position>()

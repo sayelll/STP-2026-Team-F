@@ -104,12 +104,6 @@
         "y": 305.0,
         "color": "red",
         "receivedCount": 5
-      },
-      {
-        "x": 540.0,
-        "y": 0.0,
-        "color": "red",
-        "receivedCount": 5
       }
     ],
     "sources": [
@@ -117,14 +111,6 @@
         "x": 13.0,
         "y": 300.0,
         "direction": 0.0,
-        "color": "red",
-        "spawnCount": 0,
-        "vehicleSpawnQueue": []
-      },
-      {
-        "x": 540.0,
-        "y": 587.0,
-        "direction": 270.0,
         "color": "red",
         "spawnCount": 0,
         "vehicleSpawnQueue": []

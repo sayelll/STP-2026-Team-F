@@ -34,7 +34,7 @@ object Constants {
 
 
     // vehicle following distances and tolerances
-    const val MIN_FOLLOWING_DISTANCE_IN_METERS = 2.0
+    const val MIN_FOLLOWING_DISTANCE_IN_METERS = 5.0
     const val POSITION_TOLERANCE_IN_METERS = 0.01
 
     // intersection approach and queuing distances
@@ -80,6 +80,30 @@ object Constants {
     const val ROAD_DETECTION_TABLE_WIDTH_CM = 90.0
     const val ROAD_DETECTION_TABLE_HEIGHT_CM = 50.0
 
+    // ChArUco table calibration. The square grid aspect ratio matches the physical table size.
+    const val CHARUCO_SQUARES_X = 9
+    const val CHARUCO_SQUARES_Y = 5
+    const val CHARUCO_SQUARE_LENGTH_CM = 10.0
+    const val CHARUCO_MARKER_LENGTH_CM = 7.0
+    const val CHARUCO_RECTIFIED_WIDTH_PX = 900
+    const val CHARUCO_RECTIFIED_HEIGHT_PX = 500
+    const val CHARUCO_PROJECTION_WIDTH = UI.WINDOW_WIDTH
+    const val CHARUCO_PROJECTION_HEIGHT = UI.WINDOW_HEIGHT
+    const val CHARUCO_PROJECTION_MARGIN = 40
+    const val CHARUCO_BOARD_IMAGE_WIDTH = 1800
+    const val CHARUCO_BOARD_IMAGE_HEIGHT = 1000
+    const val CHARUCO_BOARD_IMAGE_MARGIN = 40
+    const val CHARUCO_BOARD_IMAGE_BORDER_BITS = 1
+
+    // Projection control with a printed ArUco marker on the table.
+    // -1 accepts any marker from DICT_4X4_50; set a concrete id to restrict input to one marker.
+    const val PROJECTION_CONTROL_MARKER_ID = -1
+    const val PROJECTION_CONTROL_DETECTION_INTERVAL_SECONDS = 0.15
+    const val PROJECTION_CONTROL_MARKER_STALE_SECONDS = 0.5
+    const val PROJECTION_CONTROL_HOLD_SECONDS = 1.0
+    const val PROJECTION_CONTROL_AFTER_PRESS_COOLDOWN_SECONDS = 5.0
+    const val PROJECTION_BUTTON_HIT_BUFFER_PX = 24.0
+
     // table extraction thresholds; ratios are relative to the source image size
     const val ROAD_DETECTION_MIN_TABLE_PART_AREA_RATIO = 0.01
     const val ROAD_DETECTION_TABLE_PADDING_RATIO = 0.01
@@ -118,9 +142,20 @@ object Constants {
     const val ROAD_DETECTION_GRAPH_POINT_MERGE_TOLERANCE_CM = 1.0
 
     // gap bridging between broken same-level road segments
-    const val ROAD_DETECTION_MAX_GAP_DISTANCE_CM = 3.0
+    const val ROAD_DETECTION_MAX_GAP_DISTANCE_CM = 1.5
     const val ROAD_DETECTION_MAX_FORWARD_ANGLE_DEGREES = 60.0
     const val ROAD_DETECTION_MAX_DIRECTION_MISMATCH_DEGREES = 45.0
+    const val ROAD_DETECTION_MAX_OCCLUDED_GAP_DISTANCE_CM = 24.0
+    const val ROAD_DETECTION_MAX_OCCLUDED_GAP_FORWARD_ANGLE_DEGREES = 25.0
+    const val ROAD_DETECTION_MAX_OCCLUDED_GAP_DIRECTION_MISMATCH_DEGREES = 30.0
+    const val ROAD_DETECTION_MAX_OCCLUDED_GAP_LATERAL_OFFSET_CM = 2.0
+    const val ROAD_DETECTION_SHORT_OCCLUDED_GAP_DISTANCE_CM = 4.5
+    const val ROAD_DETECTION_SHORT_OCCLUDED_GAP_FORWARD_ANGLE_DEGREES = 35.0
+    const val ROAD_DETECTION_SHORT_OCCLUDED_GAP_DIRECTION_MISMATCH_DEGREES = 60.0
+    const val ROAD_DETECTION_SHORT_OCCLUDED_GAP_LATERAL_OFFSET_CM = 3.0
+    const val ROAD_DETECTION_OCCLUDING_SEGMENT_DISTANCE_CM = 3.0
+    const val ROAD_DETECTION_ENDPOINT_DIRECTION_SAMPLE_DISTANCE_CM = 4.0
+    const val ROAD_DETECTION_DEBUG_OCCLUDED_BRIDGES = false
 
     // transition bridging between neighboring elevation levels
     const val ROAD_DETECTION_MAX_ELEVATION_TRANSITION_DISTANCE_CM = 3.0
@@ -136,6 +171,7 @@ object Constants {
     const val ROAD_RENDERER_NEAREST_ROAD_SEARCH_RADIUS = 30.0
     const val ROAD_RENDERER_ENDPOINT_TRIM = 4.0
     const val ROAD_RENDERER_GRAPH_PADDING = 10.0
+    const val ROAD_RENDERER_ENDPOINT_EXTENSION_MAX_DISTANCE_PX = 45.0
 
     // RoadView layout and simulation constants
     const val ROAD_VIEW_EDGE_DISTANCE = 30.0
