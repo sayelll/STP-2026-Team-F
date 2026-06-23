@@ -41,14 +41,6 @@ class RoadNetwork(
         removeVehicleFromIntersections(v)
     }
 
-    fun addRoad(point: Point, edge: Edge) {
-        //TODO
-    }
-
-    fun removeRoad() {
-        //TODO
-    }
-
     fun isIntersection(point: Point): Boolean {
         val graph = graph ?: return false
         if (point is Source || point is Sink) return false

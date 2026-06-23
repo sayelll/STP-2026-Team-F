@@ -142,7 +142,8 @@ object Constants {
     const val ROAD_VIEW_SETTINGS_ICON_INSET = 30
     const val ROAD_VIEW_ENDPOINT_ALIGNMENT_SCREEN_DISTANCE = 20.0
     const val ROAD_VIEW_ENDPOINT_ALIGNMENT_MAX_ANGLE_DEGREES = 45.0
-    const val ROAD_VIEW_SIMULATION_PIXELS_PER_METER = 4.8
+    const val ROAD_VIEW_SIMULATION_PIXELS_PER_METER = 6.79
+    const val SIMULATION_GRAPH_UNITS_PER_METER = 0.4
 
     // SourceConfig layout constants
     const val SOURCE_UI_WINDOW_WIDTH = 700.0
@@ -170,7 +171,7 @@ object Constants {
     const val SETTINGS_BOX_WIDTH = 700.0
     const val SETTINGS_BOX_HEIGHT = 400.0
     const val SETTINGS_PADDING_X = 50.0
-    const val SETTINGS_PADDING_Y = 33.0
+    const val SETTINGS_PADDING_Y = 42.0
     const val SETTINGS_TEXT_SIZE = 26.0
     const val SETTINGS_LINE_HEIGHT = 4.0
     const val SETTINGS_BUTTON_WIDTH = UI.BUTTON_WIDTH / 2
@@ -183,5 +184,5 @@ object Constants {
     const val WEATHER_RAIN = 0.5
     const val WEATHER_SNOW = 0.2
     var mu = WEATHER_SUN
-    var detectionInterval = 5.0
+    var detectionInterval = 5
 }

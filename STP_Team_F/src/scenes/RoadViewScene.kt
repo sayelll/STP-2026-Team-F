@@ -38,6 +38,8 @@ import service.refreshConnectionWarnings
 import utils.ColorMode
 import utils.Colorization
 import utils.Colorization.currentColorMode
+import utils.UI.DARK_MODE_BUTTON_BORDER
+import utils.UI.SQUARE_OFFSET
 import kotlin.collections.zipWithNext
 
 private fun Graph.hasRoads(): Boolean  {
@@ -108,7 +110,7 @@ class RoadViewScene(
         var roadDetectionRunning = false
         val simulationWeather = SimulationWeather(weatherLayer)
 
-        var symbol = text("")
+        //var symbol = text("")
 
         val simulationResultText = text("", color = Colorization.buttonText) {
             position(40.0, 120.0)
@@ -195,7 +197,8 @@ class RoadViewScene(
                 // Button visuals
                 renderButton(
                     textProvider = { Strings.startStaticDetection },
-                    alphaVal = if(currentColorMode == ColorMode.DARK) 1.0 else UI.BUTTON_ALPHA
+                    alphaVal = if(currentColorMode == ColorMode.DARK) 1.0 else UI.BUTTON_ALPHA,
+                    interactable = false
                 )
 
                 // Button logic
@@ -251,6 +254,7 @@ class RoadViewScene(
                         this.alpha = 0.0
                     }
                 }.clicked {
+                    this.parent?.visible = false
                     if (simulationRunning) {
                         println(Strings.simulationAlreadyRunning)
                         return@clicked
@@ -319,10 +323,10 @@ class RoadViewScene(
                     /* Error warning: unconnected source / sink */
 
                     val (unconnectedSources, unreachableSinks) = activeGraph.getUnconnectedEndpoints(graphSources, sink)
-                    unconnectedSources.forEach { source ->
+                    unconnectedSources.forEach { _ ->
                         errors.add(RoadViewWarning.UNCONNECTED_SOURCE)
                     }
-                    unreachableSinks.forEach { unreachableSink ->
+                    unreachableSinks.forEach { _ ->
                         errors.add(RoadViewWarning.UNCONNECTED_SINK)
                     }
 
@@ -332,7 +336,7 @@ class RoadViewScene(
                     )
                     val openRoads = activeGraph.getOpenRoads(graphSources, sink, maxEndpointDistance)
 
-                    for (point in openRoads) {
+                    openRoads.forEach { _ ->
                         errors.add(RoadViewWarning.OPEN_ROAD)
                     }
 
@@ -398,8 +402,11 @@ class RoadViewScene(
                         // Retracts the extension until the Simulation is finished
                         this.parent?.visible = false
                         this.parent?.mouseEnabled = false
+                        /*
                         symbol.text = "+"
                         symbol.textSize = 40.0
+
+                         */
 
                         simulationRunning = true
                         simulationResultText.visible = false
@@ -513,11 +520,12 @@ class RoadViewScene(
                 renderButton(
                     extenderWidth,
                     extenderWidth,
-                    alphaVal = if(currentColorMode == ColorMode.DARK) 1.0 else UI.BUTTON_ALPHA
+                    alphaVal = if(currentColorMode == ColorMode.DARK) 1.0 else UI.BUTTON_ALPHA,
+                    interactable = false
                 )
 
-                val cogPath = if(currentColorMode == ColorMode.DARK) "images/settings_cog_black.png" else "images/settings_cog_white.png"
-                val cogPng = resourcesVfs[cogPath].readBitmap()
+                //val cogPath = if(currentColorMode == ColorMode.DARK) "images/settings_cog_black.png" else "images/settings_cog_white.png"
+                val cogPng = resourcesVfs["images/settings_cog_white.png"].readBitmap()
                 image(cogPng) {
                     size = Size(extenderWidth - cogDist, extenderWidth - cogDist)
                     position(cogDist / 2, cogDist / 2)
@@ -547,12 +555,38 @@ class RoadViewScene(
             // Button visuals
             renderButton(
                 extenderWidth,
-                alphaVal = if(currentColorMode == ColorMode.DARK) 1.0 else UI.BUTTON_ALPHA
+                alphaVal = if(currentColorMode == ColorMode.DARK) 1.0 else UI.BUTTON_ALPHA,
+                interactable = false
             )
+
+            // Interact Square
+            uiContainer {
+                val squareLen = UI.BUTTON_HEIGHT - SQUARE_OFFSET
+                x = extenderWidth / 2 - squareLen / 2
+                y = SQUARE_OFFSET / 2.0
+
+                roundRect(
+                    Size(squareLen, squareLen),
+                    RectCorners(8),
+                    Colorization.buttonSquareOuter
+                )
+                roundRect(
+                    Size(squareLen - DARK_MODE_BUTTON_BORDER, squareLen - DARK_MODE_BUTTON_BORDER),
+                    RectCorners(6),
+                    Colorization.buttonSquareInner)
+                {
+                    x = DARK_MODE_BUTTON_BORDER / 2.0
+                    y = DARK_MODE_BUTTON_BORDER / 2.0
+                }
+            }
+
+            /*
             symbol = text("+", 45, Colorization.buttonText, alignment = TextAlignment.MIDDLE_CENTER) {
                 x = extenderWidth / 2.0
                 y = UI.BUTTON_HEIGHT / 2.0 + 5
             }
+
+             */
 
             // Button logic
             uiButton {
@@ -563,17 +597,24 @@ class RoadViewScene(
                     return@clicked
                 } else if (extension.visible) {
                     extension.visible = false
-                    //extension.mouseEnabled = false
+                    /*
+                    extension.mouseEnabled = false
                     symbol.text = "+"
                     symbol.textSize = 40.0
+
+                     */
                 } else {
                     extension.visible = true
-                    //extension.mouseEnabled = true
+                    /*
+                    extension.mouseEnabled = true
                     symbol.text = "-"
                     symbol.textSize = 52.0
+
+                     */
                 }
             }
         }
+
 
         // Non-modal warning box shown top-left when simulation cannot be started
         warningOverlay = uiContainer {
@@ -599,6 +640,7 @@ class RoadViewScene(
     }
 }
 
+
 private enum class RoadViewWarning {
     UNCONNECTED_SOURCE,
     UNCONNECTED_SINK,
@@ -616,3 +658,4 @@ private fun RoadViewWarning.localizedLabel(): String {
         RoadViewWarning.INVALID_SINK_POSITION -> Strings.roadViewInvalidSinkPosition
     }
 }
+

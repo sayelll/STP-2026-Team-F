@@ -639,9 +639,9 @@ class DomainModelTest {
         val vehicleType = testType("blue")
 
         // Check all vehicle type values.
-        assertEquals(100.0, vehicleType.getMaxSpeed())
+        assertEquals(36.0, vehicleType.getMaxSpeed())
         assertEquals("Car", vehicleType.getName())
-        assertEquals(10.0, vehicleType.getMaxAcceleration())
+        assertEquals(36.0, vehicleType.getMaxAcceleration())
     }
 }
 private fun testType(color: String): VehicleType{
@@ -649,8 +649,8 @@ private fun testType(color: String): VehicleType{
         "Car",
         4.0,
         color,
-        100.0,
-        10.0,
+        36.0,
+        36.0,
         30.0,
         1.0
     )
