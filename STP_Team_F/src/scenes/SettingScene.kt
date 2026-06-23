@@ -85,7 +85,8 @@ class SettingsScene(
                             renderButton(
                                 Constants.SETTINGS_BUTTON_WIDTH,
                                 textProvider = { if (colorBlind) Strings.disable else Strings.enable },
-                                alphaVal = if(currentColorMode == ColorMode.DARK) 1.0 else UI.BUTTON_ALPHA
+                                alphaVal = if(currentColorMode == ColorMode.DARK) 1.0 else UI.BUTTON_ALPHA,
+                                interactable = false
                             )
 
                             // Button logic
@@ -134,7 +135,8 @@ class SettingsScene(
                             sunButtonVisual = renderButton(
                                 Constants.SETTINGS_BUTTON_WIDTH,
                                 textProvider = { Strings.weatherSun },
-                                alphaVal = if(currentColorMode == ColorMode.DARK) 1.0 else UI.BUTTON_ALPHA
+                                alphaVal = if(currentColorMode == ColorMode.DARK) 1.0 else UI.BUTTON_ALPHA,
+                                interactable = false
                             )
 
                             // Button logic
@@ -158,7 +160,8 @@ class SettingsScene(
                             rainButtonVisual = renderButton(
                                 Constants.SETTINGS_BUTTON_WIDTH,
                                 textProvider = { Strings.weatherRain },
-                                alphaVal = if(currentColorMode == ColorMode.DARK) 1.0 else UI.BUTTON_ALPHA
+                                alphaVal = if(currentColorMode == ColorMode.DARK) 1.0 else UI.BUTTON_ALPHA,
+                                interactable = false
                             )
 
                             // Button logic
@@ -182,7 +185,8 @@ class SettingsScene(
                             snowButtonVisual = renderButton(
                                 Constants.SETTINGS_BUTTON_WIDTH,
                                 textProvider = { Strings.weatherSnow },
-                                alphaVal = if(currentColorMode == ColorMode.DARK) 1.0 else UI.BUTTON_ALPHA
+                                alphaVal = if(currentColorMode == ColorMode.DARK) 1.0 else UI.BUTTON_ALPHA,
+                                interactable = false
                             )
 
                             // Button logic
@@ -210,11 +214,6 @@ class SettingsScene(
                             position(0, UI.BUTTON_HEIGHT / 2 + 6)
                         }
 
-                        // Divider line
-                        roundRect(Size(Constants.SETTINGS_BOX_WIDTH - 2 * Constants.SETTINGS_PADDING_X, Constants.SETTINGS_LINE_HEIGHT - 1), RectCorners(2), Colorization.menuBorder) {
-                            position(0, UI.BUTTON_HEIGHT + Constants.SETTINGS_PADDING_Y - Constants.SETTINGS_LINE_HEIGHT / 2)
-                        }
-
                         var germanButtonVisual = container { }
                         var englishButtonVisual = container { }
 
@@ -232,7 +231,8 @@ class SettingsScene(
                             germanButtonVisual = renderButton(
                                 Constants.SETTINGS_BUTTON_WIDTH,
                                 textProvider = { Strings.languageGerman },
-                                alphaVal = if(currentColorMode == ColorMode.DARK) 1.0 else UI.BUTTON_ALPHA
+                                alphaVal = if(currentColorMode == ColorMode.DARK) 1.0 else UI.BUTTON_ALPHA,
+                                interactable = false
                             )
 
                             // Button logic
@@ -256,7 +256,8 @@ class SettingsScene(
                             englishButtonVisual = renderButton(
                                 Constants.SETTINGS_BUTTON_WIDTH,
                                 textProvider = { Strings.languageEnglish },
-                                alphaVal = if(currentColorMode == ColorMode.DARK) 1.0 else UI.BUTTON_ALPHA
+                                alphaVal = if(currentColorMode == ColorMode.DARK) 1.0 else UI.BUTTON_ALPHA,
+                                interactable = false
                             )
 
                             // Button logic
@@ -272,78 +273,6 @@ class SettingsScene(
                         }
                         updateLanguageButtonSelection()
 
-                    }
-
-                    // Simulation speed clicker
-                    uiContainer {
-                        size = Size(width - 2 * Constants.SETTINGS_PADDING_X, UI.BUTTON_HEIGHT)
-                        position(Constants.SETTINGS_PADDING_X, Constants.SETTINGS_PADDING_Y + 3 * Constants.SETTINGS_BUTTON_DIST_Y)
-
-                        localizedText({ Strings.simulationSpeed }, Constants.SETTINGS_TEXT_SIZE, Colorization.text, alignment = TextAlignment.MIDDLE_LEFT) {
-                            position(0, UI.BUTTON_HEIGHT / 2 + 6)
-                        }
-
-                        val controlWidth = Constants.SETTINGS_BUTTON_WIDTH
-                        val adjustmentButtonWidth = 35.0
-                        val speedButtonSpacing = 5.0
-                        val valueWidth = controlWidth - 2 * adjustmentButtonWidth - 2 * speedButtonSpacing
-                        val controlX = Constants.SETTINGS_BOX_WIDTH - 2 * Constants.SETTINGS_PADDING_X - Constants.SETTINGS_BUTTON_WIDTH
-
-                        // Decrease button
-                        uiContainer {
-                            size = Size(adjustmentButtonWidth, UI.BUTTON_HEIGHT)
-                            position(controlX, 0)
-
-                            renderButton(
-                                adjustmentButtonWidth,
-                                textProvider = { "-" },
-                                alphaVal = if(currentColorMode == ColorMode.DARK) 1.0 else UI.BUTTON_ALPHA
-                            )
-
-                            uiButton {
-                                size = parent!!.size
-                                if (UI.HIDE_BUTTONS) {
-                                    this.alpha = 0.0
-                                }
-                            }.clicked {
-                                if (Constants.SIMULATION_SPEED > Constants.MIN_SIMULATION_SPEED) {
-                                    Constants.SIMULATION_SPEED--
-                                }
-                            }
-                        }
-
-                        // Current speed
-                        renderButton(
-                            valueWidth,
-                            textProvider = { "${Constants.SIMULATION_SPEED}x" },
-                            alphaVal = if(currentColorMode == ColorMode.DARK) 1.0 else UI.BUTTON_ALPHA
-                        ).position(
-                            controlX + adjustmentButtonWidth + speedButtonSpacing,
-                            0
-                        )
-
-                        // Increase button
-                        uiContainer {
-                            size = Size(adjustmentButtonWidth, UI.BUTTON_HEIGHT)
-                            position(controlX + controlWidth - adjustmentButtonWidth, 0)
-
-                            renderButton(
-                                adjustmentButtonWidth,
-                                textProvider = { "+" },
-                                alphaVal = if(currentColorMode == ColorMode.DARK) 1.0 else UI.BUTTON_ALPHA
-                            )
-
-                            uiButton {
-                                size = parent!!.size
-                                if (UI.HIDE_BUTTONS) {
-                                    this.alpha = 0.0
-                                }
-                            }.clicked {
-                                if (Constants.SIMULATION_SPEED < Constants.MAX_SIMULATION_SPEED) {
-                                    Constants.SIMULATION_SPEED++
-                                }
-                            }
-                        }
                     }
                 } else {
                     // Dark Mode
@@ -369,7 +298,8 @@ class SettingsScene(
                             renderButton(
                                 Constants.SETTINGS_BUTTON_WIDTH,
                                 textProvider = { if(currentColorMode == ColorMode.DARK) Strings.disable else Strings.enable },
-                                alphaVal = if(currentColorMode == ColorMode.DARK) 1.0 else UI.BUTTON_ALPHA
+                                alphaVal = if(currentColorMode == ColorMode.DARK) 1.0 else UI.BUTTON_ALPHA,
+                                interactable = false
                             )
 
                             // Button logic
@@ -412,7 +342,8 @@ class SettingsScene(
                             renderButton(
                                 adjustmentButtonWidth,
                                 textProvider = { "-" },
-                                alphaVal = if(currentColorMode == ColorMode.DARK) 1.0 else UI.BUTTON_ALPHA
+                                alphaVal = if(currentColorMode == ColorMode.DARK) 1.0 else UI.BUTTON_ALPHA,
+                                interactable = false
                             )
 
                             uiButton {
@@ -431,7 +362,8 @@ class SettingsScene(
                         renderButton(
                             valueWidth,
                             textProvider = { "${Constants.detectionInterval}s" },
-                            alphaVal = if(currentColorMode == ColorMode.DARK) 1.0 else UI.BUTTON_ALPHA
+                            alphaVal = if(currentColorMode == ColorMode.DARK) 1.0 else UI.BUTTON_ALPHA,
+                            interactable = false
                         ).position(
                             controlX + adjustmentButtonWidth + speedButtonSpacing,
                             0
@@ -445,7 +377,8 @@ class SettingsScene(
                             renderButton(
                                 adjustmentButtonWidth,
                                 textProvider = { "+" },
-                                alphaVal = if(currentColorMode == ColorMode.DARK) 1.0 else UI.BUTTON_ALPHA
+                                alphaVal = if(currentColorMode == ColorMode.DARK) 1.0 else UI.BUTTON_ALPHA,
+                                interactable = false
                             )
 
                             uiButton {
@@ -456,6 +389,86 @@ class SettingsScene(
                             }.clicked {
                                 Constants.detectionInterval++
 
+                            }
+                        }
+
+                        // Divider line
+                        roundRect(Size(Constants.SETTINGS_BOX_WIDTH - 2 * Constants.SETTINGS_PADDING_X, Constants.SETTINGS_LINE_HEIGHT - 1), RectCorners(2), Colorization.menuBorder) {
+                            position(0, UI.BUTTON_HEIGHT + Constants.SETTINGS_PADDING_Y - Constants.SETTINGS_LINE_HEIGHT / 2)
+                        }
+                    }
+
+                    // Simulation speed clicker
+                    uiContainer {
+                        size = Size(width - 2 * Constants.SETTINGS_PADDING_X, UI.BUTTON_HEIGHT)
+                        position(Constants.SETTINGS_PADDING_X, Constants.SETTINGS_PADDING_Y + 2 * Constants.SETTINGS_BUTTON_DIST_Y)
+
+                        localizedText({ Strings.simulationSpeed }, Constants.SETTINGS_TEXT_SIZE, Colorization.text, alignment = TextAlignment.MIDDLE_LEFT) {
+                            position(0, UI.BUTTON_HEIGHT / 2 + 6)
+                        }
+
+                        val controlWidth = Constants.SETTINGS_BUTTON_WIDTH
+                        val adjustmentButtonWidth = 35.0
+                        val speedButtonSpacing = 5.0
+                        val valueWidth = controlWidth - 2 * adjustmentButtonWidth - 2 * speedButtonSpacing
+                        val controlX = Constants.SETTINGS_BOX_WIDTH - 2 * Constants.SETTINGS_PADDING_X - Constants.SETTINGS_BUTTON_WIDTH
+
+                        // Decrease button
+                        uiContainer {
+                            size = Size(adjustmentButtonWidth, UI.BUTTON_HEIGHT)
+                            position(controlX, 0)
+
+                            renderButton(
+                                adjustmentButtonWidth,
+                                textProvider = { "-" },
+                                alphaVal = if(currentColorMode == ColorMode.DARK) 1.0 else UI.BUTTON_ALPHA,
+                                interactable = false
+                            )
+
+                            uiButton {
+                                size = parent!!.size
+                                if (UI.HIDE_BUTTONS) {
+                                    this.alpha = 0.0
+                                }
+                            }.clicked {
+                                if (Constants.SIMULATION_SPEED > Constants.MIN_SIMULATION_SPEED) {
+                                    Constants.SIMULATION_SPEED--
+                                }
+                            }
+                        }
+
+                        // Current speed
+                        renderButton(
+                            valueWidth,
+                            textProvider = { "${Constants.SIMULATION_SPEED}x" },
+                            alphaVal = if(currentColorMode == ColorMode.DARK) 1.0 else UI.BUTTON_ALPHA,
+                            interactable = false
+                        ).position(
+                            controlX + adjustmentButtonWidth + speedButtonSpacing,
+                            0
+                        )
+
+                        // Increase button
+                        uiContainer {
+                            size = Size(adjustmentButtonWidth, UI.BUTTON_HEIGHT)
+                            position(controlX + controlWidth - adjustmentButtonWidth, 0)
+
+                            renderButton(
+                                adjustmentButtonWidth,
+                                textProvider = { "+" },
+                                alphaVal = if(currentColorMode == ColorMode.DARK) 1.0 else UI.BUTTON_ALPHA,
+                                interactable = false
+                            )
+
+                            uiButton {
+                                size = parent!!.size
+                                if (UI.HIDE_BUTTONS) {
+                                    this.alpha = 0.0
+                                }
+                            }.clicked {
+                                if (Constants.SIMULATION_SPEED < Constants.MAX_SIMULATION_SPEED) {
+                                    Constants.SIMULATION_SPEED++
+                                }
                             }
                         }
                     }
@@ -476,7 +489,8 @@ class SettingsScene(
                     renderButton(
                         width = SETTINGS_MENU_BUTTON_WIDTH,
                         textProvider = { Strings.previousPage },
-                        alphaVal = if(currentColorMode == ColorMode.DARK) 1.0 else UI.BUTTON_ALPHA
+                        alphaVal = if(currentColorMode == ColorMode.DARK) 1.0 else UI.BUTTON_ALPHA,
+                        interactable = false
                     )
 
                     // Button logic
@@ -500,7 +514,8 @@ class SettingsScene(
                     renderButton(
                         width = SETTINGS_MENU_BUTTON_WIDTH,
                         textProvider = { Strings.nextPage },
-                        alphaVal = if(currentColorMode == ColorMode.DARK) 1.0 else UI.BUTTON_ALPHA
+                        alphaVal = if(currentColorMode == ColorMode.DARK) 1.0 else UI.BUTTON_ALPHA,
+                        interactable = false
                     )
 
                     // Button logic
@@ -524,7 +539,8 @@ class SettingsScene(
                     renderButton(
                         width = SETTINGS_MENU_BUTTON_WIDTH,
                         textProvider = { Strings.backToLevel },
-                        alphaVal = if(currentColorMode == ColorMode.DARK) 1.0 else UI.BUTTON_ALPHA
+                        alphaVal = if(currentColorMode == ColorMode.DARK) 1.0 else UI.BUTTON_ALPHA,
+                        interactable = false
                     )
 
                     // Button logic

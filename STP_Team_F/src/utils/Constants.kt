@@ -171,7 +171,7 @@ object Constants {
     const val SETTINGS_BOX_WIDTH = 700.0
     const val SETTINGS_BOX_HEIGHT = 400.0
     const val SETTINGS_PADDING_X = 50.0
-    const val SETTINGS_PADDING_Y = 33.0
+    const val SETTINGS_PADDING_Y = 42.0
     const val SETTINGS_TEXT_SIZE = 26.0
     const val SETTINGS_LINE_HEIGHT = 4.0
     const val SETTINGS_BUTTON_WIDTH = UI.BUTTON_WIDTH / 2

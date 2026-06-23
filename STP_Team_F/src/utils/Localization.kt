@@ -108,7 +108,7 @@ object Strings {
 
         // Navigation
         backToLevel = "Zurück zum Level",
-        backToSavedLevels = "Zu den gespeicherten Leveln",
+        backToSavedLevels = "Gespeicherte Level",
         backToOverview = "Zur Übersicht",
         backToSimulation = "Zurück zur Simulation",
         previousPage = "Vorherige Seite",
