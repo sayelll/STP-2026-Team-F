@@ -42,7 +42,8 @@ class Vehicle(
         intersectionStopDistance: Double = 0.0,
         intersectionExitDistance: Double = 0.0,
         maxTravelDistance: Double? = null,
-        brakingDeceleration: Double = type.getMaxAcceleration()
+        brakingDeceleration: Double = type.getMaxAcceleration() / 3.6,
+        graphUnitsPerMeter: Double = 1.0
     ) {
         releaseOccupiedIntersectionsIfCleared(simulationTime, intersectionExitDistance)
 
@@ -52,14 +53,14 @@ class Vehicle(
         }
 
         updateSpeed(dt, speedLimit, brakingDeceleration)
-        moveAlongPath(dt, simulationTime, intersectionStopDistance, intersectionExitDistance, maxTravelDistance)
+        moveAlongPath(dt, simulationTime, intersectionStopDistance, intersectionExitDistance, maxTravelDistance, graphUnitsPerMeter)
         releaseOccupiedIntersectionsIfCleared(simulationTime, intersectionExitDistance)
         checkArrivalAtDestination()
     }
 
     private fun updateSpeed(dt: Double, speedLimit: Double?, brakingDeceleration: Double) {
         val maxSpeedMs = min(type.getMaxSpeed() / 3.6, speedLimit ?: Double.MAX_VALUE)
-        val acceleration = type.getMaxAcceleration()
+        val acceleration = type.getMaxAcceleration() / 3.6
         currentSpeed = if (currentSpeed > maxSpeedMs) {
             max(maxSpeedMs, currentSpeed - brakingDeceleration * dt)
         } else {
@@ -72,18 +73,20 @@ class Vehicle(
         simulationTime: Double,
         intersectionStopDistance: Double,
         intersectionExitDistance: Double,
-        maxTravelDistance: Double?
+        maxTravelDistance: Double?,
+        graphUnitsPerMeter: Double
     ) {
-        val requestedDistance = currentSpeed * dt
+        val requestedDistance = currentSpeed * dt * graphUnitsPerMeter
         var distanceToTravel = min(requestedDistance, maxTravelDistance ?: Double.MAX_VALUE)
         if (distanceToTravel < requestedDistance) {
-            currentSpeed = if (dt > 0.0) distanceToTravel / dt else 0.0
+            currentSpeed = if (dt > 0.0) (distanceToTravel / graphUnitsPerMeter) / dt else 0.0
         }
 
         while (distanceToTravel > 0 && path.isNotEmpty()) {
             val nextWaypoint = path.first()
             currentAngle = calculateAngleTo(nextWaypoint)
             val distToNext = currentPosition.distanceTo(nextWaypoint)
+            
             if (roadNetwork.isVehicleWaitingForIntersection(this, nextWaypoint) &&
                 roadNetwork.isFirstWaitingVehicle(this, currentGraphPoint, nextWaypoint) &&
                 !roadNetwork.canEnterIntersection(this, currentGraphPoint, nextWaypoint, simulationTime)

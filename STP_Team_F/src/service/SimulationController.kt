@@ -30,6 +30,7 @@ import utils.Constants.MOTORCYCLE_BRAKING_DECELERATION
 import utils.Constants.OCCUPIED_EDGE_WEIGHT
 import utils.Constants.POSITION_TOLERANCE_IN_METERS
 import utils.Constants.SIMULATION_SPEED
+import utils.Constants.SIMULATION_GRAPH_UNITS_PER_METER
 import utils.Constants.SIMULATION_STEP_SECONDS
 import utils.Constants.TRUCK_BRAKING_DECELERATION
 import kotlin.math.abs
@@ -359,7 +360,8 @@ class SimulationController(
                 intersectionStopDistance,
                 intersectionExitDistance,
                 ruleLimits.maxTravelDistances[vehicle.getId()],
-                brakingDeceleration(vehicle)
+                brakingDeceleration(vehicle),
+                metersToGraphDistance(1.0)
             )
 
             totalSpeedAccumulatorKmh += vehicle.getCurrentSpeed() * 3.6 * dtSec
@@ -602,6 +604,7 @@ class SimulationController(
 
             val availableStoppingDistance =
                 upcomingIntersection.distance - stopDistanceBeforeIntersection
+            val availableStoppingDistanceMeters = graphDistanceToMeters(availableStoppingDistance)
 
             val brakingDeceleration = brakingDeceleration(vehicle)
 
@@ -614,7 +617,7 @@ class SimulationController(
                 )
             ) {
                 calculateIntersectionBrakingSpeedLimit(
-                    availableStoppingDistance,
+                    availableStoppingDistanceMeters,
                     brakingDeceleration * FREE_INTERSECTION_BRAKING_FACTOR,
                     stopAtIntersection = false
                 )?.let { freeIntersectionLimit ->
@@ -624,7 +627,7 @@ class SimulationController(
             }
 
             speedLimits[vehicle.getId()] = calculateIntersectionBrakingSpeedLimit(
-                availableStoppingDistance,
+                availableStoppingDistanceMeters,
                 brakingDeceleration,
                 stopAtIntersection = true
             ) ?: 0.0
@@ -688,13 +691,14 @@ class SimulationController(
      */
     private fun intersectionApproachDistance(vehicle: Vehicle): Double {
         val brakingDeceleration = brakingDeceleration(vehicle)
-
         val brakingDistance = if (brakingDeceleration <= 0.0) {
             0.0
         } else {
-            vehicle.getCurrentSpeed() *
-                vehicle.getCurrentSpeed() /
-                (2.0 * brakingDeceleration)
+            metersToGraphDistance(
+                vehicle.getCurrentSpeed() *
+                    vehicle.getCurrentSpeed() /
+                    (2.0 * brakingDeceleration)
+            )
         }
 
         val minimumApproachDistance =
@@ -780,16 +784,16 @@ class SimulationController(
 
                 val availableClosingDistance =
                     edgeDistance - minFollowingDistance()
+                val availableClosingDistanceMeters = graphDistanceToMeters(availableClosingDistance)
 
                 val leaderSpeed = vehicleB.getCurrentSpeed()
                 val brakingDeceleration = brakingDeceleration(vehicleA)
-
-                val speedLimit = if (availableClosingDistance <= 0.0) {
+                val speedLimit = if (availableClosingDistanceMeters <= 0.0) {
                     leaderSpeed
                 } else {
                     sqrt(
                         leaderSpeed * leaderSpeed +
-                            2.0 * brakingDeceleration * availableClosingDistance
+                            2.0 * brakingDeceleration * availableClosingDistanceMeters
                     )
                 }
 
@@ -1109,7 +1113,7 @@ class SimulationController(
                 val dy = pos.y - last.y
                 val moved = sqrt(dx * dx + dy * dy)
 
-                if (moved < MIN_PROGRESS_PER_SECOND * dtSec) {
+                if (moved < metersToGraphDistance(MIN_PROGRESS_PER_SECOND) * dtSec) {
                     vehicleStuckTimers[id] =
                         (vehicleStuckTimers[id] ?: 0.0) + dtSec
                 } else {
@@ -1143,7 +1147,7 @@ class SimulationController(
     }
 
     private fun metersToGraphDistance(meters: Double): Double {
-        return transform.graphDistance(meters * pixelsPerMeter)
+        return meters * SIMULATION_GRAPH_UNITS_PER_METER
     }
 
     internal fun graphDistanceToMeters(graphDistance: Double): Double {

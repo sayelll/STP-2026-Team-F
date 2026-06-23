@@ -72,7 +72,7 @@ class SimulationControllerTest : ViewsForTesting() {
         assertTrue(simulationLayer.numChildren > 0)
         assertEquals(1, source.getSpawnCount())
 
-        delay(2000.milliseconds)
+        delay(8000.milliseconds)
         // after simulation ends all vehicles must be removed
         assertEquals(0, simulationLayer.numChildren)
     }
@@ -114,7 +114,7 @@ class SimulationControllerTest : ViewsForTesting() {
 
         controller.startSimulation()
 
-        delay(2500.milliseconds)
+        delay(9000.milliseconds)
         // all vehicles should be removed
         assertTrue(controller.getActiveVehicles().isEmpty())
         assertEquals(0, simulationLayer.numChildren)
@@ -183,13 +183,13 @@ class SimulationControllerTest : ViewsForTesting() {
 
         controller.startSimulation()
 
-        delay(1000.milliseconds)
+        delay(1200.milliseconds)
 
         // vehicle exists but hasn't reached the sink yet
         assertEquals(1, controller.getActiveVehicles().size)
         assertEquals(0, sink.getReceivedCount())
 
-        delay(2000.milliseconds)
+        delay(7000.milliseconds)
 
         // vehicle got removed and sink counter got increased
         assertTrue(controller.getActiveVehicles().isEmpty())
@@ -301,7 +301,7 @@ class SimulationControllerTest : ViewsForTesting() {
         )
 
         controller.startSimulation()
-        delay(1500.milliseconds)
+        delay(2000.milliseconds)
 
         val vehicles = controller.getActiveVehicles()
         assertEquals(2, vehicles.size)
@@ -600,7 +600,7 @@ class SimulationControllerTest : ViewsForTesting() {
 
         controller.startSimulation()
 
-        repeat(500) {
+        repeat(1000) {
             if (result != null) return@repeat
             delay(10.milliseconds)
         }
@@ -636,7 +636,7 @@ class SimulationControllerTest : ViewsForTesting() {
 
         controller.startSimulation()
 
-        repeat(500) {
+        repeat(1000) {
             if (result != null) return@repeat
             delay(10.milliseconds)
         }
@@ -671,7 +671,7 @@ class SimulationControllerTest : ViewsForTesting() {
 
         controller.startSimulation()
 
-        repeat(500) {
+        repeat(1000) {
             if (result != null) return@repeat
             delay(10.milliseconds)
         }
