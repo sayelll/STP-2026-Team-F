@@ -186,7 +186,6 @@ class RoadViewScene(
             val staticDetectionButtonY = simulationButtonY - UI.BUTTON_HEIGHT - detectionButtonGap
             val cameraDetectionButtonY = staticDetectionButtonY - UI.BUTTON_HEIGHT - detectionButtonGap
 
-
             // Static Image Detection is not needed anymore but is still useful for debugging
             /*
             // Button to reload the RoadNetwork from the static default image
