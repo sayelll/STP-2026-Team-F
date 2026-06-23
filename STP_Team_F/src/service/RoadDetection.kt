@@ -663,6 +663,7 @@ class RoadDetection(
                 val first = deadEnds[firstIndex]
                 val second = deadEnds[secondIndex]
                 if (first.segmentIndex == second.segmentIndex) continue
+                if (first.point.elevation != second.point.elevation) continue
 
                 val dx = second.point.x - first.point.x
                 val dy = second.point.y - first.point.y
@@ -710,19 +711,36 @@ class RoadDetection(
             if (segment.size < 2) return@forEachIndexed
 
             val start = segment.first()
-            val afterStart = segment[1]
+            val afterStart = endpointDirectionSamplePoint(segment, fromStart = true)
             normalizedDirection(afterStart, start)?.let { direction ->
                 endpoints.add(RoadEndpoint(segmentIndex, true, start, direction.first, direction.second))
             }
 
             val end = segment.last()
-            val beforeEnd = segment[segment.lastIndex - 1]
+            val beforeEnd = endpointDirectionSamplePoint(segment, fromStart = false)
             normalizedDirection(beforeEnd, end)?.let { direction ->
                 endpoints.add(RoadEndpoint(segmentIndex, false, end, direction.first, direction.second))
             }
         }
 
         return endpoints
+    }
+
+    private fun endpointDirectionSamplePoint(segment: List<RoadPoint>, fromStart: Boolean): RoadPoint {
+        val targetDistance = Constants.ROAD_DETECTION_ENDPOINT_DIRECTION_SAMPLE_DISTANCE_CM
+        val endpoint = if (fromStart) segment.first() else segment.last()
+        val indices = if (fromStart) 1..segment.lastIndex else (segment.lastIndex - 1 downTo 0)
+
+        var fallback = segment[if (fromStart) 1 else segment.lastIndex - 1]
+        for (index in indices) {
+            val candidate = segment[index]
+            fallback = candidate
+            if (endpoint.distanceTo(candidate) >= targetDistance) {
+                return candidate
+            }
+        }
+
+        return fallback
     }
 
     private fun normalizedDirection(from: RoadPoint, to: RoadPoint): Pair<Double, Double>? {
@@ -849,7 +867,7 @@ class RoadDetection(
             }
         }
 
-        return bridgeSegmentGaps(segments)
+        return segments
     }
 
     /**
@@ -937,6 +955,375 @@ class RoadDetection(
     }
 
     /**
+     * Reconnects same-level road ends only when another elevation visibly passes through the gap.
+     *
+     * This handles lower roads that disappear below a bridge without increasing the general same-level gap
+     * distance. The longer bridge is accepted only when the candidate gap is aligned and a segment on a
+     * different elevation crosses or nearly touches the gap line.
+     */
+    fun connectSameElevationGapsAcrossOccluders(
+        segments: List<List<RoadPoint>>,
+        maxGapDistance: Double = Constants.ROAD_DETECTION_MAX_OCCLUDED_GAP_DISTANCE_CM,
+        maxForwardAngleDegrees: Double = Constants.ROAD_DETECTION_MAX_OCCLUDED_GAP_FORWARD_ANGLE_DEGREES,
+        maxDirectionMismatchDegrees: Double = Constants.ROAD_DETECTION_MAX_OCCLUDED_GAP_DIRECTION_MISMATCH_DEGREES,
+        maxLateralOffset: Double = Constants.ROAD_DETECTION_MAX_OCCLUDED_GAP_LATERAL_OFFSET_CM,
+        shortGapDistance: Double = Constants.ROAD_DETECTION_SHORT_OCCLUDED_GAP_DISTANCE_CM,
+        shortGapForwardAngleDegrees: Double = Constants.ROAD_DETECTION_SHORT_OCCLUDED_GAP_FORWARD_ANGLE_DEGREES,
+        shortGapDirectionMismatchDegrees: Double = Constants.ROAD_DETECTION_SHORT_OCCLUDED_GAP_DIRECTION_MISMATCH_DEGREES,
+        shortGapLateralOffset: Double = Constants.ROAD_DETECTION_SHORT_OCCLUDED_GAP_LATERAL_OFFSET_CM,
+        occludingSegmentDistance: Double = Constants.ROAD_DETECTION_OCCLUDING_SEGMENT_DISTANCE_CM
+    ): List<List<RoadPoint>> {
+        if (maxGapDistance <= 0.0 || segments.isEmpty()) return segments
+
+        val endpoints = segmentEndpoints(segments)
+        val endpointCounts = endpoints
+            .groupingBy { endpointElevationKey(it.point) }
+            .eachCount()
+        val deadEnds = endpoints.filter { endpointCounts[endpointElevationKey(it.point)] == 1 }
+        val maxDistanceSquared = maxGapDistance * maxGapDistance
+
+        occludedBridgeDebug {
+            "[BridgeDebug] start segments=${segments.size} endpoints=${endpoints.size} deadEnds=${deadEnds.size} " +
+                "maxDistance=${maxGapDistance.formatCm()} forwardAngle<=${maxForwardAngleDegrees.formatDeg()} " +
+                "directionMismatch<=${maxDirectionMismatchDegrees.formatDeg()} lateralOffset<=${maxLateralOffset.formatCm()} " +
+                "shortGap<=${shortGapDistance.formatCm()} shortForwardAngle<=${shortGapForwardAngleDegrees.formatDeg()} " +
+                "shortDirectionMismatch<=${shortGapDirectionMismatchDegrees.formatDeg()} " +
+                "shortLateralOffset<=${shortGapLateralOffset.formatCm()} " +
+                "occluderDistance<=${occludingSegmentDistance.formatCm()}"
+        }
+
+        val candidates = mutableListOf<GapCandidate>()
+        for (firstIndex in deadEnds.indices) {
+            for (secondIndex in firstIndex + 1 until deadEnds.size) {
+                val first = deadEnds[firstIndex]
+                val second = deadEnds[secondIndex]
+                if (first.segmentIndex == second.segmentIndex) continue
+                if (first.point.elevation != second.point.elevation) continue
+
+                val dx = second.point.x - first.point.x
+                val dy = second.point.y - first.point.y
+                val distanceSquared = dx * dx + dy * dy
+                val distance = sqrt(distanceSquared)
+                if (distanceSquared > maxDistanceSquared) {
+                    occludedBridgeCandidateDebug(
+                        first = first,
+                        second = second,
+                        distance = distance,
+                        reason = "distance ${distance.formatCm()} > max ${maxGapDistance.formatCm()}"
+                    )
+                    continue
+                }
+
+                if (distance == 0.0) {
+                    occludedBridgeCandidateDebug(
+                        first = first,
+                        second = second,
+                        distance = distance,
+                        reason = "same point / zero distance"
+                    )
+                    continue
+                }
+
+                val directionToSecondX = dx / distance
+                val directionToSecondY = dy / distance
+                val firstForwardDot = first.directionX * directionToSecondX + first.directionY * directionToSecondY
+                val secondForwardDot = second.directionX * -directionToSecondX + second.directionY * -directionToSecondY
+                val firstForwardAngle = dotToDegrees(firstForwardDot)
+                val secondForwardAngle = dotToDegrees(secondForwardDot)
+                val firstLateralOffset = distance * sqrt(1.0 - firstForwardDot.coerceIn(-1.0, 1.0).let { it * it })
+                val secondLateralOffset = distance * sqrt(1.0 - secondForwardDot.coerceIn(-1.0, 1.0).let { it * it })
+                val candidateLateralOffset = maxOf(firstLateralOffset, secondLateralOffset)
+                val isShortGap = distance <= shortGapDistance
+                val allowedForwardAngleDegrees =
+                    if (isShortGap) shortGapForwardAngleDegrees else maxForwardAngleDegrees
+                val allowedForwardDot = cos(allowedForwardAngleDegrees.toRadians())
+                val allowedDirectionMismatchDegrees =
+                    if (isShortGap) shortGapDirectionMismatchDegrees else maxDirectionMismatchDegrees
+                val allowedDirectionMismatchDot = cos(allowedDirectionMismatchDegrees.toRadians())
+                val allowedLateralOffset = if (isShortGap) shortGapLateralOffset else maxLateralOffset
+                if (firstForwardDot < allowedForwardDot) {
+                    occludedBridgeCandidateDebug(
+                        first = first,
+                        second = second,
+                        distance = distance,
+                        firstAngle = firstForwardAngle,
+                        secondAngle = secondForwardAngle,
+                        lateralOffset = candidateLateralOffset,
+                        reason = "first end not forward enough: " +
+                            "${firstForwardAngle.formatDeg()} > ${allowedForwardAngleDegrees.formatDeg()}" +
+                            if (isShortGap) " (short gap)" else ""
+                    )
+                    continue
+                }
+                if (secondForwardDot < allowedDirectionMismatchDot) {
+                    occludedBridgeCandidateDebug(
+                        first = first,
+                        second = second,
+                        distance = distance,
+                        firstAngle = firstForwardAngle,
+                        secondAngle = secondForwardAngle,
+                        lateralOffset = candidateLateralOffset,
+                        reason = "second end does not face back enough: " +
+                            "${secondForwardAngle.formatDeg()} > ${allowedDirectionMismatchDegrees.formatDeg()}" +
+                            if (isShortGap) " (short gap)" else ""
+                    )
+                    continue
+                }
+                if (candidateLateralOffset > allowedLateralOffset) {
+                    occludedBridgeCandidateDebug(
+                        first = first,
+                        second = second,
+                        distance = distance,
+                        firstAngle = firstForwardAngle,
+                        secondAngle = secondForwardAngle,
+                        lateralOffset = candidateLateralOffset,
+                        reason = "too much lateral offset: " +
+                            "${candidateLateralOffset.formatCm()} > ${allowedLateralOffset.formatCm()}" +
+                            if (isShortGap) " (short gap)" else ""
+                    )
+                    continue
+                }
+
+                val nearestOccluderDistance = nearestDifferentElevationOccluderDistance(first.point, second.point, segments)
+                if (nearestOccluderDistance == null) {
+                    occludedBridgeCandidateDebug(
+                        first = first,
+                        second = second,
+                        distance = distance,
+                        firstAngle = firstForwardAngle,
+                        secondAngle = secondForwardAngle,
+                        lateralOffset = candidateLateralOffset,
+                        reason = "no different-elevation segment between/near candidate line"
+                    )
+                    continue
+                }
+                if (nearestOccluderDistance > occludingSegmentDistance) {
+                    occludedBridgeCandidateDebug(
+                        first = first,
+                        second = second,
+                        distance = distance,
+                        firstAngle = firstForwardAngle,
+                        secondAngle = secondForwardAngle,
+                        lateralOffset = candidateLateralOffset,
+                        occluderDistance = nearestOccluderDistance,
+                        reason = "nearest different-elevation segment too far from candidate line: " +
+                            "${nearestOccluderDistance.formatCm()} > ${occludingSegmentDistance.formatCm()}"
+                    )
+                    continue
+                }
+
+                val firstAnglePenalty = acos(firstForwardDot.coerceIn(-1.0, 1.0))
+                val secondAnglePenalty = acos(secondForwardDot.coerceIn(-1.0, 1.0))
+                val maxAnglePenalty = maxOf(firstAnglePenalty, secondAnglePenalty)
+                val straightnessFirstScore =
+                    candidateLateralOffset * 10_000.0 +
+                        maxAnglePenalty * 1_000.0 +
+                        (firstAnglePenalty + secondAnglePenalty) * 100.0
+                val score = straightnessFirstScore + distance
+                occludedBridgeCandidateDebug(
+                    first = first,
+                    second = second,
+                    distance = distance,
+                    firstAngle = firstForwardAngle,
+                    secondAngle = secondForwardAngle,
+                    lateralOffset = candidateLateralOffset,
+                    occluderDistance = nearestOccluderDistance,
+                    score = score,
+                    reason = "accepted candidate"
+                )
+                candidates.add(GapCandidate(first, second, score))
+            }
+        }
+
+        val usedEndpoints = mutableSetOf<Pair<Int, Boolean>>()
+        val bridgeSegments = mutableListOf<List<RoadPoint>>()
+
+        candidates.sort()
+        for (candidate in candidates) {
+            val firstKey = candidate.first.segmentIndex to candidate.first.isStart
+            val secondKey = candidate.second.segmentIndex to candidate.second.isStart
+            if (firstKey in usedEndpoints || secondKey in usedEndpoints) {
+                occludedBridgeCandidateDebug(
+                    first = candidate.first,
+                    second = candidate.second,
+                    distance = candidate.first.point.distanceTo(candidate.second.point),
+                    score = candidate.score,
+                    reason = "skipped because one endpoint was already used by better candidate"
+                )
+                continue
+            }
+
+            usedEndpoints.add(firstKey)
+            usedEndpoints.add(secondKey)
+            bridgeSegments.add(listOf(candidate.first.point, candidate.second.point))
+            occludedBridgeCandidateDebug(
+                first = candidate.first,
+                second = candidate.second,
+                distance = candidate.first.point.distanceTo(candidate.second.point),
+                score = candidate.score,
+                reason = "selected bridge connection"
+            )
+        }
+
+        occludedBridgeDebug {
+            "[BridgeDebug] result candidates=${candidates.size} selected=${bridgeSegments.size} " +
+                "segmentsAfter=${segments.size + bridgeSegments.size}"
+        }
+
+        return segments + bridgeSegments
+    }
+
+    private fun nearestDifferentElevationOccluderDistance(
+        first: RoadPoint,
+        second: RoadPoint,
+        segments: List<List<RoadPoint>>
+    ): Double? {
+        var nearestDistance: Double? = null
+
+        segments.forEach { segment ->
+            segment.zipWithNext().forEach { (occluderStart, occluderEnd) ->
+                if (occluderStart.elevation == first.elevation || occluderEnd.elevation == first.elevation) {
+                    return@forEach
+                }
+
+                val distance = segmentDistance(first, second, occluderStart, occluderEnd)
+                if (nearestDistance == null || distance < nearestDistance!!) {
+                    nearestDistance = distance
+                }
+            }
+        }
+
+        return nearestDistance
+    }
+
+    private fun occludedBridgeDebug(message: () -> String) {
+        if (Constants.ROAD_DETECTION_DEBUG_OCCLUDED_BRIDGES) {
+            println(message())
+        }
+    }
+
+    private fun occludedBridgeCandidateDebug(
+        first: RoadEndpoint,
+        second: RoadEndpoint,
+        distance: Double,
+        firstAngle: Double? = null,
+        secondAngle: Double? = null,
+        lateralOffset: Double? = null,
+        occluderDistance: Double? = null,
+        score: Double? = null,
+        reason: String
+    ) {
+        occludedBridgeDebug {
+            buildString {
+                append("[BridgeDebug] ")
+                append(reason)
+                append(" | first=")
+                append(first.debugLabel())
+                append(" second=")
+                append(second.debugLabel())
+                append(" distance=")
+                append(distance.formatCm())
+                if (firstAngle != null) {
+                    append(" firstAngle=")
+                    append(firstAngle.formatDeg())
+                }
+                if (secondAngle != null) {
+                    append(" secondAngle=")
+                    append(secondAngle.formatDeg())
+                }
+                if (lateralOffset != null) {
+                    append(" lateralOffset=")
+                    append(lateralOffset.formatCm())
+                }
+                if (occluderDistance != null) {
+                    append(" occluderDistance=")
+                    append(occluderDistance.formatCm())
+                }
+                if (score != null) {
+                    append(" score=")
+                    append(String.format(Locale.US, "%.2f", score))
+                }
+            }
+        }
+    }
+
+    private fun RoadEndpoint.debugLabel(): String {
+        val endpointSide = if (isStart) "start" else "end"
+        return "seg=$segmentIndex/$endpointSide/e=${point.elevation}@(${point.x.formatNumber()},${point.y.formatNumber()})"
+    }
+
+    private fun RoadPoint.distanceTo(other: RoadPoint): Double {
+        val dx = other.x - x
+        val dy = other.y - y
+        return sqrt(dx * dx + dy * dy)
+    }
+
+    private fun dotToDegrees(dot: Double): Double {
+        return acos(dot.coerceIn(-1.0, 1.0)) / PI * 180.0
+    }
+
+    private fun Double.formatCm(): String = "${formatNumber()}cm"
+
+    private fun Double.formatDeg(): String = "${formatNumber()}deg"
+
+    private fun Double.formatNumber(): String = String.format(Locale.US, "%.2f", this)
+
+    private fun segmentDistance(
+        firstStart: RoadPoint,
+        firstEnd: RoadPoint,
+        secondStart: RoadPoint,
+        secondEnd: RoadPoint
+    ): Double {
+        if (segmentsIntersect(firstStart, firstEnd, secondStart, secondEnd)) return 0.0
+        return minOf(
+            pointToSegmentDistance(firstStart, secondStart, secondEnd),
+            pointToSegmentDistance(firstEnd, secondStart, secondEnd),
+            pointToSegmentDistance(secondStart, firstStart, firstEnd),
+            pointToSegmentDistance(secondEnd, firstStart, firstEnd)
+        )
+    }
+
+    private fun segmentsIntersect(
+        firstStart: RoadPoint,
+        firstEnd: RoadPoint,
+        secondStart: RoadPoint,
+        secondEnd: RoadPoint
+    ): Boolean {
+        fun orientation(a: RoadPoint, b: RoadPoint, c: RoadPoint): Double {
+            return (b.y - a.y) * (c.x - b.x) - (b.x - a.x) * (c.y - b.y)
+        }
+
+        val firstOrientation = orientation(firstStart, firstEnd, secondStart)
+        val secondOrientation = orientation(firstStart, firstEnd, secondEnd)
+        val thirdOrientation = orientation(secondStart, secondEnd, firstStart)
+        val fourthOrientation = orientation(secondStart, secondEnd, firstEnd)
+
+        return firstOrientation * secondOrientation < 0.0 && thirdOrientation * fourthOrientation < 0.0
+    }
+
+    private fun pointToSegmentDistance(point: RoadPoint, segmentStart: RoadPoint, segmentEnd: RoadPoint): Double {
+        val segmentDx = segmentEnd.x - segmentStart.x
+        val segmentDy = segmentEnd.y - segmentStart.y
+        val lengthSquared = segmentDx * segmentDx + segmentDy * segmentDy
+        if (lengthSquared == 0.0) {
+            val dx = point.x - segmentStart.x
+            val dy = point.y - segmentStart.y
+            return sqrt(dx * dx + dy * dy)
+        }
+
+        val projection = (
+            (point.x - segmentStart.x) * segmentDx +
+                (point.y - segmentStart.y) * segmentDy
+            ) / lengthSquared
+        val clampedProjection = projection.coerceIn(0.0, 1.0)
+        val closestX = segmentStart.x + clampedProjection * segmentDx
+        val closestY = segmentStart.y + clampedProjection * segmentDy
+        val dx = point.x - closestX
+        val dy = point.y - closestY
+        return sqrt(dx * dx + dy * dy)
+    }
+
+    /**
      * Detects a multi-level road network and returns graph-ready road segments.
      *
      * Arguments:
@@ -1006,21 +1393,35 @@ class RoadDetection(
             elevationSegments
         }
 
+        val occlusionStart = System.nanoTime()
+        val segmentsWithOcclusionBridges = connectSameElevationGapsAcrossOccluders(segments)
+        debugLog {
+            "[RoadDetection] connectSameElevationGapsAcrossOccluders took ${formatDurationSince(occlusionStart)} " +
+                "segmentsBefore=${segments.size} segmentsAfter=${segmentsWithOcclusionBridges.size}"
+        }
+
         val transitionStart = System.nanoTime()
-        val segmentsWithTransitions = connectElevationTransitions(segments)
+        val segmentsWithTransitions = connectElevationTransitions(segmentsWithOcclusionBridges)
         debugLog {
             "[RoadDetection] connectElevationTransitions took ${formatDurationSince(transitionStart)} " +
-                "segmentsBefore=${segments.size} segmentsAfter=${segmentsWithTransitions.size}"
+                "segmentsBefore=${segmentsWithOcclusionBridges.size} segmentsAfter=${segmentsWithTransitions.size}"
+        }
+
+        val sameElevationGapStart = System.nanoTime()
+        val patchedSegments = bridgeSegmentGaps(segmentsWithTransitions)
+        debugLog {
+            "[RoadDetection] bridgeSegmentGaps took ${formatDurationSince(sameElevationGapStart)} " +
+                "segmentsBefore=${segmentsWithTransitions.size} segmentsAfter=${patchedSegments.size}"
         }
 
         val visualizationStart = System.nanoTime()
-        drawSegmentsForVisualization(highResTable, segmentsWithTransitions, highResScaleX, highResScaleY)
+        drawSegmentsForVisualization(highResTable, patchedSegments, highResScaleX, highResScaleY)
         debugLog { "[RoadDetection] drawSegmentsForVisualization took ${formatDurationSince(visualizationStart)}" }
         debugLog {
             "[RoadDetection] detectRoadSegments total took ${formatDurationSince(totalStart)} " +
-                "segments=${segmentsWithTransitions.size} points=${segmentsWithTransitions.sumOf { it.size }}"
+                "segments=${patchedSegments.size} points=${patchedSegments.sumOf { it.size }}"
         }
-        return segmentsWithTransitions
+        return patchedSegments
     }
 
 

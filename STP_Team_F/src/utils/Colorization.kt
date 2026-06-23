@@ -34,6 +34,8 @@ object Colorization {
         themeChangeListener = listener
     }
 
+    var simulationRoadColorsActive: Boolean = false
+
     private data class Bundle(
         val applicationBackground: RGBA,
         val popUpBackground: RGBA,
@@ -90,9 +92,12 @@ object Colorization {
         text = Colors.WHITE,
         buttonBackground = Colors.WHITE,
         buttonText = Colors.BLACK,
-        roadLevel0 = Colors.WHITE,
-        roadLevel1 = Colors["#2e6b4f"],
-        roadLevel2 = Colors["#2e5f8f"],
+        //roadLevel0 = Colors.WHITE,
+        roadLevel0 = Colors.DIMGREY,
+        //roadLevel1 = Colors["#2e6b4f"],
+        roadLevel1 = Colors.DIMGREY,
+        //roadLevel2 = Colors["#2e5f8f"],
+        roadLevel2 = Colors.DIMGREY,
         sinkBackground = Colors.LIGHTGRAY,
         sourceBackground = Colors.LIGHTGRAY,
         colorBlindObjective = Colors.BLACK,
@@ -204,6 +209,13 @@ object Colorization {
      * - Falls back to the level-0 color for unsupported or unknown elevations.
      */
     fun roadColorForElevation(elevation: Int) : RGBA {
+        if (currentColorMode == ColorMode.DARK && simulationRoadColorsActive) {
+            return when (elevation) {
+                1 -> Colors.LIGHTGRAY
+                2 -> Colors.DIMGRAY
+                else -> Colors.WHITE
+            }
+        }
         if (colorBlind) {
             return when (elevation) {
                 1 -> Colors["#666666"]

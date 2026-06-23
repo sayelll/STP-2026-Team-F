@@ -1,6 +1,7 @@
 package service
 
 import korlibs.korge.view.View
+import utils.Constants
 
 data class ProjectionButton(
     val id: Int,
@@ -23,7 +24,13 @@ object ProjectionButtonRegistry {
 
     fun buttonAt(x: Double, y: Double): ProjectionButton? {
         return buttons.asReversed().firstOrNull { button ->
-            button.view.isVisibleInTree() && button.view.getGlobalBounds().contains(x, y)
+            button.view.isVisibleInTree() && button.view.getGlobalBounds().let { bounds ->
+                val buffer = Constants.PROJECTION_BUTTON_HIT_BUFFER_PX
+                x >= bounds.x - buffer &&
+                    x <= bounds.x + bounds.width + buffer &&
+                    y >= bounds.y - buffer &&
+                    y <= bounds.y + bounds.height + buffer
+            }
         }
     }
 

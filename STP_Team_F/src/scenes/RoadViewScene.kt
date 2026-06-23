@@ -79,6 +79,7 @@ class RoadViewScene(
     override suspend fun SContainer.sceneMain() {
         ProjectionButtonRegistry.clear()
         ProjectionInputController.start(this)
+        Colorization.simulationRoadColorsActive = false
 
         val vehicleBitmaps = VehicleBitmapCache.load()
 
@@ -146,6 +147,7 @@ class RoadViewScene(
                 return
             }
 
+            Colorization.simulationRoadColorsActive = false
             val graphToDisplay = detectedGraph
             transform = createTableScreenTransform(UI.WINDOW_WIDTH, UI.WINDOW_HEIGHT)
             extendRoadDeadEndsToLevelEndpoints(level, graphToDisplay, transform)
@@ -425,6 +427,9 @@ class RoadViewScene(
                         symbol.textSize = 40.0
 
                         simulationRunning = true
+                        Colorization.simulationRoadColorsActive = true
+                        roadNetworkLayer.removeChildren()
+                        roadNetworkLayer.image(drawGraphToBitmap(activeGraph, UI.WINDOW_WIDTH, UI.WINDOW_HEIGHT, transform))
                         simulationResultText.visible = false
                         simulationStartNotice(false)
                         drawContainers.forEach { drawContainer ->
@@ -601,6 +606,11 @@ class RoadViewScene(
                     symbol.text = "+"
                     symbol.textSize = 40.0
                 } else {
+                    if (roadDetectionRunning) {
+                        roadDetectionController.stop()
+                        roadDetectionRunning = false
+                        showRoadDetectionStatus(null)
+                    }
                     extension.visible = true
                     //extension.mouseEnabled = true
                     symbol.text = "-"

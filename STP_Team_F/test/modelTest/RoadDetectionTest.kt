@@ -82,6 +82,177 @@ class RoadDetectionTest {
     }
 
     @Test
+    fun bridgeSegmentGapsUsesReducedDefaultPatchDistance() {
+        val detector = RoadDetection()
+        val firstSegment = listOf(RoadPoint(0.0, 0.0), RoadPoint(5.0, 0.0))
+        val secondSegment = listOf(RoadPoint(7.0, 0.0), RoadPoint(12.0, 0.0))
+
+        val bridgedSegments = detector.bridgeSegmentGaps(
+            segments = listOf(firstSegment, secondSegment)
+        )
+
+        assertEquals(2, bridgedSegments.size)
+    }
+
+    @Test
+    fun connectSameElevationGapsAcrossOccludersConnectsRoadHiddenByBridge() {
+        val detector = RoadDetection()
+        val firstRedSegment = listOf(RoadPoint(0.0, 0.0, 0), RoadPoint(5.0, 0.0, 0))
+        val secondRedSegment = listOf(RoadPoint(11.0, 0.0, 0), RoadPoint(16.0, 0.0, 0))
+        val greenBridge = listOf(RoadPoint(8.0, -3.0, 1), RoadPoint(8.0, 3.0, 1))
+
+        val connectedSegments = detector.connectSameElevationGapsAcrossOccluders(
+            segments = listOf(firstRedSegment, secondRedSegment, greenBridge),
+            maxGapDistance = 8.0
+        )
+
+        assertEquals(4, connectedSegments.size)
+        assertEquals(listOf(RoadPoint(5.0, 0.0, 0), RoadPoint(11.0, 0.0, 0)), connectedSegments.last())
+    }
+
+    @Test
+    fun connectSameElevationGapsAcrossOccludersSearchesFartherForwardForHiddenRoad() {
+        val detector = RoadDetection()
+        val firstRedSegment = listOf(RoadPoint(0.0, 0.0, 0), RoadPoint(5.0, 0.0, 0))
+        val secondRedSegment = listOf(RoadPoint(24.0, 0.0, 0), RoadPoint(29.0, 0.0, 0))
+        val greenBridge = listOf(RoadPoint(14.0, -5.0, 1), RoadPoint(14.0, 5.0, 1))
+
+        val connectedSegments = detector.connectSameElevationGapsAcrossOccluders(
+            segments = listOf(firstRedSegment, secondRedSegment, greenBridge)
+        )
+
+        assertEquals(4, connectedSegments.size)
+        assertEquals(listOf(RoadPoint(5.0, 0.0, 0), RoadPoint(24.0, 0.0, 0)), connectedSegments.last())
+    }
+
+    @Test
+    fun connectSameElevationGapsAcrossOccludersDoesNotIncreaseDistanceWithoutBridge() {
+        val detector = RoadDetection()
+        val firstRedSegment = listOf(RoadPoint(0.0, 0.0, 0), RoadPoint(5.0, 0.0, 0))
+        val secondRedSegment = listOf(RoadPoint(11.0, 0.0, 0), RoadPoint(16.0, 0.0, 0))
+
+        val connectedSegments = detector.connectSameElevationGapsAcrossOccluders(
+            segments = listOf(firstRedSegment, secondRedSegment),
+            maxGapDistance = 8.0
+        )
+
+        assertEquals(2, connectedSegments.size)
+    }
+
+    @Test
+    fun connectSameElevationGapsAcrossOccludersDoesNotConnectNinetyDegreeRoadEnd() {
+        val detector = RoadDetection()
+        val horizontalRedSegment = listOf(RoadPoint(0.0, 0.0, 0), RoadPoint(5.0, 0.0, 0))
+        val verticalRedSegment = listOf(RoadPoint(5.0, 6.0, 0), RoadPoint(5.0, 11.0, 0))
+        val greenBridge = listOf(RoadPoint(3.0, 3.0, 1), RoadPoint(7.0, 3.0, 1))
+
+        val connectedSegments = detector.connectSameElevationGapsAcrossOccluders(
+            segments = listOf(horizontalRedSegment, verticalRedSegment, greenBridge),
+            maxGapDistance = 8.0
+        )
+
+        assertEquals(3, connectedSegments.size)
+    }
+
+    @Test
+    fun connectSameElevationGapsAcrossOccludersRejectsLargeLateralOffsetInsideAngleCone() {
+        val detector = RoadDetection()
+        val firstRedSegment = listOf(RoadPoint(0.0, 0.0, 0), RoadPoint(5.0, 0.0, 0))
+        val shiftedRedSegment = listOf(RoadPoint(15.0, 4.0, 0), RoadPoint(20.0, 6.0, 0))
+        val greenBridge = listOf(RoadPoint(10.0, -2.0, 1), RoadPoint(10.0, 6.0, 1))
+
+        val connectedSegments = detector.connectSameElevationGapsAcrossOccluders(
+            segments = listOf(firstRedSegment, shiftedRedSegment, greenBridge)
+        )
+
+        assertEquals(3, connectedSegments.size)
+    }
+
+    @Test
+    fun connectSameElevationGapsAcrossOccludersAllowsShortGapEndpointJitter() {
+        val detector = RoadDetection()
+        val firstRedSegment = listOf(RoadPoint(0.0, 0.0, 0), RoadPoint(5.0, 0.0, 0))
+        val jitteredRedSegment = listOf(RoadPoint(8.0, 1.0, 0), RoadPoint(13.0, 7.0, 0))
+        val greenBridge = listOf(RoadPoint(6.5, -2.0, 1), RoadPoint(6.5, 4.0, 1))
+
+        val connectedSegments = detector.connectSameElevationGapsAcrossOccluders(
+            segments = listOf(firstRedSegment, jitteredRedSegment, greenBridge)
+        )
+
+        assertEquals(4, connectedSegments.size)
+        assertEquals(listOf(RoadPoint(5.0, 0.0, 0), RoadPoint(8.0, 1.0, 0)), connectedSegments.last())
+    }
+
+    @Test
+    fun connectSameElevationGapsAcrossOccludersAllowsShortGapForwardAngleJitter() {
+        val detector = RoadDetection()
+        val firstRedSegment = listOf(RoadPoint(0.0, 0.0, 0), RoadPoint(4.0, 3.0, 0))
+        val jitteredRedSegment = listOf(RoadPoint(7.4, 5.2, 0), RoadPoint(11.4, 5.0, 0))
+        val greenBridge = listOf(RoadPoint(5.7, 2.0, 1), RoadPoint(5.7, 6.0, 1))
+
+        val connectedSegments = detector.connectSameElevationGapsAcrossOccluders(
+            segments = listOf(firstRedSegment, jitteredRedSegment, greenBridge)
+        )
+
+        assertEquals(4, connectedSegments.size)
+        assertEquals(listOf(RoadPoint(4.0, 3.0, 0), RoadPoint(7.4, 5.2, 0)), connectedSegments.last())
+    }
+
+    @Test
+    fun connectSameElevationGapsAcrossOccludersKeepsLongGapsStrict() {
+        val detector = RoadDetection()
+        val firstRedSegment = listOf(RoadPoint(0.0, 0.0, 0), RoadPoint(5.0, 0.0, 0))
+        val shiftedRedSegment = listOf(RoadPoint(14.0, 3.5, 0), RoadPoint(19.0, 8.5, 0))
+        val greenBridge = listOf(RoadPoint(9.0, -2.0, 1), RoadPoint(9.0, 6.0, 1))
+
+        val connectedSegments = detector.connectSameElevationGapsAcrossOccluders(
+            segments = listOf(firstRedSegment, shiftedRedSegment, greenBridge)
+        )
+
+        assertEquals(3, connectedSegments.size)
+    }
+
+    @Test
+    fun connectSameElevationGapsAcrossOccludersPrefersStraighterRoadEndOverCloserAngledEnd() {
+        val detector = RoadDetection()
+        val firstRedSegment = listOf(RoadPoint(0.0, 0.0, 0), RoadPoint(5.0, 0.0, 0))
+        val straightRedSegment = listOf(RoadPoint(11.0, 0.0, 0), RoadPoint(16.0, 0.0, 0))
+        val angledRedSegment = listOf(RoadPoint(8.0, 1.0, 0), RoadPoint(13.0, 2.0, 0))
+        val greenBridge = listOf(RoadPoint(8.0, -2.0, 1), RoadPoint(8.0, 2.0, 1))
+
+        val connectedSegments = detector.connectSameElevationGapsAcrossOccluders(
+            segments = listOf(firstRedSegment, straightRedSegment, angledRedSegment, greenBridge),
+            maxGapDistance = 8.0
+        )
+
+        assertEquals(5, connectedSegments.size)
+        assertEquals(listOf(RoadPoint(5.0, 0.0, 0), RoadPoint(11.0, 0.0, 0)), connectedSegments.last())
+    }
+
+    @Test
+    fun sameElevationPatchDoesNotStealEndpointAlreadyUsedByElevationTransition() {
+        val detector = RoadDetection()
+        val leftRedRoad = listOf(RoadPoint(0.0, 0.0, 0), RoadPoint(5.0, 0.0, 0))
+        val redRampEnd = listOf(RoadPoint(6.0, 0.0, 0), RoadPoint(8.0, 2.0, 0))
+        val greenRampEnd = listOf(RoadPoint(8.8, 2.8, 1), RoadPoint(11.0, 5.0, 1))
+
+        val afterRamps = detector.connectElevationTransitions(
+            segments = listOf(leftRedRoad, redRampEnd, greenRampEnd),
+            maxGapDistance = 2.0
+        )
+        val afterSameLevelPatch = detector.bridgeSegmentGaps(
+            segments = afterRamps,
+            maxGapDistance = 2.0
+        )
+
+        assertEquals(4, afterRamps.size)
+        assertEquals(4, afterSameLevelPatch.size)
+        assertTrue(afterSameLevelPatch.none { segment ->
+            segment == listOf(RoadPoint(5.0, 0.0, 0), RoadPoint(6.0, 0.0, 0))
+        })
+    }
+
+    @Test
     fun connectElevationTransitionsAddsTransitionBetweenNeighboringLevels() {
         val detector = RoadDetection()
         val levelZeroSegment = listOf(RoadPoint(0.0, 0.0, 0), RoadPoint(5.0, 0.0, 0))
