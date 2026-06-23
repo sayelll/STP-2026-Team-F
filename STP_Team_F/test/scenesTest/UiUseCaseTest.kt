@@ -58,6 +58,22 @@ class UiUseCaseTest : ViewsForTesting() {
         fail("Button '$text' was not found")
     }
 
+    private fun Container.findButtonInRow(rowText: String, buttonText: String): UIButton? {
+        val row = descendantsOfType<Text>()
+            .firstOrNull { it.text == rowText }
+            ?.parent
+            ?: return null
+        return row.findButtonWithText(buttonText)
+    }
+
+    private suspend fun waitForButtonInRow(rowText: String, buttonText: String, frames: Int = 600): UIButton {
+        repeat(frames) {
+            views.stage.findButtonInRow(rowText, buttonText)?.let { return it }
+            views.stage.delay(16.milliseconds)
+        }
+        fail("Button '$buttonText' was not found in row '$rowText'")
+    }
+
     // Checks if a certain scene is rendered.
     // Has a timeout counter which fails the test after 9,6 seconds. (Acts as an assertion that the button exists)
     private suspend inline fun <reified T> waitForScene(
@@ -105,18 +121,20 @@ class UiUseCaseTest : ViewsForTesting() {
             val container = sceneContainer()
             container.changeTo { SettingsScene(graph, level) }
             waitForScene<SettingsScene>(container)
+            waitForButton(container, Strings.nextPage).simulateClick()
+            waitForScene<SettingsScene>(container) { it.currentPage == 1 }
 
-            waitForButton(container, "-").simulateClick()
+            waitForButtonInRow(Strings.simulationSpeed, "-").simulateClick()
             assertEquals(Constants.MIN_SIMULATION_SPEED, Constants.SIMULATION_SPEED)
 
-            waitForButton(container, "+").simulateClick()
+            waitForButtonInRow(Strings.simulationSpeed, "+").simulateClick()
             assertEquals(Constants.MIN_SIMULATION_SPEED + 1, Constants.SIMULATION_SPEED)
 
             Constants.SIMULATION_SPEED = Constants.MAX_SIMULATION_SPEED
-            waitForButton(container, "+").simulateClick()
+            waitForButtonInRow(Strings.simulationSpeed, "+").simulateClick()
             assertEquals(Constants.MAX_SIMULATION_SPEED, Constants.SIMULATION_SPEED)
 
-            waitForButton(container, "-").simulateClick()
+            waitForButtonInRow(Strings.simulationSpeed, "-").simulateClick()
             assertEquals(Constants.MAX_SIMULATION_SPEED - 1, Constants.SIMULATION_SPEED)
         } finally {
             Constants.SIMULATION_SPEED = originalSpeed

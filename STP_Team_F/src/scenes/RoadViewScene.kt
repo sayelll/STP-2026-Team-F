@@ -26,7 +26,6 @@ import utils.renderButton
 import model.*
 import model.Point
 import service.SharedCameraService
-import service.RoadDetection
 import service.RoadDetectionController
 import service.SimulationWeather
 import service.ProjectionButtonRegistry
@@ -217,79 +216,8 @@ class RoadViewScene(
             this.scale = UI.SCALE
             val buttonDist = Constants.ROAD_VIEW_BUTTON_DISTANCE
             val detectionButtonGap = 12.0
-            val simulationWarningHeight = 45.0
             val simulationButtonY = UI.Y_POS
-            val staticDetectionButtonY = simulationButtonY - UI.BUTTON_HEIGHT - detectionButtonGap
-            val cameraDetectionButtonY = staticDetectionButtonY - UI.BUTTON_HEIGHT - detectionButtonGap
-
-            // Static Image Detection is not needed anymore but is still useful for debugging
-            /*
-            // Button to reload the RoadNetwork from the static default image
-            uiContainer {
-                size = UI.DEFAULT_BUTTON_SIZE
-                position(xDist, staticDetectionButtonY)
-
-                // Button visuals
-                renderButton(
-                    textProvider = { Strings.startStaticDetection },
-                    alphaVal = if(currentColorMode == ColorMode.DARK) 1.0 else UI.BUTTON_ALPHA,
-                    interactable = false
-                )
-
-                // Button logic
-                val startStaticDetectionAction = {
-                    if (simulationRunning) {
-                        println(Strings.simulationAlreadyRunning)
-                    } else {
-                        if (roadDetectionRunning) {
-                            roadDetectionController.stop()
-                        }
-
-                        showRoadDetectionStatus("${Strings.startStaticDetection} ...")
-                        roadDetectionRunning = true
-                        launch {
-                            try {
-                                val detectedGraph =
-                                    roadDetectionController.createStaticLevel(RoadDetection(debugEnabled = false))
-                                reloadRoadNetwork(detectedGraph)
-                                showRoadDetectionStatus(null)
-                            } catch (error: Exception) {
-                                val message = "${Strings.error} ${error.message}"
-                                println(message)
-                                showRoadDetectionStatus(message, Colors.RED)
-                            } finally {
-                                roadDetectionRunning = false
-                            }
-                        }
-                    }
-                }
-                    showRoadDetectionStatus("${Strings.startStaticDetection} ...")
-                    roadDetectionRunning = true
-                    launch {
-                        try {
-                            val detectedGraph =
-                                roadDetectionController.createStaticLevel(RoadDetection(debugEnabled = false))
-                            reloadRoadNetwork(detectedGraph)
-                            showRoadDetectionStatus(null)
-                        } catch (error: Exception) {
-                            val message = "${Strings.error} ${error.message}"
-                            println(message)
-                            showRoadDetectionStatus(message, Colors.RED)
-                        } finally {
-                            roadDetectionRunning = false
-                        }
-                    }
-                }
-            }
-            */
-
-                uiButton {
-                    size = parent?.size!!
-                    if (UI.HIDE_BUTTONS) {
-                        this.alpha = 0.0
-                    }
-                }.clickedByMouseOrProjection(startStaticDetectionAction)
-            }
+            val cameraDetectionButtonY = simulationButtonY - UI.BUTTON_HEIGHT - detectionButtonGap
 
             // Button to reload the RoadNetwork from one camera snapshot
             uiContainer {
@@ -314,6 +242,8 @@ class RoadViewScene(
                             warningEntries = emptyList()
                             showRoadDetectionStatus("${Strings.startCameraDetection} ...")
                             roadDetectionRunning = true
+                            this@extensionControls.visible = false
+                            this@extensionControls.mouseEnabled = false
 
                             roadDetectionController.start(roadViewScene) { graph -> reloadRoadNetwork(graph) }
                         }
@@ -730,4 +660,3 @@ private fun RoadViewWarning.localizedLabel(): String {
         RoadViewWarning.INVALID_SINK_POSITION -> Strings.roadViewInvalidSinkPosition
     }
 }
-

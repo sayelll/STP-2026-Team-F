@@ -123,7 +123,7 @@ class CharucoCalibrationScene(
 
                 val backToSettingsAction = {
                     launch {
-                        sceneContainer.changeTo { SettingsScene(roadGraph, roadLevel, 1) }
+                        sceneContainer.changeTo { SettingsScene(roadGraph, roadLevel, 2) }
                     }
                 }
 

@@ -34,7 +34,7 @@ object Constants {
 
 
     // vehicle following distances and tolerances
-    const val MIN_FOLLOWING_DISTANCE_IN_METERS = 2.0
+    const val MIN_FOLLOWING_DISTANCE_IN_METERS = 5.0
     const val POSITION_TOLERANCE_IN_METERS = 0.01
 
     // intersection approach and queuing distances
@@ -148,7 +148,7 @@ object Constants {
     const val ROAD_DETECTION_SHORT_OCCLUDED_GAP_LATERAL_OFFSET_CM = 3.0
     const val ROAD_DETECTION_OCCLUDING_SEGMENT_DISTANCE_CM = 3.0
     const val ROAD_DETECTION_ENDPOINT_DIRECTION_SAMPLE_DISTANCE_CM = 4.0
-    const val ROAD_DETECTION_DEBUG_OCCLUDED_BRIDGES = true
+    const val ROAD_DETECTION_DEBUG_OCCLUDED_BRIDGES = false
 
     // transition bridging between neighboring elevation levels
     const val ROAD_DETECTION_MAX_ELEVATION_TRANSITION_DISTANCE_CM = 3.0
