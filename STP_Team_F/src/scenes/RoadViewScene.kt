@@ -240,8 +240,7 @@ class RoadViewScene(
                 // Button visuals
                 renderButton(
                     textProvider = { Strings.startCameraDetection },
-                    alphaVal = if(currentColorMode == ColorMode.DARK) 1.0 else UI.BUTTON_ALPHA,
-                    interactable = false
+                    alphaVal = if(currentColorMode == ColorMode.DARK) 1.0 else UI.BUTTON_ALPHA
                 )
 
                 // Button logic

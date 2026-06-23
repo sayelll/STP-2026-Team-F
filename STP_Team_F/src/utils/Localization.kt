@@ -143,7 +143,7 @@ object Strings {
         // RoadView
         startSimulation = "Starte Simulation",
         startStaticDetection = "Statische Erkennung",
-        startCameraDetection = "Starte Kamera Erfassung",
+        startCameraDetection = "Kamera Erfassung",
         roadDetectionRunning = "Erkennung läuft",
         noRoadNetworkLoaded = "Kein Graph geladen",
         sourceSinkMismatch = "Quelle oder Senke passt\nnicht zur Straße",
