@@ -19,6 +19,8 @@ import utils.Colorization.colorBlind
 import utils.Colorization.toLetter
 import utils.Colorization.toRGBA
 import utils.Constants.SOURCE_UI_TEXT_SIZE
+import utils.UI.DARK_MODE_BUTTON_BORDER
+import utils.UI.SQUARE_OFFSET
 
 // A collection of static values, used all around the utils.UI
 object UI {
@@ -28,12 +30,14 @@ object UI {
     const val WINDOW_WIDTH = 1080                                   // Size of the entire window on the x-Axis [default = 1080]
     const val WINDOW_HEIGHT = 600                                   // Size of the entire window on the y-Axis [default = 600]
 
-    const val BUTTON_HEIGHT = 35.0                                  // Height of all buttons
+    const val BUTTON_HEIGHT = 50.0                                  // Height of all buttons
     const val BUTTON_WIDTH = 240.0                                  // Width of the standard buttons
+    const val DARK_MODE_BUTTON_BORDER = 4
+    const val SQUARE_OFFSET = 8.0
     val DEFAULT_BUTTON_SIZE = Size(BUTTON_WIDTH, BUTTON_HEIGHT)     // Size of the default buttons used in all scenes
     const val BUTTON_TEXT_SIZE = 18
     const val BUTTON_ALPHA = 0.4
-    const val Y_POS = 555.0                                         // Position of all buttons on the y-Axis
+    const val Y_POS = 530.0                                         // Position of all buttons on the y-Axis
 }
 
 /**
@@ -52,16 +56,48 @@ fun Container.renderButton(
     height: Double = UI.BUTTON_HEIGHT,
     textProvider: () -> String = { "" },
     color: RGBA = Colorization.buttonBackground,
-    alphaVal: Double = UI.BUTTON_ALPHA
+    alphaVal: Double = UI.BUTTON_ALPHA,
+    interactable: Boolean = true,
 ) : Container {
     return uiContainer {
         roundRect(Size(width, height), RectCorners(15), color) {
             alpha = alphaVal
         }
 
-        localizedText(textProvider, UI.BUTTON_TEXT_SIZE, Colorization.buttonText, alignment = TextAlignment.MIDDLE_CENTER) {
-            x = width / 2.0
+        // Border in dark mode
+        if(Colorization.currentColorMode == ColorMode.DARK){
+            roundRect(Size(width - DARK_MODE_BUTTON_BORDER, height - DARK_MODE_BUTTON_BORDER), RectCorners(13), Colorization.menuButton) {
+                x = DARK_MODE_BUTTON_BORDER / 2.0
+                y = DARK_MODE_BUTTON_BORDER / 2.0
+                alpha = alphaVal
+            }
+        }
+
+        localizedText(textProvider, UI.BUTTON_TEXT_SIZE, Colorization.buttonText, alignment = TextAlignment.MIDDLE_LEFT) {
+            x = 15.0
             y = height / 2.0 + 2
+        }
+
+        if(interactable){
+            // Interact square
+            uiContainer {
+                x = width - (height + SQUARE_OFFSET)
+                y = SQUARE_OFFSET / 2.0
+
+                roundRect(
+                    Size(height - SQUARE_OFFSET, height - SQUARE_OFFSET),
+                    RectCorners(8),
+                    Colorization.buttonSquareOuter
+                )
+                roundRect(
+                    Size(height - SQUARE_OFFSET - DARK_MODE_BUTTON_BORDER, height - SQUARE_OFFSET - DARK_MODE_BUTTON_BORDER),
+                    RectCorners(6),
+                    Colorization.buttonSquareInner)
+                {
+                    x = DARK_MODE_BUTTON_BORDER / 2.0
+                    y = DARK_MODE_BUTTON_BORDER / 2.0
+                }
+            }
         }
     }
 }
@@ -76,7 +112,7 @@ fun Container.renderCircleButton(
             alpha = Colorization.popUpButtonAlpha
         }
 
-        text(text, SOURCE_UI_TEXT_SIZE, Colorization.buttonText, alignment = TextAlignment.MIDDLE_CENTER) {
+        text(text, SOURCE_UI_TEXT_SIZE, Colorization.configButtonText, alignment = TextAlignment.MIDDLE_CENTER) {
             x = radius + 1.0
             y = radius + 3.0
         }

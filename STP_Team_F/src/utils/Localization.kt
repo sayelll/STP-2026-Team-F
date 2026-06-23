@@ -118,7 +118,7 @@ object Strings {
 
         // Navigation
         backToLevel = "Zurück zum Level",
-        backToSavedLevels = "Zu den gespeicherten Leveln",
+        backToSavedLevels = "Gespeicherte Level",
         backToOverview = "Zur Übersicht",
         backToSimulation = "Zurück zur Simulation",
         previousPage = "Vorherige Seite",
@@ -153,7 +153,7 @@ object Strings {
         // RoadView
         startSimulation = "Starte Simulation",
         startStaticDetection = "Statische Erkennung",
-        startCameraDetection = "Starte Kamera Erfassung",
+        startCameraDetection = "Kamera Erfassung",
         roadDetectionRunning = "Erkennung läuft",
         noRoadNetworkLoaded = "Kein Graph geladen",
         sourceSinkMismatch = "Quelle oder Senke passt\nnicht zur Straße",
@@ -176,7 +176,7 @@ object Strings {
         // SaveFormat
         savedAtPattern = "dd.MM.yyyy 'um' HH:mm 'Uhr'",
         levelDescriptions = mapOf(
-            0 to "Let's get started! Hier lernst du das Spiel kennen und machst dich mit den Funktionen vertraut.",
+            0 to "Hier lernst du das Spiel kennen und machst dich mit den Funktionen vertraut.",
             1 to "Hier geht's richtig los! Mehr Autos, mehr Arbeit für dich!",
             2 to "Hier gibt es mehr Quellen, die gleichzeitig Autos produzieren.",
             3 to "Eine Quelle, zwei Senken, vier Farben",
@@ -270,7 +270,7 @@ object Strings {
         // SaveFormat
         savedAtPattern = "MM/dd/yyyy 'at' HH:mm",
         levelDescriptions = mapOf(
-            0 to "Let's get started! Here you learn the game and get familiar with its features.",
+            0 to "Here you learn the game and get familiar with its features.",
             1 to "This is where it really starts! More cars, more work for you!",
             2 to "Here there are more sources that produce cars at the same time.",
             3 to "One source, two sinks, four colors",

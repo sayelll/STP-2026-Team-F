@@ -64,34 +64,6 @@ class RoadDetection(
         }
     }
 
-    /*
-    fun addGaussianNoise(source: Mat, sigma: Double): Mat {
-        // Select a signed image type so Gaussian noise can be added without clipping intermediate values.
-        val signedImageType = when (source.channels()) {
-            1 -> CV_16SC1
-            3 -> CV_16SC3
-            4 -> CV_16SC4
-            else -> throw IllegalArgumentException("Unsupported channel count: ${source.channels()}")
-        }
-
-        val signedSourceImage = Mat()
-        source.convertTo(signedSourceImage, signedImageType)
-
-        val noiseImage = Mat(source.size(), signedImageType)
-        val meanValues = Mat(1, source.channels(), CV_64FC1, Scalar(0.0, 0.0, 0.0, 0.0))
-        val standardDeviations = Mat(1, source.channels(), CV_64FC1, Scalar(sigma, sigma, sigma, sigma))
-        randn(noiseImage, meanValues, standardDeviations)
-
-        val signedNoisyImage = Mat()
-        add(signedSourceImage, noiseImage, signedNoisyImage)
-
-        val noisyImage = Mat()
-        signedNoisyImage.convertTo(noisyImage, source.type())
-        return noisyImage
-    }
-
-     */
-
     /**
      * Shows or stores one intermediate image from the road-detection pipeline.
      *

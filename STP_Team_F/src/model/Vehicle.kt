@@ -10,7 +10,8 @@ class Vehicle(
     private val color: String,
     private val id: Int,
     private var roadNetwork: RoadNetwork,
-    private val path: MutableList<Point> = mutableListOf()
+    private val path: MutableList<Point> = mutableListOf(),
+    initialSpeed: Double = 0.0
 ) {
     companion object {
         private const val INTERSECTION_CLEARANCE_TIME_SECONDS = 0.1
@@ -29,7 +30,7 @@ class Vehicle(
     private var currentGraphPoint: Point = currentPoint
 
     private var currentAngle: Double = 0.0
-    private var currentSpeed: Double = 0.0
+    private var currentSpeed: Double = initialSpeed
     private val occupiedIntersections = mutableSetOf<Point>()
 
     // Functions
@@ -41,7 +42,8 @@ class Vehicle(
         intersectionStopDistance: Double = 0.0,
         intersectionExitDistance: Double = 0.0,
         maxTravelDistance: Double? = null,
-        brakingDeceleration: Double = type.getMaxAcceleration()
+        brakingDeceleration: Double = type.getMaxAcceleration() / 3.6,
+        graphUnitsPerMeter: Double = 1.0
     ) {
         releaseOccupiedIntersectionsIfCleared(simulationTime, intersectionExitDistance)
 
@@ -51,36 +53,14 @@ class Vehicle(
         }
 
         updateSpeed(dt, speedLimit, brakingDeceleration)
-        moveAlongPath(dt, simulationTime, intersectionStopDistance, intersectionExitDistance, maxTravelDistance)
+        moveAlongPath(dt, simulationTime, intersectionStopDistance, intersectionExitDistance, maxTravelDistance, graphUnitsPerMeter)
         releaseOccupiedIntersectionsIfCleared(simulationTime, intersectionExitDistance)
         checkArrivalAtDestination()
     }
 
-    /*
-    fun drive(parent: Container, pixelsPerMeter: Double = 1.0, transform: GraphScreenTransform): Container {
-        val vehicleRenderer = VehicleRenderer(pixelsPerMeter, transform)
-        val vehicleView = with(vehicleRenderer) {
-            parent.createVehicleView(this@Vehicle)
-        }
-
-        vehicleRenderer.updateView(vehicleView, this)
-        var updater: CloseableCancellable? = null
-        updater = vehicleView.addUpdater { dt: Duration ->
-            update(dt.toDouble(DurationUnit.SECONDS))
-            vehicleRenderer.updateView(vehicleView, this@Vehicle)
-
-            if (path.isEmpty()) {
-                updater?.close()
-                vehicleView.removeFromParent()
-            }
-        }
-
-        return vehicleView
-    }
-*/
     private fun updateSpeed(dt: Double, speedLimit: Double?, brakingDeceleration: Double) {
         val maxSpeedMs = min(type.getMaxSpeed() / 3.6, speedLimit ?: Double.MAX_VALUE)
-        val acceleration = type.getMaxAcceleration()
+        val acceleration = type.getMaxAcceleration() / 3.6
         currentSpeed = if (currentSpeed > maxSpeedMs) {
             max(maxSpeedMs, currentSpeed - brakingDeceleration * dt)
         } else {
@@ -93,18 +73,20 @@ class Vehicle(
         simulationTime: Double,
         intersectionStopDistance: Double,
         intersectionExitDistance: Double,
-        maxTravelDistance: Double?
+        maxTravelDistance: Double?,
+        graphUnitsPerMeter: Double
     ) {
-        val requestedDistance = currentSpeed * dt
+        val requestedDistance = currentSpeed * dt * graphUnitsPerMeter
         var distanceToTravel = min(requestedDistance, maxTravelDistance ?: Double.MAX_VALUE)
         if (distanceToTravel < requestedDistance) {
-            currentSpeed = if (dt > 0.0) distanceToTravel / dt else 0.0
+            currentSpeed = if (dt > 0.0) (distanceToTravel / graphUnitsPerMeter) / dt else 0.0
         }
 
         while (distanceToTravel > 0 && path.isNotEmpty()) {
             val nextWaypoint = path.first()
             currentAngle = calculateAngleTo(nextWaypoint)
             val distToNext = currentPosition.distanceTo(nextWaypoint)
+            
             if (roadNetwork.isVehicleWaitingForIntersection(this, nextWaypoint) &&
                 roadNetwork.isFirstWaitingVehicle(this, currentGraphPoint, nextWaypoint) &&
                 !roadNetwork.canEnterIntersection(this, currentGraphPoint, nextWaypoint, simulationTime)

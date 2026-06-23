@@ -24,6 +24,8 @@ import service.VehicleBitmapCache
 import service.ProjectionButtonRegistry
 import service.ProjectionInputController
 import utils.clickedByMouseOrProjection
+import utils.UI.DARK_MODE_BUTTON_BORDER
+import utils.UI.SQUARE_OFFSET
 
 
 // This screen serves both as the level selector as well as the list of all saved constructions
@@ -42,7 +44,7 @@ class LevelOverviewScene (val levelList : List<Level>, val isLevelView : Boolean
         var currentPage = 0
 
         val selectorWidth = UI.WINDOW_WIDTH - (2 * xDist + 2 * innerBorder)
-        val selectorHeight = 100
+        val selectorHeight = 90
         val selectorDistY = 32
 
         uiContainer {
@@ -89,6 +91,27 @@ class LevelOverviewScene (val levelList : List<Level>, val isLevelView : Boolean
                             }
                         }, 18, Colorization.text, alignment = TextAlignment.MIDDLE_LEFT) {
                             position(150, selectorHeight / 2)
+                        }
+                        // Interact Square
+                        uiContainer {
+                            val offset = SQUARE_OFFSET * 4
+                            x = selectorWidth - selectorHeight + 10
+                            y = offset / 2.0
+
+                            roundRect(
+                                Size(selectorHeight - offset, selectorHeight - offset),
+                                RectCorners(8),
+                                Colorization.buttonSquareOuter
+                            )
+                            roundRect(
+                                Size(selectorHeight - offset - DARK_MODE_BUTTON_BORDER,
+                                    selectorHeight - offset - DARK_MODE_BUTTON_BORDER),
+                                    RectCorners(6),
+                                    Colorization.buttonSquareInner)
+                            {
+                                x = DARK_MODE_BUTTON_BORDER / 2.0
+                                y = DARK_MODE_BUTTON_BORDER / 2.0
+                            }
                         }
 
                         // Button logic

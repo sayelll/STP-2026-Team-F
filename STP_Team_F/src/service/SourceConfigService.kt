@@ -9,6 +9,7 @@ import korlibs.korge.ui.uiButton
 import korlibs.korge.ui.uiContainer
 import korlibs.korge.view.*
 import korlibs.math.geom.RectCorners
+import korlibs.math.geom.Size
 import korlibs.math.geom.Size2D
 import model.Source
 import model.VehicleType
@@ -104,13 +105,12 @@ class SourceConfigService(
         for((index, servicePair) in services.withIndex()) {
             val (service, colorString) = servicePair
             // Colored button
-            val colorButtonAction = { toggleVisibility(service) }
-            val colorButton = uiContainer {
+            uiContainer {
                 x = SOURCE_UI_COLOR_BUTTON_PADDING + index * SOURCE_UI_COLOR_BUTTON_DISTANCE
                 y = SOURCE_UI_COLOR_BUTTON_PADDING
 
                 circle(SOURCE_UI_COLOR_BUTTON_OUTER_RADIUS, Colorization.buttonBackground) {
-                    onClick { colorButtonAction() }
+                    onClick { toggleVisibility(service) }
                 }
                 circle(SOURCE_UI_COLOR_BUTTON_INNER_RADIUS) {
                     if(colorBlind) {
@@ -135,7 +135,6 @@ class SourceConfigService(
                     position(diff, diff)
                 }
             }
-            ProjectionButtonRegistry.register(colorButton, colorButtonAction)
         }
 
         // Black vertical bar to separate vehicle amount and parameters
@@ -239,42 +238,37 @@ private fun Container.vehicleColorService(
                     x = SOURCE_UI_COLOR_BUTTON_PADDING
                     val width = 45.0
                     val height = 2 * SOURCE_UI_COLOR_BUTTON_INNER_RADIUS
-                    renderButton(
-                        width,
-                        height,
-                        alphaVal = Colorization.popUpButtonAlpha
-                    )
-                    val selectVehicleTypeAction = {
-                        val typeName = vehicleType.getName()
-                        val carContainer = parameters[0]
-                        val bikeContainer = parameters[1]
-                        val truckContainer = parameters[2]
-
-                        when (typeName) {
-                            "Car" -> {
-                                carContainer.visible = true
-                                bikeContainer.visible = false
-                                truckContainer.visible = false
-                            }
-
-                            "Bike" -> {
-                                carContainer.visible = false
-                                bikeContainer.visible = true
-                                truckContainer.visible = false
-                            }
-
-                            else -> {
-                                carContainer.visible = false
-                                bikeContainer.visible = false
-                                truckContainer.visible = true
-                            }
-                        }
+                    // Button visual
+                    roundRect(Size(width, height), RectCorners(15), Colorization.buttonBackground) {
+                        alpha = Colorization.popUpButtonAlpha
                     }
                     val button = uiButton("", Size2D(width, height))
                         .clicked {
-                            selectVehicleTypeAction()
+                            val typeName = vehicleType.getName()
+                            val carContainer = parameters[0]
+                            val bikeContainer = parameters[1]
+                            val truckContainer = parameters[2]
+
+                            when (typeName) {
+                                "Car" -> {
+                                    carContainer.visible = true
+                                    bikeContainer.visible = false
+                                    truckContainer.visible = false
+                                }
+
+                                "Bike" -> {
+                                    carContainer.visible = false
+                                    bikeContainer.visible = true
+                                    truckContainer.visible = false
+                                }
+
+                                else -> {
+                                    carContainer.visible = false
+                                    bikeContainer.visible = false
+                                    truckContainer.visible = true
+                                }
+                            }
                         }
-                    ProjectionButtonRegistry.register(button, selectVehicleTypeAction)
                     button.alpha = 0.0
                 }
                 // Vehicle
@@ -330,34 +324,22 @@ private fun Container.createVehicleRow(
         val radius = 13.0
 
         // Plus button (add vehicle)
-        val addVehicleAction = {
+        uiContainer(Size2D(2 * radius, 2 * radius)) {
+            renderCircleButton(radius, "+")
+            x = SOURCE_UI_VEHICLE_BUTTON_PLUS_X
+        }.onClick {
             source.addVehicle(vehicleType)
             updateCount()
         }
 
-        val plusButton = uiContainer(Size2D(2 * radius, 2 * radius)) {
-            renderCircleButton(radius, "+")
-            x = SOURCE_UI_VEHICLE_BUTTON_PLUS_X
-        }
-        plusButton.onClick {
-            addVehicleAction()
-        }
-        ProjectionButtonRegistry.register(plusButton, addVehicleAction)
-
         // Minus button (remove vehicle)
-        val removeVehicleAction = {
-            source.removeVehicle(vehicleType)
-            updateCount()
-        }
-
-       val minusButton = uiContainer(Size2D(2 * radius, 2 * radius)) {
+       uiContainer(Size2D(2 * radius, 2 * radius)) {
             renderCircleButton(radius, "-")
            x = SOURCE_UI_VEHICLE_BUTTON_MINUS_X
+       }.onClick {
+           source.removeVehicle(vehicleType)
+           updateCount()
        }
-       minusButton.onClick {
-           removeVehicleAction()
-       }
-       ProjectionButtonRegistry.register(minusButton, removeVehicleAction)
     }
 }
 
@@ -379,7 +361,7 @@ fun Container.createParameterList(
             // Max Acceleration
             uiContainer {
                 localizedText(
-                    { "${Strings.sourceConfigAcceleration}: ${vehicleType.getMaxAcceleration()} km/h^2" },
+                    { "${Strings.sourceConfigAcceleration}: ${vehicleType.getMaxAcceleration()} km/(h*s)" },
                     SOURCE_UI_TEXT_SIZE,
                     Colorization.text,
                     TextAlignment.MIDDLE_LEFT
@@ -435,11 +417,9 @@ fun Container.createParameterList(
                 uiContainer {
                     y = index * SOURCE_UI_PARAMETER_Y_DIST
                     renderCircleButton(text = "-")
-                    val button = uiButton("", Size2D(SOURCE_UI_COLOR_BUTTON_INNER_RADIUS * 2, SOURCE_UI_COLOR_BUTTON_INNER_RADIUS * 2))
-                    button.onClick {
+                    uiButton("", Size2D(SOURCE_UI_COLOR_BUTTON_INNER_RADIUS * 2, SOURCE_UI_COLOR_BUTTON_INNER_RADIUS * 2)).onClick {
                         function()
                     }?.alpha(0.0)
-                    ProjectionButtonRegistry.register(button) { function() }
                 }
             }
         }
@@ -459,11 +439,9 @@ fun Container.createParameterList(
                 uiContainer {
                     y = index * SOURCE_UI_PARAMETER_Y_DIST
                     renderCircleButton(text = "+")
-                    val button = uiButton("", Size2D(SOURCE_UI_COLOR_BUTTON_INNER_RADIUS * 2, SOURCE_UI_COLOR_BUTTON_INNER_RADIUS * 2))
-                    button.onClick {
+                    uiButton("", Size2D(SOURCE_UI_COLOR_BUTTON_INNER_RADIUS * 2, SOURCE_UI_COLOR_BUTTON_INNER_RADIUS * 2)).onClick {
                         function()
                     }?.alpha(0.0)
-                    ProjectionButtonRegistry.register(button) { function() }
                 }
             }
         }

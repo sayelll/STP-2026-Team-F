@@ -623,8 +623,8 @@ private fun testVehicleType(color:String): VehicleType {
         "Car",
         4.0,
         color,
-        100.0,
-        10.0,
+        36.0,
+        36.0,
         30.0,
         1.0
     )
@@ -653,8 +653,8 @@ private fun testType(color: String): VehicleType{
         "Car",
         4.0,
         color,
-        100.0,
-        10.0,
+        36.0,
+        36.0,
         30.0,
         1.0
     )

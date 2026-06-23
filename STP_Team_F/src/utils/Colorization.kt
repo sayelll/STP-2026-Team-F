@@ -46,6 +46,9 @@ object Colorization {
         val text: RGBA,
         val buttonBackground: RGBA,
         val buttonText: RGBA,
+        val configButtonText: RGBA,
+        val buttonSquareOuter: RGBA,
+        val buttonSquareInner: RGBA,
         val roadLevel0: RGBA,
         val roadLevel1: RGBA,
         val roadLevel2: RGBA,
@@ -69,6 +72,9 @@ object Colorization {
         text = Colors.BLACK,
         buttonBackground = Colors.BLACK,
         buttonText = Colors.WHITE,
+        configButtonText = Colors.WHITE,
+        buttonSquareOuter = Colors.RED,
+        buttonSquareInner = Colors.BLACK,
         roadLevel0 = Colors.BLACK,
         roadLevel1 = Colors["#2e6b4f"],
         roadLevel2 = Colors["#2e5f8f"],
@@ -91,13 +97,13 @@ object Colorization {
         menuButton = Colors.BLACK,
         text = Colors.WHITE,
         buttonBackground = Colors.WHITE,
-        buttonText = Colors.BLACK,
-        //roadLevel0 = Colors.WHITE,
-        roadLevel0 = Colors.DIMGREY,
-        //roadLevel1 = Colors["#2e6b4f"],
-        roadLevel1 = Colors.DIMGREY,
-        //roadLevel2 = Colors["#2e5f8f"],
-        roadLevel2 = Colors.DIMGREY,
+        buttonText = Colors.WHITE,
+        configButtonText = Colors.BLACK,
+        buttonSquareOuter = Colors.RED,
+        buttonSquareInner = Colors.BLACK,
+        roadLevel0 = Colors.WHITE,
+        roadLevel1 = Colors["#2e6b4f"],
+        roadLevel2 = Colors["#2e5f8f"],
         sinkBackground = Colors.LIGHTGRAY,
         sourceBackground = Colors.LIGHTGRAY,
         colorBlindObjective = Colors.BLACK,
@@ -123,6 +129,9 @@ object Colorization {
     val text: RGBA get() = current.text
     val buttonBackground: RGBA get() = current.buttonBackground
     val buttonText: RGBA get() = current.buttonText
+    val configButtonText: RGBA get() = current.configButtonText
+    val buttonSquareOuter: RGBA get() = current.buttonSquareOuter
+    val buttonSquareInner: RGBA get() = current.buttonSquareInner
     val roadLevel0: RGBA get() = current.roadLevel0
     val roadLevel1: RGBA get() = current.roadLevel1
     val roadLevel2: RGBA get() = current.roadLevel2

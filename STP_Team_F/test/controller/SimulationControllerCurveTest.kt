@@ -51,7 +51,7 @@ class SimulationControllerCurveTest : ViewsForTesting() {
         val controller = testController(graph, transform = transform)
 
         val meters = 12.5
-        val graphDistance = transform.graphDistance(meters * TEST_PIXELS_PER_METER)
+        val graphDistance = meters * Constants.SIMULATION_GRAPH_UNITS_PER_METER
 
         assertEquals(meters, controller.graphDistanceToMeters(graphDistance), 0.000001)
     }
@@ -311,8 +311,8 @@ private fun testType(color: String): VehicleType{
         "Car",
         4.0,
         color,
-        100.0,
-        10.0,
+        150.0,
+        36.0,
         30.0,
         1.0
     )

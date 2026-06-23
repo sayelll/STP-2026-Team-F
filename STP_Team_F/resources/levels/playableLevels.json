@@ -1,7 +1,7 @@
 [
   {
     "id": 0,
-    "description": "Let’s get started! Hier lernst du das Spiel kennen und machst dich mit den Funktionen vertraut.",
+    "description": "Hier lernst du das Spiel kennen und machst dich mit den Funktionen vertraut.",
     "sinks": [
       {
         "x": 1080.0,
