@@ -32,6 +32,15 @@ object ProjectionMarkerDetectionService {
         return detectInRectifiedTable(rectifiedTable)
     }
 
+    fun detectInputPosition(cameraImage: Mat): ProjectionInputPosition? {
+        return detectScreenPosition(cameraImage)?.let { marker ->
+            ProjectionInputPosition(
+                x = marker.x,
+                y = marker.y
+            )
+        }
+    }
+
     private fun detectInRectifiedTable(tableImage: Mat): ProjectionMarkerPosition? {
         val corners = MatVector()
         val ids = Mat()

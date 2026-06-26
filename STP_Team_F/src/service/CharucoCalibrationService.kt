@@ -128,6 +128,22 @@ object CharucoCalibrationService {
         return tableImage
     }
 
+    fun transformCameraPointToRectifiedTable(x: Double, y: Double): Pair<Double, Double> {
+        val transform = calibrationTransform
+            ?: loadDefaultCalibration()
+            ?: throw IllegalStateException("ChArUco calibration missing. Run calibration from settings first.")
+
+        return applyPerspectiveTransform(transform, x, y)
+    }
+
+    fun transformCameraPointToScreen(x: Double, y: Double): Pair<Double, Double> {
+        val rectifiedPoint = transformCameraPointToRectifiedTable(x, y)
+        return Pair(
+            rectifiedPoint.first * Constants.CHARUCO_PROJECTION_WIDTH / Constants.CHARUCO_RECTIFIED_WIDTH_PX,
+            rectifiedPoint.second * Constants.CHARUCO_PROJECTION_HEIGHT / Constants.CHARUCO_RECTIFIED_HEIGHT_PX
+        )
+    }
+
     private fun createPerspectiveTransform(pointsById: Map<Int, CharucoImagePoint>): Mat {
         val innerCornersX = Constants.CHARUCO_SQUARES_X - 1
         val innerCornersY = Constants.CHARUCO_SQUARES_Y - 1
@@ -247,6 +263,11 @@ object CharucoCalibrationService {
     }
 
     private fun projectBoardPoint(transform: Mat, x: Double, y: Double): Pair<Float, Float> {
+        val point = applyPerspectiveTransform(transform, x, y)
+        return Pair(point.first.toFloat(), point.second.toFloat())
+    }
+
+    private fun applyPerspectiveTransform(transform: Mat, x: Double, y: Double): Pair<Double, Double> {
         val h00 = transform.ptr(0).getDouble(0)
         val h01 = transform.ptr(0).getDouble(8)
         val h02 = transform.ptr(0).getDouble(16)
@@ -260,7 +281,7 @@ object CharucoCalibrationService {
         val denominator = h20 * x + h21 * y + h22
         val projectedX = (h00 * x + h01 * y + h02) / denominator
         val projectedY = (h10 * x + h11 * y + h12) / denominator
-        return Pair(projectedX.toFloat(), projectedY.toFloat())
+        return Pair(projectedX, projectedY)
     }
 
     private fun requiredOuterCornerIds(): List<Int> {

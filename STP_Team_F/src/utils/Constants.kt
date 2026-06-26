@@ -3,6 +3,11 @@ package utils
 import service.LevelJsonStore
 import org.bytedeco.opencv.opencv_core.Scalar
 
+enum class ProjectionInputMode {
+    ARUCO,
+    FINGER_TOUCH
+}
+
 object Constants {
 
     // routing penalties and deadlock detection
@@ -96,6 +101,8 @@ object Constants {
     const val CHARUCO_BOARD_IMAGE_BORDER_BITS = 1
 
     // Projection control with a printed ArUco marker on the table.
+    val PROJECTION_INPUT_MODE = ProjectionInputMode.FINGER_TOUCH
+
     // -1 accepts any marker from DICT_4X4_50; set a concrete id to restrict input to one marker.
     const val PROJECTION_CONTROL_MARKER_ID = -1
     const val PROJECTION_CONTROL_DETECTION_INTERVAL_SECONDS = 0.15
@@ -103,6 +110,18 @@ object Constants {
     const val PROJECTION_CONTROL_HOLD_SECONDS = 1.0
     const val PROJECTION_CONTROL_AFTER_PRESS_COOLDOWN_SECONDS = 5.0
     const val PROJECTION_BUTTON_HIT_BUFFER_PX = 24.0
+
+    // Projection control with finger touch detection.
+    const val PROJECTION_TOUCH_PALM_MODEL_PATH = "resources/models/hand/palm_detection_full_inf_post_192x192.onnx"
+    const val PROJECTION_TOUCH_LANDMARK_MODEL_PATH = "resources/models/hand/hand_landmark_sparse_Nx3x224x224.onnx"
+    const val PROJECTION_TOUCH_DEBUG_ENABLED = true
+    const val PROJECTION_TOUCH_DEBUG_MAX_FRAMES = 100
+    const val PROJECTION_TOUCH_PROTOTYPE_MAX_FRAMES = 100
+    const val PROJECTION_TOUCH_MIN_CONFIDENCE = 0.65
+    const val PROJECTION_TOUCH_SMOOTHING_FRAMES = 4
+    const val PROJECTION_TOUCH_MAX_FRAME_JUMP_PX = 80.0
+    const val PROJECTION_TOUCH_SURFACE_WIDTH_CM = 90.0
+    const val PROJECTION_TOUCH_SURFACE_HEIGHT_CM = 50.0
 
     // table extraction thresholds; ratios are relative to the source image size
     const val ROAD_DETECTION_MIN_TABLE_PART_AREA_RATIO = 0.01

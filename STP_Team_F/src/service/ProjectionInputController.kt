@@ -11,6 +11,7 @@ import kotlinx.coroutines.cancelChildren
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import utils.Constants
+import utils.ProjectionInputMode
 
 object ProjectionInputController {
     private val scope = CoroutineScope(Dispatchers.Default + SupervisorJob())
@@ -22,26 +23,29 @@ object ProjectionInputController {
     private var heldButtonId: Int? = null
     private var holdSeconds = 0.0
     private var cooldownSeconds = 0.0
-    private var latestMarkerPosition: ProjectionMarkerPosition? = null
-    private var latestMarkerAgeSeconds = Double.POSITIVE_INFINITY
+    private var latestInputPosition: ProjectionInputPosition? = null
+    private var latestInputAgeSeconds = Double.POSITIVE_INFINITY
 
     fun start(scene: SContainer) {
         updater?.close()
         elapsedSinceDetection = 0.0
         heldButtonId = null
         holdSeconds = 0.0
-        latestMarkerPosition = null
-        latestMarkerAgeSeconds = Double.POSITIVE_INFINITY
+        latestInputPosition = null
+        latestInputAgeSeconds = Double.POSITIVE_INFINITY
+        if (Constants.PROJECTION_INPUT_MODE == ProjectionInputMode.FINGER_TOUCH) {
+            ProjectionTouchDetectionService.startRun()
+        }
 
         updater = scene.addUpdater { dt ->
             val deltaSeconds = dt.seconds
             cooldownSeconds = (cooldownSeconds - deltaSeconds).coerceAtLeast(0.0)
-            latestMarkerAgeSeconds += deltaSeconds
+            latestInputAgeSeconds += deltaSeconds
             elapsedSinceDetection += deltaSeconds
 
             if (elapsedSinceDetection >= Constants.PROJECTION_CONTROL_DETECTION_INTERVAL_SECONDS && !isProcessing) {
                 elapsedSinceDetection = 0.0
-                requestMarkerPosition()
+                requestInputPosition()
             }
 
             updateHeldButton(deltaSeconds)
@@ -55,28 +59,35 @@ object ProjectionInputController {
         scope.coroutineContext.cancelChildren()
     }
 
-    private fun requestMarkerPosition() {
+    private fun requestInputPosition() {
         isProcessing = true
         scope.launch {
             val position = runCatching {
                 withContext(Dispatchers.IO) {
-                    ProjectionMarkerDetectionService.detectScreenPosition(cameraService.captureCameraFrame())
+                    detectInputPosition(cameraService.captureCameraFrame())
                 }
             }.getOrNull()
 
-            latestMarkerPosition = position
-            latestMarkerAgeSeconds = 0.0
+            latestInputPosition = position
+            latestInputAgeSeconds = 0.0
             isProcessing = false
         }
     }
 
+    private fun detectInputPosition(cameraFrame: org.bytedeco.opencv.opencv_core.Mat): ProjectionInputPosition? {
+        return when (Constants.PROJECTION_INPUT_MODE) {
+            ProjectionInputMode.ARUCO -> ProjectionMarkerDetectionService.detectInputPosition(cameraFrame)
+            ProjectionInputMode.FINGER_TOUCH -> ProjectionTouchDetectionService.detectInputPosition(cameraFrame)
+        }
+    }
+
     private fun updateHeldButton(deltaSeconds: Double) {
-        if (cooldownSeconds > 0.0 || latestMarkerAgeSeconds > Constants.PROJECTION_CONTROL_MARKER_STALE_SECONDS) {
+        if (cooldownSeconds > 0.0 || latestInputAgeSeconds > Constants.PROJECTION_CONTROL_MARKER_STALE_SECONDS) {
             resetHold()
             return
         }
 
-        val position = latestMarkerPosition ?: run {
+        val position = latestInputPosition ?: run {
             resetHold()
             return
         }
