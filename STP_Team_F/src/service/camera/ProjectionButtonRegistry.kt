@@ -1,4 +1,4 @@
-package service
+package service.camera
 
 import korlibs.korge.view.View
 import utils.Constants

@@ -8,9 +8,9 @@ import model.Sink
 import model.Source
 import model.Vehicle
 import model.VehicleType
-import service.GraphScreenTransform
-import service.createGraphScreenTransformForLevel
-import service.extendRoadDeadEndsToLevelEndpoints
+import service.renderer.GraphScreenTransform
+import service.renderer.createGraphScreenTransformForLevel
+import service.renderer.extendRoadDeadEndsToLevelEndpoints
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse

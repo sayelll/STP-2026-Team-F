@@ -1,4 +1,4 @@
-package service
+package service.camera
 
 import korlibs.io.lang.CloseableCancellable
 import korlibs.korge.view.SContainer
@@ -28,7 +28,7 @@ class RoadDetectionController(
     private val scope = CoroutineScope(Dispatchers.Default + SupervisorJob())
 
 
-    fun createStaticLevel(detection: RoadDetection): Graph{
+    fun createStaticLevel(detection: RoadDetection): Graph {
         stop()
         return detection.createRoadDetectionLevelFromImage(Constants.ROAD_DETECTION_DEFAULT_IMAGE_PATH)
     }

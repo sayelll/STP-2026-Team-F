@@ -16,8 +16,8 @@ import korlibs.math.geom.Size2D
 import kotlinx.coroutines.launch
 import model.Graph
 import model.Level
-import service.ProjectionButtonRegistry
-import service.ProjectionInputController
+import service.camera.ProjectionButtonRegistry
+import service.camera.ProjectionInputController
 import utils.AppLanguage
 import utils.ColorMode
 import utils.Colorization

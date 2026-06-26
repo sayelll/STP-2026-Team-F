@@ -223,4 +223,7 @@ object Constants {
     const val WEATHER_SNOW = 0.2
     var mu = WEATHER_SUN
     var detectionInterval = 5
+
+    // Server constants
+    const val baseUrl = "https://traficsim.se.uni-kassel.de"
 }

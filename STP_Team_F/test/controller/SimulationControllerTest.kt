@@ -13,7 +13,7 @@ import model.Source
 import model.VehicleType
 import scenes.SimpleSimulationResult
 import service.SimulationController
-import service.createGraphScreenTransform
+import service.renderer.createGraphScreenTransform
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse

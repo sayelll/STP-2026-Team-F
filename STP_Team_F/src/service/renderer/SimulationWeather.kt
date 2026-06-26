@@ -1,4 +1,4 @@
-package service
+package service.renderer
 
 import korlibs.image.color.Colors
 import korlibs.io.lang.CloseableCancellable

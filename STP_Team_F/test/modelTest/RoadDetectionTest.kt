@@ -11,9 +11,9 @@ import org.bytedeco.opencv.opencv_core.Mat
 import org.bytedeco.opencv.opencv_core.Point
 import org.bytedeco.opencv.opencv_core.Scalar
 import org.bytedeco.opencv.opencv_core.Size
-import service.CharucoCalibrationService
-import service.RoadDetection
-import service.RoadPoint
+import service.camera.CharucoCalibrationService
+import service.camera.RoadDetection
+import service.camera.RoadPoint
 import utils.Constants
 import kotlin.test.Test
 import kotlin.test.assertEquals

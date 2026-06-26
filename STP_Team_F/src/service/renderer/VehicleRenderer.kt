@@ -1,4 +1,5 @@
-package service
+package service.renderer
+
 import korlibs.image.bitmap.Bitmap
 import korlibs.image.color.Colors
 import korlibs.image.color.RGBA
@@ -14,7 +15,8 @@ import korlibs.korge.view.solidRect
 import korlibs.korge.view.text
 import korlibs.math.geom.Angle
 import model.Vehicle
-import utils.Colorization.colorBlind
+import service.VehicleBitmaps
+import utils.Colorization
 import utils.Colorization.toLetter
 import utils.Colorization.toRGBA
 import kotlin.math.cos
@@ -25,12 +27,12 @@ class VehicleRenderer(
     private val transform: GraphScreenTransform,
     private val vehicleBitmaps: VehicleBitmaps,
 
-) {
+    ) {
     fun Container.createVehicleView(vehicle: Vehicle): Container {
         val type = vehicle.getType()
         val len = type.getLength() * pixelsPerMeter
         val width = len / 2
-        val color = if (colorBlind) Colors.WHITE else vehicle.getColor().toRGBA()
+        val color = if (Colorization.colorBlind) Colors.WHITE else vehicle.getColor().toRGBA()
 
         return container {
             when (type.getName()) {
@@ -40,7 +42,7 @@ class VehicleRenderer(
                 else -> drawCar(len, width, color, vehicleBitmaps.whiteCarBitmap)
             }
 
-            if (colorBlind) {
+            if (Colorization.colorBlind) {
                 text(
                     vehicle.getColor().toRGBA().toLetter(),
                     18,
@@ -52,7 +54,7 @@ class VehicleRenderer(
     }
 
     private fun bitmapForCar(color: String): Bitmap? {
-        if (colorBlind) return vehicleBitmaps.whiteCarBitmap
+        if (Colorization.colorBlind) return vehicleBitmaps.whiteCarBitmap
 
         return when (color.lowercase()) {
             "blue" -> vehicleBitmaps.blueCarBitmap
@@ -64,7 +66,7 @@ class VehicleRenderer(
     }
 
     private fun bitmapForMotorcycle(color: String): Bitmap? {
-        if (colorBlind) return vehicleBitmaps.whiteMotorcycleBitmap
+        if (Colorization.colorBlind) return vehicleBitmaps.whiteMotorcycleBitmap
 
         return when (color.lowercase()) {
             "blue" -> vehicleBitmaps.blueMotorcycleBitmap
@@ -75,7 +77,7 @@ class VehicleRenderer(
         }
     }
     private fun bitmapForTruck(color: String): Bitmap? {
-        if (colorBlind) return vehicleBitmaps.whiteTruckBitmap
+        if (Colorization.colorBlind) return vehicleBitmaps.whiteTruckBitmap
 
         return when (color.lowercase()) {
             "blue" -> vehicleBitmaps.blueTruckBitmap

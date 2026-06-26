@@ -1,4 +1,4 @@
-package service
+package service.renderer
 
 import korlibs.image.bitmap.Bitmap
 import korlibs.image.bitmap.NativeImage
@@ -22,6 +22,7 @@ import model.Level
 import model.Point
 import model.Sink
 import model.Source
+import service.VehicleBitmaps
 import utils.Colorization
 import utils.Colorization.roadColorForElevation
 import utils.Constants

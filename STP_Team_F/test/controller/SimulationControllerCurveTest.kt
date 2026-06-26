@@ -8,13 +8,13 @@ import korlibs.time.milliseconds
 import model.Graph
 import model.Level
 import model.Point
-import model.RoadNetwork
 import model.Sink
 import model.Source
 import model.Vehicle
 import model.VehicleType
 import service.SimulationController
-import service.createGraphScreenTransform
+import service.renderer.GraphScreenTransform
+import service.renderer.createGraphScreenTransform
 import utils.Constants
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -254,7 +254,7 @@ class SimulationControllerCurveTest : ViewsForTesting() {
 
     private fun testController(
         graph: Graph,
-        transform: service.GraphScreenTransform = createGraphScreenTransform(graph, 800, 600)
+        transform: GraphScreenTransform = createGraphScreenTransform(graph, 800, 600)
     ): SimulationController {
         val simulationLayer = views.stage.container()
         return SimulationController(

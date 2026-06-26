@@ -1,4 +1,4 @@
-package service
+package service.renderer
 
 import korlibs.image.bitmap.Bitmap
 import korlibs.image.color.RGBA
@@ -13,6 +13,7 @@ import korlibs.math.geom.Size
 import korlibs.math.geom.Size2D
 import model.Source
 import model.VehicleType
+import service.VehicleBitmaps
 import utils.*
 import utils.Colorization.toLetter
 import utils.Colorization.toRGBA

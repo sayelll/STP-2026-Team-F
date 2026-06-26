@@ -74,6 +74,10 @@ dependencies {
     add("jvmMainImplementation", "org.jgrapht:jgrapht-core:1.5.2")
 
     add("jvmMainImplementation", "org.bytedeco:opencv-platform:4.9.0-1.5.10")
+    add("jvmMainImplementation", platform("io.ktor:ktor-bom:2.3.12"))
+    add("jvmMainImplementation", "io.ktor:ktor-client-cio")
+    add("jvmMainImplementation", "io.ktor:ktor-client-content-negotiation")
+    add("jvmMainImplementation", "io.ktor:ktor-serialization-kotlinx-json")
 }
 
 repositories {

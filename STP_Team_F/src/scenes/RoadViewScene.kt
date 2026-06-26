@@ -1,6 +1,6 @@
 package scenes
 
-import service.VehicleBitmapCache
+import service.renderer.VehicleBitmapCache
 import service.SimulationController
 import korlibs.image.color.Colors
 import korlibs.image.color.RGBA
@@ -25,18 +25,18 @@ import utils.localizedText
 import utils.renderButton
 import model.*
 import model.Point
-import service.SharedCameraService
-import service.RoadDetectionController
-import service.SimulationWeather
-import service.ProjectionButtonRegistry
-import service.ProjectionInputController
-import service.drawGraphToBitmap
-import service.createTableScreenTransform
-import service.extendRoadDeadEndsToLevelEndpoints
+import service.camera.SharedCameraService
+import service.camera.RoadDetectionController
+import service.renderer.SimulationWeather
+import service.camera.ProjectionButtonRegistry
+import service.camera.ProjectionInputController
+import service.renderer.drawGraphToBitmap
+import service.renderer.createTableScreenTransform
+import service.renderer.extendRoadDeadEndsToLevelEndpoints
 import utils.Constants
-import service.startLevel
-import service.sinkDirectionDegrees
-import service.refreshConnectionWarnings
+import service.renderer.startLevel
+import service.renderer.sinkDirectionDegrees
+import service.renderer.refreshConnectionWarnings
 import utils.ColorMode
 import utils.Colorization
 import utils.Colorization.currentColorMode
