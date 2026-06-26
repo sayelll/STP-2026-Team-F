@@ -1,6 +1,5 @@
 package service
 import korlibs.image.bitmap.Bitmap
-import korlibs.image.color.Colors
 import korlibs.image.color.RGBA
 import korlibs.image.text.TextAlignment
 import korlibs.korge.view.Container
@@ -14,6 +13,7 @@ import korlibs.korge.view.solidRect
 import korlibs.korge.view.text
 import korlibs.math.geom.Angle
 import model.Vehicle
+import utils.Colorization
 import utils.Colorization.colorBlind
 import utils.Colorization.toLetter
 import utils.Colorization.toRGBA
@@ -30,7 +30,7 @@ class VehicleRenderer(
         val type = vehicle.getType()
         val len = type.getLength() * pixelsPerMeter
         val width = len / 2
-        val color = if (colorBlind) Colors.WHITE else vehicle.getColor().toRGBA()
+        val color = if (colorBlind) Colorization.colorBlindObjective else vehicle.getColor().toRGBA()
 
         return container {
             when (type.getName()) {
@@ -44,7 +44,7 @@ class VehicleRenderer(
                 text(
                     vehicle.getColor().toRGBA().toLetter(),
                     18,
-                    Colors.BLACK,
+                    Colorization.text,
                     alignment = TextAlignment.MIDDLE_CENTER
                 )
             }
@@ -99,7 +99,7 @@ class VehicleRenderer(
             }
         } else {
             solidRect(len, width * 0.8, color).position(-len / 2, -width * 0.4)
-            solidRect(len * 0.5, width * 0.7, Colors.BLACK.withAd(0.5))
+            solidRect(len * 0.5, width * 0.7, Colorization.fallbackCarRoof)
                 .position(-len * 0.15, -width * 0.35)
         }
     }
@@ -121,9 +121,9 @@ class VehicleRenderer(
             }
         } else {
             solidRect(visLen, visWidth, color).position(-visLen / 2, -visWidth / 2)
-            solidRect(visLen * 0.4, visWidth * 0.8, Colors.DARKSLATEGRAY)
+            solidRect(visLen * 0.4, visWidth * 0.8, Colorization.fallbackBikeSeat)
                 .position(-visLen * 0.1, -visWidth * 0.4)
-            solidRect(visLen * 0.15, visWidth * 0.6, Colors.LIGHTCYAN)
+            solidRect(visLen * 0.15, visWidth * 0.6, Colorization.fallbackTruckRoof)
                 .position(visLen * 0.35, -visWidth * 0.3)
         }
     }
@@ -142,9 +142,9 @@ class VehicleRenderer(
             }
         } else {
             solidRect(len * 0.75, width, color).position(-len / 2, -width / 2)
-            solidRect(len * 0.2, width * 0.9, Colors.DIMGRAY)
+            solidRect(len * 0.2, width * 0.9, Colorization.fallbackTruckCab)
                 .position(len / 4, -width * 0.45)
-            solidRect(len * 0.05, width * 0.8, Colors.LIGHTCYAN)
+            solidRect(len * 0.05, width * 0.8, Colorization.fallbackTruckRoof)
                 .position(len * 0.4, -width * 0.4)
         }
     }
