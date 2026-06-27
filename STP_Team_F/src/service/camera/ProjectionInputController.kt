@@ -1,4 +1,4 @@
-package service
+package service.camera
 
 import korlibs.io.lang.CloseableCancellable
 import korlibs.korge.view.SContainer

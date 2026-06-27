@@ -1,7 +1,8 @@
 package scenes
 
-import service.VehicleBitmapCache
+import service.renderer.VehicleBitmapCache
 import service.SimulationController
+import service.server.ServerConnectionService
 import korlibs.image.color.Colors
 import korlibs.image.color.RGBA
 import korlibs.image.format.readBitmap
@@ -25,18 +26,18 @@ import utils.localizedText
 import utils.renderButton
 import model.*
 import model.Point
-import service.SharedCameraService
-import service.RoadDetectionController
-import service.SimulationWeather
-import service.ProjectionButtonRegistry
-import service.ProjectionInputController
-import service.drawGraphToBitmap
-import service.createTableScreenTransform
-import service.extendRoadDeadEndsToLevelEndpoints
+import service.camera.SharedCameraService
+import service.camera.RoadDetectionController
+import service.renderer.SimulationWeather
+import service.camera.ProjectionButtonRegistry
+import service.camera.ProjectionInputController
+import service.renderer.drawGraphToBitmap
+import service.renderer.createTableScreenTransform
+import service.renderer.extendRoadDeadEndsToLevelEndpoints
 import utils.Constants
-import service.startLevel
-import service.sinkDirectionDegrees
-import service.refreshConnectionWarnings
+import service.renderer.startLevel
+import service.renderer.sinkDirectionDegrees
+import service.renderer.refreshConnectionWarnings
 import utils.ColorMode
 import utils.Colorization
 import utils.Colorization.currentColorMode
@@ -55,10 +56,8 @@ class RoadViewScene(
     private val level : Level
 ) : Scene() {
 
-    // Service for the Road Detection with a camera
-    val cameraRoadDetectionService = SharedCameraService.cameraRoadDetectionService
-    // Controller for the Road Detection Service
-    val roadDetectionController= RoadDetectionController(cameraRoadDetectionService)
+    private val cameraRoadDetectionService = SharedCameraService.cameraRoadDetectionService         // Service for the Road Detection with a camera
+    private val roadDetectionController= RoadDetectionController(cameraRoadDetectionService)        // Controller for the Road Detection Service
 
     /**
      * stops the controller, when this Scene is destroyed
@@ -112,6 +111,7 @@ class RoadViewScene(
         val extenderWidth = Constants.ROAD_VIEW_EXTENDER_WIDTH   // Width of the +/- button
         var simulationController: SimulationController? = null   // Initiate but don't yet start the Simulation Controller
         var simulationRunning = false
+        var simulationStartInProgress = false
         var roadDetectionRunning = false
         val simulationWeather = SimulationWeather(weatherLayer)
 
@@ -280,12 +280,13 @@ class RoadViewScene(
                     alphaVal = if(currentColorMode == ColorMode.DARK) 1.0 else UI.BUTTON_ALPHA
                 )
                 fun startSimulationAction() {
-                    if (simulationRunning) {
+                    if (simulationRunning || simulationStartInProgress) {
                         println(Strings.simulationAlreadyRunning)
                         return
                     }
                     roadDetectionRunning=false
                     roadDetectionController.stop()
+                    val extensionContainer = this.parent
                     if (activeGraph.getEdges().isEmpty()) {
                         println(Strings.noRoadNetworkLoaded)
                         return
@@ -373,75 +374,99 @@ class RoadViewScene(
                     // Sink is not reachable though it exists in the graph
                     if (sourcePathsByColor.values.any { pathsByColor -> pathsByColor.values.any { path -> path.isEmpty() } }) {
                         simulationStartNotice(true)
-                        // Sink is reachable > start simulation
+                    // Sink is reachable > start simulation
                     } else {
-                        // Retracts the extension until the Simulation is finished
-                        this.parent?.visible = false
-                        this.parent?.mouseEnabled = false
-                        /*
-                        this@extensionControls.visible = false
-                        this@extensionControls.mouseEnabled = false
-                        symbol.text = "+"
-                        symbol.textSize = 40.0
+                        simulationStartInProgress = true
+                        launch {
+                            try {
+                                val serverConnection = ServerConnectionService.client
+                                if (serverConnection == null) {
+                                    println("Server connection has not been initialized.")
+                                    return@launch
+                                }
 
-                         */
+                                if (!serverConnection.checkConnectionStatus()) {
+                                    println("Server connection is not active.")
+                                    return@launch
+                                }
 
-                        simulationRunning = true
-                        Colorization.simulationRoadColorsActive = true
-                        roadNetworkLayer.removeChildren()
-                        roadNetworkLayer.image(drawGraphToBitmap(activeGraph, UI.WINDOW_WIDTH, UI.WINDOW_HEIGHT, transform))
-                        simulationResultText.visible = false
-                        simulationStartNotice(false)
-                        drawContainers.forEach { drawContainer ->
-                            drawContainer.configWindows.forEach { configWindow ->
-                                configWindow.visible = false
-                            }
-                        }
+                                val fieldId = serverConnection.getConnectedFieldId()
+                                if (fieldId.isNullOrBlank()) {
+                                    println("Server connection does not have an assigned field.")
+                                    return@launch
+                                }
 
+                                println("Registered server field $fieldId")
 
-                        // simulate vehicle on the simulation layer
-                        fun pathWeight(path: List<Point>): Double {
-                            return path.zipWithNext().sumOf { (a, b) ->
-                                activeGraph.getEdges()
-                                    .first { it.getStartPoint() === a && it.getEndPoint() === b }
-                                    .getWeight()
-                            }
-                        }
-                        sourcePathsByColor.values.flatMap { it.values }.forEach { path ->
-                            if (Constants.DEBUG_SIMULATION) {
-                                println("path weight: ${pathWeight(path)}")
-                            }
-                        }
+                                // Retracts the extension until the Simulation is finished
+                                extensionContainer?.visible = false
+                                extensionContainer?.mouseEnabled = false
 
-                        val graphSourcesByLevelSource = levelSources.zip(graphSources).toMap()
-
-                        simulationController?.stopSimulation()
-                            simulationController = SimulationController(
-                            level = level,
-                            simulationLayer = simulationLayer,
-                            transform = transform,
-                            visualGraph = activeGraph,
-                            sourcePathsByColor = sourcePathsByColor,
-                            graphSourcesByLevelSource = graphSourcesByLevelSource,
-                            graphSinks = sink,
-                            pixelsPerMeter = Constants.ROAD_VIEW_SIMULATION_PIXELS_PER_METER,
-                            vehicleBitmaps = vehicleBitmaps,
-
-                            onSimulationFinished = { result ->
-                                simulationRunning = false
-
-                                launch {
-                                    sceneContainer.changeTo {
-                                        ResultScene(
-                                            result = result,
-                                            roadGraph = activeGraph,
-                                            roadLevel = this@RoadViewScene.level
-                                        )
+                                simulationRunning = true
+                                Colorization.simulationRoadColorsActive = true
+                                roadNetworkLayer.removeChildren()
+                                roadNetworkLayer.image(drawGraphToBitmap(activeGraph, UI.WINDOW_WIDTH, UI.WINDOW_HEIGHT, transform))
+                                simulationResultText.visible = false
+                                simulationStartNotice(false)
+                                drawContainers.forEach { drawContainer ->
+                                    drawContainer.configWindows.forEach { configWindow ->
+                                        configWindow.visible = false
                                     }
                                 }
+
+                                // simulate vehicle on the simulation layer
+                                fun pathWeight(path: List<Point>): Double {
+                                    return path.zipWithNext().sumOf { (a, b) ->
+                                        activeGraph.getEdges()
+                                            .first { it.getStartPoint() === a && it.getEndPoint() === b }
+                                            .getWeight()
+                                    }
+                                }
+                                sourcePathsByColor.values.flatMap { it.values }.forEach { path ->
+                                    if (Constants.DEBUG_SIMULATION) {
+                                        println("path weight: ${pathWeight(path)}")
+                                    }
+                                }
+
+                                val graphSourcesByLevelSource = levelSources.zip(graphSources).toMap()
+
+                                simulationController?.stopSimulation()
+                                simulationController = SimulationController(
+                                    level = level,
+                                    simulationLayer = simulationLayer,
+                                    transform = transform,
+                                    visualGraph = activeGraph,
+                                    sourcePathsByColor = sourcePathsByColor,
+                                    graphSourcesByLevelSource = graphSourcesByLevelSource,
+                                    graphSinks = sink,
+                                    pixelsPerMeter = Constants.ROAD_VIEW_SIMULATION_PIXELS_PER_METER,
+                                    vehicleBitmaps = vehicleBitmaps,
+
+                                    onSimulationFinished = { result ->
+                                        simulationRunning = false
+
+                                        launch {
+                                            sceneContainer.changeTo {
+                                                ResultScene(
+                                                    result = result,
+                                                    roadGraph = activeGraph,
+                                                    roadLevel = this@RoadViewScene.level
+                                                )
+                                            }
+                                        }
+                                    }
+                                )
+                                simulationController.startSimulation()
+                            } catch (cause: Throwable) {
+                                println("Failed to start simulation: ${cause.message}")
+                                simulationRunning = false
+                                extensionContainer?.visible = true
+                                extensionContainer?.mouseEnabled = true
+                                simulationResultText.visible = false
+                            } finally {
+                                simulationStartInProgress = false
                             }
-                        )
-                        simulationController.startSimulation()
+                        }
                     }
                 }
 

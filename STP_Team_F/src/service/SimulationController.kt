@@ -16,6 +16,8 @@ import model.Vehicle
 import model.VehicleType
 import model.toPosition
 import scenes.SimpleSimulationResult
+import service.renderer.GraphScreenTransform
+import service.renderer.VehicleRenderer
 import utils.Constants.CAR_BRAKING_DECELERATION
 import utils.Constants.DEADLOCK_THRESHOLD_SECONDS
 import utils.Constants.DEBUG_SIMULATION

@@ -1,4 +1,4 @@
-package service
+package service.camera
 
 import org.bytedeco.opencv.global.opencv_objdetect.CORNER_REFINE_SUBPIX
 import org.bytedeco.opencv.global.opencv_objdetect.DICT_4X4_50
@@ -10,6 +10,7 @@ import org.bytedeco.opencv.opencv_objdetect.DetectorParameters
 import org.bytedeco.opencv.opencv_objdetect.RefineParameters
 import utils.Constants
 import utils.UI
+import java.lang.Float
 
 data class ProjectionMarkerPosition(
     val markerId: Int,
@@ -66,8 +67,8 @@ object ProjectionMarkerDetectionService {
         var ySum = 0.0
 
         for (cornerIndex in 0 until 4) {
-            xSum += ptr.getFloat(((cornerIndex * 2) * java.lang.Float.BYTES).toLong())
-            ySum += ptr.getFloat(((cornerIndex * 2 + 1) * java.lang.Float.BYTES).toLong())
+            xSum += ptr.getFloat(((cornerIndex * 2) * Float.BYTES).toLong())
+            ySum += ptr.getFloat(((cornerIndex * 2 + 1) * Float.BYTES).toLong())
         }
 
         return Pair(xSum / 4.0, ySum / 4.0)

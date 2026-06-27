@@ -1,10 +1,12 @@
-package service
+package service.renderer
 
 import korlibs.image.format.readBitmap
 import korlibs.io.file.std.resourcesVfs
 import kotlinx.coroutines.Deferred
+import kotlinx.coroutines.DelicateCoroutinesApi
 import kotlinx.coroutines.GlobalScope
 import kotlinx.coroutines.async
+import service.VehicleBitmaps
 
 /**
  * Caches vehicle bitmaps so scenes can reuse already loaded PNG assets.
@@ -16,6 +18,7 @@ object VehicleBitmapCache {
     /**
      * Starts loading vehicle bitmaps in the background if they are not cached yet.
      */
+    @OptIn(DelicateCoroutinesApi::class)
     fun preload() {
         if (cachedBitmaps != null || loadingJob != null) return
 

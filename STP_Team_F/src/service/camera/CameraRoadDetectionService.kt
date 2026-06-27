@@ -1,10 +1,7 @@
-package service
+package service.camera
 
 import model.Graph
-import org.bytedeco.opencv.global.opencv_videoio.CAP_ANY
-import org.bytedeco.opencv.global.opencv_videoio.CAP_AVFOUNDATION
-import org.bytedeco.opencv.global.opencv_videoio.CAP_PROP_FRAME_HEIGHT
-import org.bytedeco.opencv.global.opencv_videoio.CAP_PROP_FRAME_WIDTH
+import org.bytedeco.opencv.global.opencv_videoio
 import org.bytedeco.opencv.opencv_core.Mat
 import org.bytedeco.opencv.opencv_videoio.VideoCapture
 import utils.Constants
@@ -113,12 +110,12 @@ class CameraRoadDetectionService(
 
     private fun configureCapture(capture: VideoCapture) {
         val configureStart = System.nanoTime()
-        capture.set(CAP_PROP_FRAME_WIDTH, Constants.ROAD_DETECTION_CAMERA_WIDTH)
-        capture.set(CAP_PROP_FRAME_HEIGHT, Constants.ROAD_DETECTION_CAMERA_HEIGHT)
+        capture.set(opencv_videoio.CAP_PROP_FRAME_WIDTH, Constants.ROAD_DETECTION_CAMERA_WIDTH)
+        capture.set(opencv_videoio.CAP_PROP_FRAME_HEIGHT, Constants.ROAD_DETECTION_CAMERA_HEIGHT)
         debugLog {
             "[CameraDetection] requested camera size " +
                 "${Constants.ROAD_DETECTION_CAMERA_WIDTH.toInt()}x${Constants.ROAD_DETECTION_CAMERA_HEIGHT.toInt()} " +
-                "actual=${capture.get(CAP_PROP_FRAME_WIDTH).toInt()}x${capture.get(CAP_PROP_FRAME_HEIGHT).toInt()} " +
+                "actual=${capture.get(opencv_videoio.CAP_PROP_FRAME_WIDTH).toInt()}x${capture.get(opencv_videoio.CAP_PROP_FRAME_HEIGHT).toInt()} " +
                 "configure took ${formatDurationSince(configureStart)}"
         }
     }
@@ -142,7 +139,10 @@ class CameraRoadDetectionService(
         val isMacos = System.getProperty("os.name")
             ?.contains("Mac", ignoreCase = true) == true
 
-        return if (isMacos) listOf(CAP_AVFOUNDATION, CAP_ANY) else listOf(CAP_ANY)
+        return if (isMacos) listOf(
+            opencv_videoio.CAP_AVFOUNDATION,
+            opencv_videoio.CAP_ANY
+        ) else listOf(opencv_videoio.CAP_ANY)
     }
 
     private fun cameraIndicesToTry(): List<Int> {

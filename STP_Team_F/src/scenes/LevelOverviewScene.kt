@@ -20,9 +20,9 @@ import utils.Strings
 import utils.UI
 import utils.localizedText
 import utils.renderButton
-import service.VehicleBitmapCache
-import service.ProjectionButtonRegistry
-import service.ProjectionInputController
+import service.renderer.VehicleBitmapCache
+import service.camera.ProjectionButtonRegistry
+import service.camera.ProjectionInputController
 import utils.clickedByMouseOrProjection
 import utils.UI.DARK_MODE_BUTTON_BORDER
 import utils.UI.SQUARE_OFFSET

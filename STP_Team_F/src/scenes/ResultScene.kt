@@ -13,8 +13,8 @@ import korlibs.math.geom.Size
 import kotlinx.coroutines.launch
 import model.Graph
 import model.Level
-import service.ProjectionButtonRegistry
-import service.ProjectionInputController
+import service.camera.ProjectionButtonRegistry
+import service.camera.ProjectionInputController
 import utils.ColorMode
 import utils.Colorization
 import utils.Colorization.currentColorMode

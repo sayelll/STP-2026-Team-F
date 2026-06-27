@@ -11,8 +11,8 @@ import korlibs.korge.view.roundRect
 import korlibs.math.geom.RectCorners
 import korlibs.math.geom.Size
 import kotlinx.coroutines.launch
-import service.ProjectionButtonRegistry
-import service.ProjectionInputController
+import service.camera.ProjectionButtonRegistry
+import service.camera.ProjectionInputController
 import utils.ColorMode
 import utils.Colorization
 import utils.Colorization.currentColorMode
