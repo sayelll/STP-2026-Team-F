@@ -2,7 +2,7 @@ package scenes
 
 import service.renderer.VehicleBitmapCache
 import service.SimulationController
-import service.server.ServerConnectionClient
+import service.server.ServerConnectionService
 import korlibs.image.color.Colors
 import korlibs.image.color.RGBA
 import korlibs.image.format.readBitmap
@@ -56,21 +56,14 @@ class RoadViewScene(
     private val level : Level
 ) : Scene() {
 
-    // Service for the Road Detection with a camera
-    val cameraRoadDetectionService = SharedCameraService.cameraRoadDetectionService
-    // Controller for the Road Detection Service
-    val roadDetectionController= RoadDetectionController(cameraRoadDetectionService)
-    private var serverConnectionClient: ServerConnectionClient? = null
+    private val cameraRoadDetectionService = SharedCameraService.cameraRoadDetectionService         // Service for the Road Detection with a camera
+    private val roadDetectionController= RoadDetectionController(cameraRoadDetectionService)        // Controller for the Road Detection Service
 
     /**
      * stops the controller, when this Scene is destroyed
      */
     override suspend fun sceneAfterDestroy() {
         roadDetectionController.stop()
-        runCatching {
-            serverConnectionClient?.close()
-        }
-        serverConnectionClient = null
     }
 
     /**
@@ -78,10 +71,6 @@ class RoadViewScene(
      */
     override suspend fun sceneBeforeLeaving() {
         roadDetectionController.stop()
-        runCatching {
-            serverConnectionClient?.close()
-        }
-        serverConnectionClient = null
     }
 
     /**
@@ -122,7 +111,7 @@ class RoadViewScene(
         val extenderWidth = Constants.ROAD_VIEW_EXTENDER_WIDTH   // Width of the +/- button
         var simulationController: SimulationController? = null   // Initiate but don't yet start the Simulation Controller
         var simulationRunning = false
-        var serverConnectionStarting = false
+        var simulationStartInProgress = false
         var roadDetectionRunning = false
         val simulationWeather = SimulationWeather(weatherLayer)
 
@@ -291,7 +280,7 @@ class RoadViewScene(
                     alphaVal = if(currentColorMode == ColorMode.DARK) 1.0 else UI.BUTTON_ALPHA
                 )
                 fun startSimulationAction() {
-                    if (simulationRunning || serverConnectionStarting) {
+                    if (simulationRunning || simulationStartInProgress) {
                         println(Strings.simulationAlreadyRunning)
                         return
                     }
@@ -385,32 +374,28 @@ class RoadViewScene(
                     // Sink is not reachable though it exists in the graph
                     if (sourcePathsByColor.values.any { pathsByColor -> pathsByColor.values.any { path -> path.isEmpty() } }) {
                         simulationStartNotice(true)
-                        // Sink is reachable > start simulation
+                    // Sink is reachable > start simulation
                     } else {
-                        serverConnectionStarting = true
+                        simulationStartInProgress = true
                         launch {
                             try {
-                                serverConnectionClient?.let { previousConnection ->
-                                    runCatching { previousConnection.close() }
-                                }
-                                serverConnectionClient = null
-
-                                val serverConnection = ServerConnectionClient()
-                                val fieldId = try {
-                                    serverConnection.connect()
-                                } catch (cause: Throwable) {
-                                    println("Server connection failed: ${cause.message}")
-                                    runCatching { serverConnection.close() }
+                                val serverConnection = ServerConnectionService.client
+                                if (serverConnection == null) {
+                                    println("Server connection has not been initialized.")
                                     return@launch
                                 }
 
                                 if (!serverConnection.checkConnectionStatus()) {
-                                    println("Server connection is not active after registering field $fieldId")
-                                    runCatching { serverConnection.close() }
+                                    println("Server connection is not active.")
                                     return@launch
                                 }
 
-                                serverConnectionClient = serverConnection
+                                val fieldId = serverConnection.getConnectedFieldId()
+                                if (fieldId.isNullOrBlank()) {
+                                    println("Server connection does not have an assigned field.")
+                                    return@launch
+                                }
+
                                 println("Registered server field $fieldId")
 
                                 // Retracts the extension until the Simulation is finished
@@ -474,14 +459,12 @@ class RoadViewScene(
                                 simulationController.startSimulation()
                             } catch (cause: Throwable) {
                                 println("Failed to start simulation: ${cause.message}")
-                                runCatching { serverConnectionClient?.close() }
-                                serverConnectionClient = null
                                 simulationRunning = false
                                 extensionControlsContainer?.visible = true
                                 extensionControlsContainer?.mouseEnabled = true
                                 simulationResultText.visible = false
                             } finally {
-                                serverConnectionStarting = false
+                                simulationStartInProgress = false
                             }
                         }
                     }

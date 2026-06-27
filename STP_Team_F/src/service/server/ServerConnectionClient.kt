@@ -17,23 +17,24 @@ import io.ktor.serialization.kotlinx.json.json
 import io.ktor.websocket.CloseReason
 import io.ktor.websocket.Frame
 import io.ktor.websocket.close
-import io.ktor.websocket.readText
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.channels.consumeEach
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withTimeout
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonElement
 import utils.Constants.baseUrl
-import kotlin.time.Duration.Companion.milliseconds
+
+object ServerConnectionService {
+    @Volatile
+    var client: ServerConnectionClient? = null
+}
 
 @Serializable
 data class FieldCoordinate(
@@ -222,10 +223,11 @@ class ServerConnectionClient(
      * Connects to the server through the following steps
      * * create new world
      * * select field within the newly created world
-     * * send FIELD_CONNECT to create a connection
      * * open a coroutine to consume incoming frames
+     * * send FIELD_CONNECT to create a connection
      *
-     * If the connection fails, it is closed and the cause is thrown
+     * The connection is considered open once the websocket is established and FIELD_CONNECT
+     * has been sent successfully.
      *
      * Input:
      * * [columns], [rows]: Int - decides the size of the matrix of fields that make up a world
@@ -258,9 +260,6 @@ class ServerConnectionClient(
         currentFieldId = fieldId
 
         try {
-            session.send(Frame.Text(json.encodeToString(FieldConnectMessage(fieldId = fieldId))))
-            awaitAcknowledgment(session, fieldId)
-            connectionOpen = true
             incomingJob = scope.launch {
                 try {
                     session.incoming.consumeEach { }
@@ -268,6 +267,8 @@ class ServerConnectionClient(
                     connectionOpen = false
                 }
             }
+            session.send(Frame.Text(json.encodeToString(FieldConnectMessage(fieldId = fieldId))))
+            connectionOpen = true
             return fieldId
         } catch (cause: Throwable) {
             close()
@@ -343,35 +344,6 @@ class ServerConnectionClient(
                 normalizedBaseUrl.replaceFirst("http://", "ws://") + path
 
             else -> "wss://$normalizedBaseUrl$path"
-        }
-    }
-
-    private suspend fun awaitAcknowledgment(
-        session: DefaultClientWebSocketSession,
-        fieldId: String
-    ) {
-        try {
-            withTimeout(10_000.milliseconds) {
-                while (true) {
-                    when (val frame = session.incoming.receive()) {
-                        is Frame.Text -> {
-                            if (frame.readText().contains("ACKNOWLEDGMENT", ignoreCase = true)) {
-                                return@withTimeout
-                            }
-                        }
-
-                        is Frame.Close -> {
-                            throw IllegalStateException(
-                                "Server closed the websocket before acknowledging field $fieldId"
-                            )
-                        }
-
-                        else -> Unit
-                    }
-                }
-            }
-        } catch (cause: TimeoutCancellationException) {
-            throw IllegalStateException("Timed out waiting for ACKNOWLEDGMENT for field $fieldId", cause)
         }
     }
 
