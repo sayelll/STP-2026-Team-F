@@ -286,7 +286,7 @@ class RoadViewScene(
                     }
                     roadDetectionRunning=false
                     roadDetectionController.stop()
-                    val extensionControlsContainer = this.parent
+                    val extensionContainer = this.parent
                     if (activeGraph.getEdges().isEmpty()) {
                         println(Strings.noRoadNetworkLoaded)
                         return
@@ -399,8 +399,8 @@ class RoadViewScene(
                                 println("Registered server field $fieldId")
 
                                 // Retracts the extension until the Simulation is finished
-                                extensionControlsContainer?.visible = false
-                                extensionControlsContainer?.mouseEnabled = false
+                                extensionContainer?.visible = false
+                                extensionContainer?.mouseEnabled = false
 
                                 simulationRunning = true
                                 Colorization.simulationRoadColorsActive = true
@@ -460,8 +460,8 @@ class RoadViewScene(
                             } catch (cause: Throwable) {
                                 println("Failed to start simulation: ${cause.message}")
                                 simulationRunning = false
-                                extensionControlsContainer?.visible = true
-                                extensionControlsContainer?.mouseEnabled = true
+                                extensionContainer?.visible = true
+                                extensionContainer?.mouseEnabled = true
                                 simulationResultText.visible = false
                             } finally {
                                 simulationStartInProgress = false

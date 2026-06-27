@@ -20,7 +20,7 @@ suspend fun main() {
         Korge(
             windowSize = Size(UI.WINDOW_WIDTH * UI.SCALE, UI.WINDOW_HEIGHT * UI.SCALE),
             backgroundColor = Colorization.applicationBackground,
-            title = "STP"
+            title = "Verkehrsinfarkt"
         ) {
             // Create themeChangeListener
             Colorization.setThemeChangeListener {

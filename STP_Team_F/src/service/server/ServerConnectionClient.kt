@@ -334,6 +334,9 @@ class ServerConnectionClient(
         closed = true
     }
 
+    /**
+     * Normalizes the URL to not be dependent on an exact start- and end-string
+     */
     private fun websocketUrl(path: String): String {
         val normalizedBaseUrl = httpBaseUrl.trimEnd('/')
         return when {
@@ -347,6 +350,9 @@ class ServerConnectionClient(
         }
     }
 
+    /**
+     * Validates the input parameters to stay in the documentations given bounds
+     */
     private fun validateWorldParameters(
         columns: Int,
         rows: Int,
