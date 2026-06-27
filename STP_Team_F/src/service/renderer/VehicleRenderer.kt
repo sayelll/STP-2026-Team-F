@@ -1,4 +1,4 @@
-package service
+package service.renderer
 import korlibs.image.bitmap.Bitmap
 import korlibs.image.color.RGBA
 import korlibs.image.text.TextAlignment
@@ -13,6 +13,7 @@ import korlibs.korge.view.solidRect
 import korlibs.korge.view.text
 import korlibs.math.geom.Angle
 import model.Vehicle
+import service.VehicleBitmaps
 import utils.Colorization
 import utils.Colorization.colorBlind
 import utils.Colorization.toLetter
@@ -25,7 +26,7 @@ class VehicleRenderer(
     private val transform: GraphScreenTransform,
     private val vehicleBitmaps: VehicleBitmaps,
 
-) {
+    ) {
     fun Container.createVehicleView(vehicle: Vehicle): Container {
         val type = vehicle.getType()
         val len = type.getLength() * pixelsPerMeter
