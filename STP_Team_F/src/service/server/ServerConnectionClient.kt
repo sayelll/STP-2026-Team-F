@@ -112,9 +112,9 @@ class ServerConnectionClient(
      * Runs POST /worlds, which creates a new world of a given size
      *
      * Input:
-     * * columns, rows: Int - decides the size of the matrix of fields that make up a world
-     * * fieldHeight, fieldWidth: Int - decides the size of a single field (= table)
-     * * deleteToken: String - needs to be provided for the creation to allow later deletion of the world
+     * * [columns], [rows]: Int - decides the size of the matrix of fields that make up a world
+     * * [fieldHeight], [fieldWidth]: Int - decides the size of a single field (= table)
+     * * [deleteToken]: String - needs to be provided for the creation to allow later deletion of the world
      *
      * Output:
      * * worldID: String - the server assigns the newly created world an ID that can be used to identify it
@@ -151,7 +151,7 @@ class ServerConnectionClient(
     /**
      * Runs GET /worlds/{worldId}/fields, which returns a list of all fields in a given world
      *
-     * Input: worldID: String - identifier created by the server upon creating a world
+     * Input: [worldId]: String - identifier created by the server upon creating a world
      *
      * Output: List of all fields, which include the following parameters
      * * fieldId: String - identifier automatically assigned by the server
@@ -186,6 +186,19 @@ class ServerConnectionClient(
         return response.body()
     }
 
+    /**
+     * Selects a fitting field to project our table onto, using the following criteria
+     * * the field is inactive (active == false)
+     * * the fields source and transition lists are empty
+     * From these fields [preferredCoordinate] is chosen, if possible. Otherwise, the first available is chosen instead
+     *
+     * Input:
+     * * [worldId]: String - identifier created by the server upon creating a world
+     * * [fields]: List - list of all fields that are to be considered, usually gained from world creation directly
+     * * [preferredCoordinate]: [FieldCoordinate] - position that is chosen if valid and available
+     *
+     * Output: fieldId: String - returns the chosen ID, which adheres to all the defined criteria
+     */
     fun selectFieldId(
         worldId: String,
         fields: List<ServerField>,
@@ -205,6 +218,23 @@ class ServerConnectionClient(
         return selectedField.fieldId
     }
 
+    /**
+     * Connects to the server through the following steps
+     * * create new world
+     * * select field within the newly created world
+     * * send FIELD_CONNECT to create a connection
+     * * open a coroutine to consume incoming frames
+     *
+     * If the connection fails, it is closed and the cause is thrown
+     *
+     * Input:
+     * * [columns], [rows]: Int - decides the size of the matrix of fields that make up a world
+     * * [fieldHeight], [fieldWidth]: Int - decides the size of a single field (= table)
+     * * [deleteToken]: String - needs to be provided for the creation to allow later deletion of the world
+     * * [preferredCoordinate]: [FieldCoordinate] - position that is chosen if valid and available
+     *
+     * Output: fieldId: String - returns the ID of the field inside the newly created world that this table is assigned to
+     */
     suspend fun connect(
         columns: Int = defaultColumns,
         rows: Int = defaultRows,
@@ -245,12 +275,33 @@ class ServerConnectionClient(
         }
     }
 
+    /**
+     * Returns the status of the server connection
+     *
+     * Input: None
+     *
+     * Output: connectionOpen: Bool - status of the connection (true => connection is active)
+     */
     fun checkConnectionStatus(): Boolean {
         return connectionOpen
     }
 
+    /**
+     * Returns the current fieldId
+     *
+     * Input: None
+     *
+     * Output: currentFieldId: String - ID of the field this table is currently assigned to
+     */
     fun getConnectedFieldId(): String? = currentFieldId
 
+    /**
+     * Closes the server connection if it is currently open by sending a FIELD_DISCONNECT
+     *
+     * Input: None
+     *
+     * Output: None
+     */
     suspend fun close() {
         if (closed) return
 
