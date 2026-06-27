@@ -563,10 +563,10 @@ private fun Container.drawColorBlindLabel(color: RGBA) {
 
     text(
         color.toLetter(),
-        12,
+        18,
         Colorization.text,
-        alignment = TextAlignment.MIDDLE_CENTER
-    )
+        alignment = TextAlignment.MIDDLE_LEFT
+    ).position(24.0, 11.0)
 }
 
 private fun bitmapForVehicle(
