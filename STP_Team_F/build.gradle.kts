@@ -77,6 +77,7 @@ dependencies {
     add("jvmMainImplementation", platform("io.ktor:ktor-bom:2.3.12"))
     add("jvmMainImplementation", "io.ktor:ktor-client-cio")
     add("jvmMainImplementation", "io.ktor:ktor-client-content-negotiation")
+    add("jvmMainImplementation", "io.ktor:ktor-client-websockets")
     add("jvmMainImplementation", "io.ktor:ktor-serialization-kotlinx-json")
 }
 
