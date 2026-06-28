@@ -76,13 +76,13 @@ data class ServerField(
 )
 
 @Serializable
-private data class FieldConnectMessage(
+internal data class FieldConnectMessage(
     val type: String = "FIELD_CONNECT",
     val fieldId: String
 )
 
 @Serializable
-private data class FieldDisconnectMessage(
+internal data class FieldDisconnectMessage(
     val type: String = "FIELD_DISCONNECT",
     val fieldId: String
 )
@@ -94,6 +94,11 @@ internal data class ServerResponseMessage(
     val message: String? = null,
     val errorCode: String? = null
 )
+
+internal val serverConnectionJson = Json {
+    ignoreUnknownKeys = true
+    encodeDefaults = true
+}
 
 internal fun ServerResponseMessage.acceptsFieldConnection(): Boolean {
     return when (type) {
@@ -134,16 +139,14 @@ class ServerConnectionClient(
     private val defaultDeleteToken: String = "team-f-token",
     private val defaultPreferredCoordinate: FieldCoordinate = FieldCoordinate(0, 0)
 ) {
-    private val json = Json {
-        ignoreUnknownKeys = true
-    }
+    private val json = serverConnectionJson
 
     private val client = HttpClient(CIO) {
         install(ContentNegotiation) {
             json(this@ServerConnectionClient.json)
         }
         install(WebSockets) {
-            pingInterval = 20_000
+            pingInterval = 15_000
         }
     }
 
@@ -359,8 +362,7 @@ class ServerConnectionClient(
      * * open a coroutine to consume incoming frames
      * * send FIELD_CONNECT to create a connection
      *
-     * The connection is considered open once the websocket is established and FIELD_CONNECT
-     * has been sent successfully.
+     * The connection is considered open only after the server acknowledges FIELD_CONNECT.
      *
      * Input:
      * * [columns], [rows]: Int - decides the size of the matrix of fields that make up a world

@@ -80,6 +80,8 @@ dependencies {
     add("jvmMainImplementation", "io.ktor:ktor-client-websockets")
     add("jvmMainImplementation", "io.ktor:ktor-serialization-kotlinx-json")
     add("jvmMainRuntimeOnly", "org.slf4j:slf4j-simple:1.7.36")
+    add("jvmTestImplementation", "io.ktor:ktor-server-cio:2.3.12")
+    add("jvmTestImplementation", "io.ktor:ktor-server-websockets:2.3.12")
 }
 
 repositories {

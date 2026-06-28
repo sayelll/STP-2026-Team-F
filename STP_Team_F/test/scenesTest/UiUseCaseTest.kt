@@ -1,5 +1,6 @@
 package scenesTest
 
+import io.ktor.http.HttpStatusCode
 import korlibs.korge.scene.sceneContainer
 import korlibs.korge.scene.SceneContainer
 import korlibs.korge.tests.ViewsForTesting
@@ -9,13 +10,23 @@ import korlibs.korge.view.Container
 import korlibs.korge.view.Text
 import korlibs.korge.view.descendantsOfType
 import korlibs.time.milliseconds
+import kotlinx.serialization.json.jsonPrimitive
 import model.Graph
 import model.Level
 import model.Source
+import scenes.LevelOverviewScene
+import scenes.ServerConnectScreen
 import scenes.SettingsScene
+import service.server.ServerConnectionClient
+import service.server.ServerConnectionService
+import testsupport.TrafficServerFixture
 import utils.Constants
+import utils.Constants.onlinePlay
+import utils.Strings
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
 import kotlin.test.fail
 
 class UiUseCaseTest : ViewsForTesting() {
@@ -46,6 +57,39 @@ class UiUseCaseTest : ViewsForTesting() {
             views.stage.delay(16.milliseconds)
         }
         fail("Button '$text' was not found")
+    }
+
+    private fun Container.findCellButton(coordinate: String): UIButton? {
+        val label = descendantsOfType<Text>().firstOrNull { it.text == coordinate } ?: return null
+        return label.parent?.descendantsOfType<UIButton>()?.firstOrNull()
+    }
+
+    private suspend fun waitForCellButton(coordinate: String, frames: Int = 600): UIButton {
+        repeat(frames) {
+            views.stage.findCellButton(coordinate)?.let { return it }
+            views.stage.delay(16.milliseconds)
+        }
+        fail("Selectable matrix cell '$coordinate' was not found")
+    }
+
+    private suspend fun waitForText(text: String, frames: Int = 600) {
+        repeat(frames) {
+            if (views.stage.descendantsOfType<Text>().any { it.text == text }) return
+            views.stage.delay(16.milliseconds)
+        }
+        fail("Text '$text' was not found")
+    }
+
+    private suspend fun waitUntil(
+        message: String,
+        frames: Int = 600,
+        predicate: () -> Boolean
+    ) {
+        repeat(frames) {
+            if (predicate()) return
+            views.stage.delay(16.milliseconds)
+        }
+        fail(message)
     }
 
     // Checks if a certain scene is rendered.
@@ -94,6 +138,98 @@ class UiUseCaseTest : ViewsForTesting() {
             assertEquals(5, Constants.detectionInterval)
         } finally {
             Constants.SIMULATION_SPEED = originalSpeed
+        }
+    }
+
+    @Test
+    fun freeMatrixFieldConnectsAndOccupiedFieldIsNotSelectable() = viewsTest {
+        val server = TrafficServerFixture()
+        server.start()
+        val client = ServerConnectionClient(httpBaseUrl = server.baseUrl)
+        ServerConnectionService.client = client
+        val graph = Graph()
+        val level = Level(
+            1,
+            "Server Matrix Test",
+            emptyList(),
+            Source(0.0, 0.0, 0, graph, 0.0, 0, mutableListOf())
+        )
+
+        try {
+            client.prepareWorld()
+            val container = sceneContainer()
+            container.changeTo { SettingsScene(graph, level, 2) }
+            waitForScene<SettingsScene>(container)
+
+            waitForText("1,0")
+            assertNull(views.stage.findCellButton("1,0"), "Occupied field must not have a button")
+
+            server.releaseWebSocketResponse.complete(Unit)
+            waitForCellButton("0,0").simulateClick()
+            waitUntil("Field connection did not become active") { client.checkConnectionStatus() }
+
+            val connectJson = server.receiveJson()
+            assertEquals("FIELD_CONNECT", connectJson.getValue("type").jsonPrimitive.content)
+            assertEquals("field-0-0", connectJson.getValue("fieldId").jsonPrimitive.content)
+
+            assertTrue(client.checkConnectionStatus())
+            assertEquals("field-0-0", client.getConnectedFieldId())
+        } finally {
+            client.close()
+            ServerConnectionService.client = null
+            server.stop()
+        }
+    }
+
+    @Test
+    fun offlineButtonStartsApplicationWithoutServer() = viewsTest {
+        val previousOnlinePlay = onlinePlay
+        ServerConnectionService.client = null
+        try {
+            onlinePlay = true
+            val container = sceneContainer()
+            container.changeTo { ServerConnectScreen() }
+            waitForScene<ServerConnectScreen>(container)
+
+            waitForButton(container, Strings.playOffline).simulateClick()
+            waitForScene<LevelOverviewScene>(container)
+
+            assertTrue(!onlinePlay)
+            assertNull(ServerConnectionService.client)
+        } finally {
+            onlinePlay = previousOnlinePlay
+        }
+    }
+
+    @Test
+    fun failedServerPreparationKeepsConnectionScreenUsable() = viewsTest {
+        val server = TrafficServerFixture(worldStatus = HttpStatusCode.ServiceUnavailable)
+        server.start()
+        var factoryCalled = false
+        ServerConnectionService.client = null
+
+        try {
+            val container = sceneContainer()
+            container.changeTo {
+                ServerConnectScreen {
+                    factoryCalled = true
+                    ServerConnectionClient(httpBaseUrl = server.baseUrl)
+                }
+            }
+            waitForScene<ServerConnectScreen>(container)
+            waitForButton(container, Strings.connect).simulateClick()
+
+            waitUntil("Failed server preparation did not finish") {
+                factoryCalled && ServerConnectionService.client == null
+            }
+
+            assertTrue(factoryCalled)
+            assertNull(ServerConnectionService.client)
+            assertTrue(container.currentScene is ServerConnectScreen)
+        } finally {
+            ServerConnectionService.client?.close()
+            ServerConnectionService.client = null
+            server.stop()
         }
     }
 }
