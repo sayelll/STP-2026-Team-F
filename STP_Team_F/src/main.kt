@@ -29,7 +29,6 @@ suspend fun main() {
             // Load first Scene
             sceneContainer().changeTo { LevelOverviewScene(Constants.playableLevels.loadLevels(), true) }
         }
-
     } finally {
         // Close server connection
         try {
