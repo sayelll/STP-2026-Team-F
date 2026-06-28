@@ -1,12 +1,17 @@
 import korlibs.korge.*
 import korlibs.korge.scene.sceneContainer
 import korlibs.math.geom.*
-import scenes.ServerConnectScreen
+import scenes.LevelOverviewScene
+import service.server.ServerConnectionClient
 import service.server.ServerConnectionService
 import utils.Colorization
+import utils.Constants
 import utils.UI
 
 suspend fun main() {
+    val serverConnectionClient = ServerConnectionClient()
+    ServerConnectionService.client = serverConnectionClient
+
     try {
         // Initialize window
         Korge(
@@ -14,15 +19,22 @@ suspend fun main() {
             backgroundColor = Colorization.applicationBackground,
             title = "Verkehrsinfarkt"
         ) {
+            // Connect to the server
+            serverConnectionClient.connect()
+
             // Create themeChangeListener
             Colorization.setThemeChangeListener {
                 views.clearColor = Colorization.applicationBackground
             }
             // Load first Scene
-            sceneContainer().changeTo { ServerConnectScreen() }
+            sceneContainer().changeTo { LevelOverviewScene(Constants.playableLevels.loadLevels(), true) }
         }
     } finally {
-        runCatching { ServerConnectionService.client?.close() }
-        ServerConnectionService.client = null
+        // Close server connection
+        try {
+            serverConnectionClient.close()
+        } finally {
+            ServerConnectionService.client = null
+        }
     }
 }
