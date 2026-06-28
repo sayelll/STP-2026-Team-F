@@ -225,5 +225,6 @@ object Constants {
     var detectionInterval = 5
 
     // Server constants
-    const val baseUrl = "https://traficsim.se.uni-kassel.de"
+    const val BASE_URL = "https://traficsim.se.uni-kassel.de"
+    var onlinePlay = true
 }
