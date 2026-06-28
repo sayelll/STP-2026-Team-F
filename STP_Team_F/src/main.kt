@@ -13,8 +13,8 @@ suspend fun main() {
     ServerConnectionService.client = serverConnectionClient
 
     try {
-        // Connect to the server
-        serverConnectionClient.connect()
+        // Load the server matrix. A field is occupied only after the user selects it in settings.
+        serverConnectionClient.prepareWorld()
 
         // Initialize window
         Korge(
