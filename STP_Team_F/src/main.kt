@@ -13,8 +13,6 @@ suspend fun main() {
     ServerConnectionService.client = serverConnectionClient
 
     try {
-        // Connect to the server
-        serverConnectionClient.connect()
 
         // Initialize window
         Korge(
@@ -22,6 +20,9 @@ suspend fun main() {
             backgroundColor = Colorization.applicationBackground,
             title = "Verkehrsinfarkt"
         ) {
+            // Connect to the server
+            serverConnectionClient.connect()
+
             // Create themeChangeListener
             Colorization.setThemeChangeListener {
                 views.clearColor = Colorization.applicationBackground
@@ -29,6 +30,7 @@ suspend fun main() {
             // Load first Scene
             sceneContainer().changeTo { LevelOverviewScene(Constants.playableLevels.loadLevels(), true) }
         }
+
     } finally {
         // Close server connection
         try {
