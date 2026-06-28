@@ -379,24 +379,26 @@ class RoadViewScene(
                         simulationStartInProgress = true
                         launch {
                             try {
-                                val serverConnection = ServerConnectionService.client
-                                if (serverConnection == null) {
-                                    println("Server connection has not been initialized.")
-                                    return@launch
-                                }
+                                if(Constants.onlinePlay){
+                                    val serverConnection = ServerConnectionService.client
+                                    if (serverConnection == null) {
+                                        println("Server connection has not been initialized.")
+                                        return@launch
+                                    }
 
-                                if (!serverConnection.checkConnectionStatus()) {
-                                    println("Server connection is not active.")
-                                    return@launch
-                                }
+                                    if (!serverConnection.checkConnectionStatus()) {
+                                        println("Server connection is not active.")
+                                        return@launch
+                                    }
 
-                                val fieldId = serverConnection.getConnectedFieldId()
-                                if (fieldId.isNullOrBlank()) {
-                                    println("Server connection does not have an assigned field.")
-                                    return@launch
-                                }
+                                    val fieldId = serverConnection.getConnectedFieldId()
+                                    if (fieldId.isNullOrBlank()) {
+                                        println("Server connection does not have an assigned field.")
+                                        return@launch
+                                    }
 
-                                println("Registered server field $fieldId")
+                                    println("Registered server field $fieldId")
+                                }
 
                                 // Retracts the extension until the Simulation is finished
                                 extensionContainer?.visible = false

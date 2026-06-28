@@ -13,6 +13,11 @@ object Strings {
     var currentLanguage: AppLanguage = AppLanguage.GERMAN
 
     private data class Bundle(
+        // Server Connect
+        val establishConnection: String,
+        val connect: String,
+        val playOffline: String,
+
         // Settings
         val colorBlindMode: String,
         val weather: String,
@@ -96,6 +101,11 @@ object Strings {
     )
 
     private val german = Bundle(
+        // Server Connect
+        establishConnection = "Verbindung zum Server aufbauen?",
+        connect = "Verbinden",
+        playOffline = "Offline spielen",
+
         // Settings
         colorBlindMode = "Farbenblind Modus",
         weather = "Wetterlage",
@@ -190,6 +200,11 @@ object Strings {
     )
 
     private val english = Bundle(
+        // Server Connect
+        establishConnection = "Connect to the Server?",
+        connect = "Connect",
+        playOffline = "Play offline",
+
         // Settings
         colorBlindMode = "Colorblind mode",
         weather = "Weather",
@@ -294,6 +309,11 @@ object Strings {
             AppLanguage.GERMAN -> german
             AppLanguage.ENGLISH -> english
         }
+
+    // Server Connect
+    val establishConnection: String get() = current.establishConnection
+    val connect: String get() = current.connect
+    val playOffline: String get() = current.playOffline
 
     // Settings
     val colorBlindMode: String get() = current.colorBlindMode

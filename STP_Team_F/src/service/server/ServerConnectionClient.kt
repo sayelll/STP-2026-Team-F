@@ -29,7 +29,7 @@ import kotlinx.serialization.encodeToString
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonElement
-import utils.Constants.baseUrl
+import utils.Constants.BASE_URL
 
 object ServerConnectionService {
     @Volatile
@@ -79,7 +79,7 @@ private data class FieldDisconnectMessage(
 )
 
 class ServerConnectionClient(
-    private val httpBaseUrl: String = baseUrl,
+    private val httpBaseUrl: String = BASE_URL,
     private val defaultColumns: Int = 2,
     private val defaultRows: Int = 2,
     private val defaultFieldHeight: Int = 100,
