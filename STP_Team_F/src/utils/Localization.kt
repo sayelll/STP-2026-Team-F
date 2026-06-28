@@ -26,6 +26,7 @@ object Strings {
         val darkMode: String,
         val cameraDetectionSpeed: String,
         val charucoCalibration: String,
+        val connectionSetup: String,
         val openCharucoCalibration: String,
         val runCharucoCalibration: String,
         val charucoCalibrationReady: String,
@@ -109,6 +110,7 @@ object Strings {
         darkMode = "Dunkler Modus",
         cameraDetectionSpeed = "Kamera Erfassung",
         charucoCalibration = "ChArUco Kalibrierung",
+        connectionSetup = "Verbindungsaufbau",
         openCharucoCalibration = "Kalibrieren",
         runCharucoCalibration = "Rahmen erfassen",
         charucoCalibrationReady = "Kalibrierung gespeichert",
@@ -203,6 +205,7 @@ object Strings {
         darkMode = "Dark Mode",
         cameraDetectionSpeed = "Camera-Detection",
         charucoCalibration = "ChArUco calibration",
+        connectionSetup = "Connection setup",
         openCharucoCalibration = "Calibrate",
         runCharucoCalibration = "Capture frame",
         charucoCalibrationReady = "Calibration saved",
@@ -308,6 +311,7 @@ object Strings {
     val darkMode: String get() = current.darkMode
     val cameraDetectionSpeed: String get() = current.cameraDetectionSpeed
     val charucoCalibration: String get() = current.charucoCalibration
+    val connectionSetup: String get() = current.connectionSetup
     val openCharucoCalibration: String get() = current.openCharucoCalibration
     val runCharucoCalibration: String get() = current.runCharucoCalibration
     val charucoCalibrationReady: String get() = current.charucoCalibrationReady

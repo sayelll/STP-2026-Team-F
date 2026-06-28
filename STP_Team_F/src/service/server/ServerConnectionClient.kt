@@ -42,6 +42,11 @@ data class FieldCoordinate(
     val y: Int
 )
 
+data class WorldDimensions(
+    val columns: Int,
+    val rows: Int
+)
+
 @Serializable
 data class WorldCreationRequest(
     val columns: Int,
@@ -106,6 +111,7 @@ class ServerConnectionClient(
     private var incomingJob: Job? = null
     private var currentWorldId: String? = null
     private var currentFieldId: String? = null
+    private var currentWorldDimensions: WorldDimensions? = null
     private var connectionOpen = false
     private var closed = false
 
@@ -258,6 +264,7 @@ class ServerConnectionClient(
         websocketSession = session
         currentWorldId = worldId
         currentFieldId = fieldId
+        currentWorldDimensions = WorldDimensions(columns = columns, rows = rows)
 
         try {
             incomingJob = scope.launch {
@@ -296,6 +303,9 @@ class ServerConnectionClient(
      */
     fun getConnectedFieldId(): String? = currentFieldId
 
+    /** Returns the matrix size of the world containing the connected field. */
+    fun getConnectedWorldDimensions(): WorldDimensions? = currentWorldDimensions
+
     /**
      * Closes the server connection if it is currently open by sending a FIELD_DISCONNECT
      *
@@ -328,6 +338,7 @@ class ServerConnectionClient(
         websocketSession = null
         currentWorldId = null
         currentFieldId = null
+        currentWorldDimensions = null
         connectionOpen = false
         runCatching { client.close() }
         scope.cancel()

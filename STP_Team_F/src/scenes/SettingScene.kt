@@ -18,6 +18,7 @@ import model.Graph
 import model.Level
 import service.camera.ProjectionButtonRegistry
 import service.camera.ProjectionInputController
+import service.server.ServerConnectionService
 import utils.AppLanguage
 import utils.ColorMode
 import utils.Colorization
@@ -531,6 +532,75 @@ class SettingsScene(
                                     this.alpha = 0.0
                                 }
                             }.clickedByMouseOrProjection(openCharucoCalibrationAction)
+                        }
+
+                        // Divider line
+                        roundRect(Size(Constants.SETTINGS_BOX_WIDTH - 2 * Constants.SETTINGS_PADDING_X, Constants.SETTINGS_LINE_HEIGHT - 1), RectCorners(2), Colorization.menuBorder) {
+                            position(0, UI.BUTTON_HEIGHT + Constants.SETTINGS_PADDING_Y - Constants.SETTINGS_LINE_HEIGHT / 2)
+                        }
+                    }
+
+                    // Visual representation of the server world's table matrix with (column, row)
+                    uiContainer {
+                        val contentWidth = Constants.SETTINGS_BOX_WIDTH - 2 * Constants.SETTINGS_PADDING_X
+                        val sectionHeight = Constants.SETTINGS_BUTTON_DIST_Y
+                        size = Size(contentWidth, sectionHeight)
+                        position(Constants.SETTINGS_PADDING_X, Constants.SETTINGS_PADDING_Y + Constants.SETTINGS_BUTTON_DIST_Y)
+
+                        localizedText({ Strings.connectionSetup }, Constants.SETTINGS_TEXT_SIZE, Colorization.text, alignment = TextAlignment.MIDDLE_LEFT) {
+                            position(0, UI.BUTTON_HEIGHT / 2 + 6)
+                        }
+
+                        val dimensions = ServerConnectionService.client?.getConnectedWorldDimensions()
+                        if (dimensions != null) {
+                            val gap = if (maxOf(dimensions.columns, dimensions.rows) > 6) 2.0 else 7.0
+                            val matrixAreaWidth = 260.0
+                            val matrixAreaHeight = sectionHeight - 14.0
+                            val cellWidth = minOf(
+                                42.0,
+                                (matrixAreaWidth - (dimensions.columns - 1) * gap) / dimensions.columns
+                            )
+                            val cellHeight = minOf(
+                                30.0,
+                                (matrixAreaHeight - (dimensions.rows - 1) * gap) / dimensions.rows
+                            )
+                            // Total size of the matrix
+                            val matrixWidth = dimensions.columns * cellWidth + (dimensions.columns - 1) * gap
+                            val matrixHeight = dimensions.rows * cellHeight + (dimensions.rows - 1) * gap
+                            // Position of the entire matrix
+                            val matrixX = contentWidth - matrixWidth
+                            val matrixY = (sectionHeight - matrixHeight) / 2
+                            val textSize = minOf(14.0, maxOf(7.0, cellHeight * 0.5))
+
+                            // Server row 0 is at the bottom, so rows are rendered in reverse order.
+                            for (row in dimensions.rows - 1 downTo 0) {
+                                // translates the server line into a screen line.
+                                val visualRow = dimensions.rows - 1 - row
+
+                                for (column in 0 until dimensions.columns) {
+                                    uiContainer {
+                                        position(
+                                            matrixX + column * (cellWidth + gap),
+                                            matrixY + visualRow * (cellHeight + gap)
+                                        )
+                                        // Outer framework of a cell
+                                        roundRect(Size(cellWidth, cellHeight), RectCorners(8), Colorization.menuBorder)
+                                        // Inner surface of a cell
+                                        roundRect(Size(cellWidth - 4, cellHeight - 4), RectCorners(6), Colorization.menuButton) {
+                                            position(2, 2)
+                                        }
+                                        // Coordinate text
+                                        localizedText({ "$column,$row" }, textSize, Colorization.text, alignment = TextAlignment.MIDDLE_CENTER) {
+                                            position(cellWidth / 2, cellHeight / 2 + textSize * 0.3)
+                                        }
+                                    }
+                                }
+                            }
+                        }
+
+                        // Divider line
+                        roundRect(Size(contentWidth, Constants.SETTINGS_LINE_HEIGHT - 1), RectCorners(2), Colorization.menuBorder) {
+                            position(0, sectionHeight - Constants.SETTINGS_LINE_HEIGHT / 2)
                         }
                     }
                 }
