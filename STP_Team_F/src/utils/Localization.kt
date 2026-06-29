@@ -32,6 +32,8 @@ object Strings {
         val cameraDetectionSpeed: String,
         val charucoCalibration: String,
         val connectionSetup: String,
+        val tableOccupiedError: String,
+        val close: String,
         val openCharucoCalibration: String,
         val runCharucoCalibration: String,
         val charucoCalibrationReady: String,
@@ -121,6 +123,8 @@ object Strings {
         cameraDetectionSpeed = "Kamera Erfassung",
         charucoCalibration = "ChArUco Kalibrierung",
         connectionSetup = "Verbindungsaufbau",
+        tableOccupiedError = "Tisch ist bereits besetzt",
+        close = "Schließen",
         openCharucoCalibration = "Kalibrieren",
         runCharucoCalibration = "Rahmen erfassen",
         charucoCalibrationReady = "Kalibrierung gespeichert",
@@ -221,6 +225,8 @@ object Strings {
         cameraDetectionSpeed = "Camera-Detection",
         charucoCalibration = "ChArUco calibration",
         connectionSetup = "Connection setup",
+        tableOccupiedError = "Table is already occupied",
+        close = "Close",
         openCharucoCalibration = "Calibrate",
         runCharucoCalibration = "Capture frame",
         charucoCalibrationReady = "Calibration saved",
@@ -332,6 +338,8 @@ object Strings {
     val cameraDetectionSpeed: String get() = current.cameraDetectionSpeed
     val charucoCalibration: String get() = current.charucoCalibration
     val connectionSetup: String get() = current.connectionSetup
+    val tableOccupiedError: String get() = current.tableOccupiedError
+    val close: String get() = current.close
     val openCharucoCalibration: String get() = current.openCharucoCalibration
     val runCharucoCalibration: String get() = current.runCharucoCalibration
     val charucoCalibrationReady: String get() = current.charucoCalibrationReady

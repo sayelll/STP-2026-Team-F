@@ -6,6 +6,7 @@ import korlibs.korge.scene.Scene
 import korlibs.korge.ui.clicked
 import korlibs.korge.ui.uiButton
 import korlibs.korge.ui.uiContainer
+import korlibs.korge.view.Container
 import korlibs.korge.view.SContainer
 import korlibs.korge.view.align.centerXOnStage
 import korlibs.korge.view.container
@@ -19,6 +20,7 @@ import model.Graph
 import model.Level
 import service.camera.ProjectionButtonRegistry
 import service.camera.ProjectionInputController
+import service.server.ServerConnectionException
 import service.server.ServerConnectionService
 import utils.AppLanguage
 import utils.ColorMode
@@ -37,7 +39,8 @@ import utils.clickedByMouseOrProjection
 class SettingsScene(
     val roadGraph: Graph,
     val roadLevel: Level,
-    val currentPage: Int = 0
+    val currentPage: Int = 0,
+    private val occupiedTableErrorVisible: Boolean = false
 ) : Scene() {
     override suspend fun SContainer.sceneInit() {
         ProjectionButtonRegistry.clear()
@@ -638,6 +641,17 @@ class SettingsScene(
                                                     }.onFailure { cause ->
                                                         println("[ServerConnection] ${cause.message}")
                                                         runCatching { serverClient.refreshWorldFields() }
+                                                        if (cause.isOccupiedTableError()) {
+                                                            sceneContainer.changeTo {
+                                                                SettingsScene(
+                                                                    roadGraph,
+                                                                    roadLevel,
+                                                                    currentPage,
+                                                                    occupiedTableErrorVisible = true
+                                                                )
+                                                            }
+                                                            return@launch
+                                                        }
                                                     }
                                                     refreshSettingsScene()
                                                 }
@@ -747,6 +761,93 @@ class SettingsScene(
                     }.clickedByMouseOrProjection(backToLevelAction)
                 }
             }
+
+            if (occupiedTableErrorVisible) {
+                renderOccupiedTableErrorDialog()
+            }
         }
+    }
+
+    private fun Throwable.isOccupiedTableError(): Boolean =
+        (this as? ServerConnectionException)?.errorCode == FIELD_REGISTRATION_FAILED
+
+    private fun Container.renderOccupiedTableErrorDialog() {
+        lateinit var dialogOverlay: Container
+        dialogOverlay = uiContainer {
+            size = Size(UI.WINDOW_WIDTH.toDouble(), UI.WINDOW_HEIGHT.toDouble())
+
+            uiButton {
+                size = parent!!.size
+                alpha = 0.0
+            }.clicked { }
+
+            val dialogWidth = 400.0
+            val dialogHeight = 135.0
+            val borderThickness = 4.0
+            val closeButtonWidth = 120.0
+            val closeButtonHeight = 45.0
+
+            uiContainer {
+                size = Size(dialogWidth, dialogHeight)
+                position(
+                    (UI.WINDOW_WIDTH - dialogWidth) / 2,
+                    (UI.WINDOW_HEIGHT - dialogHeight) / 2
+                )
+
+                roundRect(Size(dialogWidth, dialogHeight), RectCorners(16), Colorization.menuBorder)
+                roundRect(
+                    Size(dialogWidth - borderThickness, dialogHeight - borderThickness),
+                    RectCorners(14),
+                    Colorization.menuButton
+                ) {
+                    position(borderThickness / 2, borderThickness / 2)
+                }
+
+                localizedText(
+                    { Strings.tableOccupiedError },
+                    Constants.SETTINGS_TEXT_SIZE,
+                    Colorization.text,
+                    alignment = TextAlignment.MIDDLE_CENTER
+                ) {
+                    position(dialogWidth / 2, 48.0)
+                }
+
+                uiContainer {
+                    size = Size(closeButtonWidth, closeButtonHeight)
+                    position((dialogWidth - closeButtonWidth) / 2, 75.0)
+
+                    roundRect(Size(closeButtonWidth, closeButtonHeight), RectCorners(12), Colorization.menuBorder)
+                    roundRect(
+                        Size(closeButtonWidth - borderThickness, closeButtonHeight - borderThickness),
+                        RectCorners(10),
+                        Colorization.menuButton
+                    ) {
+                        position(borderThickness / 2, borderThickness / 2)
+                    }
+
+                    localizedText(
+                        { Strings.close },
+                        UI.BUTTON_TEXT_SIZE,
+                        Colorization.text,
+                        alignment = TextAlignment.MIDDLE_CENTER
+                    ) {
+                        position(closeButtonWidth / 2, closeButtonHeight / 2 + 2)
+                    }
+
+                    val closeDialogAction = {
+                        dialogOverlay.removeFromParent()
+                    }
+
+                    uiButton {
+                        size = parent!!.size
+                        alpha = 0.0
+                    }.clickedByMouseOrProjection(closeDialogAction)
+                }
+            }
+        }
+    }
+
+    private companion object {
+        const val FIELD_REGISTRATION_FAILED = "FIELD_REGISTRATION_FAILED"
     }
 }

@@ -182,6 +182,46 @@ class UiUseCaseTest : ViewsForTesting() {
     }
 
     @Test
+    fun occupiedTableServerErrorShowsVisibleDialog() = viewsTest {
+        val server = TrafficServerFixture(
+            webSocketResponse =
+                """{"type":"ERROR","errorCode":"FIELD_REGISTRATION_FAILED","message":"Field is already active"}"""
+        )
+        server.start()
+        val client = ServerConnectionClient(httpBaseUrl = server.baseUrl)
+        ServerConnectionService.client = client
+        val graph = Graph()
+        val level = Level(
+            1,
+            "Occupied Table Dialog Test",
+            emptyList(),
+            Source(0.0, 0.0, 0, graph, 0.0, 0, mutableListOf())
+        )
+
+        try {
+            client.prepareWorld()
+            val container = sceneContainer()
+            container.changeTo { SettingsScene(graph, level, 2) }
+            waitForScene<SettingsScene>(container)
+
+            server.releaseWebSocketResponse.complete(Unit)
+            waitForCellButton("0,0").simulateClick()
+
+            waitForText(Strings.tableOccupiedError)
+            assertTrue(!client.checkConnectionStatus())
+
+            waitForButton(container, Strings.close).simulateClick()
+            waitUntil("Occupied table dialog did not close") {
+                views.stage.descendantsOfType<Text>().none { it.text == Strings.tableOccupiedError }
+            }
+        } finally {
+            client.close()
+            ServerConnectionService.client = null
+            server.stop()
+        }
+    }
+
+    @Test
     fun offlineButtonStartsApplicationWithoutServer() = viewsTest {
         val previousOnlinePlay = onlinePlay
         ServerConnectionService.client = null
