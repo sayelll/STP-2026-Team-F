@@ -24,8 +24,7 @@ import utils.clickedByMouseOrProjection
 import utils.localizedText
 import utils.renderButton
 
-class ServerConnectScreen(
-) : Scene() {
+class ServerConnectScreen: Scene() {
     override suspend fun SContainer.sceneMain() {
         uiContainer {
             this.scale = UI.SCALE

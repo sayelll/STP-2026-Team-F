@@ -149,9 +149,8 @@ class RoadViewScene(
             }
 
             Colorization.simulationRoadColorsActive = false
-            val graphToDisplay = detectedGraph
             transform = createTableScreenTransform(UI.WINDOW_WIDTH, UI.WINDOW_HEIGHT)
-            extendRoadDeadEndsToLevelEndpoints(level, graphToDisplay, transform)
+            extendRoadDeadEndsToLevelEndpoints(level, detectedGraph, transform)
             graphSources = level.getSources().map { source ->
                 Source(
                     x = transform.graphX(source.getScreenX()),
@@ -178,17 +177,17 @@ class RoadViewScene(
                 )
             }
 
-            if (graphToDisplay.getEdges().isNotEmpty()) {
-                graphToDisplay.orientEdgesFromSources(graphSources, sink)
+            if (detectedGraph.getEdges().isNotEmpty()) {
+                detectedGraph.orientEdgesFromSources(graphSources, sink)
             }
 
             roadNetworkLayer.removeChildren()
-            roadNetworkLayer.image(drawGraphToBitmap(graphToDisplay, UI.WINDOW_WIDTH, UI.WINDOW_HEIGHT, transform))
+            roadNetworkLayer.image(drawGraphToBitmap(detectedGraph, UI.WINDOW_WIDTH, UI.WINDOW_HEIGHT, transform))
 
             // Only replace the Level state after the redraw above has completed successfully.
-            level.attachGraph(graphToDisplay)
-            activeGraph = graphToDisplay
-            this@RoadViewScene.graph = graphToDisplay
+            level.attachGraph(detectedGraph)
+            activeGraph = detectedGraph
+            this@RoadViewScene.graph = detectedGraph
             simulationResultText.visible = false
             roadDetectionStatusText.visible = false
         }

@@ -132,12 +132,6 @@ class ResultScene(
                         }
                         currentY += 32.0
                     }
-
-                    if (!result.isCongested && !result.isDeadlocked) {
-                        localizedText({ Strings.unknownError }, 20.0, Colorization.text, alignment = TextAlignment.MIDDLE_LEFT) {
-                            position(paddingX, currentY)
-                        }
-                    }
                 }
             }
 

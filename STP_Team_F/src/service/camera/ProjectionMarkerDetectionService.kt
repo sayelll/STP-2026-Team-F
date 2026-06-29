@@ -53,10 +53,7 @@ object ProjectionMarkerDetectionService {
 
     private fun firstAcceptedMarkerIndex(ids: Mat): Int? {
         for (index in 0 until ids.rows()) {
-            val markerId = ids.ptr(index).getInt(0)
-            if (Constants.PROJECTION_CONTROL_MARKER_ID < 0 || markerId == Constants.PROJECTION_CONTROL_MARKER_ID) {
-                return index
-            }
+            return index
         }
         return null
     }

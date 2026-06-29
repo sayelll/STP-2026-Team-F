@@ -7,7 +7,6 @@ import korlibs.time.seconds
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.cancelChildren
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import utils.Constants
@@ -46,13 +45,6 @@ object ProjectionInputController {
 
             updateHeldButton(deltaSeconds)
         }
-    }
-
-    fun stop() {
-        updater?.close()
-        updater = null
-        isProcessing = false
-        scope.coroutineContext.cancelChildren()
     }
 
     private fun requestMarkerPosition() {

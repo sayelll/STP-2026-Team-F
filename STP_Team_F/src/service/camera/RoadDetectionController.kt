@@ -22,16 +22,7 @@ class RoadDetectionController(
     private var isRunning = false          // NEW: periodic mode
     private var isProcessing = false       // snapshot guard
 
-    val running: Boolean get() = isRunning
-    val processing: Boolean get() = isProcessing
-
     private val scope = CoroutineScope(Dispatchers.Default + SupervisorJob())
-
-
-    fun createStaticLevel(detection: RoadDetection): Graph {
-        stop()
-        return detection.createRoadDetectionLevelFromImage(Constants.ROAD_DETECTION_DEFAULT_IMAGE_PATH)
-    }
 
     // This function starts the Continuous RoadDetection
     fun start(scene: SContainer, onGraph: (Graph) -> Unit) {

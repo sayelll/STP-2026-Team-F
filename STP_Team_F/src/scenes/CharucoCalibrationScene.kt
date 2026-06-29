@@ -28,6 +28,7 @@ import utils.Strings
 import utils.UI
 import utils.clickedByMouseOrProjection
 import utils.renderButton
+import kotlin.time.Duration.Companion.milliseconds
 
 class CharucoCalibrationScene(
     private val roadGraph: Graph,
@@ -80,7 +81,7 @@ class CharucoCalibrationScene(
                     launch {
                         statusText.visible = false
                         controls.visible = false
-                        delay(500)
+                        delay(500.milliseconds)
 
                         val result = runCatching {
                             cameraRoadDetectionService.createCalibrationFromCameraSnapshot()

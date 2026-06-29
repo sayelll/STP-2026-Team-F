@@ -140,10 +140,6 @@ class Vehicle(
         }
     }
 
-    fun forceStop() {
-        currentSpeed = 0.0
-    }
-
     private fun checkArrivalAtDestination() {
         if (path.isEmpty()) {
             val finalPoint = currentGraphPoint

@@ -254,7 +254,7 @@ class ServerConnectionClient(
             preferredCoordinate = preferredCoordinate
         )
 
-        val session = client.webSocketSession(urlString = websocketUrl("/ws/fields"))
+        val session = client.webSocketSession(urlString = websocketUrl())
         websocketSession = session
         currentWorldId = worldId
         currentFieldId = fieldId
@@ -337,7 +337,8 @@ class ServerConnectionClient(
     /**
      * Normalizes the URL to not be dependent on an exact start- and end-string
      */
-    private fun websocketUrl(path: String): String {
+    private fun websocketUrl(): String {
+        val path = "/ws/fields"
         val normalizedBaseUrl = httpBaseUrl.trimEnd('/')
         return when {
             normalizedBaseUrl.startsWith("https://") ->

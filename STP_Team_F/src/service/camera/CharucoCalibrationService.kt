@@ -3,13 +3,11 @@ package service.camera
 import org.bytedeco.opencv.global.opencv_imgproc.getPerspectiveTransform
 import org.bytedeco.opencv.global.opencv_imgproc.warpPerspective
 import org.bytedeco.opencv.global.opencv_imgcodecs.imwrite
-import org.bytedeco.opencv.global.opencv_objdetect.drawDetectedCornersCharuco
 import org.bytedeco.opencv.global.opencv_objdetect.DICT_4X4_50
 import org.bytedeco.opencv.global.opencv_objdetect.getPredefinedDictionary
 import org.bytedeco.opencv.global.opencv_core.CV_64FC1
 import org.bytedeco.opencv.opencv_core.Mat
 import org.bytedeco.opencv.opencv_core.Point2f
-import org.bytedeco.opencv.opencv_core.Scalar
 import org.bytedeco.opencv.opencv_core.Size
 import org.bytedeco.opencv.opencv_objdetect.CharucoBoard
 import org.bytedeco.opencv.opencv_objdetect.CharucoDetector
@@ -40,32 +38,21 @@ object CharucoCalibrationService {
         )
     }
 
-    fun hasCalibration(): Boolean = calibrationTransform != null || loadDefaultCalibration() != null
-
     fun clearCalibration() {
         calibrationTransform = null
         Files.deleteIfExists(defaultCalibrationPath())
     }
 
     fun writeProjectionBoard(): Path {
-        return writeBoardImage(
-            fileName = "charuco-projection.png",
-            width = Constants.CHARUCO_PROJECTION_WIDTH,
-            height = Constants.CHARUCO_PROJECTION_HEIGHT,
-            margin = Constants.CHARUCO_PROJECTION_MARGIN
-        )
+        return writeBoardImage()
     }
 
-    fun writePrintableBoard(): Path {
-        return writeBoardImage(
-            fileName = "charuco-board.png",
-            width = Constants.CHARUCO_BOARD_IMAGE_WIDTH,
-            height = Constants.CHARUCO_BOARD_IMAGE_HEIGHT,
-            margin = Constants.CHARUCO_BOARD_IMAGE_MARGIN
-        )
-    }
 
-    private fun writeBoardImage(fileName: String, width: Int, height: Int, margin: Int): Path {
+    private fun writeBoardImage(): Path {
+        val fileName = "charuco-projection.png"
+        val width = Constants.CHARUCO_PROJECTION_WIDTH
+        val height = Constants.CHARUCO_PROJECTION_HEIGHT
+        val margin = Constants.CHARUCO_PROJECTION_MARGIN
         val outputDir = Paths.get(System.getProperty("user.dir"), "resources/charuco")
         Files.createDirectories(outputDir)
 
@@ -100,18 +87,6 @@ object CharucoCalibrationService {
         calibrationTransform = createPerspectiveTransform(pointsById)
         saveDefaultCalibration(calibrationTransform!!)
         return CharucoCalibrationResult(pointsById.size, emptyList())
-    }
-
-    fun drawDetectedCalibrationCorners(image: Mat): Mat {
-        val charucoCorners = Mat()
-        val charucoIds = Mat()
-        CharucoDetector(createBoard()).detectBoard(image, charucoCorners, charucoIds)
-
-        val debugImage = image.clone()
-        if (!charucoCorners.empty() && !charucoIds.empty()) {
-            drawDetectedCornersCharuco(debugImage, charucoCorners, charucoIds, Scalar(0.0, 255.0, 0.0, 0.0))
-        }
-        return debugImage
     }
 
     fun rectifyTable(image: Mat): Mat {
