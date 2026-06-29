@@ -17,6 +17,7 @@ import model.Source
 import scenes.LevelOverviewScene
 import scenes.ServerConnectScreen
 import scenes.SettingsScene
+import service.server.ConnectionLossEvent
 import service.server.ServerConnectionClient
 import service.server.ServerConnectionService
 import testsupport.TrafficServerFixture
@@ -138,6 +139,34 @@ class UiUseCaseTest : ViewsForTesting() {
             assertEquals(5, Constants.detectionInterval)
         } finally {
             Constants.SIMULATION_SPEED = originalSpeed
+        }
+    }
+
+    @Test
+    fun connectionLossPopupAppearsOnOnlineScreen() = viewsTest {
+        val previousOnlinePlay = onlinePlay
+        try {
+            onlinePlay = true
+            ServerConnectionService.client = null
+            ServerConnectionService.connectionLossDialogOpen = false
+            ServerConnectionService.connectionLossEvent = ConnectionLossEvent(
+                previousWorldId = "world-1",
+                previousFieldId = "field-0-0"
+            )
+
+            val container = sceneContainer()
+            container.changeTo { LevelOverviewScene(emptyList(), true) }
+            waitForScene<LevelOverviewScene>(container)
+
+            waitForText(Strings.serverConnectionLostTitle)
+            waitForText(Strings.serverConnectionLostMessage)
+            waitForButton(container, Strings.serverConnectionReconnect)
+            waitForButton(container, Strings.serverConnectionNewConnection)
+            waitForButton(container, Strings.serverConnectionContinueOffline)
+        } finally {
+            onlinePlay = previousOnlinePlay
+            ServerConnectionService.client = null
+            ServerConnectionService.clearConnectionLoss()
         }
     }
 

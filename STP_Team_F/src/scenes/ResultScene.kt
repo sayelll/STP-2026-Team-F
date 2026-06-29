@@ -18,6 +18,7 @@ import service.camera.ProjectionInputController
 import utils.ColorMode
 import utils.Colorization
 import utils.Colorization.currentColorMode
+import utils.Constants
 import utils.Strings
 import utils.UI
 import utils.localizedText
@@ -169,5 +170,11 @@ class ResultScene(
                 }.clickedByMouseOrProjection(backToSimulationAction)
             }
         }
+        installConnectionLossOverlay(
+            launchAction = { action -> launch { action() } },
+            onNewConnectionReady = {
+                sceneContainer.changeTo { LevelOverviewScene(Constants.playableLevels.loadLevels(), true) }
+            }
+        )
     }
 }

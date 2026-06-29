@@ -38,7 +38,32 @@ import utils.Constants.BASE_URL
 object ServerConnectionService {
     @Volatile
     var client: ServerConnectionClient? = null
+
+    @Volatile
+    var connectionLossEvent: ConnectionLossEvent? = null
+
+    @Volatile
+    var connectionLossDialogOpen: Boolean = false
+
+    fun reportConnectionLost(previousWorldId: String?, previousFieldId: String?) {
+        if (connectionLossEvent == null) {
+            connectionLossEvent = ConnectionLossEvent(
+                previousWorldId = previousWorldId,
+                previousFieldId = previousFieldId
+            )
+        }
+    }
+
+    fun clearConnectionLoss() {
+        connectionLossEvent = null
+        connectionLossDialogOpen = false
+    }
 }
+
+data class ConnectionLossEvent(
+    val previousWorldId: String?,
+    val previousFieldId: String?
+)
 
 @Serializable
 data class FieldCoordinate(
@@ -146,7 +171,7 @@ class ServerConnectionClient(
             json(this@ServerConnectionClient.json)
         }
         install(WebSockets) {
-            pingInterval = 15_000
+            pingInterval = 5_000
         }
     }
 
@@ -159,8 +184,12 @@ class ServerConnectionClient(
     private var currentFieldId: String? = null
     private var currentWorldDimensions: WorldDimensions? = null
     private var currentWorldFields: List<ServerField> = emptyList()
+    private var lastConnectedWorldId: String? = null
+    private var lastConnectedFieldId: String? = null
+    private var lastConnectedWorldDimensions: WorldDimensions? = null
     private var connectingFieldId: String? = null
     private var connectionOpen = false
+    private var closeRequested = false
     private var closed = false
 
     /**
@@ -318,11 +347,41 @@ class ServerConnectionClient(
             ?: throw IllegalArgumentException("Field $fieldId does not belong to the prepared world.")
         check(!field.active) { "Field $fieldId is already occupied." }
 
+        openFieldConnectionLocked(fieldId)
+    }
+
+    /**
+     * Reconnects to the world and field that were active before a connection drop.
+     * The previous world is validated via HTTP before the WebSocket registration is retried.
+     */
+    suspend fun reconnectToLastField(): String = connectionMutex.withLock {
+        check(!closed) { "ServerConnectionClient has already been closed." }
+        check(currentFieldId == null) { "This table is already connected to field $currentFieldId." }
+        check(!connectionOpen) { "A server connection is already open." }
+
+        val worldId = lastConnectedWorldId
+            ?: throw IllegalStateException("No previous world available for reconnect.")
+        val fieldId = lastConnectedFieldId
+            ?: throw IllegalStateException("No previous field available for reconnect.")
+
+        val fields = loadWorldFields(worldId)
+        check(fields.any { it.fieldId == fieldId }) {
+            "Previous field $fieldId is no longer part of world $worldId."
+        }
+
+        currentWorldId = worldId
+        currentWorldDimensions = lastConnectedWorldDimensions
+        currentWorldFields = fields
+
+        openFieldConnectionLocked(fieldId)
+    }
+
+    private suspend fun openFieldConnectionLocked(fieldId: String): String {
         connectingFieldId = fieldId
         val session = client.webSocketSession(urlString = websocketUrl("/ws/fields"))
         websocketSession = session
 
-        try {
+        return try {
             session.send(Frame.Text(json.encodeToString(FieldConnectMessage(fieldId = fieldId))))
             awaitSuccessfulConnectAcknowledgment(session)
 
@@ -330,9 +389,14 @@ class ServerConnectionClient(
             currentWorldFields = currentWorldFields.map { existing ->
                 if (existing.fieldId == fieldId) existing.copy(active = true) else existing
             }
+            lastConnectedWorldId = currentWorldId
+            lastConnectedFieldId = fieldId
+            lastConnectedWorldDimensions = currentWorldDimensions
             connectionOpen = true
+            closeRequested = false
             connectingFieldId = null
             incomingJob = scope.launch {
+                val wasConnected = connectionOpen
                 try {
                     session.incoming.consumeEach { }
                 } finally {
@@ -342,6 +406,12 @@ class ServerConnectionClient(
                         if (existing.fieldId == fieldId) existing.copy(active = false) else existing
                     }
                     websocketSession = null
+                    if (wasConnected && !closeRequested) {
+                        ServerConnectionService.reportConnectionLost(
+                            previousWorldId = lastConnectedWorldId,
+                            previousFieldId = lastConnectedFieldId
+                        )
+                    }
                 }
             }
             fieldId
@@ -424,6 +494,10 @@ class ServerConnectionClient(
     /** Returns the field for which a connection acknowledgment is currently pending. */
     fun getConnectingFieldId(): String? = connectingFieldId
 
+    fun getLastConnectedWorldId(): String? = lastConnectedWorldId
+
+    fun getLastConnectedFieldId(): String? = lastConnectedFieldId
+
     /**
      * Closes the server connection if it is currently open by sending a FIELD_DISCONNECT
      *
@@ -433,6 +507,7 @@ class ServerConnectionClient(
      */
     suspend fun close() {
         if (closed) return
+        closeRequested = true
 
         val session = websocketSession
         val fieldId = currentFieldId
