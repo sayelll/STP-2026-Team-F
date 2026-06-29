@@ -25,6 +25,7 @@ import utils.localizedText
 import utils.renderButton
 
 class ServerConnectScreen(
+    private val serverClientFactory: () -> ServerConnectionClient = { ServerConnectionClient() }
 ) : Scene() {
     override suspend fun SContainer.sceneMain() {
         uiContainer {
@@ -64,12 +65,11 @@ class ServerConnectScreen(
                     // Button logic
                     val onlinePlayAction = {
                         launch {
-                            val serverConnectionClient = ServerConnectionClient()
+                            val serverConnectionClient = serverClientFactory()
                             ServerConnectionService.client = serverConnectionClient
 
                             try {
-                                serverConnectionClient.connect()
-                                //TODO: await acknowledgment
+                                serverConnectionClient.prepareWorld()
                                 onlinePlay = true
                                 sceneContainer.changeTo { LevelOverviewScene(Constants.playableLevels.loadLevels(), true) }
                             } catch (cause: Throwable) {
