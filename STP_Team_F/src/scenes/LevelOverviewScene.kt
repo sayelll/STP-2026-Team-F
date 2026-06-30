@@ -254,5 +254,11 @@ class LevelOverviewScene (val levelList : List<Level>, val isLevelView : Boolean
             }
         }
         VehicleBitmapCache.preload()
+        installConnectionLossOverlay(
+            launchAction = { action -> launch { action() } },
+            onNewConnectionReady = {
+                sceneContainer.changeTo { LevelOverviewScene(Constants.playableLevels.loadLevels(), true) }
+            }
+        )
     }
 }

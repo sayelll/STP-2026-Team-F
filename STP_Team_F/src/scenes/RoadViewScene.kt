@@ -666,6 +666,29 @@ class RoadViewScene(
                 position(padding * 2, padding * 2)
             }
         }
+        installConnectionLossOverlay(
+            launchAction = { action -> launch { action() } },
+            onConnectionLossVisible = {
+                if (roadDetectionRunning) {
+                    roadDetectionController.stop()
+                    roadDetectionRunning = false
+                    showRoadDetectionStatus(null)
+                }
+                if (simulationRunning || simulationStartInProgress) {
+                    simulationController?.stopSimulation(showResultScreen = false)
+                    simulationRunning = false
+                    simulationStartInProgress = false
+                    Colorization.simulationRoadColorsActive = false
+                    roadNetworkLayer.removeChildren()
+                    roadNetworkLayer.image(drawGraphToBitmap(activeGraph, UI.WINDOW_WIDTH, UI.WINDOW_HEIGHT, transform))
+                    extension.visible = true
+                    extension.mouseEnabled = true
+                }
+            },
+            onNewConnectionReady = {
+                sceneContainer.changeTo { LevelOverviewScene(Constants.playableLevels.loadLevels(), true) }
+            }
+        )
     }
 }
 
