@@ -38,6 +38,7 @@ import utils.Constants
 import service.renderer.startLevel
 import service.renderer.sinkDirectionDegrees
 import service.renderer.refreshConnectionWarnings
+import service.server.ServerConnectionClient
 import utils.ColorMode
 import utils.Colorization
 import utils.Colorization.currentColorMode
@@ -53,7 +54,8 @@ private fun Graph.hasRoads(): Boolean  {
 // This is the main screen where the building phase and simulation will take place
 class RoadViewScene(
     private var graph : Graph? = null,
-    private val level : Level
+    private val level : Level,
+    val client: ServerConnectionClient? = null
 ) : Scene() {
 
     private val cameraRoadDetectionService = SharedCameraService.cameraRoadDetectionService         // Service for the Road Detection with a camera
@@ -454,7 +456,8 @@ class RoadViewScene(
                                                 )
                                             }
                                         }
-                                    }
+                                    },
+                                    client=client
                                 )
                                 simulationController.startSimulation()
                             } catch (cause: Throwable) {

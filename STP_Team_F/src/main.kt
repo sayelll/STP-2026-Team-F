@@ -27,7 +27,13 @@ suspend fun main() {
                 views.clearColor = Colorization.applicationBackground
             }
             // Load first Scene
-            sceneContainer().changeTo { LevelOverviewScene(Constants.playableLevels.loadLevels(), true) }
+            sceneContainer().changeTo {
+                LevelOverviewScene(
+                    Constants.playableLevels.loadLevels(),
+                    true,
+                    serverConnectionClient
+                )
+            }
         }
     } finally {
         // Close server connection

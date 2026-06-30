@@ -23,13 +23,14 @@ import utils.renderButton
 import service.renderer.VehicleBitmapCache
 import service.camera.ProjectionButtonRegistry
 import service.camera.ProjectionInputController
+import service.server.ServerConnectionClient
 import utils.clickedByMouseOrProjection
 import utils.UI.DARK_MODE_BUTTON_BORDER
 import utils.UI.SQUARE_OFFSET
 
 
 // This screen serves both as the level selector as well as the list of all saved constructions
-class LevelOverviewScene (val levelList : List<Level>, val isLevelView : Boolean = true) : Scene() {
+class LevelOverviewScene (val levelList : List<Level>, val isLevelView : Boolean = true,val client: ServerConnectionClient) : Scene() {
     override suspend fun SContainer.sceneMain() {
         ProjectionButtonRegistry.clear()
         ProjectionInputController.start(this)
@@ -129,7 +130,7 @@ class LevelOverviewScene (val levelList : List<Level>, val isLevelView : Boolean
                                     }
                                 }
                                 if(level != null){
-                                    sceneContainer.changeTo { RoadViewScene(level = level) }
+                                    sceneContainer.changeTo { RoadViewScene(level = level,client=client) }
                                 } else {
                                     print("Level $index could not be loaded, level overview: $isLevelView, index: $index\n")
                                 }

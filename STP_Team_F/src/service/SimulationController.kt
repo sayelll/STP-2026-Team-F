@@ -18,6 +18,8 @@ import model.toPosition
 import scenes.SimpleSimulationResult
 import service.renderer.GraphScreenTransform
 import service.renderer.VehicleRenderer
+import service.server.ServerConnectionClient
+import service.server.ServerConnectionService
 import utils.Constants.CAR_BRAKING_DECELERATION
 import utils.Constants.DEADLOCK_THRESHOLD_SECONDS
 import utils.Constants.DEBUG_SIMULATION
@@ -106,7 +108,8 @@ class SimulationController(
     private val graphSourcesByLevelSource: Map<Source, Source> = emptyMap(),
     private val graphSinks: List<Sink> = emptyList(),
     private val vehicleBitmaps: VehicleBitmaps = VehicleBitmaps(),
-    private val onSimulationFinished: (SimpleSimulationResult) -> Unit = {}
+    private val onSimulationFinished: (SimpleSimulationResult) -> Unit = {},
+    private val client: ServerConnectionClient? = null
 ) {
 
     private data class SourceSimulationState(
@@ -372,6 +375,12 @@ class SimulationController(
             // check, if sink is reached
             if (vehicle.getPath().isEmpty()) {
                 arrivedVehiclesCount++
+                if(client!=null){
+                    if (client.checkConnectionStatus()){
+                        // TODO: Vehicle Reached Sink and is ready to be sent to another table.
+                    }
+                }
+
                 removeVehicle(vehicle)
             } else {
                 vehicleViews[vehicle]?.let { view ->

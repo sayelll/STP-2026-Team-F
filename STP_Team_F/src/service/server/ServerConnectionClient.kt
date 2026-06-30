@@ -29,6 +29,8 @@ import kotlinx.serialization.encodeToString
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonElement
+import model.Vehicle
+import service.server.VehicleMapper.toNetwork
 import utils.Constants.baseUrl
 
 object ServerConnectionService {
@@ -212,9 +214,9 @@ class ServerConnectionClient(
         val selectedField = availableFields.firstOrNull { field ->
             field.coordinate == preferredCoordinate
         } ?: availableFields.firstOrNull()
-            ?: throw IllegalStateException(
-                "No empty field available in world $worldId for coordinate ${preferredCoordinate.x},${preferredCoordinate.y}"
-            )
+        ?: throw IllegalStateException(
+            "No empty field available in world $worldId for coordinate ${preferredCoordinate.x},${preferredCoordinate.y}"
+        )
 
         return selectedField.fieldId
     }
@@ -366,4 +368,24 @@ class ServerConnectionClient(
         require(fieldWidth in 10..200) { "fieldWidth must be between 10 and 200" }
         require(deleteToken.isNotBlank()) { "deleteToken must not be blank" }
     }
+
+    fun vehicleDeparture(
+        transitionNodeId: String,
+        toFieldId: String,
+        vehicle: Vehicle
+    ): WsMessage? {
+        return if (currentFieldId != null) {
+            WsMessage(
+                type = "VEHICLE_DEPARTURE",
+                transitionNodeId = transitionNodeId,
+                fromFieldId = this.currentFieldId,
+                toFieldId = toFieldId,
+                level = 0,
+                vehicleProperties = vehicle.toNetwork()
+            )
+        } else {
+            null
+        }
+    }
+
 }
