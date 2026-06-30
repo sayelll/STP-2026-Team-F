@@ -43,6 +43,7 @@ fun Project.patchMacosCameraPermission() {
 
 plugins {
 	alias(libs.plugins.korge)
+	id("org.jetbrains.kotlinx.kover") version "0.8.3"
 }
 
 korge {
