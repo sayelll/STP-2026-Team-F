@@ -94,10 +94,10 @@ object Constants {
     const val CHARUCO_RECTIFIED_HEIGHT_PX = 500
     const val CHARUCO_PROJECTION_WIDTH = UI.WINDOW_WIDTH
     const val CHARUCO_PROJECTION_HEIGHT = UI.WINDOW_HEIGHT
-    const val CHARUCO_PROJECTION_MARGIN = 40
+    const val CHARUCO_PROJECTION_MARGIN = 80
     const val CHARUCO_BOARD_IMAGE_WIDTH = 1800
     const val CHARUCO_BOARD_IMAGE_HEIGHT = 1000
-    const val CHARUCO_BOARD_IMAGE_MARGIN = 40
+    const val CHARUCO_BOARD_IMAGE_MARGIN = 80
     const val CHARUCO_BOARD_IMAGE_BORDER_BITS = 1
 
     // Projection control with a printed ArUco marker on the table.

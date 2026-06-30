@@ -43,7 +43,7 @@ class CameraRoadDetectionService(
         val result = CharucoCalibrationService.calibrateFromCameraImage(frame)
         debugLog {
             "[CameraDetection] ChArUco calibration success=${result.success} " +
-                "corners=${result.detectedCorners} missing=${result.missingCornerIds} " +
+                "corners=${result.detectedCorners} used=${result.usedCorners} missing=${result.missingCornerIds} " +
                 "took ${formatDurationSince(totalStart)}"
         }
         return result
