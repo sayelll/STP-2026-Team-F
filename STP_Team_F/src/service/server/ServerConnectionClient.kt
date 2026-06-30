@@ -121,6 +121,14 @@ internal data class ServerResponseMessage(
     val errorCode: String? = null
 )
 
+class ServerConnectionException(
+    val errorCode: String?,
+    val serverMessage: String?
+) : IllegalStateException(
+    listOfNotNull(errorCode, serverMessage).joinToString(": ")
+        .ifBlank { "Server rejected field connection." }
+)
+
 internal val serverConnectionJson = Json {
     ignoreUnknownKeys = true
     encodeDefaults = true
@@ -135,10 +143,7 @@ internal fun ServerResponseMessage.acceptsFieldConnection(): Boolean {
             true
         }
 
-        "ERROR" -> throw IllegalStateException(
-            listOfNotNull(errorCode, message).joinToString(": ")
-                .ifBlank { "Server rejected field connection." }
-        )
+        "ERROR" -> throw ServerConnectionException(errorCode, message)
 
         else -> false
     }
