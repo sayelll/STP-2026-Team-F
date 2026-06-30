@@ -86,6 +86,7 @@ data class GraphVals(
     val graphSinks: List<Sink>,
     val weatherLayer: Container,
     val simulationLayer: Container,
+    val endpointLayer: Container,
     var conts: List<SourceDrawContainers>,
     val warningLayer: Container,
     val roadNetworkLayer: Container
@@ -150,10 +151,20 @@ fun Container.startLevel(
     }
     val weatherLayer = container()
     val simulationLayer = container()
+    val endpointLayer = container()
 
     // Draw sources and sinks from level
-    val drawContainers = sources.map { source -> drawSource(source, vehicleBitmaps) }
-    sinks.forEach { sink -> drawSink(sink) }
+    val drawContainers = sources.map { source ->
+        drawSource(source = source,
+            vehicleBitmaps = vehicleBitmaps,
+            endpointLayer = endpointLayer)
+    }
+    sinks.forEach { sink ->
+        drawSink(
+            sink = sink,
+            endpointLayer = endpointLayer
+        )
+    }
 
     val warningLayer = container()
     return GraphVals(
@@ -163,27 +174,59 @@ fun Container.startLevel(
         graphSinks = graphSinks,
         weatherLayer = weatherLayer,
         simulationLayer = simulationLayer,
+        endpointLayer = endpointLayer,
         conts = drawContainers,
         warningLayer = warningLayer,
         roadNetworkLayer = roadNetworkLayer
     )
 }
-
+/**
+ * Draws a source and separates its persistent road connection from its
+ * temporary endpoint UI.
+ *
+ * The road connection is added directly to the scene and therefore remains
+ * visible during the simulation.
+ *
+ * The source symbol and its configuration window are added to [endpointLayer].
+ * This allows RoadViewScene to hide all source and sink UI elements together
+ * while the simulation is running.
+ */
 private fun Container.drawSource(
     source: Source,
-    vehicleBitmaps: VehicleBitmaps
+    vehicleBitmaps: VehicleBitmaps,
+    endpointLayer: Container
 ): SourceDrawContainers {
     val posX = source.getScreenX()
     val posY = source.getScreenY()
     val directionDeg = source.getDirection()
-    val root = container { }
 
+    /*
+     * Keep the road connection outside endpointLayer.
+     * It must remain visible when source and sink symbols are hidden.
+     */
+    container {
+        drawNearestRoad(
+            point = source,
+            posX = posX,
+            posY = posY,
+            directionDeg = directionDeg
+        )
+    }
+
+    /*
+     * The configuration window belongs to the source UI and must therefore
+     * disappear together with the source symbol during the simulation.
+     */
     val sourceConfig = SourceConfigService(source, vehicleBitmaps)
-    addChild(sourceConfig)
+    endpointLayer.addChild(sourceConfig)
 
-    root.container { drawNearestRoad(source, posX, posY, directionDeg) }
-    root.container {
+    /*
+     * Add the visible source symbol to endpointLayer.
+     * RoadViewScene can now hide sources and sinks using one shared layer.
+     */
+    val sourceView = endpointLayer.container {
         renderSource(posX, posY, directionDeg)
+
         onClick {
             if (sourceConfig.visible) {
                 SourceConfigService.closeAll()
@@ -192,11 +235,10 @@ private fun Container.drawSource(
             }
         }
     }
+
     return SourceDrawContainers(
-        root = root,
-        configWindows = listOf(
-            sourceConfig
-        )
+        root = sourceView,
+        configWindows = listOf(sourceConfig)
     )
 }
 
@@ -274,13 +316,24 @@ private fun Container.drawWarningSign(posX: Double, posY: Double) {
 }
 
 // Depending on the type and screen position, choose the right visual for the source or sink
-private fun Container.drawSink(sink: Sink) {
+private fun Container.drawSink(
+    sink: Sink,
+    endpointLayer: Container
+) {
     val posX = sink.getScreenX()
     val posY = sink.getScreenY()
     val directionDeg = sinkDirectionDegrees(sink)
 
     container { drawNearestRoad(sink, posX, posY, directionDeg) }
-    container { renderSink(posX, posY, directionDeg, sink.getColor()) }
+
+    endpointLayer.container {
+        renderSink(
+            posX,
+            posY,
+            directionDeg,
+            sink.getColor()
+        )
+    }
 }
 
 /**
