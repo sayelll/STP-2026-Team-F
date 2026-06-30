@@ -34,6 +34,7 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonElement
 import utils.Constants.BASE_URL
+import javax.net.ssl.X509TrustManager
 
 object ServerConnectionService {
     @Volatile
@@ -137,11 +138,21 @@ class ServerConnectionClient(
     private val defaultFieldHeight: Int = 100,
     private val defaultFieldWidth: Int = 100,
     private val defaultDeleteToken: String = "team-f-token",
-    private val defaultPreferredCoordinate: FieldCoordinate = FieldCoordinate(0, 0)
+    private val defaultPreferredCoordinate: FieldCoordinate = FieldCoordinate(0, 0),
+    private val trustManagerProvider: (() -> X509TrustManager?)? = { ServerTrustStore.trustManager() }
 ) {
     private val json = serverConnectionJson
 
     private val client = HttpClient(CIO) {
+        val configuredTrustManager = trustManagerProvider?.invoke()
+        if (configuredTrustManager != null) {
+            engine {
+                https {
+                    trustManager = configuredTrustManager
+                }
+            }
+        }
+
         install(ContentNegotiation) {
             json(this@ServerConnectionClient.json)
         }
