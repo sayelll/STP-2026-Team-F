@@ -43,6 +43,8 @@ object Strings {
         val close: String,
         val openCharucoCalibration: String,
         val runCharucoCalibration: String,
+        val charucoCalibrationContinue: String,
+        val charucoCalibrationBack: String,
         val charucoCalibrationReady: String,
         val charucoCalibrationFailed: String,
         val enable: String,
@@ -141,6 +143,8 @@ object Strings {
         close = "Schließen",
         openCharucoCalibration = "Kalibrieren",
         runCharucoCalibration = "Rahmen erfassen",
+        charucoCalibrationContinue = "Weiter",
+        charucoCalibrationBack = "Zurück",
         charucoCalibrationReady = "Kalibrierung gespeichert",
         charucoCalibrationFailed = "Kalibrierung fehlgeschlagen",
         enable = "Anschalten",
@@ -250,6 +254,8 @@ object Strings {
         close = "Close",
         openCharucoCalibration = "Calibrate",
         runCharucoCalibration = "Capture frame",
+        charucoCalibrationContinue = "Continue",
+        charucoCalibrationBack = "Back",
         charucoCalibrationReady = "Calibration saved",
         charucoCalibrationFailed = "Calibration failed",
         enable = "Enable",
@@ -370,6 +376,8 @@ object Strings {
     val close: String get() = current.close
     val openCharucoCalibration: String get() = current.openCharucoCalibration
     val runCharucoCalibration: String get() = current.runCharucoCalibration
+    val charucoCalibrationContinue: String get() = current.charucoCalibrationContinue
+    val charucoCalibrationBack: String get() = current.charucoCalibrationBack
     val charucoCalibrationReady: String get() = current.charucoCalibrationReady
     val charucoCalibrationFailed: String get() = current.charucoCalibrationFailed
     val enable: String get() = current.enable

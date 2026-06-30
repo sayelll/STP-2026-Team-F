@@ -14,6 +14,8 @@ import kotlinx.serialization.json.jsonPrimitive
 import model.Graph
 import model.Level
 import model.Source
+import scenes.CalibrationExitTarget
+import scenes.CharucoCalibrationScene
 import scenes.LevelOverviewScene
 import scenes.ServerConnectScreen
 import scenes.SettingsScene
@@ -57,7 +59,12 @@ class UiUseCaseTest : ViewsForTesting() {
             views.stage.findButtonWithText(text)?.let { return it }
             views.stage.delay(16.milliseconds)
         }
-        fail("Button '$text' was not found")
+        val visibleTexts = views.stage.descendantsOfType<Text>()
+            .map { it.text }
+            .filter { it.isNotBlank() }
+            .distinct()
+            .joinToString(", ")
+        fail("Button '$text' was not found. Visible texts: $visibleTexts")
     }
 
     private fun Container.findCellButton(coordinate: String): UIButton? {
@@ -106,6 +113,51 @@ class UiUseCaseTest : ViewsForTesting() {
             views.stage.delay(16.milliseconds)
         }
         fail("Scene ${T::class.simpleName} was not reached")
+    }
+
+    @Test
+    fun initialCalibrationContinueOpensConnectionScreenWithoutRunningCalibration() = viewsTest {
+        val container = sceneContainer()
+        container.changeTo {
+            CharucoCalibrationScene(exitTarget = CalibrationExitTarget.SERVER_CONNECT)
+        }
+        waitForScene<CharucoCalibrationScene>(container)
+
+        waitForButton(container, Strings.runCharucoCalibration)
+        waitForButton(container, Strings.charucoCalibrationContinue).simulateClick()
+
+        waitForScene<ServerConnectScreen>(container)
+        waitForButton(container, Strings.connect)
+        waitForButton(container, Strings.playOffline)
+    }
+
+    @Test
+    fun settingsCalibrationBackReturnsToSettingsPage() = viewsTest {
+        val graph = Graph()
+        val level = Level(
+            1,
+            "Settings Calibration Test",
+            emptyList(),
+            Source(
+                0.0,
+                0.0,
+                0,
+                graph,
+                0.0,
+                0,
+                mutableListOf()
+            )
+        )
+
+        val container = sceneContainer()
+        container.changeTo { SettingsScene(graph, level, 2) }
+        waitForScene<SettingsScene>(container)
+
+        waitForButton(container, Strings.openCharucoCalibration).simulateClick()
+        waitForScene<CharucoCalibrationScene>(container)
+
+        waitForButton(container, Strings.charucoCalibrationBack).simulateClick()
+        waitForScene<SettingsScene>(container) { scene -> scene.currentPage == 2 }
     }
 
     @Test
