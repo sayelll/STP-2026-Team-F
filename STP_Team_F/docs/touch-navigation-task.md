@@ -49,17 +49,246 @@ Relevante bestehende Komponenten:
 
 Der existierende Ablauf kann weitgehend erhalten bleiben. Ausgetauscht werden soll vor allem der Erkennungsservice.
 
+## Aktueller Implementierungsstand in diesem Branch
+
+Diese Sektion beschreibt den Stand, der reproduziert werden soll, wenn diese Datei als Umsetzungsanweisung verwendet wird.
+
+Die Finger-Touch-Erkennung ist in `service.ProjectionTouchDetectionService` umgesetzt. Der bestehende `ProjectionInputController` bleibt fuer Hold-Zeit, Cooldown und Button-Ausloesung verantwortlich und waehlt ueber `Constants.PROJECTION_INPUT_MODE` zwischen `ARUCO` und `FINGER_TOUCH`. Die gemeinsame Eingabestruktur ist:
+
+```kotlin
+data class ProjectionInputPosition(
+    val x: Double,
+    val y: Double,
+    val confidence: Double = 1.0
+)
+```
+
+Aktuelle Konstanten in `Constants.kt`:
+
+```kotlin
+val PROJECTION_INPUT_MODE = ProjectionInputMode.FINGER_TOUCH
+
+const val PROJECTION_TOUCH_PALM_MODEL_PATH =
+    "resources/models/hand/palm_detection_full_inf_post_192x192.onnx"
+const val PROJECTION_TOUCH_LANDMARK_MODEL_PATH =
+    "resources/models/hand/hand_landmark_sparse_Nx3x224x224.onnx"
+
+const val PROJECTION_TOUCH_DEBUG_ENABLED = true
+const val PROJECTION_TOUCH_DEBUG_MAX_FRAMES = 100
+const val PROJECTION_TOUCH_PROTOTYPE_MAX_FRAMES = 100
+const val PROJECTION_TOUCH_MIN_CONFIDENCE = 0.65
+const val PROJECTION_TOUCH_SMOOTHING_FRAMES = 4
+const val PROJECTION_TOUCH_MAX_FRAME_JUMP_PX = 80.0
+const val PROJECTION_TOUCH_SURFACE_WIDTH_CM = 90.0
+const val PROJECTION_TOUCH_SURFACE_HEIGHT_CM = 50.0
+```
+
+Wichtig: `PROJECTION_TOUCH_SMOOTHING_FRAMES` und `PROJECTION_TOUCH_MAX_FRAME_JUMP_PX` sind aktuell definiert, aber in der produktiven Finger-Touch-Pipeline noch nicht angewendet. Die aktuelle Pipeline akzeptiert oder verwirft jeweils das aktuelle Frame.
+
+### Aktuelle Erkennungspipeline
+
+1. `ProjectionTouchDetectionService.detectInputPosition(cameraImage)` ruft `detect(cameraImage)` auf, schreibt bei aktivem Debugmodus Diagnose-Dateien und gibt `result.inputPosition` zurueck.
+2. `detect(cameraImage)` behandelt leere Bilder und faengt Fehler ab. Fehler liefern ein Result ohne Eingabeposition und mit lesbarem `reason`.
+3. `detectInternal(...)` fuehrt zuerst die Palm Detection auf dem originalen Kamerabild aus.
+4. Aus den Palm-Kandidaten werden maximal die zwei besten Kandidaten nach Score weiterverarbeitet.
+5. Fuer jeden Kandidaten wird ein rotierter Hand-Crop aus dem originalen Kamerabild erzeugt.
+6. Auf jedem Crop wird das Landmark-Modell ausgefuehrt.
+7. Die Landmarken werden aus Crop-Koordinaten zurueck in originale Kamerabildkoordinaten transformiert.
+8. Der beste Landmark-Kandidat wird anhand der kombinierten Confidence gewaehlt: `min(crop.palmScore, handScore)`.
+9. Die Geste wird als ausgestreckter Zeigefinger validiert.
+10. Bei gueltiger Geste wird Landmark `8` (`INDEX_TIP`) mit der ChArUco-Homographie nach Screen-/UI-Koordinaten transformiert.
+
+### Palm Detection und Crop-Erzeugung
+
+Das Palm-Modell erwartet `1 x 3 x 192 x 192`. Das Kamerabild wird mit Letterboxing skaliert, RGB-normalisiert und als CHW-Floatarray uebergeben.
+
+Die Palm-Ausgabe wird in 8er-Bloecken gelesen:
+
+```text
+score, boxX, boxY, boxSize, kp0X, kp0Y, kp2X, kp2Y
+```
+
+Ein Palm-Kandidat wird nur akzeptiert, wenn:
+
+```kotlin
+score > Constants.PROJECTION_TOUCH_MIN_CONFIDENCE
+boxSize > 0.0
+```
+
+Die aktuelle Berechnung ist:
+
+```kotlin
+val kp02X = kp2X - kp0X
+val kp02Y = kp2Y - kp0Y
+val size = 2.9 * boxSize
+val rotation = normalizeRadians(0.5 * PI - atan2(-kp02Y, kp02X))
+val centerX = boxX + 0.5 * boxSize * sin(rotation)
+val centerY = (boxY - 0.5 * boxSize * cos(rotation)) * squareStandardSize
+val normalizedCenterY = (centerY - squarePaddingHalfSize) / imageHeight
+```
+
+Der Palm-Kandidat wird danach in einen `HandRect` fuer das Kamerabild umgerechnet:
+
+```kotlin
+val whRatio = frameWidth.toDouble() / frameHeight.toDouble()
+val xmin = ((centerX - size / 2.0) * frameWidth).coerceIn(0.0, frameWidth.toDouble())
+val xmax = ((centerX + size / 2.0) * frameWidth).coerceIn(0.0, frameWidth.toDouble())
+val ymin = ((centerY - size * whRatio / 2.0) * frameHeight).coerceIn(0.0, frameHeight.toDouble())
+val ymax = ((centerY + size * whRatio / 2.0) * frameHeight).coerceIn(0.0, frameHeight.toDouble())
+```
+
+Der Crop wird nicht direkt aus dem Originalbild gedreht. Stattdessen wird zuerst ein schwarzes Padding-Bild mit doppelter Bilddiagonale erzeugt, damit beim Drehen keine Bildbereiche abgeschnitten werden. Das Originalbild wird mittig hineinkopiert. Danach wird um den gepaddeten Handmittelpunkt rotiert:
+
+```kotlin
+val rotationMatrix = getRotationMatrix2D(
+    Point2f(paddedCenterX.toFloat(), paddedCenterY.toFloat()),
+    rect.angleDegrees,
+    1.0
+)
+warpAffine(padded, rotated, rotationMatrix, Size(diagonalSize, diagonalSize))
+```
+
+Aus dem rotierten Bild wird der Hand-Crop mit `rect.width` und `rect.height` ausgeschnitten.
+
+### Landmark-Modell und kritische Ruecktransformation
+
+Das Landmark-Modell erwartet `1 x 3 x 224 x 224`. Auch hier wird der Crop per Letterboxing skaliert und als normalisiertes RGB-CHW-Floatarray uebergeben.
+
+Die Landmark-Ausgabe wird als 21 Punkte mit `x, y, z` interpretiert. Fuer die Touch-Erkennung werden nur `x` und `y` verwendet.
+
+Die Rueckrechnung aus Modellkoordinate in Cropkoordinate entfernt zuerst das Letterboxing:
+
+```kotlin
+val normalizedX = xyz[base] / LANDMARK_INPUT_SIZE
+val normalizedY = xyz[base + 1] / LANDMARK_INPUT_SIZE
+val cropX = (normalizedX * LANDMARK_INPUT_SIZE - preprocessed.padX) /
+    preprocessed.resizedWidth * crop.image.cols()
+val cropY = (normalizedY * LANDMARK_INPUT_SIZE - preprocessed.padY) /
+    preprocessed.resizedHeight * crop.image.rows()
+```
+
+Danach wird der Punkt aus dem rotierten, gepaddeten Bild zurueck ins originale Kamerabild transformiert. Der entscheidende Fine-Tuning-Fix ist das Vorzeichen der Rotation:
+
+```kotlin
+val angle = Math.toRadians(crop.angleDegrees)
+```
+
+Nicht verwenden:
+
+```kotlin
+val angle = Math.toRadians(-crop.angleDegrees)
+```
+
+Das negative Vorzeichen fuehrte in der Praxis dazu, dass die Position grob plausibel sein konnte, die Hand-/Fingerorientierung aber je nach Lage unterschiedlich falsch war. Mit positivem `crop.angleDegrees` werden die Landmarken passend zur zuvor per OpenCV rotierten Crop-Geometrie zurueckgerechnet.
+
+Die Ruecktransformation lautet:
+
+```kotlin
+val rotatedX = crop.cropX + cropX
+val rotatedY = crop.cropY + cropY
+val dx = rotatedX - crop.paddedCenterX
+val dy = rotatedY - crop.paddedCenterY
+val paddedOriginalX = crop.paddedCenterX + cosA * dx - sinA * dy
+val paddedOriginalY = crop.paddedCenterY + sinA * dx + cosA * dy
+
+imageX = paddedOriginalX - crop.padX
+imageY = paddedOriginalY - crop.padY
+```
+
+Dieser Vorzeichen-Fix ist einer der wichtigsten aktuellen Tuning-Schritte und soll bei einer Neuimplementierung exakt so uebernommen werden.
+
+### Gestenvalidierung
+
+Die aktuelle Gestenlogik akzeptiert nur einen plausibel ausgestreckten Zeigefinger. Verwendete Landmarken:
+
+```text
+0 = wrist
+5 = index MCP
+6 = index PIP
+7 = index DIP
+8 = index tip
+```
+
+Die Regeln sind:
+
+```kotlin
+val indexLength = distance(mcp, pip) + distance(pip, dip) + distance(dip, tip)
+if (indexLength < 35.0) return false
+
+val pipAngle = angleDegrees(mcp, pip, dip)
+val dipAngle = angleDegrees(pip, dip, tip)
+val tipBeyondPip = distance(wrist, tip) > distance(wrist, pip) * 1.15
+
+return pipAngle > 140.0 && dipAngle > 140.0 && tipBeyondPip
+```
+
+### ChArUco-Transformation
+
+Der finale Touch-Punkt ist aktuell Landmark `8`. Er wird als Kamerabildpunkt betrachtet und mit:
+
+```kotlin
+CharucoCalibrationService.transformCameraPointToScreen(indexTip.imageX, indexTip.imageY)
+```
+
+in UI-/Screenkoordinaten umgerechnet. Die ChArUco-Homographie wird also nur auf den finalen Punkt angewendet, nicht auf das gesamte Kamerabild fuer die Handerkennung.
+
+### Debug- und Diagnoseausgabe
+
+Bei aktivem Debugmodus werden die Dateien unter `resources/finger-diagnostics/` gespeichert:
+
+```text
+001-original.png
+001-landmarks.png
+001-result.txt
+```
+
+`startRun()` und `startPrototypeRun()` bereiten einen neuen Durchlauf vor. Wenn Debug aktiv ist, wird das Diagnoseverzeichnis dabei geleert. Danach werden maximal `maxDebugFrames` Frames geschrieben.
+
+Das Debugbild enthaelt aktuell:
+
+- Handskelett-Linien in Blau,
+- alle Landmarkpunkte in Orange,
+- `indexTip` / Landmark `8` als roten Punkt,
+- Modellname,
+- Confidence,
+- `gestureValid`,
+- `reason`,
+- Screenkoordinate und reale Zentimeterkoordinate, falls vorhanden,
+- `indexTipImage`,
+- `processingMs`.
+
+Die Textdatei enthaelt aktuell:
+
+```text
+model=PINTO hand detection and tracking ONNX
+confidence=...
+gestureValid=...
+reason=...
+processingMillis=...
+indexTipImageX=...
+indexTipImageY=...
+screenX=...
+screenY=...
+realXcm=...
+realYcm=...
+landmarks=[
+  0: (...)
+  ...
+  20: (...)
+]
+```
+
 ## Zielarchitektur
 
 Es soll ein neuer Service eingefuehrt werden, der aus einem Kamerabild eine Fingerposition auf der Projektionsflaeche bestimmt.
 
-Vorgeschlagene Datenstruktur:
+Aktuelle Datenstruktur:
 
 ```kotlin
-data class ProjectionTouchPosition(
+data class ProjectionInputPosition(
     val x: Double,
     val y: Double,
-    val confidence: Double
+    val confidence: Double = 1.0
 )
 ```
 
@@ -118,7 +347,7 @@ Moegliche Kriterien:
 
 Fuer die erste Version reicht eine konservative Gestenerkennung. Falsch-positive Eingaben sind problematischer als gelegentlich nicht erkannte Eingaben.
 
-Konfigurierbare Startwerte:
+Aktuelle konfigurierbare Werte:
 
 ```kotlin
 const val PROJECTION_TOUCH_MIN_CONFIDENCE = 0.65
@@ -129,8 +358,8 @@ const val PROJECTION_TOUCH_MAX_FRAME_JUMP_PX = 80.0
 Begruendung:
 
 - `0.65` liegt bewusst ueber dem haeufigen Default-Wert `0.5`, weil falsche Button-Ausloesungen stoerender sind als ein nicht erkannter Frame.
-- `4` Frames Glaettung reduzieren Zittern, ohne die Bedienung zu traege zu machen.
-- `80px` maximaler Sprung zwischen akzeptierten Frames filtert grobe Fehldetektionen, erlaubt aber noch normale schnelle Fingerbewegungen.
+- `4` Frames Glaettung sind als Konstante vorgesehen, werden aktuell aber noch nicht angewendet.
+- `80px` maximaler Sprung zwischen akzeptierten Frames ist als Konstante vorgesehen, wird aktuell aber noch nicht angewendet.
 
 Diese Werte sind Startwerte und muessen am echten Beamer validiert werden.
 
@@ -281,10 +510,10 @@ Erst wenn diese gespeicherten Diagnosebilder zeigen, dass die Fingerspitze stabi
 Der Debugmodus wird ueber eine Konstante in `Constants.kt` aktiviert:
 
 ```kotlin
-const val PROJECTION_TOUCH_DEBUG_ENABLED = false
+const val PROJECTION_TOUCH_DEBUG_ENABLED = true
 ```
 
-Wenn der Debugmodus aktiv ist, sollen Debugdateien gespeichert werden. Damit nicht tausende alte Dateien liegen bleiben, wird das Debug-Ausgabeverzeichnis beim Start eines neuen Debug-Durchlaufs automatisch geleert.
+Im aktuellen Branch ist der Debugmodus aktiv. Wenn der Debugmodus aktiv ist, werden Debugdateien gespeichert. Damit nicht tausende alte Dateien liegen bleiben, wird das Debug-Ausgabeverzeichnis beim Start eines neuen Debug-Durchlaufs automatisch geleert.
 
 Vorgeschlagenes Ausgabeverzeichnis:
 
@@ -378,8 +607,9 @@ Ein sichtbarer Cursor im Spiel wird nicht gebaut. Debug-Visualisierung erscheint
 - Pro Prototyp-Durchlauf werden maximal `Constants.PROJECTION_TOUCH_PROTOTYPE_MAX_FRAMES = 100` Frames gespeichert.
 - Per `Constants.PROJECTION_INPUT_MODE` wird zwischen `ARUCO` und `FINGER_TOUCH` umgeschaltet.
 - Mindest-Confidence startet mit `Constants.PROJECTION_TOUCH_MIN_CONFIDENCE = 0.65`.
-- Positionsglaettung startet mit `Constants.PROJECTION_TOUCH_SMOOTHING_FRAMES = 4`.
-- Grobe Fehldetektionen werden zusaetzlich mit `Constants.PROJECTION_TOUCH_MAX_FRAME_JUMP_PX = 80.0` begrenzt.
+- `Constants.PROJECTION_TOUCH_SMOOTHING_FRAMES = 4` ist definiert, wird aktuell aber noch nicht in der produktiven Finger-Touch-Pipeline angewendet.
+- `Constants.PROJECTION_TOUCH_MAX_FRAME_JUMP_PX = 80.0` ist definiert, wird aktuell aber noch nicht in der produktiven Finger-Touch-Pipeline angewendet.
+- Der wichtigste aktuelle Fine-Tuning-Fix ist die positive Rueckrotierung in `mapLandmarksToCameraImage`: `Math.toRadians(crop.angleDegrees)`. Das negative Vorzeichen darf nicht wieder eingefuehrt werden.
 - Es wird kein sichtbarer Cursor im normalen Spielbetrieb angezeigt.
 
 ## Empfohlene Reihenfolge

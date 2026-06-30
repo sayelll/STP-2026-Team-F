@@ -351,7 +351,7 @@ object ProjectionTouchDetectionService {
         crop: HandCrop
     ): List<HandLandmark> {
         val points = mutableListOf<HandLandmark>()
-        val angle = Math.toRadians(-crop.angleDegrees)
+        val angle = Math.toRadians(crop.angleDegrees)
         val cosA = cos(angle)
         val sinA = sin(angle)
 
