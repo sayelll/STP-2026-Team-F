@@ -33,6 +33,7 @@ import kotlinx.serialization.encodeToString
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonElement
+import model.Level
 import utils.Constants.BASE_URL
 import javax.net.ssl.X509TrustManager
 
@@ -169,7 +170,8 @@ class ServerConnectionClient(
     private val defaultFieldWidth: Int = 100,
     private val defaultDeleteToken: String = "team-f-token",
     private val defaultPreferredCoordinate: FieldCoordinate = FieldCoordinate(0, 0),
-    private val trustManagerProvider: (() -> X509TrustManager?)? = { ServerTrustStore.trustManager() }
+    private val trustManagerProvider: (() -> X509TrustManager?)? = { ServerTrustStore.trustManager() },
+    private var level: Level?=null
 ) {
     private val json = serverConnectionJson
 
@@ -207,6 +209,11 @@ class ServerConnectionClient(
     private var connectionOpen = false
     private var closeRequested = false
     private var closed = false
+
+
+    fun setLevel(level: Level){
+        this.level=level
+    }
 
     /**
      * Runs POST /worlds, which creates a new world of a given size

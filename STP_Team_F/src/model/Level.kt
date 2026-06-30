@@ -4,9 +4,9 @@ class Level(
     private val id: Int,
     private val description: String,
     private val sinks: List<Sink>,
-    private val sources: List<Source>
-
-    ) {
+    private val sources: List<Source>,
+    private val transitions: MutableList<Transition> = mutableListOf()
+) {
     constructor(
         id: Int,
         description: String,
@@ -18,7 +18,7 @@ class Level(
 
     // Sync relation with Roadwork
     private val roadNetwork: RoadNetwork = RoadNetwork()
-        // Will be extended when Saving is implemented
+    // Will be extended when Saving is implemented
 
     private var savedAt: String? = null
     private var saveStateId: String? = null
@@ -39,6 +39,16 @@ class Level(
     fun getSinks(): List<Sink> = sinks
 
     fun getSources(): List<Source> = sources
+
+    fun getTransitions(): List<Transition> = transitions
+
+    fun addTransition(transition: Transition) {
+        transitions.add(transition)
+    }
+
+    fun removeTransition(transition: Transition) {
+        transitions.remove(transition)
+    }
 
     fun getSource(): Source = sources.first()
 
