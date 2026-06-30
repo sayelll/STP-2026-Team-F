@@ -231,4 +231,95 @@ class SimulationControllerTest : ViewsForTesting() {
         assertFalse(ctrl.hasDeadlockOccurred())
         assertEquals(0, ctrl.getTotalVehiclesSpawned())
     }
+
+    // ── curveSpeedLimit for Truck and Motorcycle ──────────────────────────────
+
+    @Test
+    fun curveSpeedLimitForTruckIsCappedAtMaxSpeed() = viewsTest {
+        val graph = Graph()
+        val p = Point(0.0, 0.0, 0, graph)
+        val rn = RoadNetwork()
+        val type = makeVehicleType(name = "Truck", maxSpeed = 80.0)
+        val vehicle = Vehicle(type, p, "red", 5, rn)
+        val sc = sceneContainer()
+        val layer = sc.container()
+        val ctrl = SimulationController(makeLevel(), layer, GraphScreenTransform(0.0, 0.0, 1.0, 0.0, 0.0), graph)
+        val limit = ctrl.curveSpeedLimit(vehicle, 1e9)
+        assertTrue(limit <= 80.0 / 3.6 + 1e-9)
+    }
+
+    @Test
+    fun curveSpeedLimitForMotorcycleIsCappedAtMaxSpeed() = viewsTest {
+        val graph = Graph()
+        val p = Point(0.0, 0.0, 0, graph)
+        val rn = RoadNetwork()
+        val type = makeVehicleType(name = "Motorcycle", maxSpeed = 110.0)
+        val vehicle = Vehicle(type, p, "blue", 6, rn)
+        val sc = sceneContainer()
+        val layer = sc.container()
+        val ctrl = SimulationController(makeLevel(), layer, GraphScreenTransform(0.0, 0.0, 1.0, 0.0, 0.0), graph)
+        val limit = ctrl.curveSpeedLimit(vehicle, 1e9)
+        assertTrue(limit <= 110.0 / 3.6 + 1e-9)
+    }
+
+    // ── distanceAlongRouteToPoint ─────────────────────────────────────────────
+
+    @Test
+    fun distanceAlongRouteToCurrentPointIsZeroWhenAtStart() = viewsTest {
+        val graph = Graph()
+        val p1 = Point(0.0, 0.0, 0, graph)
+        val p2 = Point(10.0, 0.0, 0, graph)
+        val rn = RoadNetwork()
+        val vehicle = Vehicle(makeVehicleType(), p1, "red", 7, rn,
+            path = mutableListOf(p2))
+        val sc = sceneContainer()
+        val layer = sc.container()
+        val ctrl = SimulationController(makeLevel(), layer, GraphScreenTransform(0.0, 0.0, 1.0, 0.0, 0.0), graph)
+        val dist = ctrl.distanceAlongRouteToPoint(vehicle, p1)
+        assertNotNull(dist)
+        assertEquals(0.0, dist, 0.01)
+    }
+
+    @Test
+    fun distanceAlongRouteToNextPointMatchesEdgeLength() = viewsTest {
+        val graph = Graph()
+        val p1 = Point(0.0, 0.0, 0, graph)
+        val p2 = Point(3.0, 4.0, 0, graph)
+        val rn = RoadNetwork()
+        val vehicle = Vehicle(makeVehicleType(), p1, "red", 8, rn,
+            path = mutableListOf(p2))
+        val sc = sceneContainer()
+        val layer = sc.container()
+        val ctrl = SimulationController(makeLevel(), layer, GraphScreenTransform(0.0, 0.0, 1.0, 0.0, 0.0), graph)
+        val dist = ctrl.distanceAlongRouteToPoint(vehicle, p2)
+        assertNotNull(dist)
+        assertEquals(5.0, dist, 0.01)
+    }
+
+    @Test
+    fun distanceAlongRouteToOffRoutePointIsNull() = viewsTest {
+        val graph = Graph()
+        val p1 = Point(0.0, 0.0, 0, graph)
+        val p2 = Point(10.0, 0.0, 0, graph)
+        val offRoute = Point(999.0, 999.0, 0, graph)
+        val rn = RoadNetwork()
+        val vehicle = Vehicle(makeVehicleType(), p1, "red", 9, rn,
+            path = mutableListOf(p2))
+        val sc = sceneContainer()
+        val layer = sc.container()
+        val ctrl = SimulationController(makeLevel(), layer, GraphScreenTransform(0.0, 0.0, 1.0, 0.0, 0.0), graph)
+        assertNull(ctrl.distanceAlongRouteToPoint(vehicle, offRoute))
+    }
+
+    // ── graphDistanceToMeters / metersToGraphDistance ─────────────────────────
+
+    @Test
+    fun metersToGraphDistanceIsInverseOfGraphDistanceToMeters() = viewsTest {
+        val sc = sceneContainer()
+        val layer = sc.container()
+        val ctrl = SimulationController(makeLevel(), layer, GraphScreenTransform(0.0, 0.0, 1.0, 0.0, 0.0), Graph())
+        val meters = 42.0
+        val graphDist = meters * Constants.SIMULATION_GRAPH_UNITS_PER_METER
+        assertEquals(meters, ctrl.graphDistanceToMeters(graphDist), 1e-9)
+    }
 }

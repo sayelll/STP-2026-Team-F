@@ -297,4 +297,72 @@ class ColorizationTest {
         assertEquals(Colors.GREEN, Colorization.ObjectiveColors.GREEN)
         assertEquals(Colors.YELLOW, Colorization.ObjectiveColors.YELLOW)
     }
+
+    // ── All color property accessors ──────────────────────────────────────────
+
+    @Test
+    fun lightModePopUpColorsHaveExpectedValues() {
+        Colorization.currentColorMode = ColorMode.LIGHT
+        assertEquals(Colors.WHITE, Colorization.popUpBackground)
+        assertEquals(0.7, Colorization.popUpBackgroundAlpha)
+        assertEquals(0.5, Colorization.popUpButtonAlpha)
+        assertEquals(Colors.BLACK, Colorization.menuBorder)
+        assertEquals(Colors.WHITE, Colorization.menuButton)
+        assertEquals(Colors.BLACK, Colorization.sinkBackground)
+        assertEquals(Colors.BLACK, Colorization.sourceBackground)
+        assertEquals(Colors.WHITE, Colorization.colorBlindObjective)
+        assertEquals(Colors.RED, Colorization.warning)
+    }
+
+    @Test
+    fun darkModePopUpColorsHaveExpectedValues() {
+        Colorization.currentColorMode = ColorMode.DARK
+        assertEquals(Colors.DARKGRAY, Colorization.popUpBackground)
+        assertEquals(0.9, Colorization.popUpBackgroundAlpha)
+        assertEquals(0.9, Colorization.popUpButtonAlpha)
+        assertEquals(Colors.WHITE, Colorization.menuBorder)
+        assertEquals(Colors.BLACK, Colorization.menuButton)
+        assertEquals(Colors.LIGHTGRAY, Colorization.sinkBackground)
+        assertEquals(Colors.LIGHTGRAY, Colorization.sourceBackground)
+        assertEquals(Colors.BLACK, Colorization.colorBlindObjective)
+        assertEquals(Colors.RED, Colorization.warning)
+    }
+
+    @Test
+    fun lightAndDarkPopUpBackgroundDiffer() {
+        Colorization.currentColorMode = ColorMode.DARK
+        val darkBg = Colorization.popUpBackground
+        Colorization.currentColorMode = ColorMode.LIGHT
+        assertNotEquals(darkBg, Colorization.popUpBackground)
+    }
+
+    @Test
+    fun lightAndDarkMenuButtonDiffer() {
+        Colorization.currentColorMode = ColorMode.DARK
+        val dark = Colorization.menuButton
+        Colorization.currentColorMode = ColorMode.LIGHT
+        assertNotEquals(dark, Colorization.menuButton)
+    }
+
+    @Test
+    fun fallbackVehicleColorsAreConsistentAcrossModes() {
+        Colorization.currentColorMode = ColorMode.LIGHT
+        val lightCarRoof = Colorization.fallbackCarRoof
+        val lightBikeSeat = Colorization.fallbackBikeSeat
+        val lightTruckCab = Colorization.fallbackTruckCab
+        val lightTruckRoof = Colorization.fallbackTruckRoof
+        Colorization.currentColorMode = ColorMode.DARK
+        assertEquals(lightCarRoof, Colorization.fallbackCarRoof)
+        assertEquals(lightBikeSeat, Colorization.fallbackBikeSeat)
+        assertEquals(lightTruckCab, Colorization.fallbackTruckCab)
+        assertEquals(lightTruckRoof, Colorization.fallbackTruckRoof)
+    }
+
+    @Test
+    fun roadColorLightModeElevation0ReturnsRoadLevel0() {
+        Colorization.currentColorMode = ColorMode.LIGHT
+        Colorization.colorBlind = false
+        Colorization.simulationRoadColorsActive = false
+        assertEquals(Colorization.roadLevel0, Colorization.roadColorForElevation(0))
+    }
 }

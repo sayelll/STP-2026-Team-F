@@ -226,4 +226,124 @@ class StringsTest {
         assertEquals("Calibration saved", Strings.charucoCalibrationReady)
         assertEquals("Calibration failed", Strings.charucoCalibrationFailed)
     }
+
+    // ── Previously-untested English properties ────────────────────────────────
+
+    @Test
+    fun englishMiscStringsAreNonEmpty() {
+        Strings.currentLanguage = AppLanguage.ENGLISH
+        assertTrue(Strings.serverConnectionLostMessage.isNotEmpty())
+        assertTrue(Strings.roadDetectionRunning.isNotEmpty())
+        assertTrue(Strings.noRoadNetworkLoaded.isNotEmpty())
+        assertTrue(Strings.unreachableEndpoints.isNotEmpty())
+        assertTrue(Strings.simulationAlreadyRunning.isNotEmpty())
+    }
+
+    // ── German string variants ────────────────────────────────────────────────
+
+    @Test
+    fun germanStringsReturnGermanValues() {
+        Strings.currentLanguage = AppLanguage.GERMAN
+        assertEquals("Verbindung zum Server aufbauen?", Strings.establishConnection)
+        assertEquals("Verbinden", Strings.connect)
+        assertEquals("Offline spielen", Strings.playOffline)
+        assertEquals("Starte Simulation", Strings.startSimulation)
+        assertEquals("Speichern", Strings.save)
+        assertEquals("Zurück zur Simulation", Strings.backToSimulation)
+        assertEquals("Dunkler Modus", Strings.darkMode)
+    }
+
+    @Test
+    fun germanServerConnectionStrings() {
+        Strings.currentLanguage = AppLanguage.GERMAN
+        assertEquals("Verbindung verloren", Strings.serverConnectionLostTitle)
+        assertTrue(Strings.serverConnectionLostMessage.isNotEmpty())
+        assertEquals("Erneut verbinden", Strings.serverConnectionReconnect)
+        assertEquals("Neue Verbindung", Strings.serverConnectionNewConnection)
+        assertEquals("Offline fortfahren", Strings.serverConnectionContinueOffline)
+        assertEquals("Erneutes Verbinden fehlgeschlagen.", Strings.serverConnectionReconnectFailed)
+        assertEquals("Neue Verbindung fehlgeschlagen.", Strings.serverConnectionNewConnectionFailed)
+    }
+
+    @Test
+    fun germanRoadViewStrings() {
+        Strings.currentLanguage = AppLanguage.GERMAN
+        assertTrue(Strings.roadDetectionRunning.isNotEmpty())
+        assertTrue(Strings.noRoadNetworkLoaded.isNotEmpty())
+        assertTrue(Strings.unreachableEndpoints.isNotEmpty())
+        assertTrue(Strings.simulationAlreadyRunning.isNotEmpty())
+        assertEquals("Quelle ist nicht mit der Straße verbunden", Strings.roadViewUnconnectedSource)
+        assertEquals("Senke ist nicht mit der Straße verbunden", Strings.roadViewUnconnectedSink)
+        assertEquals("Straße ist offen", Strings.roadViewOpenRoad)
+    }
+
+    @Test
+    fun germanResultStrings() {
+        Strings.currentLanguage = AppLanguage.GERMAN
+        assertEquals("Simulation Erfolgreich!", Strings.simulationSuccessful)
+        assertEquals("Simulation Fehlgeschlagen :(", Strings.simulationFailed)
+        assertTrue(Strings.deadlockExplanation.isNotEmpty())
+        assertEquals("Ja", Strings.yes)
+        assertEquals("Nein", Strings.no)
+        assertEquals("Fehler:", Strings.error)
+        assertEquals("Quelle blockiert", Strings.sourceBlocked)
+        assertEquals("Unbekannter Fehler", Strings.unknownError)
+    }
+
+    @Test
+    fun germanSettingsStrings() {
+        Strings.currentLanguage = AppLanguage.GERMAN
+        assertEquals("Farbenblind Modus", Strings.colorBlindMode)
+        assertEquals("Wetterlage", Strings.weather)
+        assertEquals("Sonne", Strings.weatherSun)
+        assertEquals("Regen", Strings.weatherRain)
+        assertEquals("Schnee", Strings.weatherSnow)
+        assertEquals("Simulationsgeschwindigkeit", Strings.simulationSpeed)
+        assertEquals("Kamera Erfassung", Strings.cameraDetectionSpeed)
+        assertEquals("ChArUco Kalibrierung", Strings.charucoCalibration)
+        assertEquals("Verbindungsaufbau", Strings.connectionSetup)
+        assertEquals("Tisch ist bereits besetzt", Strings.tableOccupiedError)
+        assertEquals("Schließen", Strings.close)
+        assertEquals("Anschalten", Strings.enable)
+        assertEquals("Ausschalten", Strings.disable)
+    }
+
+    @Test
+    fun germanNavigationStrings() {
+        Strings.currentLanguage = AppLanguage.GERMAN
+        assertEquals("Zurück zum Level", Strings.backToLevel)
+        assertEquals("Gespeicherte Level", Strings.backToSavedLevels)
+        assertEquals("Zur Übersicht", Strings.backToOverview)
+        assertEquals("Vorherige Seite", Strings.previousPage)
+        assertEquals("Nächste Seite", Strings.nextPage)
+        assertEquals("Gespeicherte Level", Strings.savedLevels)
+    }
+
+    @Test
+    fun germanSourceConfigStrings() {
+        Strings.currentLanguage = AppLanguage.GERMAN
+        assertEquals("Beschleunigung", Strings.sourceConfigAcceleration)
+        assertEquals("Höchstgeschwindigkeit", Strings.sourceConfigMaxSpeed)
+        assertEquals("Startgeschwindigkeit", Strings.sourceConfigStartSpeed)
+        assertEquals("Zeitlicher Abstand", Strings.sourceConfigSpawnInterval)
+        assertEquals("sek.", Strings.sourceConfigSecondsUnit)
+    }
+
+    @Test
+    fun germanLevelSavedStrings() {
+        Strings.currentLanguage = AppLanguage.GERMAN
+        assertTrue(Strings.savedLevelNotificationRow1.isNotEmpty())
+        assertTrue(Strings.savedLevelNotificationRow2.isNotEmpty())
+        assertTrue(Strings.savedLevelNotificationRow3.isNotEmpty())
+        assertEquals("Unbekanntes Speicherdatum", Strings.unknownSavedDate)
+    }
+
+    @Test
+    fun germanCharucoCalibrationStrings() {
+        Strings.currentLanguage = AppLanguage.GERMAN
+        assertEquals("Kalibrieren", Strings.openCharucoCalibration)
+        assertEquals("Rahmen erfassen", Strings.runCharucoCalibration)
+        assertEquals("Kalibrierung gespeichert", Strings.charucoCalibrationReady)
+        assertEquals("Kalibrierung fehlgeschlagen", Strings.charucoCalibrationFailed)
+    }
 }
