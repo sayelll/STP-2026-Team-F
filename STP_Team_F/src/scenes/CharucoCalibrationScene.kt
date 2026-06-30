@@ -131,5 +131,14 @@ class CharucoCalibrationScene(
                 }.clickedByMouseOrProjection(backToSettingsAction)
             }
         }
+        installConnectionLossOverlay(
+            launchAction = { action -> launch { action() } },
+            onConnectionLossVisible = {
+                cameraRoadDetectionService.close()
+            },
+            onNewConnectionReady = {
+                sceneContainer.changeTo { LevelOverviewScene(Constants.playableLevels.loadLevels(), true) }
+            }
+        )
     }
 }

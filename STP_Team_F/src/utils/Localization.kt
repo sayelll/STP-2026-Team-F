@@ -17,6 +17,13 @@ object Strings {
         val establishConnection: String,
         val connect: String,
         val playOffline: String,
+        val serverConnectionLostTitle: String,
+        val serverConnectionLostMessage: String,
+        val serverConnectionReconnect: String,
+        val serverConnectionNewConnection: String,
+        val serverConnectionContinueOffline: String,
+        val serverConnectionReconnectFailed: String,
+        val serverConnectionNewConnectionFailed: String,
 
         // Settings
         val colorBlindMode: String,
@@ -106,6 +113,13 @@ object Strings {
         establishConnection = "Verbindung zum Server aufbauen?",
         connect = "Verbinden",
         playOffline = "Offline spielen",
+        serverConnectionLostTitle = "Verbindung verloren",
+        serverConnectionLostMessage = "Die Verbindung zum Server wurde unterbrochen.",
+        serverConnectionReconnect = "Erneut verbinden",
+        serverConnectionNewConnection = "Neue Verbindung",
+        serverConnectionContinueOffline = "Offline fortfahren",
+        serverConnectionReconnectFailed = "Erneutes Verbinden fehlgeschlagen.",
+        serverConnectionNewConnectionFailed = "Neue Verbindung fehlgeschlagen.",
 
         // Settings
         colorBlindMode = "Farbenblind Modus",
@@ -206,6 +220,13 @@ object Strings {
         establishConnection = "Connect to the Server?",
         connect = "Connect",
         playOffline = "Play offline",
+        serverConnectionLostTitle = "Connection lost",
+        serverConnectionLostMessage = "The connection to the server was interrupted.",
+        serverConnectionReconnect = "Reconnect",
+        serverConnectionNewConnection = "New connection",
+        serverConnectionContinueOffline = "Continue offline",
+        serverConnectionReconnectFailed = "Reconnect failed.",
+        serverConnectionNewConnectionFailed = "New connection failed.",
 
         // Settings
         colorBlindMode = "Colorblind mode",
@@ -317,6 +338,13 @@ object Strings {
     val establishConnection: String get() = current.establishConnection
     val connect: String get() = current.connect
     val playOffline: String get() = current.playOffline
+    val serverConnectionLostTitle: String get() = current.serverConnectionLostTitle
+    val serverConnectionLostMessage: String get() = current.serverConnectionLostMessage
+    val serverConnectionReconnect: String get() = current.serverConnectionReconnect
+    val serverConnectionNewConnection: String get() = current.serverConnectionNewConnection
+    val serverConnectionContinueOffline: String get() = current.serverConnectionContinueOffline
+    val serverConnectionReconnectFailed: String get() = current.serverConnectionReconnectFailed
+    val serverConnectionNewConnectionFailed: String get() = current.serverConnectionNewConnectionFailed
 
     // Settings
     val colorBlindMode: String get() = current.colorBlindMode

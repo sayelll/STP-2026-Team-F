@@ -748,5 +748,11 @@ class SettingsScene(
                 }
             }
         }
+        installConnectionLossOverlay(
+            launchAction = { action -> launch { action() } },
+            onNewConnectionReady = {
+                sceneContainer.changeTo { LevelOverviewScene(Constants.playableLevels.loadLevels(), true) }
+            }
+        )
     }
 }

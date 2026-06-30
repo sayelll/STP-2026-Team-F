@@ -112,6 +112,12 @@ class ServerConnectScreen(
                     }.clickedByMouseOrProjection(offlinePlayAction)
                 }
             }
+            this@sceneMain.installConnectionLossOverlay(
+                launchAction = { action -> launch { action() } },
+                onNewConnectionReady = {
+                    sceneContainer.changeTo { LevelOverviewScene(Constants.playableLevels.loadLevels(), true) }
+                }
+            )
         }
     }
 }
