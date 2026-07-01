@@ -447,7 +447,7 @@ class RoadViewScene(
                                     onSimulationFinished = { result ->
                                         simulationRunning = false
 
-                                        launch {
+                                        this@RoadViewScene.launch {
                                             sceneContainer.changeTo {
                                                 ResultScene(
                                                     result = result,
