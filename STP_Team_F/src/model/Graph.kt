@@ -514,21 +514,41 @@ class Graph(
      * Input: [source] - requested source position; [sinks] - possible sink positions.
      * Output: Best path as road graph points, or an empty list if no sink is reachable.
      */
-    fun getBestPath(source: Source, sinks: List<Sink>): MutableList<Point> {
-        if (sinks.isEmpty()) return mutableListOf()
+    fun getBestPath(
+        source: Source,
+        sinks: List<Sink>,
+        transitions: List<Transition> = emptyList(),
+    ): MutableList<Point> {
+        val startPoint =
+            findNearestGraphPointOrNull(source)
+                ?: return mutableListOf()
 
-        val startPoint = findNearestGraphPointOrNull(source) ?: return mutableListOf()
-        val targetSinks = sinks.mapNotNull { sink -> findNearestGraphPointOrNull(sink) }
-        if (targetSinks.isEmpty()) return mutableListOf()
+        val targetSinks = sinks.mapNotNull {
+            sink -> findNearestGraphPointOrNull(sink)
+        }
+
+        val targetTransitions = transitions.filter { transition ->
+            transition.isSending
+        }
+
+        val targetPoints: List<Point> =
+            (targetSinks + targetTransitions).distinct()
+
+        if (targetPoints.isEmpty()) {
+            return mutableListOf()
+        }
 
         val (dist, prev) = runDijkstra(startPoint)
 
-        val targetSink = targetSinks
-            .filter { (dist[it] ?: Double.MAX_VALUE) != Double.MAX_VALUE }
-            .minByOrNull { dist[it] ?: Double.MAX_VALUE }
+        val targetPoint = targetPoints
+            .filter { target ->
+                (dist[target] ?: Double.MAX_VALUE) != Double.MAX_VALUE
+            }
+            .minByOrNull { target ->
+                dist[target] ?: Double.MAX_VALUE
+            }
             ?: return mutableListOf()
-
-        return reconstructPath(prev, targetSink)
+        return reconstructPath(prev, targetPoint)
     }
 
     /**
@@ -712,7 +732,11 @@ class Graph(
      */
     private fun findNearestGraphPointOrNull(referencePoint: Point): Point? {
         return points
-            .filter { it !is Source && it !is Sink }
+            .filter {
+                it !is Source &&
+                    it !is Sink &&
+                    it !is Transition
+            }
             .minByOrNull { it.distanceTo(referencePoint) }
     }
 

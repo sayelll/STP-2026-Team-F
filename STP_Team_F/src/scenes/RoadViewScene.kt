@@ -366,7 +366,10 @@ class RoadViewScene(
                             .map { it.getColor() }
                             .distinct()
                             .associateWith { color ->
-                                activeGraph.getBestPath(graphSource, sinksByColor[color].orEmpty())
+                                activeGraph.getBestPath(
+                                    source= graphSource,
+                                    sinks = sinksByColor[color].orEmpty(),
+                                    transitions = level.getTransitions())
                             }
                         levelSource to pathsByColor
                     }

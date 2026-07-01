@@ -400,7 +400,10 @@ class SimulationController(
             sink.getColor() == nextType.getColor()
         }
 
-        if (matchingSinks.isEmpty()) {
+        val transitions = level.getTransitions()
+        val hasSendingTransition = transitions.any { it.isSending }
+
+        if (matchingSinks.isEmpty() && !hasSendingTransition)  {
             return sourceState.pathsByColor[nextType.getColor()].orEmpty()
         }
 
@@ -414,7 +417,8 @@ class SimulationController(
 
             val dynamicPath = visualGraph.getBestPath(
                 source = sourceState.graphSource,
-                sinks = matchingSinks
+                sinks = matchingSinks,
+                transitions = transitions
             )
 
             if (dynamicPath.isNotEmpty()) {

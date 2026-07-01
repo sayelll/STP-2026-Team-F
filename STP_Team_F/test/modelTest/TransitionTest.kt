@@ -1,5 +1,6 @@
 package modelTest
 
+import model.Edge
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -7,6 +8,7 @@ import kotlin.test.assertSame
 import kotlin.test.assertTrue
 import model.Graph
 import model.Level
+import model.Point
 import model.Sink
 import model.Source
 import model.Transition
@@ -120,5 +122,114 @@ class TransitionTest {
         level.removeTransition(transition)
 
         assertTrue(level.getTransitions().isEmpty())
+    }
+
+    @Test
+    fun getBestPathUsesSendingTransitionAsDestination() {
+        val graph = Graph()
+
+        val source = Source(
+            x = 0.0,
+            y = 0.0,
+            elevation = 0,
+            direction = 0.0,
+            spawnCount = 0,
+            graph = graph,
+            vehicleSpawnQueue = mutableListOf()
+        )
+
+        /*
+         * getBestPath starts at the regular graph point nearest to the source.
+         */
+        val roadStart = Point(
+            x = 1.0,
+            y = 0.0,
+            elevation = 0,
+            graph = graph
+        )
+
+        /*
+         * This transition is outgoing from the perspective of this field.
+         */
+        val sendingTransition = Transition(
+            x = 3.0,
+            y = 0.0,
+            graph = graph,
+            isSending = true,
+            fromField = "field-a",
+            toField = "field-b",
+            nodeId = "transition-out"
+        )
+
+        /*
+         * Directed road: the vehicle can travel from the road to the transition.
+         */
+        graph.addEdge(
+            Edge(
+                startPoint = roadStart,
+                endPoint = sendingTransition,
+                weight = 2.0,
+                graph = graph
+            )
+        )
+
+        val path = graph.getBestPath(
+            source = source,
+            sinks = emptyList(),
+            transitions = listOf(sendingTransition)
+        )
+
+        assertEquals(
+            listOf(roadStart, sendingTransition),
+            path
+        )
+    }
+    @Test
+    fun getBestPathIgnoresReceivingTransition() {
+        val graph = Graph()
+
+        val source = Source(
+            x = 0.0,
+            y = 0.0,
+            elevation = 0,
+            direction = 0.0,
+            spawnCount = 0,
+            graph = graph,
+            vehicleSpawnQueue = mutableListOf()
+        )
+
+        val roadStart = Point(
+            x = 1.0,
+            y = 0.0,
+            elevation = 0,
+            graph = graph
+        )
+
+        val receivingTransition = Transition(
+            x = 3.0,
+            y = 0.0,
+            graph = graph,
+            isSending = false,
+            fromField = "field-b",
+            toField = "field-a",
+            nodeId = "transition-in"
+        )
+
+        graph.addEdge(
+            Edge(
+                startPoint = roadStart,
+                endPoint = receivingTransition,
+                weight = 2.0,
+                graph = graph
+            )
+        )
+
+        val path = graph.getBestPath(
+            source = source,
+            sinks = emptyList(),
+            transitions = listOf(receivingTransition)
+        )
+
+        assertTrue(path.isEmpty())
     }
 }
