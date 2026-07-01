@@ -38,6 +38,7 @@ import utils.Constants
 import service.renderer.startLevel
 import service.renderer.sinkDirectionDegrees
 import service.renderer.refreshConnectionWarnings
+import service.renderer.refreshTransitionPoints
 import utils.ColorMode
 import utils.Colorization
 import utils.Colorization.currentColorMode
@@ -46,18 +47,20 @@ import utils.UI.DARK_MODE_BUTTON_BORDER
 import utils.UI.SQUARE_OFFSET
 import kotlin.collections.zipWithNext
 
-private fun Graph.hasRoads(): Boolean  {
+private fun Graph.hasRoads(): Boolean {
     return getEdges().isNotEmpty()
 }
 
 // This is the main screen where the building phase and simulation will take place
 class RoadViewScene(
-    private var graph : Graph? = null,
-    private val level : Level
+    private var graph: Graph? = null,
+    private val level: Level
 ) : Scene() {
 
-    private val cameraRoadDetectionService = SharedCameraService.cameraRoadDetectionService         // Service for the Road Detection with a camera
-    private val roadDetectionController= RoadDetectionController(cameraRoadDetectionService)        // Controller for the Road Detection Service
+    private val cameraRoadDetectionService =
+        SharedCameraService.cameraRoadDetectionService         // Service for the Road Detection with a camera
+    private val roadDetectionController =
+        RoadDetectionController(cameraRoadDetectionService)        // Controller for the Road Detection Service
 
     /**
      * stops the controller, when this Scene is destroyed
@@ -102,6 +105,7 @@ class RoadViewScene(
         var sink = graphVals.graphSinks
         val weatherLayer = graphVals.weatherLayer
         val simulationLayer = graphVals.simulationLayer
+        val transitionLayer = graphVals.transitionLayer
         val drawContainers = graphVals.conts
         val warningLayer = graphVals.warningLayer
         val roadNetworkLayer = graphVals.roadNetworkLayer
@@ -109,7 +113,8 @@ class RoadViewScene(
 
         val xDist = Constants.ROAD_VIEW_EDGE_DISTANCE            // Distance from the edges of the screen on the x-Axis
         val extenderWidth = Constants.ROAD_VIEW_EXTENDER_WIDTH   // Width of the +/- button
-        var simulationController: SimulationController? = null   // Initiate but don't yet start the Simulation Controller
+        var simulationController: SimulationController? =
+            null   // Initiate but don't yet start the Simulation Controller
         var simulationRunning = false
         var simulationStartInProgress = false
         var roadDetectionRunning = false
@@ -138,6 +143,7 @@ class RoadViewScene(
             roadDetectionStatusText.color = color
             roadDetectionStatusText.visible = true
         }
+
         fun refreshWeatherVisualization() {
             simulationWeather.applyCurrentWeather()
         }
@@ -151,6 +157,14 @@ class RoadViewScene(
             Colorization.simulationRoadColorsActive = false
             val graphToDisplay = detectedGraph
             transform = createTableScreenTransform(UI.WINDOW_WIDTH, UI.WINDOW_HEIGHT)
+
+            /*
+ * Reposition transition markers whenever the graph transform changes.
+ */
+            transitionLayer.refreshTransitionPoints(
+                transitions = level.getTransitions(),
+                transform = transform
+            )
             extendRoadDeadEndsToLevelEndpoints(level, graphToDisplay, transform)
             graphSources = level.getSources().map { source ->
                 Source(
@@ -207,10 +221,10 @@ class RoadViewScene(
             }
         }
 
-        val roadViewScene=this
+        val roadViewScene = this
 
         // Extendable buttons via logic below
-        val extension = uiContainer extensionControls@ {
+        val extension = uiContainer extensionControls@{
             this.visible = false
             this.mouseEnabled = false
             this.scale = UI.SCALE
@@ -227,7 +241,7 @@ class RoadViewScene(
                 // Button visuals
                 renderButton(
                     textProvider = { Strings.startCameraDetection },
-                    alphaVal = if(currentColorMode == ColorMode.DARK) 1.0 else UI.BUTTON_ALPHA
+                    alphaVal = if (currentColorMode == ColorMode.DARK) 1.0 else UI.BUTTON_ALPHA
                 )
 
                 // Button logic
@@ -264,7 +278,12 @@ class RoadViewScene(
                 position(xDist, UI.Y_POS)
 
                 // Error message that shows up when the sim button is pressed but getBestPath doesn't find a path
-                val notice = localizedText({ Strings.unreachableEndpoints }, UI.BUTTON_TEXT_SIZE - 2, Colorization.warning, alignment = TextAlignment.TOP_LEFT) {
+                val notice = localizedText(
+                    { Strings.unreachableEndpoints },
+                    UI.BUTTON_TEXT_SIZE - 2,
+                    Colorization.warning,
+                    alignment = TextAlignment.TOP_LEFT
+                ) {
                     x = 0.0
                     y = -40.0
                     visible = false
@@ -277,14 +296,14 @@ class RoadViewScene(
                 // Button visuals
                 renderButton(
                     textProvider = { Strings.startSimulation },
-                    alphaVal = if(currentColorMode == ColorMode.DARK) 1.0 else UI.BUTTON_ALPHA
+                    alphaVal = if (currentColorMode == ColorMode.DARK) 1.0 else UI.BUTTON_ALPHA
                 )
                 fun startSimulationAction() {
                     if (simulationRunning || simulationStartInProgress) {
                         println(Strings.simulationAlreadyRunning)
                         return
                     }
-                    roadDetectionRunning=false
+                    roadDetectionRunning = false
                     roadDetectionController.stop()
                     val extensionContainer = this.parent
                     if (activeGraph.getEdges().isEmpty()) {
@@ -327,7 +346,8 @@ class RoadViewScene(
                                 directionDegrees = source.getDirection(),
                                 maxDistance = maxEndpointDistance,
                                 maxAngleDifferenceDegrees = maxEndpointAngleDifference
-                            )) {
+                            )
+                        ) {
                             errors.add(RoadViewWarning.INVALID_SOURCE_POSITION)
                         }
                     }
@@ -337,7 +357,8 @@ class RoadViewScene(
                                 directionDegrees = sinkDirectionDegrees(graphSink),
                                 maxDistance = maxEndpointDistance,
                                 maxAngleDifferenceDegrees = maxEndpointAngleDifference
-                            )) {
+                            )
+                        ) {
                             errors.add(RoadViewWarning.INVALID_SINK_POSITION)
                         }
                     }
@@ -361,28 +382,30 @@ class RoadViewScene(
 
                     val sinksByColor = sink.groupBy { it.getColor() }
                     val sourcePairs = levelSources.zip(graphSources)
-                    val sourcePathsByColor: Map<Source, Map<String, List<Point>>> = sourcePairs.associate { (levelSource, graphSource) ->
-                        val pathsByColor = levelSource.getVehicleSpawnQueue()
-                            .map { it.getColor() }
-                            .distinct()
-                            .associateWith { color ->
-                                activeGraph.getBestPath(
-                                    source= graphSource,
-                                    sinks = sinksByColor[color].orEmpty(),
-                                    transitions = level.getTransitions())
-                            }
-                        levelSource to pathsByColor
-                    }
+                    val sourcePathsByColor: Map<Source, Map<String, List<Point>>> =
+                        sourcePairs.associate { (levelSource, graphSource) ->
+                            val pathsByColor = levelSource.getVehicleSpawnQueue()
+                                .map { it.getColor() }
+                                .distinct()
+                                .associateWith { color ->
+                                    activeGraph.getBestPath(
+                                        source = graphSource,
+                                        sinks = sinksByColor[color].orEmpty(),
+                                        transitions = level.getTransitions()
+                                    )
+                                }
+                            levelSource to pathsByColor
+                        }
 
                     // Sink is not reachable though it exists in the graph
                     if (sourcePathsByColor.values.any { pathsByColor -> pathsByColor.values.any { path -> path.isEmpty() } }) {
                         simulationStartNotice(true)
-                    // Sink is reachable > start simulation
+                        // Sink is reachable > start simulation
                     } else {
                         simulationStartInProgress = true
                         launch {
                             try {
-                                if(Constants.onlinePlay){
+                                if (Constants.onlinePlay) {
                                     val serverConnection = ServerConnectionService.client
                                     if (serverConnection == null) {
                                         println("Server connection has not been initialized.")
@@ -410,7 +433,14 @@ class RoadViewScene(
                                 simulationRunning = true
                                 Colorization.simulationRoadColorsActive = true
                                 roadNetworkLayer.removeChildren()
-                                roadNetworkLayer.image(drawGraphToBitmap(activeGraph, UI.WINDOW_WIDTH, UI.WINDOW_HEIGHT, transform))
+                                roadNetworkLayer.image(
+                                    drawGraphToBitmap(
+                                        activeGraph,
+                                        UI.WINDOW_WIDTH,
+                                        UI.WINDOW_HEIGHT,
+                                        transform
+                                    )
+                                )
                                 simulationResultText.visible = false
                                 simulationStartNotice(false)
                                 drawContainers.forEach { drawContainer ->
@@ -493,7 +523,7 @@ class RoadViewScene(
                 // Button visuals
                 renderButton(
                     textProvider = { Strings.backToOverview },
-                    alphaVal = if(currentColorMode == ColorMode.DARK) 1.0 else UI.BUTTON_ALPHA
+                    alphaVal = if (currentColorMode == ColorMode.DARK) 1.0 else UI.BUTTON_ALPHA
                 )
                 // Button logic
                 val backToOverviewAction = {
@@ -504,7 +534,9 @@ class RoadViewScene(
 
                 uiButton {
                     size = parent?.size!!
-                    if (UI.HIDE_BUTTONS) { this.alpha = 0.0 }
+                    if (UI.HIDE_BUTTONS) {
+                        this.alpha = 0.0
+                    }
                 }.clickedByMouseOrProjection(backToOverviewAction)
             }
 
@@ -516,7 +548,7 @@ class RoadViewScene(
                 // Button visuals
                 renderButton(
                     textProvider = { Strings.save },
-                    alphaVal = if(currentColorMode == ColorMode.DARK) 1.0 else UI.BUTTON_ALPHA
+                    alphaVal = if (currentColorMode == ColorMode.DARK) 1.0 else UI.BUTTON_ALPHA
                 )
                 // Button logic
                 val saveLevelAction = {
@@ -528,7 +560,9 @@ class RoadViewScene(
 
                 uiButton {
                     size = parent?.size!!
-                    if (UI.HIDE_BUTTONS) { this.alpha = 0.0 }
+                    if (UI.HIDE_BUTTONS) {
+                        this.alpha = 0.0
+                    }
                 }.clickedByMouseOrProjection(saveLevelAction)
             }
 
@@ -543,7 +577,7 @@ class RoadViewScene(
                 renderButton(
                     extenderWidth,
                     extenderWidth,
-                    alphaVal = if(currentColorMode == ColorMode.DARK) 1.0 else UI.BUTTON_ALPHA,
+                    alphaVal = if (currentColorMode == ColorMode.DARK) 1.0 else UI.BUTTON_ALPHA,
                     interactable = false
                 )
 
@@ -564,7 +598,9 @@ class RoadViewScene(
 
                 uiButton {
                     size = parent!!.size
-                    if (UI.HIDE_BUTTONS) { this.alpha = 0.0 }
+                    if (UI.HIDE_BUTTONS) {
+                        this.alpha = 0.0
+                    }
                 }.clickedByMouseOrProjection(openSettingsAction)
             }
         }
@@ -580,7 +616,7 @@ class RoadViewScene(
             // Button visuals
             renderButton(
                 extenderWidth,
-                alphaVal = if(currentColorMode == ColorMode.DARK) 1.0 else UI.BUTTON_ALPHA,
+                alphaVal = if (currentColorMode == ColorMode.DARK) 1.0 else UI.BUTTON_ALPHA,
                 interactable = false
             )
 
@@ -598,7 +634,8 @@ class RoadViewScene(
                 roundRect(
                     Size(squareLen - DARK_MODE_BUTTON_BORDER, squareLen - DARK_MODE_BUTTON_BORDER),
                     RectCorners(6),
-                    Colorization.buttonSquareInner)
+                    Colorization.buttonSquareInner
+                )
                 {
                     x = DARK_MODE_BUTTON_BORDER / 2.0
                     y = DARK_MODE_BUTTON_BORDER / 2.0
@@ -643,7 +680,9 @@ class RoadViewScene(
 
             uiButton {
                 size = parent?.size!!
-                if (UI.HIDE_BUTTONS) { this.alpha = 0.0 }
+                if (UI.HIDE_BUTTONS) {
+                    this.alpha = 0.0
+                }
             }.clickedByMouseOrProjection(toggleExtensionAction)
         }
 

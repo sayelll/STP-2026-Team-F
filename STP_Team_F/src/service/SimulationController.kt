@@ -401,12 +401,17 @@ class SimulationController(
         }
 
         val transitions = level.getTransitions()
-        val hasSendingTransition = transitions.any { it.isSending }
-
-        if (matchingSinks.isEmpty() && !hasSendingTransition)  {
-            return sourceState.pathsByColor[nextType.getColor()].orEmpty()
+        val hasOutgoingTransition = transitions.any { transition ->
+            transition.isSending
         }
 
+        /*
+         * Use the old fallback only when neither a matching sink nor an outgoing
+         * transition exists.
+         */
+        if (matchingSinks.isEmpty() && !hasOutgoingTransition) {
+            return sourceState.pathsByColor[nextType.getColor()].orEmpty()
+        }
         val occupiedEdges = findOccupiedEdges()
         val oldWeights = occupiedEdges.associateWith { edge -> edge.getWeight() }
 
