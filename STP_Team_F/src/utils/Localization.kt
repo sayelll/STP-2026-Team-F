@@ -13,6 +13,18 @@ object Strings {
     var currentLanguage: AppLanguage = AppLanguage.GERMAN
 
     private data class Bundle(
+        // Server Connect
+        val establishConnection: String,
+        val connect: String,
+        val playOffline: String,
+        val serverConnectionLostTitle: String,
+        val serverConnectionLostMessage: String,
+        val serverConnectionReconnect: String,
+        val serverConnectionNewConnection: String,
+        val serverConnectionContinueOffline: String,
+        val serverConnectionReconnectFailed: String,
+        val serverConnectionNewConnectionFailed: String,
+
         // Settings
         val colorBlindMode: String,
         val weather: String,
@@ -26,8 +38,13 @@ object Strings {
         val darkMode: String,
         val cameraDetectionSpeed: String,
         val charucoCalibration: String,
+        val connectionSetup: String,
+        val tableOccupiedError: String,
+        val close: String,
         val openCharucoCalibration: String,
         val runCharucoCalibration: String,
+        val charucoCalibrationContinue: String,
+        val charucoCalibrationBack: String,
         val charucoCalibrationReady: String,
         val charucoCalibrationFailed: String,
         val enable: String,
@@ -96,6 +113,18 @@ object Strings {
     )
 
     private val german = Bundle(
+        // Server Connect
+        establishConnection = "Verbindung zum Server aufbauen?",
+        connect = "Verbinden",
+        playOffline = "Offline spielen",
+        serverConnectionLostTitle = "Verbindung verloren",
+        serverConnectionLostMessage = "Die Verbindung zum Server wurde unterbrochen.",
+        serverConnectionReconnect = "Erneut verbinden",
+        serverConnectionNewConnection = "Neue Verbindung",
+        serverConnectionContinueOffline = "Offline fortfahren",
+        serverConnectionReconnectFailed = "Erneutes Verbinden fehlgeschlagen.",
+        serverConnectionNewConnectionFailed = "Neue Verbindung fehlgeschlagen.",
+
         // Settings
         colorBlindMode = "Farbenblind Modus",
         weather = "Wetterlage",
@@ -109,8 +138,13 @@ object Strings {
         darkMode = "Dunkler Modus",
         cameraDetectionSpeed = "Kamera Erfassung",
         charucoCalibration = "ChArUco Kalibrierung",
+        connectionSetup = "Verbindungsaufbau",
+        tableOccupiedError = "Tisch ist bereits besetzt",
+        close = "Schließen",
         openCharucoCalibration = "Kalibrieren",
         runCharucoCalibration = "Rahmen erfassen",
+        charucoCalibrationContinue = "Weiter",
+        charucoCalibrationBack = "Zurück",
         charucoCalibrationReady = "Kalibrierung gespeichert",
         charucoCalibrationFailed = "Kalibrierung fehlgeschlagen",
         enable = "Anschalten",
@@ -190,6 +224,18 @@ object Strings {
     )
 
     private val english = Bundle(
+        // Server Connect
+        establishConnection = "Connect to the Server?",
+        connect = "Connect",
+        playOffline = "Play offline",
+        serverConnectionLostTitle = "Connection lost",
+        serverConnectionLostMessage = "The connection to the server was interrupted.",
+        serverConnectionReconnect = "Reconnect",
+        serverConnectionNewConnection = "New connection",
+        serverConnectionContinueOffline = "Continue offline",
+        serverConnectionReconnectFailed = "Reconnect failed.",
+        serverConnectionNewConnectionFailed = "New connection failed.",
+
         // Settings
         colorBlindMode = "Colorblind mode",
         weather = "Weather",
@@ -203,8 +249,13 @@ object Strings {
         darkMode = "Dark Mode",
         cameraDetectionSpeed = "Camera-Detection",
         charucoCalibration = "ChArUco calibration",
+        connectionSetup = "Connection setup",
+        tableOccupiedError = "Table is already occupied",
+        close = "Close",
         openCharucoCalibration = "Calibrate",
         runCharucoCalibration = "Capture frame",
+        charucoCalibrationContinue = "Continue",
+        charucoCalibrationBack = "Back",
         charucoCalibrationReady = "Calibration saved",
         charucoCalibrationFailed = "Calibration failed",
         enable = "Enable",
@@ -295,6 +346,18 @@ object Strings {
             AppLanguage.ENGLISH -> english
         }
 
+    // Server Connect
+    val establishConnection: String get() = current.establishConnection
+    val connect: String get() = current.connect
+    val playOffline: String get() = current.playOffline
+    val serverConnectionLostTitle: String get() = current.serverConnectionLostTitle
+    val serverConnectionLostMessage: String get() = current.serverConnectionLostMessage
+    val serverConnectionReconnect: String get() = current.serverConnectionReconnect
+    val serverConnectionNewConnection: String get() = current.serverConnectionNewConnection
+    val serverConnectionContinueOffline: String get() = current.serverConnectionContinueOffline
+    val serverConnectionReconnectFailed: String get() = current.serverConnectionReconnectFailed
+    val serverConnectionNewConnectionFailed: String get() = current.serverConnectionNewConnectionFailed
+
     // Settings
     val colorBlindMode: String get() = current.colorBlindMode
     val weather: String get() = current.weather
@@ -308,8 +371,13 @@ object Strings {
     val darkMode: String get() = current.darkMode
     val cameraDetectionSpeed: String get() = current.cameraDetectionSpeed
     val charucoCalibration: String get() = current.charucoCalibration
+    val connectionSetup: String get() = current.connectionSetup
+    val tableOccupiedError: String get() = current.tableOccupiedError
+    val close: String get() = current.close
     val openCharucoCalibration: String get() = current.openCharucoCalibration
     val runCharucoCalibration: String get() = current.runCharucoCalibration
+    val charucoCalibrationContinue: String get() = current.charucoCalibrationContinue
+    val charucoCalibrationBack: String get() = current.charucoCalibrationBack
     val charucoCalibrationReady: String get() = current.charucoCalibrationReady
     val charucoCalibrationFailed: String get() = current.charucoCalibrationFailed
     val enable: String get() = current.enable

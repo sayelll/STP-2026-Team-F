@@ -17,6 +17,7 @@ import io.ktor.serialization.kotlinx.json.json
 import io.ktor.websocket.CloseReason
 import io.ktor.websocket.Frame
 import io.ktor.websocket.close
+import io.ktor.websocket.readText
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -25,23 +26,58 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.channels.consumeEach
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withTimeout
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonElement
+import model.Level
+import utils.Constants.BASE_URL
+import javax.net.ssl.X509TrustManager
 import model.Vehicle
 import service.server.VehicleMapper.toNetwork
-import utils.Constants.baseUrl
 
 object ServerConnectionService {
     @Volatile
     var client: ServerConnectionClient? = null
+
+    @Volatile
+    var connectionLossEvent: ConnectionLossEvent? = null
+
+    @Volatile
+    var connectionLossDialogOpen: Boolean = false
+
+    fun reportConnectionLost(previousWorldId: String?, previousFieldId: String?) {
+        if (connectionLossEvent == null) {
+            connectionLossEvent = ConnectionLossEvent(
+                previousWorldId = previousWorldId,
+                previousFieldId = previousFieldId
+            )
+        }
+    }
+
+    fun clearConnectionLoss() {
+        connectionLossEvent = null
+        connectionLossDialogOpen = false
+    }
 }
+
+data class ConnectionLossEvent(
+    val previousWorldId: String?,
+    val previousFieldId: String?
+)
 
 @Serializable
 data class FieldCoordinate(
     val x: Int,
     val y: Int
+)
+
+data class WorldDimensions(
+    val columns: Int,
+    val rows: Int
 )
 
 @Serializable
@@ -69,47 +105,117 @@ data class ServerField(
 )
 
 @Serializable
-private data class FieldConnectMessage(
+internal data class FieldConnectMessage(
     val type: String = "FIELD_CONNECT",
     val fieldId: String
 )
 
 @Serializable
-private data class FieldDisconnectMessage(
+internal data class FieldDisconnectMessage(
     val type: String = "FIELD_DISCONNECT",
     val fieldId: String
 )
 
+@Serializable
+internal data class ServerResponseMessage(
+    val type: String,
+    val success: Boolean? = null,
+    val message: String? = null,
+    val errorCode: String? = null
+)
+
+class ServerConnectionException(
+    val errorCode: String?,
+    val serverMessage: String?
+) : IllegalStateException(
+    listOfNotNull(errorCode, serverMessage).joinToString(": ")
+        .ifBlank { "Server rejected field connection." }
+)
+
+internal val serverConnectionJson = Json {
+    ignoreUnknownKeys = true
+    encodeDefaults = true
+}
+
+internal fun ServerResponseMessage.acceptsFieldConnection(): Boolean {
+    return when (type) {
+        "ACKNOWLEDGMENT" -> {
+            if (success == false) {
+                throw IllegalStateException(message ?: "Server rejected field connection.")
+            }
+            true
+        }
+
+        "ERROR" -> throw ServerConnectionException(errorCode, message)
+
+        else -> false
+    }
+}
+
+internal fun gridCoordinateOf(
+    field: ServerField,
+    fields: List<ServerField>
+): FieldCoordinate {
+    val columnPositions = fields.map { it.coordinate.x }.distinct().sorted()
+    val rowPositions = fields.map { it.coordinate.y }.distinct().sorted()
+    val column = columnPositions.indexOf(field.coordinate.x)
+    val row = rowPositions.indexOf(field.coordinate.y)
+    check(column >= 0 && row >= 0) { "Field ${field.fieldId} has an invalid world coordinate." }
+    return FieldCoordinate(column, row)
+}
+
 class ServerConnectionClient(
-    private val httpBaseUrl: String = baseUrl,
+    private val httpBaseUrl: String = BASE_URL,
     private val defaultColumns: Int = 2,
     private val defaultRows: Int = 2,
     private val defaultFieldHeight: Int = 100,
     private val defaultFieldWidth: Int = 100,
     private val defaultDeleteToken: String = "team-f-token",
-    private val defaultPreferredCoordinate: FieldCoordinate = FieldCoordinate(0, 0)
+    private val defaultPreferredCoordinate: FieldCoordinate = FieldCoordinate(0, 0),
+    private val trustManagerProvider: (() -> X509TrustManager?)? = { ServerTrustStore.trustManager() },
+    private var level: Level?=null
 ) {
-    private val json = Json {
-        ignoreUnknownKeys = true
-    }
+    private val json = serverConnectionJson
 
     private val client = HttpClient(CIO) {
+        val configuredTrustManager = trustManagerProvider?.invoke()
+        if (configuredTrustManager != null) {
+            engine {
+                https {
+                    trustManager = configuredTrustManager
+                }
+            }
+        }
+
         install(ContentNegotiation) {
             json(this@ServerConnectionClient.json)
         }
         install(WebSockets) {
-            pingInterval = 20_000
+            pingInterval = 5_000
         }
     }
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val connectionMutex = Mutex()
 
     private var websocketSession: DefaultClientWebSocketSession? = null
     private var incomingJob: Job? = null
     private var currentWorldId: String? = null
     private var currentFieldId: String? = null
+    private var currentWorldDimensions: WorldDimensions? = null
+    private var currentWorldFields: List<ServerField> = emptyList()
+    private var lastConnectedWorldId: String? = null
+    private var lastConnectedFieldId: String? = null
+    private var lastConnectedWorldDimensions: WorldDimensions? = null
+    private var connectingFieldId: String? = null
     private var connectionOpen = false
+    private var closeRequested = false
     private var closed = false
+
+
+    fun setLevel(level: Level){
+        this.level=level
+    }
 
     /**
      * Runs POST /worlds, which creates a new world of a given size
@@ -212,13 +318,136 @@ class ServerConnectionClient(
         }
 
         val selectedField = availableFields.firstOrNull { field ->
-            field.coordinate == preferredCoordinate
+            gridCoordinateOf(field, fields) == preferredCoordinate
         } ?: availableFields.firstOrNull()
-        ?: throw IllegalStateException(
-            "No empty field available in world $worldId for coordinate ${preferredCoordinate.x},${preferredCoordinate.y}"
-        )
+            ?: throw IllegalStateException(
+                "No empty field available in world $worldId for coordinate ${preferredCoordinate.x},${preferredCoordinate.y}"
+            )
 
         return selectedField.fieldId
+    }
+
+    /**
+     * Creates a server world and loads its real fields without occupying one of them.
+     * A field is only occupied later, when the user selects its coordinate in the UI.
+     */
+    suspend fun prepareWorld(
+        columns: Int = defaultColumns,
+        rows: Int = defaultRows,
+        fieldHeight: Int = defaultFieldHeight,
+        fieldWidth: Int = defaultFieldWidth,
+        deleteToken: String = defaultDeleteToken
+    ): List<ServerField> {
+        check(!closed) { "ServerConnectionClient has already been closed." }
+        check(currentFieldId == null) { "Cannot prepare another world while a field is connected." }
+
+        val worldId = createWorld(columns, rows, fieldHeight, fieldWidth, deleteToken)
+        val fields = loadWorldFields(worldId)
+        currentWorldId = worldId
+        currentWorldDimensions = WorldDimensions(columns = columns, rows = rows)
+        currentWorldFields = fields
+        return fields
+    }
+
+    /** Reloads the fields of the prepared world so occupied coordinates stay current. */
+    suspend fun refreshWorldFields(): List<ServerField> {
+        val worldId = currentWorldId ?: return emptyList()
+        val fields = loadWorldFields(worldId)
+        currentWorldFields = fields.map { field ->
+            if (field.fieldId == currentFieldId) field.copy(active = true) else field
+        }
+        return currentWorldFields
+    }
+
+    /**
+     * Connects this table to one concrete field selected by the user.
+     * The connection is published as successful only after the server ACKNOWLEDGMENT.
+     */
+    suspend fun connectToField(fieldId: String): String = connectionMutex.withLock {
+        check(!closed) { "ServerConnectionClient has already been closed." }
+        check(currentFieldId == null) { "This table is already connected to field $currentFieldId." }
+        check(!connectionOpen) { "A server connection is already open." }
+
+        val field = currentWorldFields.firstOrNull { it.fieldId == fieldId }
+            ?: throw IllegalArgumentException("Field $fieldId does not belong to the prepared world.")
+        check(!field.active) { "Field $fieldId is already occupied." }
+
+        openFieldConnectionLocked(fieldId)
+    }
+
+    /**
+     * Reconnects to the world and field that were active before a connection drop.
+     * The previous world is validated via HTTP before the WebSocket registration is retried.
+     */
+    suspend fun reconnectToLastField(): String = connectionMutex.withLock {
+        check(!closed) { "ServerConnectionClient has already been closed." }
+        check(currentFieldId == null) { "This table is already connected to field $currentFieldId." }
+        check(!connectionOpen) { "A server connection is already open." }
+
+        val worldId = lastConnectedWorldId
+            ?: throw IllegalStateException("No previous world available for reconnect.")
+        val fieldId = lastConnectedFieldId
+            ?: throw IllegalStateException("No previous field available for reconnect.")
+
+        val fields = loadWorldFields(worldId)
+        check(fields.any { it.fieldId == fieldId }) {
+            "Previous field $fieldId is no longer part of world $worldId."
+        }
+
+        currentWorldId = worldId
+        currentWorldDimensions = lastConnectedWorldDimensions
+        currentWorldFields = fields
+
+        openFieldConnectionLocked(fieldId)
+    }
+
+    private suspend fun openFieldConnectionLocked(fieldId: String): String {
+        connectingFieldId = fieldId
+        val session = client.webSocketSession(urlString = websocketUrl("/ws/fields"))
+        websocketSession = session
+
+        return try {
+            session.send(Frame.Text(json.encodeToString(FieldConnectMessage(fieldId = fieldId))))
+            awaitSuccessfulConnectAcknowledgment(session)
+
+            currentFieldId = fieldId
+            currentWorldFields = currentWorldFields.map { existing ->
+                if (existing.fieldId == fieldId) existing.copy(active = true) else existing
+            }
+            lastConnectedWorldId = currentWorldId
+            lastConnectedFieldId = fieldId
+            lastConnectedWorldDimensions = currentWorldDimensions
+            connectionOpen = true
+            closeRequested = false
+            connectingFieldId = null
+            incomingJob = scope.launch {
+                val wasConnected = connectionOpen
+                try {
+                    session.incoming.consumeEach { }
+                } finally {
+                    connectionOpen = false
+                    currentFieldId = null
+                    currentWorldFields = currentWorldFields.map { existing ->
+                        if (existing.fieldId == fieldId) existing.copy(active = false) else existing
+                    }
+                    websocketSession = null
+                    if (wasConnected && !closeRequested) {
+                        ServerConnectionService.reportConnectionLost(
+                            previousWorldId = lastConnectedWorldId,
+                            previousFieldId = lastConnectedFieldId
+                        )
+                    }
+                }
+            }
+            fieldId
+        } catch (cause: Throwable) {
+            connectingFieldId = null
+            websocketSession = null
+            runCatching {
+                session.close(CloseReason(CloseReason.Codes.NORMAL, "FIELD_CONNECT_FAILED"))
+            }
+            throw cause
+        }
     }
 
     /**
@@ -228,8 +457,7 @@ class ServerConnectionClient(
      * * open a coroutine to consume incoming frames
      * * send FIELD_CONNECT to create a connection
      *
-     * The connection is considered open once the websocket is established and FIELD_CONNECT
-     * has been sent successfully.
+     * The connection is considered open only after the server acknowledges FIELD_CONNECT.
      *
      * Input:
      * * [columns], [rows]: Int - decides the size of the matrix of fields that make up a world
@@ -247,35 +475,15 @@ class ServerConnectionClient(
         deleteToken: String = defaultDeleteToken,
         preferredCoordinate: FieldCoordinate = defaultPreferredCoordinate
     ): String {
-        check(!closed) { "ServerConnectionClient has already been closed." }
-
-        val worldId = createWorld(columns, rows, fieldHeight, fieldWidth, deleteToken)
+        val fields = prepareWorld(columns, rows, fieldHeight, fieldWidth, deleteToken)
+        val worldId = currentWorldId
+            ?: throw IllegalStateException("World preparation did not return a world ID.")
         val fieldId = selectFieldId(
             worldId = worldId,
-            fields = loadWorldFields(worldId),
+            fields = fields,
             preferredCoordinate = preferredCoordinate
         )
-
-        val session = client.webSocketSession(urlString = websocketUrl("/ws/fields"))
-        websocketSession = session
-        currentWorldId = worldId
-        currentFieldId = fieldId
-
-        try {
-            incomingJob = scope.launch {
-                try {
-                    session.incoming.consumeEach { }
-                } finally {
-                    connectionOpen = false
-                }
-            }
-            session.send(Frame.Text(json.encodeToString(FieldConnectMessage(fieldId = fieldId))))
-            connectionOpen = true
-            return fieldId
-        } catch (cause: Throwable) {
-            close()
-            throw cause
-        }
+        return connectToField(fieldId)
     }
 
     /**
@@ -298,6 +506,23 @@ class ServerConnectionClient(
      */
     fun getConnectedFieldId(): String? = currentFieldId
 
+    /** Returns the matrix size of the world containing the connected field. */
+    fun getConnectedWorldDimensions(): WorldDimensions? = currentWorldDimensions
+
+    /** Returns the latest fields loaded from the server for the displayed matrix. */
+    fun getWorldFields(): List<ServerField> = currentWorldFields
+
+    /** Converts the server's absolute world position into a zero-based matrix coordinate. */
+    fun getGridCoordinate(field: ServerField): FieldCoordinate =
+        gridCoordinateOf(field, currentWorldFields)
+
+    /** Returns the field for which a connection acknowledgment is currently pending. */
+    fun getConnectingFieldId(): String? = connectingFieldId
+
+    fun getLastConnectedWorldId(): String? = lastConnectedWorldId
+
+    fun getLastConnectedFieldId(): String? = lastConnectedFieldId
+
     /**
      * Closes the server connection if it is currently open by sending a FIELD_DISCONNECT
      *
@@ -307,6 +532,7 @@ class ServerConnectionClient(
      */
     suspend fun close() {
         if (closed) return
+        closeRequested = true
 
         val session = websocketSession
         val fieldId = currentFieldId
@@ -330,10 +556,27 @@ class ServerConnectionClient(
         websocketSession = null
         currentWorldId = null
         currentFieldId = null
+        currentWorldDimensions = null
+        currentWorldFields = emptyList()
+        connectingFieldId = null
         connectionOpen = false
         runCatching { client.close() }
         scope.cancel()
         closed = true
+    }
+
+    private suspend fun awaitSuccessfulConnectAcknowledgment(
+        session: DefaultClientWebSocketSession
+    ) {
+        withTimeout(10_000) {
+            while (true) {
+                val frame = session.incoming.receive()
+                if (frame !is Frame.Text) continue
+
+                val response = json.decodeFromString<ServerResponseMessage>(frame.readText())
+                if (response.acceptsFieldConnection()) return@withTimeout
+            }
+        }
     }
 
     /**

@@ -1,21 +1,14 @@
 import korlibs.korge.*
 import korlibs.korge.scene.sceneContainer
 import korlibs.math.geom.*
-import scenes.LevelOverviewScene
-import service.server.ServerConnectionClient
+import scenes.CalibrationExitTarget
+import scenes.CharucoCalibrationScene
 import service.server.ServerConnectionService
 import utils.Colorization
-import utils.Constants
 import utils.UI
 
 suspend fun main() {
-    val serverConnectionClient = ServerConnectionClient()
-    ServerConnectionService.client = serverConnectionClient
-
     try {
-        // Connect to the server
-        serverConnectionClient.connect()
-
         // Initialize window
         Korge(
             windowSize = Size(UI.WINDOW_WIDTH * UI.SCALE, UI.WINDOW_HEIGHT * UI.SCALE),
@@ -28,19 +21,11 @@ suspend fun main() {
             }
             // Load first Scene
             sceneContainer().changeTo {
-                LevelOverviewScene(
-                    Constants.playableLevels.loadLevels(),
-                    true,
-                    serverConnectionClient
-                )
+                CharucoCalibrationScene(exitTarget = CalibrationExitTarget.SERVER_CONNECT)
             }
         }
     } finally {
-        // Close server connection
-        try {
-            serverConnectionClient.close()
-        } finally {
-            ServerConnectionService.client = null
-        }
+        runCatching { ServerConnectionService.client?.close() }
+        ServerConnectionService.client = null
     }
 }

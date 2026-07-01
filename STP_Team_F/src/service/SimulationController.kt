@@ -202,7 +202,7 @@ class SimulationController(
      */
     fun startSimulation() {
         // end the current simulation
-        stopSimulation()
+        stopSimulation(showResultScreen = false)
         require(SIMULATION_SPEED > 0) {
             "Simulation speed must be greater than zero."
         }
@@ -1177,7 +1177,7 @@ class SimulationController(
      * Input: None.
      * Output: No return value.
      */
-    fun stopSimulation() {
+    fun stopSimulation(showResultScreen: Boolean = true) {
         val wasRunning = updater != null
         val finalInGameSeconds = inGameElapsedSeconds
 
@@ -1202,7 +1202,7 @@ class SimulationController(
         vehicleLastPositions.clear()
         vehicleStuckTimers.clear()
 
-        if (wasRunning) {
+        if (wasRunning && showResultScreen) {
             onSimulationFinished(
                 SimpleSimulationResult(
                     isCongested = congestionOccurred,

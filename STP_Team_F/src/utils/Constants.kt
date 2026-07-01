@@ -89,7 +89,7 @@ object Constants {
     const val CHARUCO_RECTIFIED_HEIGHT_PX = 500
     const val CHARUCO_PROJECTION_WIDTH = UI.WINDOW_WIDTH
     const val CHARUCO_PROJECTION_HEIGHT = UI.WINDOW_HEIGHT
-    const val CHARUCO_PROJECTION_MARGIN = 40
+    const val CHARUCO_PROJECTION_MARGIN = 80
     const val CHARUCO_BOARD_IMAGE_WIDTH = 1800
     const val CHARUCO_BOARD_IMAGE_HEIGHT = 1000
     const val CHARUCO_BOARD_IMAGE_MARGIN = 40
@@ -225,5 +225,6 @@ object Constants {
     var detectionInterval = 5
 
     // Server constants
-    const val baseUrl = "https://traficsim.se.uni-kassel.de"
+    const val BASE_URL = "https://traficsim.se.uni-kassel.de"
+    var onlinePlay = true
 }
