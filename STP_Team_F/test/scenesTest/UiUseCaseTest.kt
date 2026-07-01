@@ -353,4 +353,118 @@ class UiUseCaseTest : ViewsForTesting() {
             server.stop()
         }
     }
+
+    @Test
+    fun successfulServerConnectionNavigatesToLevelOverview() = viewsTest {
+        val server = TrafficServerFixture()
+        server.start()
+        val previousOnlinePlay = onlinePlay
+        ServerConnectionService.client = null
+
+        try {
+            val container = sceneContainer()
+            container.changeTo {
+                ServerConnectScreen {
+                    ServerConnectionClient(httpBaseUrl = server.baseUrl)
+                }
+            }
+            waitForScene<ServerConnectScreen>(container)
+            waitForButton(container, Strings.connect).simulateClick()
+
+            waitForScene<LevelOverviewScene>(container)
+            assertTrue(onlinePlay)
+        } finally {
+            onlinePlay = previousOnlinePlay
+            ServerConnectionService.client?.close()
+            ServerConnectionService.client = null
+            server.stop()
+        }
+    }
+
+    @Test
+    fun connectionLossOverlayClickContinueOfflineClosesOverlayAndSetsOffline() = viewsTest {
+        val previousOnlinePlay = onlinePlay
+        try {
+            onlinePlay = true
+            ServerConnectionService.client = null
+            ServerConnectionService.connectionLossDialogOpen = false
+            ServerConnectionService.connectionLossEvent = ConnectionLossEvent(
+                previousWorldId = "world-1",
+                previousFieldId = "field-0-0"
+            )
+
+            val container = sceneContainer()
+            container.changeTo { LevelOverviewScene(emptyList(), true) }
+            waitForScene<LevelOverviewScene>(container)
+
+            waitForText(Strings.serverConnectionLostTitle)
+            waitForButton(container, Strings.serverConnectionContinueOffline).simulateClick()
+            views.stage.delay(64.milliseconds)
+
+            assertTrue(!onlinePlay)
+            assertTrue(!ServerConnectionService.connectionLossDialogOpen)
+        } finally {
+            onlinePlay = previousOnlinePlay
+            ServerConnectionService.client = null
+            ServerConnectionService.clearConnectionLoss()
+        }
+    }
+
+    @Test
+    fun connectionLossOverlayReconnectWithNullClientShowsReconnectFailedMessage() = viewsTest {
+        val previousOnlinePlay = onlinePlay
+        try {
+            onlinePlay = true
+            ServerConnectionService.client = null
+            ServerConnectionService.connectionLossDialogOpen = false
+            ServerConnectionService.connectionLossEvent = ConnectionLossEvent(
+                previousWorldId = "world-1",
+                previousFieldId = "field-0-0"
+            )
+
+            val container = sceneContainer()
+            container.changeTo { LevelOverviewScene(emptyList(), true) }
+            waitForScene<LevelOverviewScene>(container)
+
+            waitForText(Strings.serverConnectionLostTitle)
+            waitForButton(container, Strings.serverConnectionReconnect).simulateClick()
+            views.stage.delay(64.milliseconds)
+
+            waitForText(Strings.serverConnectionReconnectFailed)
+        } finally {
+            onlinePlay = previousOnlinePlay
+            ServerConnectionService.client = null
+            ServerConnectionService.clearConnectionLoss()
+        }
+    }
+
+    @Test
+    fun connectionLossOverlayReconnectWithNonNullFailingClientShowsReconnectFailedMessage() = viewsTest {
+        val previousOnlinePlay = onlinePlay
+        val client = ServerConnectionClient(httpBaseUrl = "http://127.0.0.1:1")
+        try {
+            onlinePlay = true
+            ServerConnectionService.client = client
+            ServerConnectionService.connectionLossDialogOpen = false
+            ServerConnectionService.connectionLossEvent = ConnectionLossEvent(
+                previousWorldId = "world-1",
+                previousFieldId = "field-0-0"
+            )
+
+            val container = sceneContainer()
+            container.changeTo { LevelOverviewScene(emptyList(), true) }
+            waitForScene<LevelOverviewScene>(container)
+
+            waitForText(Strings.serverConnectionLostTitle)
+            waitForButton(container, Strings.serverConnectionReconnect).simulateClick()
+            views.stage.delay(64.milliseconds)
+
+            waitForText(Strings.serverConnectionReconnectFailed)
+        } finally {
+            onlinePlay = previousOnlinePlay
+            runCatching { client.close() }
+            ServerConnectionService.client = null
+            ServerConnectionService.clearConnectionLoss()
+        }
+    }
 }

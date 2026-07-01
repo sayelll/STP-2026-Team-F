@@ -36,6 +36,71 @@ class LevelJsonStoreTest {
     private val savedAtFormat: DateTimeFormatter = DateTimeFormatter.ISO_LOCAL_DATE_TIME
 
     @Test
+    fun saveLevelOnReadOnlyStoreThrowsError() {
+        val store = LevelJsonStore.bundled("levels/playableLevels.json")
+        val graph = Graph()
+        val source = Source(0.0, 0.0, 0, graph, 0.0, 0, mutableListOf())
+        val level = Level(99, "read-only test", emptyList(), source)
+
+        var threw = false
+        try {
+            store.saveLevel(level)
+        } catch (e: IllegalStateException) {
+            threw = true
+        }
+        assertTrue(threw, "Expected IllegalStateException when saving to a read-only store")
+    }
+
+    @Test
+    fun loadLevelsFromBlankFileReturnsEmpty() {
+        val blankFile = File("build/tmp/test-blank-levels.json")
+        blankFile.parentFile?.mkdirs()
+        blankFile.writeText("   ")
+
+        val store = LevelJsonStore(blankFile.path)
+        val levels = store.loadLevels()
+        assertTrue(levels.isEmpty())
+    }
+
+    @Test
+    fun loadLevelsWithNoFileAndNoResourceReturnsEmpty() {
+        val store = LevelJsonStore(filePath = null, resourcePath = null)
+        assertTrue(store.loadLevels().isEmpty())
+    }
+
+    @Test
+    fun bundledStoreWithNonExistentResourceReturnsEmpty() {
+        val store = LevelJsonStore.bundled("nonexistent/path.json")
+        assertTrue(store.loadLevels().isEmpty())
+    }
+
+    @Test
+    fun bundledStoreLoadsJsonFromFileWhenClassloaderMisses() {
+        val tmpFile = File("build/tmp/test-resource-fallback.json")
+        tmpFile.parentFile?.mkdirs()
+        tmpFile.writeText("[]")
+
+        val store = LevelJsonStore.bundled(tmpFile.path)
+        val levels = store.loadLevels()
+        assertTrue(levels.isEmpty())
+    }
+
+    @Test
+    fun defaultSavedLevelsFileReturnsValidPath() {
+        val file = LevelJsonStore.defaultSavedLevelsFile()
+        assertTrue(file.path.isNotBlank())
+        assertTrue(file.name.endsWith(".json"))
+    }
+
+    @Test
+    fun userDataStoreCreatesWritableStore() {
+        val saveFile = File("build/tmp/test-user-data-store.json")
+        saveFile.delete()
+        val store = LevelJsonStore.userDataStore(saveFile.path)
+        assertTrue(store.loadLevels().isEmpty())
+    }
+
+    @Test
     fun loadsBundledPlayableLevelsFromResources() {
         val store = LevelJsonStore.bundled("levels/playableLevels.json")
         val levels = store.loadLevels()

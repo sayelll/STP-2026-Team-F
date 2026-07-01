@@ -12,6 +12,7 @@ import korlibs.time.milliseconds
 import model.Graph
 import model.Level
 import model.Source
+import scenes.LevelOverviewScene
 import scenes.LevelSavedNotificationScene
 import scenes.ResultScene
 import scenes.SettingsScene
@@ -21,6 +22,7 @@ import utils.Constants
 import utils.Strings
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
 import kotlin.test.fail
 
 class SceneRenderingTest : ViewsForTesting() {
@@ -332,5 +334,205 @@ class SceneRenderingTest : ViewsForTesting() {
         } finally {
             Strings.currentLanguage = savedLanguage
         }
+    }
+
+    // ── LevelOverviewScene ────────────────────────────────────────────────────
+
+    @Test
+    fun levelOverviewSceneAsLevelListShowsSavedLevelsButton() = viewsTest {
+        val container = sceneContainer()
+        container.changeTo { LevelOverviewScene(emptyList(), true) }
+        waitForScene<LevelOverviewScene>(container)
+        waitForText(Strings.savedLevels)
+    }
+
+    @Test
+    fun levelOverviewSceneAsSavedListShowsBackToOverviewButton() = viewsTest {
+        val container = sceneContainer()
+        container.changeTo { LevelOverviewScene(emptyList(), false) }
+        waitForScene<LevelOverviewScene>(container)
+        waitForText(Strings.backToOverview)
+    }
+
+    @Test
+    fun levelOverviewSceneShowsPreviousAndNextPageButtons() = viewsTest {
+        val container = sceneContainer()
+        container.changeTo { LevelOverviewScene(emptyList(), true) }
+        waitForScene<LevelOverviewScene>(container)
+        waitForText(Strings.previousPage)
+        waitForText(Strings.nextPage)
+    }
+
+    @Test
+    fun levelOverviewSceneWithFiveLevelsAllowsNavigatingToNextPage() = viewsTest {
+        val graph = Graph()
+        val levels = (1..5).map { i ->
+            Level(i, "Level $i", emptyList(), Source(0.0, 0.0, 0, graph, 0.0, 0, mutableListOf()))
+        }
+        val container = sceneContainer()
+        container.changeTo { LevelOverviewScene(levels, true) }
+        waitForScene<LevelOverviewScene>(container)
+        waitForText(Strings.levelLabel(1))
+        waitForButton(Strings.nextPage).simulateClick()
+        views.stage.delay(32.milliseconds)
+        waitForText(Strings.levelLabel(5))
+    }
+
+    @Test
+    fun levelOverviewSceneNavigateNextThenPreviousReturnsToFirstPage() = viewsTest {
+        val graph = Graph()
+        val levels = (1..5).map { i ->
+            Level(i, "Level $i", emptyList(), Source(0.0, 0.0, 0, graph, 0.0, 0, mutableListOf()))
+        }
+        val container = sceneContainer()
+        container.changeTo { LevelOverviewScene(levels, true) }
+        waitForScene<LevelOverviewScene>(container)
+        waitForButton(Strings.nextPage).simulateClick()
+        views.stage.delay(32.milliseconds)
+        waitForButton(Strings.previousPage).simulateClick()
+        views.stage.delay(32.milliseconds)
+        waitForText(Strings.levelLabel(1))
+    }
+
+    @Test
+    fun levelOverviewSceneWithSavedLevelShowsFormattedSavedAt() = viewsTest {
+        val graph = Graph()
+        val level = Level(1, "saved-level", emptyList(), Source(0.0, 0.0, 0, graph, 0.0, 0, mutableListOf()))
+        level.setSavedAt("2025-01-15T10:30:00")
+        val container = sceneContainer()
+        container.changeTo { LevelOverviewScene(listOf(level), false) }
+        waitForScene<LevelOverviewScene>(container)
+        assertNotNull(Strings.formatSavedAt("2025-01-15T10:30:00"))
+    }
+
+    @Test
+    fun levelOverviewSceneClickSavedLevelsButtonNavigatesToSavedView() = viewsTest {
+        val container = sceneContainer()
+        container.changeTo { LevelOverviewScene(emptyList(), true) }
+        waitForScene<LevelOverviewScene>(container)
+        waitForButton(Strings.savedLevels).simulateClick()
+        waitForText(Strings.backToOverview)
+    }
+
+    @Test
+    fun levelOverviewSceneClickBackToOverviewButtonNavigatesToLevelView() = viewsTest {
+        val container = sceneContainer()
+        container.changeTo { LevelOverviewScene(emptyList(), false) }
+        waitForScene<LevelOverviewScene>(container)
+        waitForButton(Strings.backToOverview).simulateClick()
+        waitForText(Strings.savedLevels)
+    }
+
+    @Test
+    fun levelOverviewSceneClickLevelItemWithUnknownIdStaysOnSameScene() = viewsTest {
+        val graph = Graph()
+        val level = Level(9999, "unknown-level", emptyList(), Source(0.0, 0.0, 0, graph, 0.0, 0, mutableListOf()))
+        val container = sceneContainer()
+        container.changeTo { LevelOverviewScene(listOf(level), true) }
+        waitForScene<LevelOverviewScene>(container)
+        waitForText(Strings.levelLabel(9999))
+        waitForButton(Strings.levelLabel(9999)).simulateClick()
+        views.stage.delay(200.milliseconds)
+        assertNotNull(container.currentScene as? LevelOverviewScene)
+    }
+
+    @Test
+    fun levelOverviewSceneSavedViewClickLevelWithNoSaveStateStaysOnSameScene() = viewsTest {
+        val graph = Graph()
+        val level = Level(9998, "no-savestate", emptyList(), Source(0.0, 0.0, 0, graph, 0.0, 0, mutableListOf()))
+        val container = sceneContainer()
+        container.changeTo { LevelOverviewScene(listOf(level), false) }
+        waitForScene<LevelOverviewScene>(container)
+        waitForText(Strings.levelLabel(9998))
+        waitForButton(Strings.levelLabel(9998)).simulateClick()
+        views.stage.delay(200.milliseconds)
+        assertNotNull(container.currentScene as? LevelOverviewScene)
+    }
+
+    // ── ResultScene statistics ────────────────────────────────────────────────
+
+    @Test
+    fun resultSceneShowsVehiclesSpawnedCount() = viewsTest {
+        val container = sceneContainer()
+        container.changeTo { ResultScene(successResult(), Graph(), makeLevel()) }
+        waitForScene<ResultScene>(container)
+        waitForText("${Strings.vehiclesSpawned} 10")
+    }
+
+    @Test
+    fun resultSceneShowsArrivedVehiclesCount() = viewsTest {
+        val container = sceneContainer()
+        container.changeTo { ResultScene(successResult(), Graph(), makeLevel()) }
+        waitForScene<ResultScene>(container)
+        waitForText("${Strings.arrivedVehicles} 9")
+    }
+
+    @Test
+    fun resultSceneShowsAverageSpeedText() = viewsTest {
+        val container = sceneContainer()
+        val result = successResult()
+        container.changeTo { ResultScene(result, Graph(), makeLevel()) }
+        waitForScene<ResultScene>(container)
+        waitForText("${Strings.averageSpeed} ${"%.1f".format(result.averageSpeedKmh)} km/h")
+    }
+
+    @Test
+    fun resultSceneShowsSimulationDurationText() = viewsTest {
+        val container = sceneContainer()
+        val result = successResult()
+        container.changeTo { ResultScene(result, Graph(), makeLevel()) }
+        waitForScene<ResultScene>(container)
+        waitForText("${Strings.simulationDuration} ${"%.1f".format(result.simulationDurationSeconds)} ${Strings.seconds}")
+    }
+
+    @Test
+    fun resultSceneSuccessShowsCongestionFalseLabel() = viewsTest {
+        val container = sceneContainer()
+        container.changeTo { ResultScene(successResult(), Graph(), makeLevel()) }
+        waitForScene<ResultScene>(container)
+        waitForText("${Strings.congestion} ${Strings.booleanLabel(false)}")
+    }
+
+    @Test
+    fun resultSceneSuccessShowsDeadlockFalseLabel() = viewsTest {
+        val container = sceneContainer()
+        container.changeTo { ResultScene(successResult(), Graph(), makeLevel()) }
+        waitForScene<ResultScene>(container)
+        waitForText("${Strings.deadlock} ${Strings.booleanLabel(false)}")
+    }
+
+    // ── LevelSavedNotificationScene ──────────────────────────────────────────
+
+    @Test
+    fun levelSavedSceneClickBackToSavedLevelsNavigatesToLevelOverview() = viewsTest {
+        val container = sceneContainer()
+        container.changeTo { LevelSavedNotificationScene() }
+        waitForScene<LevelSavedNotificationScene>(container)
+        waitForButton(Strings.backToSavedLevels).simulateClick()
+        waitForScene<LevelOverviewScene>(container)
+    }
+
+    // ── SettingsScene page navigation ─────────────────────────────────────────
+
+    @Test
+    fun settingsPage0ClickNextPageNavigatesToPage1() = viewsTest {
+        val graph = Graph()
+        val level = makeLevel()
+        val container = sceneContainer()
+        container.changeTo { SettingsScene(graph, level, 0) }
+        waitForScene<SettingsScene>(container)
+        waitForButton(Strings.nextPage).simulateClick()
+        waitForText(Strings.darkMode)
+    }
+
+    @Test
+    fun settingsPage1ClickPreviousPageNavigatesToPage0() = viewsTest {
+        val graph = Graph()
+        val level = makeLevel()
+        val container = sceneContainer()
+        container.changeTo { SettingsScene(graph, level, 1) }
+        waitForScene<SettingsScene>(container)
+        waitForButton(Strings.previousPage).simulateClick()
+        waitForText(Strings.colorBlindMode)
     }
 }

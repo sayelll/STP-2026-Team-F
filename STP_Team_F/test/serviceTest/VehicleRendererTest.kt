@@ -1,5 +1,6 @@
 package serviceTest
 
+import korlibs.image.bitmap.Bitmap32
 import korlibs.korge.scene.sceneContainer
 import korlibs.korge.tests.ViewsForTesting
 import korlibs.korge.view.Text
@@ -235,5 +236,46 @@ class VehicleRendererTest : ViewsForTesting() {
         val vehicle = makeVehicle(makeType("Car", "red"))
         val view = renderer.run { layer.createVehicleView(vehicle) }
         assertNotNull(view)
+    }
+
+    // ── bitmap rendering paths ─────────────────────────────────────────────────
+
+    @Test
+    fun carViewWithBitmapUsesImageRendering() = viewsTest {
+        val fakeBitmap = Bitmap32(1, 1)
+        val bitmapsWithCar = VehicleBitmaps(redCarBitmap = fakeBitmap)
+        val renderer = VehicleRenderer(4.8, transform, bitmapsWithCar)
+        val vehicle = makeVehicle(makeType("Car", "red"))
+        val sc = sceneContainer()
+        val layer = sc.container()
+        val view = renderer.run { layer.createVehicleView(vehicle) }
+        assertNotNull(view)
+        assertTrue(view.numChildren > 0)
+    }
+
+    @Test
+    fun motorcycleViewWithBitmapUsesImageRendering() = viewsTest {
+        val fakeBitmap = Bitmap32(1, 1)
+        val bitmapsWithMotorcycle = VehicleBitmaps(redMotorcycleBitmap = fakeBitmap)
+        val renderer = VehicleRenderer(4.8, transform, bitmapsWithMotorcycle)
+        val vehicle = makeVehicle(makeType("Motorcycle", "red"))
+        val sc = sceneContainer()
+        val layer = sc.container()
+        val view = renderer.run { layer.createVehicleView(vehicle) }
+        assertNotNull(view)
+        assertTrue(view.numChildren > 0)
+    }
+
+    @Test
+    fun truckViewWithBitmapUsesImageRendering() = viewsTest {
+        val fakeBitmap = Bitmap32(1, 1)
+        val bitmapsWithTruck = VehicleBitmaps(redTruckBitmap = fakeBitmap)
+        val renderer = VehicleRenderer(4.8, transform, bitmapsWithTruck)
+        val vehicle = makeVehicle(makeType("Truck", "red"))
+        val sc = sceneContainer()
+        val layer = sc.container()
+        val view = renderer.run { layer.createVehicleView(vehicle) }
+        assertNotNull(view)
+        assertTrue(view.numChildren > 0)
     }
 }

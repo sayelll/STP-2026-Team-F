@@ -322,4 +322,47 @@ class SimulationControllerTest : ViewsForTesting() {
         val graphDist = meters * Constants.SIMULATION_GRAPH_UNITS_PER_METER
         assertEquals(meters, ctrl.graphDistanceToMeters(graphDist), 1e-9)
     }
+
+    // ── startSimulation guard conditions ──────────────────────────────────────
+
+    @Test
+    fun startSimulationWithZeroSpeedThrowsIllegalArgument() = viewsTest {
+        val sc = sceneContainer()
+        val layer = sc.container()
+        val ctrl = SimulationController(makeLevel(), layer, GraphScreenTransform(0.0, 0.0, 1.0, 0.0, 0.0), Graph())
+        val savedSpeed = Constants.SIMULATION_SPEED
+        try {
+            Constants.SIMULATION_SPEED = 0
+            var threw = false
+            try {
+                ctrl.startSimulation()
+            } catch (e: IllegalArgumentException) {
+                threw = true
+                assertTrue(e.message?.contains("greater than zero") == true)
+            }
+            assertTrue(threw, "Expected IllegalArgumentException for SIMULATION_SPEED = 0")
+        } finally {
+            Constants.SIMULATION_SPEED = savedSpeed
+        }
+    }
+
+    @Test
+    fun startSimulationWithNegativeSpeedThrowsIllegalArgument() = viewsTest {
+        val sc = sceneContainer()
+        val layer = sc.container()
+        val ctrl = SimulationController(makeLevel(), layer, GraphScreenTransform(0.0, 0.0, 1.0, 0.0, 0.0), Graph())
+        val savedSpeed = Constants.SIMULATION_SPEED
+        try {
+            Constants.SIMULATION_SPEED = -1
+            var threw = false
+            try {
+                ctrl.startSimulation()
+            } catch (e: IllegalArgumentException) {
+                threw = true
+            }
+            assertTrue(threw, "Expected IllegalArgumentException for negative SIMULATION_SPEED")
+        } finally {
+            Constants.SIMULATION_SPEED = savedSpeed
+        }
+    }
 }

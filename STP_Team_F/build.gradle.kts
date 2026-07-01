@@ -91,3 +91,24 @@ repositories {
 }
 
 patchMacosCameraPermission()
+
+// Exclude KorGe auto-generated resource accessor classes from coverage metrics.
+// These classes are produced by the KorGe Gradle plugin from embedded resource files
+// and cannot have unit tests written for them.
+kover {
+    reports {
+        filters {
+            excludes {
+                classes(
+                    "KR",
+                    "__KR",
+                    "__KR\$*",
+                    "TypedVfsFile",
+                    "TypedVfsFileTTF",
+                    "TypedVfsFileBitmap",
+                    "TypedVfsFileSound",
+                )
+            }
+        }
+    }
+}
