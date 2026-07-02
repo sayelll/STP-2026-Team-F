@@ -30,7 +30,7 @@ import utils.UI.SQUARE_OFFSET
 
 
 // This screen serves both as the level selector as well as the list of all saved constructions
-class LevelOverviewScene (val levelList : List<Level>, val isLevelView : Boolean = true,val client: ServerConnectionClient) : Scene() {
+class LevelOverviewScene (val levelList : List<Level>, val isLevelView : Boolean = true) : Scene() {
     override suspend fun SContainer.sceneMain() {
         ProjectionButtonRegistry.clear()
         ProjectionInputController.start(this)
@@ -130,7 +130,7 @@ class LevelOverviewScene (val levelList : List<Level>, val isLevelView : Boolean
                                     }
                                 }
                                 if(level != null){
-                                    sceneContainer.changeTo { RoadViewScene(level = level,client=client) }
+                                    sceneContainer.changeTo { RoadViewScene(level = level) }
                                 } else {
                                     print("Level $index could not be loaded, level overview: $isLevelView, index: $index\n")
                                 }

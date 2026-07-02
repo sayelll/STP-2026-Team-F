@@ -5,6 +5,9 @@ import korlibs.io.lang.CloseableCancellable
 import korlibs.io.lang.cancel
 import korlibs.korge.view.Container
 import korlibs.korge.view.addUpdater
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import model.Edge
 import model.Graph
 import model.Level
@@ -12,13 +15,13 @@ import model.Point
 import model.Position
 import model.Sink
 import model.Source
+import model.Transition
 import model.Vehicle
 import model.VehicleType
 import model.toPosition
 import scenes.SimpleSimulationResult
 import service.renderer.GraphScreenTransform
 import service.renderer.VehicleRenderer
-import service.server.ServerConnectionClient
 import service.server.ServerConnectionService
 import utils.Constants.CAR_BRAKING_DECELERATION
 import utils.Constants.DEADLOCK_THRESHOLD_SECONDS
@@ -108,8 +111,7 @@ class SimulationController(
     private val graphSourcesByLevelSource: Map<Source, Source> = emptyMap(),
     private val graphSinks: List<Sink> = emptyList(),
     private val vehicleBitmaps: VehicleBitmaps = VehicleBitmaps(),
-    private val onSimulationFinished: (SimpleSimulationResult) -> Unit = {},
-    private val client: ServerConnectionClient? = null
+    private val onSimulationFinished: (SimpleSimulationResult) -> Unit = {}
 ) {
 
     private data class SourceSimulationState(
@@ -290,6 +292,13 @@ class SimulationController(
 
                 val path = findBestPathForSpawn(sourceState, type)
                 if (path.isEmpty()) return@forEach
+                var pathAtTransition: Transition?
+                val last = path.get(path.size - 1)
+                if (last is Transition) {
+                    pathAtTransition = last
+                } else {
+                    pathAtTransition = null
+                }
 
                 val timeOk = inGameElapsedSeconds >= nextAllowedTime
                 val spaceOk = hasMinimumSpawnDistance(type, path)
@@ -307,7 +316,8 @@ class SimulationController(
                         id = nextVehicleId++,
                         roadNetwork = level.getRoadNetwork(),
                         path = path.drop(1).toMutableList(),
-                        initialSpeed = type.getSpawnSpeed() / 3.6
+                        initialSpeed = type.getSpawnSpeed() / 3.6,
+                        pathAtTransition
                     )
 
                     assignCurveKeysToVehicle(vehicle, path)
@@ -321,8 +331,7 @@ class SimulationController(
                     sourceState.vehicleQueue.removeAt(0)
                     sourceState.spawnCount++
                     sourceState.source.setSpawnCount(sourceState.source.getSpawnCount() + 1)
-                    sourceState.nextSpawnTimeByType[type] =
-                        inGameElapsedSeconds + type.getTimeDiff()
+                    sourceState.nextSpawnTimeByType[type] = inGameElapsedSeconds + type.getTimeDiff()
 
                     return@spawnBlock
                 } else {
@@ -375,10 +384,11 @@ class SimulationController(
             // check, if sink is reached
             if (vehicle.getPath().isEmpty()) {
                 arrivedVehiclesCount++
-                if(client!=null){
-                    if (client.checkConnectionStatus()){
-                        // TODO: Vehicle Reached Sink and is ready to be sent to another table.
-                    }
+
+                // if the vehicles last Point in the Path is a Transition the Vehicle is sent
+                // with the Websocket
+                if (vehicle.getTargetTransition()!=null){
+                    handleDeparture(vehicle,vehicle.getTargetTransition()!!)
                 }
 
                 removeVehicle(vehicle)
@@ -396,6 +406,18 @@ class SimulationController(
         }
     }
 
+    /**
+     * This Method is sending the vehicle to the neighbouring table of the Transition.
+     */
+    fun handleDeparture(vehicle: Vehicle,transition: Transition) {
+        var client = ServerConnectionService.client
+        if (client != null) {
+            CoroutineScope(Dispatchers.IO).launch {
+                client.vehicleDeparture(vehicle,transition)
+            }
+
+        }
+    }
     /**
      * Finds the best path for a vehicle spawn.
      * Input: The source state and vehicle type.

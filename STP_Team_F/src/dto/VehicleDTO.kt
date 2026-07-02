@@ -42,6 +42,7 @@ fun VehicleDTO.toDomain(pointsById: Map<Int, Point>, roadNetwork: RoadNetwork): 
         // Conversion to MutableList in order to fit the Vehicle class.
         path = pathPointIds.map { pointId ->
             pointsById.getValue(pointId)
-        }.toMutableList()
+        }.toMutableList(),
+        targetTransition = null
     )
 }

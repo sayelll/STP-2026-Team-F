@@ -34,10 +34,11 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonElement
 import model.Level
+import model.Transition
 import utils.Constants.BASE_URL
 import javax.net.ssl.X509TrustManager
 import model.Vehicle
-import service.server.VehicleMapper.toNetwork
+import utils.Colorization.toRGBA
 
 object ServerConnectionService {
     @Volatile
@@ -164,6 +165,17 @@ internal fun gridCoordinateOf(
     return FieldCoordinate(column, row)
 }
 
+data class WsMessage(
+    val type: String,
+    val fieldId: String? = null,
+    val transitionNodeId: String? = null,
+    val fromFieldId: String? = null,
+    val toFieldId: String? = null,
+    val level: Int? = null,
+    val vehicleProperties: Map<String, Any>? = null,
+    val sourceNodeId: String? = null,
+    val message: String? = null
+)
 class ServerConnectionClient(
     private val httpBaseUrl: String = BASE_URL,
     private val defaultColumns: Int = 2,
@@ -612,23 +624,31 @@ class ServerConnectionClient(
         require(deleteToken.isNotBlank()) { "deleteToken must not be blank" }
     }
 
-    fun vehicleDeparture(
-        transitionNodeId: String,
-        toFieldId: String,
-        vehicle: Vehicle
-    ): WsMessage? {
-        return if (currentFieldId != null) {
-            WsMessage(
+    suspend fun vehicleDeparture(
+        vehicle: Vehicle,
+        transition: Transition
+    ): Boolean {
+
+        val session=websocketSession
+        if (session != null) {
+            var msg = WsMessage(
                 type = "VEHICLE_DEPARTURE",
-                transitionNodeId = transitionNodeId,
+                transitionNodeId = transition.nodeId,
                 fromFieldId = this.currentFieldId,
-                toFieldId = toFieldId,
+                toFieldId = transition.toField,
                 level = 0,
-                vehicleProperties = vehicle.toNetwork()
+                vehicleProperties = mapOf(
+                    "type" to vehicle.getType(),
+                    "color" to vehicle.getColor().toRGBA(),
+                    "currentSpeed" to vehicle.getCurrentSpeed()
+                )
             )
-        } else {
-            null
+            val json = Json.encodeToString(msg)
+
+            session.send(Frame.Text(json))
         }
+
+        return false
     }
 
 }
