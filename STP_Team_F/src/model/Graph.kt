@@ -46,10 +46,10 @@ class Graph(
     fun removeEdge(edge: Edge) {
         val startPoint = edge.getStartPoint()
         val endPoint = edge.getEndPoint()
-        if (edges.all {it.getEndPoint() != startPoint}) {
+        if (edges.all { it.getEndPoint() != startPoint }) {
             points.remove(startPoint)
         }
-        if (edges.all {it.getStartPoint() != endPoint}) {
+        if (edges.all { it.getStartPoint() != endPoint }) {
             points.remove(endPoint)
         }
         edges.remove(edge)
@@ -245,7 +245,9 @@ class Graph(
     }
 
     private fun isIntersection(point: Point): Boolean {
-        return point !is Source && point !is Sink && incidentEdges(point).size >= 3
+        return point !is Source &&
+            point !is Sink &&
+            incidentEdges(point).size >= 3
     }
 
     private fun setEdgeDirection(edge: Edge, start: Point, end: Point) {
@@ -278,7 +280,11 @@ class Graph(
         }
 
         val candidatePoints = points
-            .filter { it !is Source && it !is Sink }
+            .filter {
+                it !is Source &&
+                    it !is Sink &&
+                    it !is Transition
+            }
             .filter { incidentEdges(it).size != 2 }
             .toMutableSet()
 
@@ -514,21 +520,66 @@ class Graph(
      * Input: [source] - requested source position; [sinks] - possible sink positions.
      * Output: Best path as road graph points, or an empty list if no sink is reachable.
      */
-    fun getBestPath(source: Source, sinks: List<Sink>): MutableList<Point> {
-        if (sinks.isEmpty()) return mutableListOf()
+    fun getBestPath(
+        source: Source,
+        sinks: List<Sink>,
+        transitions: List<Transition> = emptyList()
+    ): MutableList<Point> {
+        val startPoint =
+            findNearestGraphPointOrNull(source)
+                ?: return mutableListOf()
 
-        val startPoint = findNearestGraphPointOrNull(source) ?: return mutableListOf()
-        val targetSinks = sinks.mapNotNull { sink -> findNearestGraphPointOrNull(sink) }
-        if (targetSinks.isEmpty()) return mutableListOf()
+        /*
+         * Normal sinks are external endpoint descriptions. As before, they are
+         * mapped to their nearest actual road point.
+         */
+        val sinkTargets = sinks.mapNotNull { sink ->
+            findNearestGraphPointOrNull(sink)
+        }
 
-        val (dist, prev) = runDijkstra(startPoint)
+        /*
+         * Only transitions through which this field may send vehicles are valid
+         * destinations.
+         *
+         * A transition that is part of this graph is used directly. This ensures
+         * that the returned path ends at the transition, allowing the vehicle
+         * handover code to recognize that the transition has been reached.
+         */
+        val transitionTargets = transitions
+            .filter { transition ->
+                transition.isSending
+            }
+            .mapNotNull { transition ->
+                if (points.contains(transition)) {
+                    transition
+                } else {
+                    findNearestGraphPointOrNull(transition)
+                }
+            }
 
-        val targetSink = targetSinks
-            .filter { (dist[it] ?: Double.MAX_VALUE) != Double.MAX_VALUE }
-            .minByOrNull { dist[it] ?: Double.MAX_VALUE }
+        val targetPoints = (sinkTargets + transitionTargets)
+            .distinct()
+
+        if (targetPoints.isEmpty()) {
+            return mutableListOf()
+        }
+
+        val (distances, predecessors) =
+            runDijkstra(startPoint)
+
+        val reachableTarget = targetPoints
+            .filter { target ->
+                (distances[target] ?: Double.MAX_VALUE) != Double.MAX_VALUE
+            }
+            .minByOrNull { target ->
+                distances[target] ?: Double.MAX_VALUE
+            }
             ?: return mutableListOf()
 
-        return reconstructPath(prev, targetSink)
+        return reconstructPath(
+            prev = predecessors,
+            target = reachableTarget
+        )
     }
 
     /**
@@ -612,7 +663,10 @@ class Graph(
         val nearestRoadSegment = findNearestRoadSegment(endpoint) ?: return false
         if (nearestRoadSegment.distance > maxDistance) return false
 
-        return parallelAngleDifferenceDegrees(directionDegrees, nearestRoadSegment.directionDegrees) <= maxAngleDifferenceDegrees
+        return parallelAngleDifferenceDegrees(
+            directionDegrees,
+            nearestRoadSegment.directionDegrees
+        ) <= maxAngleDifferenceDegrees
     }
 
     /**
@@ -710,9 +764,15 @@ class Graph(
      * Input: [referencePoint] - position to match.
      * Output: Nearest road graph point, or null if the graph has no road points.
      */
-    private fun findNearestGraphPointOrNull(referencePoint: Point): Point? {
+    private fun findNearestGraphPointOrNull(
+        referencePoint: Point
+    ): Point? {
         return points
-            .filter { it !is Source && it !is Sink }
+            .filter {
+                it !is Source &&
+                    it !is Sink &&
+                    it !is Transition
+            }
             .minByOrNull { it.distanceTo(referencePoint) }
     }
 
@@ -822,7 +882,11 @@ class Graph(
 
         return points
             // filter special cases
-            .filter { it !is Source && it !is Sink }
+            .filter {
+                it !is Source &&
+                    it !is Sink &&
+                    it !is Transition
+            }
             .filter { it !in endpointNeighbors }
             .filter { point -> !isIntersection(point) }
             // filter endPoint: topology-based (degree <= 1) to avoid false positives
