@@ -25,6 +25,68 @@ class ServerConnectionWebSocketTest {
     }
 
     @Test
+    fun httpConnectionCheckLoadsWorldListWithoutCreatingWorld() = runBlocking {
+        val server = TrafficServerFixture()
+        server.start()
+        val client = ServerConnectionClient(httpBaseUrl = server.baseUrl)
+
+        try {
+            client.checkHttpConnection()
+            val worlds = client.loadWorlds()
+
+            assertEquals(1, worlds.size)
+            assertEquals("world-1", worlds.first().worldId)
+            assertEquals(2, worlds.first().columns)
+            assertNull(server.lastWorldCreationRequest)
+        } finally {
+            client.close()
+            server.stop()
+        }
+    }
+
+    @Test
+    fun prepareExistingWorldUsesSelectedWorldDimensionsAndFields() = runBlocking {
+        val server = TrafficServerFixture(
+            worldsJson = """
+                [
+                  {"worldId":"world-2","columns":3,"rows":2,"fieldHeight":100,"fieldWidth":100}
+                ]
+            """.trimIndent(),
+            fieldResponsesByWorldId = mapOf(
+                "world-2" to listOf(
+                    """
+                    [
+                      {
+                        "fieldId":"field-world-2",
+                        "active":false,
+                        "coordinate":{"x":0,"y":0},
+                        "parentWorldId":"world-2",
+                        "fieldQuellen":[],
+                        "fieldTransitions":[]
+                      }
+                    ]
+                    """.trimIndent()
+                )
+            )
+        )
+        server.start()
+        val client = ServerConnectionClient(httpBaseUrl = server.baseUrl)
+
+        try {
+            val world = client.loadWorlds().first()
+            val fields = client.prepareExistingWorld(world)
+
+            assertEquals("field-world-2", fields.single().fieldId)
+            assertEquals(3, client.getConnectedWorldDimensions()?.columns)
+            assertEquals(2, client.getConnectedWorldDimensions()?.rows)
+            assertEquals("world-2", withTimeout(5_000) { server.requestedFieldWorldIds.receive() })
+        } finally {
+            client.close()
+            server.stop()
+        }
+    }
+
+    @Test
     fun connectionOpensOnlyAfterAcknowledgmentAndDisconnectContainsRequiredFields() = runBlocking {
         ServerConnectionService.clearConnectionLoss()
         val server = TrafficServerFixture()

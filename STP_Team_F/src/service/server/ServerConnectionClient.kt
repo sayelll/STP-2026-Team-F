@@ -93,6 +93,15 @@ data class WorldCreationResponse(
 )
 
 @Serializable
+data class WorldProperties(
+    val worldId: String,
+    val columns: Int,
+    val rows: Int,
+    val fieldHeight: Int,
+    val fieldWidth: Int
+)
+
+@Serializable
 data class ServerField(
     val fieldId: String,
     val active: Boolean,
@@ -215,6 +224,19 @@ class ServerConnectionClient(
         this.level=level
     }
 
+    suspend fun checkHttpConnection() {
+        loadWorlds()
+    }
+
+    suspend fun loadWorlds(): List<WorldProperties> {
+        val response = client.get("$httpBaseUrl/worlds")
+        if (!response.status.isSuccess()) {
+            throw IllegalStateException("Server rejected world lookup with ${response.status}")
+        }
+
+        return response.body()
+    }
+
     /**
      * Runs POST /worlds, which creates a new world of a given size
      *
@@ -311,9 +333,7 @@ class ServerConnectionClient(
         fields: List<ServerField>,
         preferredCoordinate: FieldCoordinate = defaultPreferredCoordinate
     ): String {
-        val availableFields = fields.filter { field ->
-            !field.active && field.fieldQuellen.isEmpty() && field.fieldTransitions.isEmpty()
-        }
+        val availableFields = fields.filter(::isSelectableField)
 
         val selectedField = availableFields.firstOrNull { field ->
             gridCoordinateOf(field, fields) == preferredCoordinate
@@ -324,6 +344,8 @@ class ServerConnectionClient(
 
         return selectedField.fieldId
     }
+
+    fun isSelectableField(field: ServerField): Boolean = !field.active
 
     /**
      * Creates a server world and loads its real fields without occupying one of them.
@@ -343,6 +365,32 @@ class ServerConnectionClient(
         val fields = loadWorldFields(worldId)
         currentWorldId = worldId
         currentWorldDimensions = WorldDimensions(columns = columns, rows = rows)
+        currentWorldFields = fields
+        return fields
+    }
+
+    suspend fun prepareCreatedWorld(
+        worldId: String,
+        columns: Int,
+        rows: Int
+    ): List<ServerField> {
+        check(!closed) { "ServerConnectionClient has already been closed." }
+        check(currentFieldId == null) { "Cannot prepare another world while a field is connected." }
+
+        val fields = loadWorldFields(worldId)
+        currentWorldId = worldId
+        currentWorldDimensions = WorldDimensions(columns = columns, rows = rows)
+        currentWorldFields = fields
+        return fields
+    }
+
+    suspend fun prepareExistingWorld(world: WorldProperties): List<ServerField> {
+        check(!closed) { "ServerConnectionClient has already been closed." }
+        check(currentFieldId == null) { "Cannot prepare another world while a field is connected." }
+
+        val fields = loadWorldFields(world.worldId)
+        currentWorldId = world.worldId
+        currentWorldDimensions = WorldDimensions(columns = world.columns, rows = world.rows)
         currentWorldFields = fields
         return fields
     }
@@ -509,6 +557,8 @@ class ServerConnectionClient(
 
     /** Returns the latest fields loaded from the server for the displayed matrix. */
     fun getWorldFields(): List<ServerField> = currentWorldFields
+
+    fun getCurrentWorldId(): String? = currentWorldId
 
     /** Converts the server's absolute world position into a zero-based matrix coordinate. */
     fun getGridCoordinate(field: ServerField): FieldCoordinate =

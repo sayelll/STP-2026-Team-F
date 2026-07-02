@@ -17,6 +17,8 @@ import model.Source
 import scenes.CalibrationExitTarget
 import scenes.CharucoCalibrationScene
 import scenes.LevelOverviewScene
+import scenes.CreateWorldFieldSelectionScene
+import scenes.OnlineConnectionModeScene
 import scenes.ServerConnectScreen
 import scenes.SettingsScene
 import service.server.ConnectionLossEvent
@@ -323,6 +325,82 @@ class UiUseCaseTest : ViewsForTesting() {
     }
 
     @Test
+    fun connectButtonChecksHttpAndOpensOnlineModeSelection() = viewsTest {
+        val server = TrafficServerFixture()
+        server.start()
+        ServerConnectionService.client = null
+
+        try {
+            val container = sceneContainer()
+            container.changeTo {
+                ServerConnectScreen {
+                    ServerConnectionClient(httpBaseUrl = server.baseUrl)
+                }
+            }
+            waitForScene<ServerConnectScreen>(container)
+            waitForButton(container, Strings.connect).simulateClick()
+
+            waitForScene<OnlineConnectionModeScene>(container)
+            waitForButton(container, Strings.onlineJoin)
+            waitForButton(container, Strings.onlineCreate)
+            assertTrue(ServerConnectionService.client?.checkConnectionStatus() == false)
+            assertNull(server.lastWorldCreationRequest)
+        } finally {
+            ServerConnectionService.client?.close()
+            ServerConnectionService.client = null
+            server.stop()
+        }
+    }
+
+    @Test
+    fun createButtonPostsWorldWithConfiguredDimensions() = viewsTest {
+        val server = TrafficServerFixture()
+        server.start()
+        val client = ServerConnectionClient(httpBaseUrl = server.baseUrl)
+        ServerConnectionService.client = client
+
+        try {
+            val container = sceneContainer()
+            container.changeTo { OnlineConnectionModeScene() }
+            waitForScene<OnlineConnectionModeScene>(container)
+
+            waitForButton(container, Strings.onlineCreate).simulateClick()
+
+            waitUntil("World creation request was not recorded") {
+                server.lastWorldCreationRequest != null
+            }
+            assertEquals("2", server.lastWorldCreationRequest?.get("columns")?.jsonPrimitive?.content)
+            assertEquals("2", server.lastWorldCreationRequest?.get("rows")?.jsonPrimitive?.content)
+        } finally {
+            client.close()
+            ServerConnectionService.client = null
+            server.stop()
+        }
+    }
+
+    @Test
+    fun createFieldSelectionShowsReturnedWorldId() = viewsTest {
+        val server = TrafficServerFixture()
+        server.start()
+        val client = ServerConnectionClient(httpBaseUrl = server.baseUrl)
+        ServerConnectionService.client = client
+
+        try {
+            client.prepareCreatedWorld("world-1", 2, 2)
+            val container = sceneContainer()
+            container.changeTo { CreateWorldFieldSelectionScene("world-1") }
+
+            waitForScene<CreateWorldFieldSelectionScene>(container)
+            waitForText(Strings.onlineCreatedWorldTitle("world-1"))
+            waitForText(Strings.onlineContinue)
+        } finally {
+            client.close()
+            ServerConnectionService.client = null
+            server.stop()
+        }
+    }
+
+    @Test
     fun failedServerPreparationKeepsConnectionScreenUsable() = viewsTest {
         val server = TrafficServerFixture(worldStatus = HttpStatusCode.ServiceUnavailable)
         server.start()
@@ -344,6 +422,7 @@ class UiUseCaseTest : ViewsForTesting() {
                 factoryCalled && ServerConnectionService.client == null
             }
 
+            waitForText("Server nicht erreichbar")
             assertTrue(factoryCalled)
             assertNull(ServerConnectionService.client)
             assertTrue(container.currentScene is ServerConnectScreen)

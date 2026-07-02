@@ -360,8 +360,8 @@ class SettingsScene(
                         }
 
                         val controlWidth = Constants.SETTINGS_BUTTON_WIDTH
-                        val adjustmentButtonWidth = 35.0
-                        val speedButtonSpacing = 5.0
+                        val adjustmentButtonWidth = Constants.ADJUSTMENT_BUTTON_WIDTH
+                        val speedButtonSpacing = Constants.ADJUSTMENT_BUTTON_SPACING
                         val valueWidth = controlWidth - 2 * adjustmentButtonWidth - 2 * speedButtonSpacing
                         val controlX = Constants.SETTINGS_BOX_WIDTH - 2 * Constants.SETTINGS_PADDING_X - Constants.SETTINGS_BUTTON_WIDTH
 
@@ -442,8 +442,8 @@ class SettingsScene(
                         }
 
                         val controlWidth = Constants.SETTINGS_BUTTON_WIDTH
-                        val adjustmentButtonWidth = 35.0
-                        val speedButtonSpacing = 5.0
+                        val adjustmentButtonWidth = Constants.ADJUSTMENT_BUTTON_WIDTH
+                        val speedButtonSpacing = Constants.ADJUSTMENT_BUTTON_SPACING
                         val valueWidth = controlWidth - 2 * adjustmentButtonWidth - 2 * speedButtonSpacing
                         val controlX = Constants.SETTINGS_BOX_WIDTH - 2 * Constants.SETTINGS_PADDING_X - Constants.SETTINGS_BUTTON_WIDTH
 
