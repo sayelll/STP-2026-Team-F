@@ -1,5 +1,6 @@
 package scenes
 
+import korlibs.image.color.RGBA
 import korlibs.image.text.TextAlignment
 import korlibs.korge.scene.Scene
 import korlibs.korge.ui.uiButton
@@ -121,7 +122,7 @@ class JoinWorldFieldSelectionScene : Scene() {
         var selectedWorld: WorldProperties? = null
         var selectedFieldId: String? = null
         var inlineError: String? = null
-        var dropdownOpen = false
+        var worldPage = 0
 
         uiContainer {
             scale = UI.SCALE
@@ -147,11 +148,19 @@ class JoinWorldFieldSelectionScene : Scene() {
 
             fun render() {
                 root.removeChildren()
-                renderPanel(760.0, 470.0)
+                renderPanel(920.0, 470.0)
 
                 val verticalOffset = 24.0
-                val dropdownX = 285.0
-                val dropdownWidth = 420.0
+                val worldsPerPage = 5
+                val maxWorldPage = maxOf(0, (worlds.size - 1) / worldsPerPage)
+                worldPage = worldPage.coerceIn(0, maxWorldPage)
+                val listX = 150.0
+                val listWidth = 440.0
+                val listButtonHeight = 38.0
+                val matrixX = 655.0
+                val matrixY = 165.0 + verticalOffset
+                val matrixWidth = 300.0
+                val matrixHeight = 205.0
 
                 localizedText({ Strings.onlineJoin }, 26, Colorization.text, alignment = TextAlignment.MIDDLE_CENTER) {
                     centerXOnStage()
@@ -159,61 +168,111 @@ class JoinWorldFieldSelectionScene : Scene() {
                 }
 
                 localizedText({ Strings.onlineWorldLabel }, 20, Colorization.text, alignment = TextAlignment.MIDDLE_LEFT) {
-                    position(220.0, 135.0 + verticalOffset)
+                    position(listX, 135.0 + verticalOffset)
                 }
 
-                // Toggles the dropdown containing the available server worlds.
-                actionButton({ selectedWorld?.worldId ?: Strings.onlineNoWorld }, dropdownX, 110.0 + verticalOffset, dropdownWidth) {
-                    dropdownOpen = !dropdownOpen
-                    render()
-                }
+                worlds
+                    .drop(worldPage * worldsPerPage)
+                    .take(worldsPerPage)
+                    .forEachIndexed { index, world ->
+                    val isSelectedWorld = world.worldId == selectedWorld?.worldId
 
-                if (dropdownOpen) {
-                    worlds.take(5).forEachIndexed { index, world ->
-                        // Selects one world from the dropdown and reloads its fields.
-                        actionButton({ world.worldId }, dropdownX, 165.0 + verticalOffset + index * 42.0, dropdownWidth, 38.0) {
-                            launch {
-                                dropdownOpen = false
-                                try {
-                                    selectWorld(world)
-                                } catch (cause: Throwable) {
-                                    inlineError = Strings.onlineFieldsLoadFailed
-                                    renderPopup(
-                                        titleProvider = { Strings.onlineFieldsLoadFailed },
-                                        messageProvider = { cause.message ?: Strings.onlineServerErrorFallback },
-                                        primaryButtonProvider = { Strings.ok }
-                                    )
-                                }
-                                render()
+                    // Selects one world from the paginated world list and reloads its fields.
+                    actionButton(
+                        { world.worldId },
+                        listX,
+                        165.0 + verticalOffset + index * 42.0,
+                        listWidth,
+                        listButtonHeight,
+                        color = Colorization.buttonBackground,
+                        textColor = if (isSelectedWorld) Colorization.configButtonText else Colorization.buttonText,
+                        borderColor = if (isSelectedWorld) Colorization.menuButton else Colorization.buttonBackground,
+                        darkModeInnerColor = if (isSelectedWorld) Colorization.buttonBackground else Colorization.menuButton,
+                        alphaVal = if (isSelectedWorld || currentColorMode == ColorMode.DARK) 1.0 else UI.BUTTON_ALPHA
+                    ) {
+                        launch {
+                            try {
+                                selectWorld(world)
+                            } catch (cause: Throwable) {
+                                inlineError = Strings.onlineFieldsLoadFailed
+                                renderPopup(
+                                    titleProvider = { Strings.onlineFieldsLoadFailed },
+                                    messageProvider = { cause.message ?: Strings.onlineServerErrorFallback },
+                                    primaryButtonProvider = { Strings.ok }
+                                )
                             }
+                            render()
                         }
                     }
-                } else if (selectedWorld != null) {
-                    renderFieldSelectionContent(
-                        serverClient = serverClient,
-                        selectedFieldId = selectedFieldId,
-                        inlineError = inlineError,
-                        matrixY = 175.0 + verticalOffset,
-                        onSelected = {
-                            selectedFieldId = it
+                }
+
+                if (worlds.size > worldsPerPage) {
+                    // Shows the previous page of available worlds.
+                    actionButton(
+                        { Strings.previousPage },
+                        listX,
+                        392.0 + verticalOffset,
+                        160.0,
+                        40.0,
+                        enabled = worldPage > 0
+                    ) {
+                        worldPage--
+                        render()
+                    }
+
+                    // Shows the next page of available worlds.
+                    actionButton(
+                        { Strings.nextPage },
+                        listX + 170.0,
+                        392.0 + verticalOffset,
+                        160.0,
+                        40.0,
+                        enabled = worldPage < maxWorldPage
+                    ) {
+                        worldPage++
+                        render()
+                    }
+                }
+
+                if (selectedWorld != null) {
+                    uiContainer {
+                        size = Size(matrixWidth, matrixHeight)
+                        position(matrixX, matrixY)
+                        renderServerFieldMatrix(
+                            serverClient = serverClient,
+                            selectedFieldId = selectedFieldId,
+                            width = matrixWidth,
+                            height = matrixHeight
+                        ) { fieldId ->
+                            selectedFieldId = fieldId
                             inlineError = null
                             render()
-                        },
-                        onContinue = {
-                            launch {
-                                val result = continueWithSelectedField(serverClient, selectedFieldId) {
-                                    sceneContainer.changeTo { LevelOverviewScene(Constants.playableLevels.loadLevels(), true) }
-                                }
-                                selectedFieldId = result.selectedFieldId
-                                inlineError = result.inlineError
-                                render()
-                            }
                         }
-                    )
+                    }
+
+                    localizedText({ inlineError ?: "" }, 18, Colorization.warning, alignment = TextAlignment.MIDDLE_CENTER) {
+                        position(matrixX + matrixWidth / 2.0, matrixY + matrixHeight + 28.0)
+                    }
+
+                    // Confirms the locally selected field and performs the final FIELD_CONNECT.
+                    actionButton(
+                        { Strings.onlineContinue },
+                        matrixX + (matrixWidth - UI.BUTTON_WIDTH) / 2.0,
+                        matrixY + matrixHeight + 60.0,
+                        enabled = selectedFieldId != null
+                    ) {
+                        launch {
+                            val result = continueWithSelectedField(serverClient, selectedFieldId) {
+                                sceneContainer.changeTo { LevelOverviewScene(Constants.playableLevels.loadLevels(), true) }
+                            }
+                            selectedFieldId = result.selectedFieldId
+                            inlineError = result.inlineError
+                            render()
+                        }
+                    }
                 } else {
                     localizedText({ Strings.onlineNoWorldsAvailable }, 20, Colorization.text, alignment = TextAlignment.MIDDLE_CENTER) {
-                        centerXOnStage()
-                        y = 245.0 + verticalOffset
+                        position(matrixX + matrixWidth / 2.0, matrixY + 95.0)
                     }
                 }
             }
@@ -377,6 +436,11 @@ private fun Container.actionButton(
     width: Double = UI.BUTTON_WIDTH,
     height: Double = UI.BUTTON_HEIGHT,
     enabled: Boolean = true,
+    color: RGBA = Colorization.buttonBackground,
+    textColor: RGBA = Colorization.buttonText,
+    borderColor: RGBA = color,
+    darkModeInnerColor: RGBA = Colorization.menuButton,
+    alphaVal: Double = if (enabled && currentColorMode == ColorMode.DARK) 1.0 else UI.BUTTON_ALPHA,
     action: () -> Unit
 ) {
     uiContainer {
@@ -386,7 +450,11 @@ private fun Container.actionButton(
             width = width,
             height = height,
             textProvider = textProvider,
-            alphaVal = if (enabled && currentColorMode == ColorMode.DARK) 1.0 else UI.BUTTON_ALPHA,
+            color = color,
+            textColor = textColor,
+            borderColor = borderColor,
+            darkModeInnerColor = darkModeInnerColor,
+            alphaVal = alphaVal,
             interactable = false
         )
         if (enabled) {
