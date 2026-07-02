@@ -12,7 +12,11 @@ class Level(
         description: String,
         sinks: List<Sink>,
         source: Source
-    ) : this(id, description, sinks, listOf(source))
+    ) : this(
+        id,
+        description,
+        sinks,
+        listOf(source))
 
     // Attributes
 

@@ -400,10 +400,18 @@ class SimulationController(
             sink.getColor() == nextType.getColor()
         }
 
-        if (matchingSinks.isEmpty()) {
-            return sourceState.pathsByColor[nextType.getColor()].orEmpty()
+        val transitions = level.getTransitions()
+        val hasOutgoingTransition = transitions.any { transition ->
+            transition.isSending
         }
 
+        /*
+         * Use the old fallback only when neither a matching sink nor an outgoing
+         * transition exists.
+         */
+        if (matchingSinks.isEmpty() && !hasOutgoingTransition) {
+            return sourceState.pathsByColor[nextType.getColor()].orEmpty()
+        }
         val occupiedEdges = findOccupiedEdges()
         val oldWeights = occupiedEdges.associateWith { edge -> edge.getWeight() }
 
@@ -414,7 +422,8 @@ class SimulationController(
 
             val dynamicPath = visualGraph.getBestPath(
                 source = sourceState.graphSource,
-                sinks = matchingSinks
+                sinks = matchingSinks,
+                transitions = transitions
             )
 
             if (dynamicPath.isNotEmpty()) {

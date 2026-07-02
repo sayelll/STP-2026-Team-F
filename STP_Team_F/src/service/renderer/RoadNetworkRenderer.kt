@@ -22,6 +22,7 @@ import model.Level
 import model.Point
 import model.Sink
 import model.Source
+import model.Transition
 import service.VehicleBitmaps
 import utils.Colorization
 import utils.Colorization.roadColorForElevation
@@ -86,10 +87,12 @@ data class GraphVals(
     val graphSinks: List<Sink>,
     val weatherLayer: Container,
     val simulationLayer: Container,
+    val transitionLayer: Container,
     var conts: List<SourceDrawContainers>,
     val warningLayer: Container,
     val roadNetworkLayer: Container
 )
+
 
 data class SourceDrawContainers(
     val root: Container, val configWindows: List<Container>
@@ -150,6 +153,12 @@ fun Container.startLevel(
     }
     val weatherLayer = container()
     val simulationLayer = container()
+    val transitionLayer = container()
+
+    transitionLayer.refreshTransitionPoints(
+        transitions = level.getTransitions(),
+        transform = transform
+    )
 
     // Draw sources and sinks from level
     val drawContainers = sources.map { source -> drawSource(source, vehicleBitmaps) }
@@ -163,6 +172,7 @@ fun Container.startLevel(
         graphSinks = graphSinks,
         weatherLayer = weatherLayer,
         simulationLayer = simulationLayer,
+        transitionLayer = transitionLayer,
         conts = drawContainers,
         warningLayer = warningLayer,
         roadNetworkLayer = roadNetworkLayer
@@ -281,6 +291,82 @@ private fun Container.drawSink(sink: Sink) {
 
     container { drawNearestRoad(sink, posX, posY, directionDeg) }
     container { renderSink(posX, posY, directionDeg, sink.getColor()) }
+}
+
+/**
+ * Rebuilds the visible transition indicators.
+ *
+ * Incoming transitions are shown in green.
+ * Outgoing transitions are shown in red.
+ *
+ * These colors are only used for visualization and are not part of the
+ * transition domain model.
+ */
+fun Container.refreshTransitionPoints(
+    transitions: List<Transition>,
+    transform: GraphScreenTransform
+) {
+    removeChildren()
+
+    val screenWidth = UI.WINDOW_WIDTH.toDouble()
+    val screenHeight = UI.WINDOW_HEIGHT.toDouble()
+    val lineLength = 40.0
+    val lineThickness = 8.0
+
+    transitions.forEach { transition ->
+        val screenX = transform.screenX(transition.getX())
+        val screenY = transform.screenY(transition.getY())
+
+        val transitionColor = if (transition.isSending) {
+            Colors.RED
+        } else {
+            Colors.GREEN
+        }
+
+        graphics {
+            stroke(
+                transitionColor,
+                StrokeInfo(thickness = lineThickness)
+            ) {
+                when {
+                    /*
+                     * Transition at the left or right table edge:
+                     * draw a vertical line.
+                     */
+                    screenX <= lineThickness ||
+                        screenX >= screenWidth - lineThickness -> {
+                        moveTo(
+                            screenX,
+                            (screenY - lineLength / 2.0)
+                                .coerceAtLeast(0.0)
+                        )
+                        lineTo(
+                            screenX,
+                            (screenY + lineLength / 2.0)
+                                .coerceAtMost(screenHeight)
+                        )
+                    }
+
+                    /*
+                     * Transition at the top or bottom table edge:
+                     * draw a horizontal line.
+                     */
+                    else -> {
+                        moveTo(
+                            (screenX - lineLength / 2.0)
+                                .coerceAtLeast(0.0),
+                            screenY
+                        )
+                        lineTo(
+                            (screenX + lineLength / 2.0)
+                                .coerceAtMost(screenWidth),
+                            screenY
+                        )
+                    }
+                }
+            }
+        }
+    }
 }
 
 /**
