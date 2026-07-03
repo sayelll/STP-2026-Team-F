@@ -33,6 +33,8 @@ import kotlinx.serialization.encodeToString
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
 import model.Level
 import model.Transition
 import utils.Constants.BASE_URL
@@ -165,16 +167,19 @@ internal fun gridCoordinateOf(
     return FieldCoordinate(column, row)
 }
 
-data class WsMessage(
+data class WebSocketMessage(
     val type: String,
     val fieldId: String? = null,
     val transitionNodeId: String? = null,
     val fromFieldId: String? = null,
     val toFieldId: String? = null,
     val level: Int? = null,
-    val vehicleProperties: Map<String, Any>? = null,
+    val vehicleProperties: JsonElement? = null,
     val sourceNodeId: String? = null,
-    val message: String? = null
+    val message: String? = null,
+    val success: Boolean? = null,
+    val errorCode: String? = null,
+    val biDirectionalWay: Boolean? = null
 )
 class ServerConnectionClient(
     private val httpBaseUrl: String = BASE_URL,
@@ -185,7 +190,7 @@ class ServerConnectionClient(
     private val defaultDeleteToken: String = "team-f-token",
     private val defaultPreferredCoordinate: FieldCoordinate = FieldCoordinate(0, 0),
     private val trustManagerProvider: (() -> X509TrustManager?)? = { ServerTrustStore.trustManager() },
-    private var level: Level?=null
+    private var level: Level? = null
 ) {
     private val json = serverConnectionJson
 
@@ -224,9 +229,10 @@ class ServerConnectionClient(
     private var closeRequested = false
     private var closed = false
 
+    var onVehicleSource: ((WebSocketMessage) -> Unit)? = null
 
-    fun setLevel(level: Level){
-        this.level=level
+    fun setLevel(level: Level) {
+        this.level = level
     }
 
     /**
@@ -332,9 +338,9 @@ class ServerConnectionClient(
         val selectedField = availableFields.firstOrNull { field ->
             gridCoordinateOf(field, fields) == preferredCoordinate
         } ?: availableFields.firstOrNull()
-            ?: throw IllegalStateException(
-                "No empty field available in world $worldId for coordinate ${preferredCoordinate.x},${preferredCoordinate.y}"
-            )
+        ?: throw IllegalStateException(
+            "No empty field available in world $worldId for coordinate ${preferredCoordinate.x},${preferredCoordinate.y}"
+        )
 
         return selectedField.fieldId
     }
@@ -435,7 +441,22 @@ class ServerConnectionClient(
             incomingJob = scope.launch {
                 val wasConnected = connectionOpen
                 try {
-                    session.incoming.consumeEach { }
+                    session.incoming.consumeEach { frame ->
+                        try {
+                            session.incoming.consumeEach { frame ->
+
+                                if (frame !is Frame.Text) return@consumeEach
+
+                                val text = frame.readText()
+
+                                val msg = json.decodeFromString<WebSocketMessage>(text)
+
+                                handleMessage(msg)
+                            }
+                        } finally {
+
+                        }
+                    }
                 } finally {
                     connectionOpen = false
                     currentFieldId = null
@@ -623,32 +644,58 @@ class ServerConnectionClient(
         require(fieldWidth in 10..200) { "fieldWidth must be between 10 and 200" }
         require(deleteToken.isNotBlank()) { "deleteToken must not be blank" }
     }
+    private suspend fun handleMessage(msg: WebSocketMessage) {
 
+        when (msg.type) {
+
+            "VEHICLE_ARRIVAL" -> {
+                println("Fahrzeug angekommen")
+                onVehicleSource?.invoke(msg)
+            }
+
+            "ACKNOWLEDGMENT" -> {
+                println("ACK: ${msg.message}")
+            }
+
+            "ERROR" -> {
+                println("ERROR: ${msg} ${msg.message}")
+            }
+
+            else -> {
+                println("Unbekannter Typ: ${msg.type}")
+            }
+        }
+    }
     suspend fun vehicleDeparture(
         vehicle: Vehicle,
         transition: Transition
-    ): Boolean {
+    ) {
 
-        val session=websocketSession
+        val session = websocketSession
+
+        val vehicleJson = buildJsonObject {
+            put("type",vehicle.getType().getName())
+            put("type", vehicle.getType().getName())
+            put("color", buildJsonObject {
+                put("r", vehicle.getColor().toRGBA().r)
+                put("r", vehicle.getColor().toRGBA().g)
+                put("r", vehicle.getColor().toRGBA().b)
+                put("r", vehicle.getColor().toRGBA().a)
+            })
+            put("currentSpeed", vehicle.getCurrentSpeed())
+        }
         if (session != null) {
-            var msg = WsMessage(
+            var msg = WebSocketMessage(
                 type = "VEHICLE_DEPARTURE",
                 transitionNodeId = transition.nodeId,
                 fromFieldId = this.currentFieldId,
                 toFieldId = transition.toField,
                 level = 0,
-                vehicleProperties = mapOf(
-                    "type" to vehicle.getType(),
-                    "color" to vehicle.getColor().toRGBA(),
-                    "currentSpeed" to vehicle.getCurrentSpeed()
-                )
+                vehicleProperties = vehicleJson
             )
-            val json = Json.encodeToString(msg)
+            val msgJson = Json.encodeToString(msg)
 
-            session.send(Frame.Text(json))
+            session.send(Frame.Text(msgJson))
         }
-
-        return false
     }
-
 }

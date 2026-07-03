@@ -521,7 +521,7 @@ class Graph(
      * Output: Best path as road graph points, or an empty list if no sink is reachable.
      */
     fun getBestPath(
-        source: Source,
+        source: Point,
         sinks: List<Sink>,
         transitions: List<Transition> = emptyList()
     ): MutableList<Point> {
