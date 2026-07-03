@@ -685,7 +685,7 @@ class ServerConnectionClient(
             put("currentSpeed", vehicle.getCurrentSpeed())
         }
         if (session != null) {
-            var msg = WebSocketMessage(
+            val msg = WebSocketMessage(
                 type = "VEHICLE_DEPARTURE",
                 transitionNodeId = transition.nodeId,
                 fromFieldId = this.currentFieldId,

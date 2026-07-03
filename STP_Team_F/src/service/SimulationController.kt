@@ -421,7 +421,7 @@ class SimulationController(
      * This Method is sending the vehicle to the neighbouring table of the Transition.
      */
     fun handleDeparture(vehicle: Vehicle, transition: Transition) {
-        var client = ServerConnectionService.client
+        val client = ServerConnectionService.client
         if (client != null) {
             CoroutineScope(Dispatchers.IO).launch {
                 client.vehicleDeparture(vehicle, transition)
@@ -1261,7 +1261,8 @@ class SimulationController(
 
     private fun handleRemoteVehicleSpawn(msg: WebSocketMessage) {
 
-        val vehicleProperties = msg.vehicleProperties?.jsonObject ?: return
+        val vehicleJson = msg.vehicleProperties ?: return
+        val vehicleProperties = vehicleJson?.jsonObject ?: return
 
         val typeName = vehicleProperties["type"] as? String ?: return
         val speed = (vehicleProperties["currentSpeed"] as? Number)?.toDouble() ?: 0.0
@@ -1273,7 +1274,7 @@ class SimulationController(
         val b = colorObj["b"]?.jsonPrimitive?.int ?: 0
         val a = colorObj["a"]?.jsonPrimitive?.int ?: 255
 
-        var type = when (typeName.lowercase()) {
+        val type = when (typeName.lowercase()) {
             "car" -> VehicleType(
                 "Car",
                 4.0,
@@ -1306,11 +1307,11 @@ class SimulationController(
                 )
         }
         val spawnTransition = level.getTransitions().find { transition ->
-                transition.nodeId == msg.transitionNodeId &&
+            transition.nodeId == msg.transitionNodeId &&
                 transition.fromField == msg.fromFieldId &&
                 transition.toField == msg.toFieldId
         }
-        val path=findBestPathFromTransition(spawnTransition!!,type)
+        val path = findBestPathFromTransition(spawnTransition!!, type)
 
         val vehicle = Vehicle(
             type = type,
@@ -1378,6 +1379,7 @@ class SimulationController(
 
         return emptyList()
     }
+
     fun colorToName(r: Int, g: Int, b: Int): String {
 
         return when {
