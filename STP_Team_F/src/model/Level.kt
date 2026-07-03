@@ -22,6 +22,7 @@ class Level(
 
     private var savedAt: String? = null
     private var saveStateId: String? = null
+    private val simulationResults: MutableList<SimpleSimulationResult> = mutableListOf()
 
     init {
         if (sources.isEmpty()) {
@@ -64,6 +65,17 @@ class Level(
 
     fun setSaveStateId(value: String?) {
         saveStateId = value
+    }
+
+    fun getSimulationResults(): List<SimpleSimulationResult> = simulationResults.toList()
+
+    fun addSimulationResult(result: SimpleSimulationResult) {
+        simulationResults.add(result)
+    }
+
+    fun setSimulationResults(results: List<SimpleSimulationResult>) {
+        simulationResults.clear()
+        simulationResults.addAll(results)
     }
 
     fun attachGraph(graph: Graph) {

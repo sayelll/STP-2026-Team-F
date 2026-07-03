@@ -13,6 +13,7 @@ import korlibs.math.geom.Size
 import kotlinx.coroutines.launch
 import model.Graph
 import model.Level
+import model.SimpleSimulationResult
 import service.camera.ProjectionButtonRegistry
 import service.camera.ProjectionInputController
 import utils.ColorMode
@@ -25,25 +26,19 @@ import utils.localizedText
 import utils.renderButton
 import utils.clickedByMouseOrProjection
 
-// Data container for passing simulation results to this scene
-data class SimpleSimulationResult(
-    val isCongested: Boolean,
-    val isDeadlocked: Boolean,
-    val totalVehiclesSpawned: Int,
-    val arrivedVehiclesCount: Int,
-    val averageSpeedKmh: Double,
-    val simulationDurationSeconds: Double
-)
-
 class ResultScene(
     // Constructor
     private val result: SimpleSimulationResult,
     private val roadGraph: Graph,
-    private val roadLevel: Level
+    private val roadLevel: Level,
+    private val recordResult: Boolean = true
 ) : Scene() {
 
     private val levelResults: List<SimpleSimulationResult> by lazy {
-        SimulationResultHistory.record(roadLevel.getId(), result)
+        if (recordResult) {
+            roadLevel.addSimulationResult(result)
+        }
+        roadLevel.getSimulationResults()
     }
 
     override suspend fun SContainer.sceneMain() {
