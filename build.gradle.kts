@@ -2,6 +2,7 @@ import korlibs.korge.gradle.*
 import org.gradle.api.Project
 import org.gradle.testing.jacoco.tasks.JacocoReport
 
+
 fun Project.patchMacosCameraPermission() {
     val appName = korge.name
 
@@ -62,7 +63,6 @@ korge {
 	targetJvm()
 	//targetJs()
     //targetWasm()
-	targetDesktop()
 	//targetIos()
 	//targetAndroid()
 
@@ -93,11 +93,7 @@ repositories {
 
 patchMacosCameraPermission()
 
-tasks.named("jvmTest") {
-    finalizedBy(tasks.named("jacocoTestReport"))
-}
-
-tasks.named<JacocoReport>("jacocoTestReport") {
+tasks.register<JacocoReport>("jacocoTestReport") {
     dependsOn(tasks.named("jvmTest"))
     reports {
         xml.required.set(true)

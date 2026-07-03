@@ -1,19 +1,38 @@
-/.gradle
-/.idea
-/.kotlin
-/.korge
-/build
-/build 2
+# Build output
+build/
+.gradle/
+.korge/
+.kotlin/
 /modules
 /bundles
-/deps
+
+# IDE
+.idea/
 *.iml
-*.hprof
-*.log
-~$*
-korge.keystore
-local.properties
-src/main/*
+
+# Local dependencies (downloaded/ignored)
+deps/
+
+# OS
 .DS_Store
+
+# Logs
+*.log
+*.hprof
+
+# Temp files
+~$*
+
+# Local JVM args (per-machine settings)
+gradle.properties
+local.properties
+
+# Native keystore
+korge.keystore
+
+# IDE run configurations (per-machine)
+.run/
+
+# Frame/socket files
 /null.frame
 /null.socket
