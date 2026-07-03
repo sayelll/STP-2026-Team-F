@@ -93,15 +93,22 @@ repositories {
 
 patchMacosCameraPermission()
 
-tasks.test {
-    finalizedBy(tasks.jacocoTestReport)
+tasks.named("jvmTest") {
+    finalizedBy(tasks.named("jacocoTestReport"))
 }
 
-tasks.jacocoTestReport {
-    dependsOn(tasks.test)
+tasks.named<JacocoReport>("jacocoTestReport") {
+    dependsOn(tasks.named("jvmTest"))
     reports {
         xml.required.set(true)
         csv.required.set(false)
         html.required.set(true)
     }
+    executionData.setFrom(fileTree(layout.buildDirectory.dir("jacoco")) {
+        include("jvmTest.exec")
+    })
+    classDirectories.setFrom(
+        fileTree(layout.buildDirectory.dir("classes/kotlin/jvm/main"))
+    )
+    sourceDirectories.setFrom(files("src/jvmMain/kotlin", "src/commonMain/kotlin"))
 }
