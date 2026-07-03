@@ -3,6 +3,7 @@ package scenes
 import service.renderer.VehicleBitmapCache
 import service.SimulationController
 import service.server.ServerConnectionService
+import service.server.ServerTransitionDetectionCoordinator
 import korlibs.image.color.Colors
 import korlibs.image.color.RGBA
 import korlibs.image.format.readBitmap
@@ -110,6 +111,10 @@ class RoadViewScene(
         val warningLayer = graphVals.warningLayer
         val roadNetworkLayer = graphVals.roadNetworkLayer
         val levelSources = level.getSources()
+        val serverTransitionCoordinator = ServerConnectionService.client?.let { client ->
+            client.setLevel(level)
+            ServerTransitionDetectionCoordinator(client)
+        }
 
         val xDist = Constants.ROAD_VIEW_EDGE_DISTANCE            // Distance from the edges of the screen on the x-Axis
         val extenderWidth = Constants.ROAD_VIEW_EXTENDER_WIDTH   // Width of the +/- button
@@ -203,6 +208,24 @@ class RoadViewScene(
             level.attachGraph(graphToDisplay)
             activeGraph = graphToDisplay
             this@RoadViewScene.graph = graphToDisplay
+            serverTransitionCoordinator?.let { coordinator ->
+                launch {
+                    runCatching {
+                        coordinator.synchronizeNewTransitions(
+                            graph = graphToDisplay,
+                            sources = graphSources,
+                            sinks = sink
+                        )
+                    }.onSuccess {
+                        transitionLayer.refreshTransitionPoints(
+                            transitions = level.getTransitions(),
+                            transform = transform
+                        )
+                    }.onFailure { cause ->
+                        println("Transition synchronization failed: ${cause.message}")
+                    }
+                }
+            }
             simulationResultText.visible = false
             roadDetectionStatusText.visible = false
         }

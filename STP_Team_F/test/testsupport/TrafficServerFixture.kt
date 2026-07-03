@@ -5,10 +5,12 @@ import io.ktor.http.HttpStatusCode
 import io.ktor.server.application.call
 import io.ktor.server.application.install
 import io.ktor.server.request.receiveText
+import io.ktor.server.request.uri
 import io.ktor.server.cio.CIO
 import io.ktor.server.engine.embeddedServer
 import io.ktor.server.response.respondText
 import io.ktor.server.routing.get
+import io.ktor.server.routing.delete
 import io.ktor.server.routing.post
 import io.ktor.server.routing.routing
 import io.ktor.server.websocket.WebSockets
@@ -30,10 +32,13 @@ class TrafficServerFixture(
     private val worldStatus: HttpStatusCode = HttpStatusCode.OK,
     private val fieldsJson: String = DEFAULT_FIELDS_JSON,
     private val worldsJson: String = DEFAULT_WORLDS_JSON,
-    private val fieldResponsesByWorldId: Map<String, List<String>> = mapOf("world-1" to listOf(fieldsJson))
+    private val fieldResponsesByWorldId: Map<String, List<String>> = mapOf("world-1" to listOf(fieldsJson)),
+    private val transitionJson: String = DEFAULT_TRANSITION_JSON,
+    private val webSocketMessagesAfterConnect: List<String> = emptyList()
 ) {
     val messages = Channel<String>(Channel.UNLIMITED)
     val requestedFieldWorldIds = Channel<String>(Channel.UNLIMITED)
+    val httpRequests = Channel<RecordedHttpRequest>(Channel.UNLIMITED)
     val releaseWebSocketResponse = CompletableDeferred<Unit>()
     var lastWorldCreationRequest: JsonObject? = null
         private set
@@ -73,6 +78,29 @@ class TrafficServerFixture(
                     ContentType.Application.Json
                 )
             }
+            get("/worlds/{worldId}/fields/{fieldId}/transitions/{nodeId}") {
+                call.respondText(transitionJson, ContentType.Application.Json)
+            }
+            post("/worlds/{worldId}/fields/transitions") {
+                httpRequests.send(
+                    RecordedHttpRequest("POST", call.request.uri, call.receiveText())
+                )
+                call.respondText(
+                    transitionJson,
+                    ContentType.Application.Json,
+                    HttpStatusCode.Created
+                )
+            }
+            delete("/worlds/{worldId}/fields/{fieldId}/transitions/{nodeId}") {
+                httpRequests.send(
+                    RecordedHttpRequest("DELETE", call.request.uri, "")
+                )
+                call.respondText(
+                    "\"Transition deleted\"",
+                    ContentType.Application.Json,
+                    HttpStatusCode.OK
+                )
+            }
             webSocket("/ws/fields") {
                 val connectionIndex = webSocketConnectionCount++
                 val response = webSocketResponses.getOrElse(connectionIndex) { webSocketResponses.last() }
@@ -83,6 +111,9 @@ class TrafficServerFixture(
                     if (!responseSent) {
                         releaseWebSocketResponse.await()
                         send(Frame.Text(response))
+                        webSocketMessagesAfterConnect.forEach { message ->
+                            send(Frame.Text(message))
+                        }
                         responseSent = true
                     }
                 }
@@ -104,10 +135,14 @@ class TrafficServerFixture(
             .parseToJsonElement(withTimeout(5_000) { messages.receive() })
             .jsonObject
 
+    suspend fun receiveHttpRequest(): RecordedHttpRequest =
+        withTimeout(5_000) { httpRequests.receive() }
+
     fun stop() {
         server.stop(gracePeriodMillis = 0, timeoutMillis = 5_000)
         messages.close()
         requestedFieldWorldIds.close()
+        httpRequests.close()
     }
 
     companion object {
@@ -159,5 +194,22 @@ class TrafficServerFixture(
               }
             ]
         """.trimIndent()
+
+        val DEFAULT_TRANSITION_JSON = """
+            {
+              "nodeId":"transition-1",
+              "fromFieldId":"field-0-0",
+              "toFieldId":"field-1-0",
+              "coordinate":{"x":1.0,"y":0.5},
+              "biDirectionalWay":true,
+              "level":0
+            }
+        """.trimIndent()
     }
 }
+
+data class RecordedHttpRequest(
+    val method: String,
+    val path: String,
+    val body: String
+)

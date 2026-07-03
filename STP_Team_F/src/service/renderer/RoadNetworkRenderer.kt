@@ -317,10 +317,10 @@ fun Container.refreshTransitionPoints(
         val screenX = transform.screenX(transition.getX())
         val screenY = transform.screenY(transition.getY())
 
-        val transitionColor = if (transition.isSending) {
-            Colors.RED
-        } else {
-            Colors.GREEN
+        val transitionColor = when {
+            transition.biDirectionalWay -> Colors.YELLOW
+            transition.isSending -> Colors.RED
+            else -> Colors.GREEN
         }
 
         graphics {

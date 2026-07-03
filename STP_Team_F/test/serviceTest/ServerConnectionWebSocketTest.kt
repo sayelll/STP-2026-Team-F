@@ -1,6 +1,7 @@
 package serviceTest
 
 import kotlinx.coroutines.async
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
@@ -347,6 +348,39 @@ class ServerConnectionWebSocketTest {
             assertTrue(client.checkConnectionStatus())
             assertEquals("world-1", client.getCurrentWorldId())
             assertEquals("field-0-0", client.getConnectedFieldId())
+        } finally {
+            client.close()
+            server.stop()
+            ServerConnectionService.clearConnectionLoss()
+        }
+    }
+
+    @Test
+    fun transitionAddedLoadsAndPublishesCompleteTransition() = runBlocking {
+        ServerConnectionService.clearConnectionLoss()
+        val server = TrafficServerFixture(
+            webSocketMessagesAfterConnect = listOf(
+                """{"type":"TRANSITION_ADDED","fieldId":"field-0-0","transitionNodeId":"transition-1"}"""
+            )
+        )
+        server.start()
+        val client = ServerConnectionClient(httpBaseUrl = server.baseUrl)
+        val receivedTransition = CompletableDeferred<String>()
+        client.setTransitionAddedListener { transition ->
+            receivedTransition.complete(transition.nodeId)
+        }
+
+        try {
+            client.prepareWorld()
+            val connection = async { client.connectToField("field-0-0") }
+            server.receiveJson()
+            server.releaseWebSocketResponse.complete(Unit)
+            connection.await()
+
+            assertEquals(
+                "transition-1",
+                withTimeout(5_000) { receivedTransition.await() }
+            )
         } finally {
             client.close()
             server.stop()
