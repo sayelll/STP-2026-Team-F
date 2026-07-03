@@ -47,11 +47,24 @@ class Level(
     fun getTransitions(): List<Transition> = transitions
 
     fun addTransition(transition: Transition) {
+        if (transitions.any { it.nodeId == transition.nodeId }) return
         transitions.add(transition)
     }
 
     fun removeTransition(transition: Transition) {
         transitions.remove(transition)
+    }
+
+    fun removeTransitionByNodeId(nodeId: String) {
+        transitions
+            .filter { it.nodeId == nodeId }
+            .filter { transition ->
+                transition.getGraph().getEdges().none { edge ->
+                    edge.getStartPoint() === transition || edge.getEndPoint() === transition
+                }
+            }
+            .forEach { it.getGraph().removePoint(it) }
+        transitions.removeAll { it.nodeId == nodeId }
     }
 
     fun getSource(): Source = sources.first()
