@@ -644,6 +644,10 @@ class ServerConnectionClient(
         require(fieldWidth in 10..200) { "fieldWidth must be between 10 and 200" }
         require(deleteToken.isNotBlank()) { "deleteToken must not be blank" }
     }
+
+    /**
+     * Handles incoming WebSocket messages and dispatches them by type
+     */
     private suspend fun handleMessage(msg: WebSocketMessage) {
 
         when (msg.type) {
@@ -666,6 +670,11 @@ class ServerConnectionClient(
             }
         }
     }
+
+    /**
+     * Sends a vehicle to a connected field via WebSocket when it leaves through a transition.
+     * Serializes vehicle state and target transition so it can be reconstructed remotely.
+     */
     suspend fun vehicleDeparture(
         vehicle: Vehicle,
         transition: Transition

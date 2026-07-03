@@ -217,6 +217,7 @@ class SimulationController(
             "Simulation step must be finite and greater than zero."
         }
 
+        // Registers a callback for remote vehicle arrival events and dispatches handling on the main thread
         ServerConnectionService.client?.onVehicleSource = { msg ->
             CoroutineScope(Dispatchers.Main).launch {
                 handleRemoteVehicleSpawn(msg)
@@ -1259,6 +1260,11 @@ class SimulationController(
         }
     }
 
+    /**
+     *  Handles incoming remote vehicle spawn messages:
+     *  parses vehicle properties, reconstructs vehicle type,
+     *  computes spawn path from transition, and adds it to the simulation.
+     */
     private fun handleRemoteVehicleSpawn(msg: WebSocketMessage) {
 
         val vehicleJson = msg.vehicleProperties ?: return
@@ -1327,6 +1333,10 @@ class SimulationController(
         addRemoteVehicle(vehicle)
     }
 
+    /**
+     * Registers a remotely received vehicle in the local simulation,
+     * adds it to active state, road network, and creates its visual representation.
+     */
     private fun addRemoteVehicle(vehicle: Vehicle) {
 
         activeVehicles.add(vehicle)
@@ -1338,6 +1348,11 @@ class SimulationController(
         totalVehiclesSpawned++
     }
 
+    /**
+     * Computes the optimal path from a transition to a matching sink,
+     * temporarily adjusting edge weights to account for congestion,
+     * then restores original weights after path calculation.
+     */
     private fun findBestPathFromTransition(
         transition: Transition,
         nextType: VehicleType
@@ -1380,6 +1395,9 @@ class SimulationController(
         return emptyList()
     }
 
+    /**
+     * Converts RGB values into a basic color name
+     */
     fun colorToName(r: Int, g: Int, b: Int): String {
 
         return when {
