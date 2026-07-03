@@ -678,9 +678,9 @@ class ServerConnectionClient(
             put("type", vehicle.getType().getName())
             put("color", buildJsonObject {
                 put("r", vehicle.getColor().toRGBA().r)
-                put("r", vehicle.getColor().toRGBA().g)
-                put("r", vehicle.getColor().toRGBA().b)
-                put("r", vehicle.getColor().toRGBA().a)
+                put("g", vehicle.getColor().toRGBA().g)
+                put("b", vehicle.getColor().toRGBA().b)
+                put("a", vehicle.getColor().toRGBA().a)
             })
             put("currentSpeed", vehicle.getCurrentSpeed())
         }
