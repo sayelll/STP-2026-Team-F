@@ -43,6 +43,7 @@ fun Project.patchMacosCameraPermission() {
 
 plugins {
 	alias(libs.plugins.korge)
+    jacoco
 }
 
 korge {
@@ -56,7 +57,7 @@ korge {
 	//targetDefault()
 
 // To selectively enable targets
-	
+
 	targetJvm()
 	//targetJs()
     //targetWasm()
@@ -90,3 +91,16 @@ repositories {
 }
 
 patchMacosCameraPermission()
+
+tasks.test {
+    finalizedBy(tasks.jacocoTestReport)
+}
+
+tasks.jacocoTestReport {
+    dependsOn(tasks.test)
+    reports {
+        xml.required.set(true)
+        csv.required.set(false)
+        html.required.set(true)
+    }
+}
