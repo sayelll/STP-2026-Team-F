@@ -422,6 +422,62 @@ class ServerConnectionClient(
     }
 
     /**
+     * Switches from the currently connected field to a new field without closing the HTTP client.
+     * The target is verified over HTTP before the current WebSocket field registration is released.
+     */
+    suspend fun switchToField(world: WorldProperties, fieldId: String): String = connectionMutex.withLock {
+        check(!closed) { "ServerConnectionClient has already been closed." }
+        require(fieldId.isNotBlank()) { "fieldId must not be blank" }
+
+        if (currentWorldId == world.worldId && currentFieldId == fieldId) {
+            return@withLock fieldId
+        }
+
+        val oldWorldId = currentWorldId
+        val oldWorldDimensions = currentWorldDimensions
+        val oldWorldFields = currentWorldFields
+        val oldFieldId = currentFieldId
+
+        val targetFields = loadWorldFields(world.worldId)
+        val targetField = targetFields.firstOrNull { it.fieldId == fieldId }
+            ?: throw IllegalArgumentException("Field $fieldId does not belong to world ${world.worldId}.")
+        check(!targetField.active) { "Field $fieldId is already occupied." }
+
+        disconnectCurrentFieldLocked()
+
+        currentWorldId = world.worldId
+        currentWorldDimensions = WorldDimensions(columns = world.columns, rows = world.rows)
+        currentWorldFields = targetFields
+
+        try {
+            return@withLock openFieldConnectionLocked(fieldId)
+        } catch (switchFailure: Throwable) {
+            currentWorldId = oldWorldId
+            currentWorldDimensions = oldWorldDimensions
+            currentWorldFields = oldWorldFields
+
+            if (oldWorldId != null && oldWorldDimensions != null && oldFieldId != null) {
+                val rollbackFields = runCatching { loadWorldFields(oldWorldId) }
+                    .getOrElse { oldWorldFields }
+                currentWorldFields = rollbackFields
+                val rollbackResult = runCatching {
+                    openFieldConnectionLocked(oldFieldId)
+                }
+                if (rollbackResult.isFailure) {
+                    currentFieldId = null
+                    connectionOpen = false
+                    throw IllegalStateException(
+                        "Field switch failed and rollback to $oldFieldId failed.",
+                        switchFailure
+                    )
+                }
+            }
+
+            throw switchFailure
+        }
+    }
+
+    /**
      * Reconnects to the world and field that were active before a connection drop.
      * The previous world is validated via HTTP before the WebSocket registration is retried.
      */
@@ -582,6 +638,20 @@ class ServerConnectionClient(
         if (closed) return
         closeRequested = true
 
+        disconnectCurrentFieldLocked(keepCloseRequested = true)
+
+        currentWorldId = null
+        currentWorldDimensions = null
+        currentWorldFields = emptyList()
+        runCatching { client.close() }
+        scope.cancel()
+        closed = true
+    }
+
+    private suspend fun disconnectCurrentFieldLocked(
+        keepCloseRequested: Boolean = false
+    ) {
+        closeRequested = true
         val session = websocketSession
         val fieldId = currentFieldId
 
@@ -602,15 +672,17 @@ class ServerConnectionClient(
         }
         incomingJob = null
         websocketSession = null
-        currentWorldId = null
         currentFieldId = null
-        currentWorldDimensions = null
-        currentWorldFields = emptyList()
+        if (fieldId != null) {
+            currentWorldFields = currentWorldFields.map { existing ->
+                if (existing.fieldId == fieldId) existing.copy(active = false) else existing
+            }
+        }
         connectingFieldId = null
         connectionOpen = false
-        runCatching { client.close() }
-        scope.cancel()
-        closed = true
+        if (!keepCloseRequested) {
+            closeRequested = false
+        }
     }
 
     private suspend fun awaitSuccessfulConnectAcknowledgment(

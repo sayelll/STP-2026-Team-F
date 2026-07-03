@@ -26,6 +26,7 @@ import service.server.serverConnectionJson
 class TrafficServerFixture(
     private val webSocketResponse: String =
         """{"type":"ACKNOWLEDGMENT","success":true,"message":"Field connected"}""",
+    private val webSocketResponses: List<String> = listOf(webSocketResponse),
     private val worldStatus: HttpStatusCode = HttpStatusCode.OK,
     private val fieldsJson: String = DEFAULT_FIELDS_JSON,
     private val worldsJson: String = DEFAULT_WORLDS_JSON,
@@ -37,6 +38,7 @@ class TrafficServerFixture(
     var lastWorldCreationRequest: JsonObject? = null
         private set
     private val fieldRequestCounts = mutableMapOf<String, Int>()
+    private var webSocketConnectionCount = 0
 
     private val server = embeddedServer(CIO, host = "127.0.0.1", port = 0) {
         install(WebSockets)
@@ -72,13 +74,15 @@ class TrafficServerFixture(
                 )
             }
             webSocket("/ws/fields") {
+                val connectionIndex = webSocketConnectionCount++
+                val response = webSocketResponses.getOrElse(connectionIndex) { webSocketResponses.last() }
                 var responseSent = false
                 for (frame in incoming) {
                     if (frame !is Frame.Text) continue
                     messages.send(frame.readText())
                     if (!responseSent) {
                         releaseWebSocketResponse.await()
-                        send(Frame.Text(webSocketResponse))
+                        send(Frame.Text(response))
                         responseSent = true
                     }
                 }

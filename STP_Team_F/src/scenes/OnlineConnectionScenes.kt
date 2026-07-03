@@ -14,9 +14,13 @@ import korlibs.korge.view.roundRect
 import korlibs.math.geom.RectCorners
 import korlibs.math.geom.Size
 import kotlinx.coroutines.launch
+import model.Graph
+import model.Level
 import service.server.ServerConnectionClient
 import service.server.ServerConnectionService
+import service.server.ServerField
 import service.server.WorldProperties
+import service.server.WorldDimensions
 import utils.ColorMode
 import utils.Colorization
 import utils.Colorization.currentColorMode
@@ -29,6 +33,16 @@ import utils.localizedText
 import utils.renderButton
 import utils.renderPopup
 import utils.renderServerFieldMatrix
+
+sealed class JoinFieldSelectionMode {
+    data object StartFlow : JoinFieldSelectionMode()
+
+    data class Settings(
+        val roadGraph: Graph,
+        val roadLevel: Level,
+        val returnPage: Int
+    ) : JoinFieldSelectionMode()
+}
 
 class OnlineConnectionModeScene : Scene() {
     override suspend fun SContainer.sceneMain() {
@@ -115,11 +129,15 @@ class CreateWorldFieldSelectionScene(
     }
 }
 
-class JoinWorldFieldSelectionScene : Scene() {
+class JoinWorldFieldSelectionScene(
+    private val mode: JoinFieldSelectionMode = JoinFieldSelectionMode.StartFlow
+) : Scene() {
     override suspend fun SContainer.sceneMain() {
         val serverClient = ServerConnectionService.client ?: return
         var worlds = emptyList<WorldProperties>()
         var selectedWorld: WorldProperties? = null
+        var selectedWorldFields = emptyList<ServerField>()
+        var selectedWorldDimensions: WorldDimensions? = null
         var selectedFieldId: String? = null
         var inlineError: String? = null
         var worldPage = 0
@@ -130,14 +148,21 @@ class JoinWorldFieldSelectionScene : Scene() {
 
             suspend fun selectWorld(world: WorldProperties) {
                 selectedWorld = world
-                serverClient.prepareExistingWorld(world)
-                selectedFieldId = serverClient.firstSelectableFieldId()
+                selectedWorldDimensions = WorldDimensions(columns = world.columns, rows = world.rows)
+                selectedWorldFields = serverClient.loadWorldFields(world.worldId)
+                selectedFieldId = if (world.worldId == serverClient.getCurrentWorldId()) {
+                    serverClient.getConnectedFieldId() ?: selectedWorldFields.firstSelectableFieldId()
+                } else {
+                    selectedWorldFields.firstSelectableFieldId()
+                }
                 inlineError = null
             }
 
             try {
                 worlds = serverClient.loadWorlds()
-                worlds.firstOrNull()?.let { selectWorld(it) }
+                val currentWorldId = serverClient.getCurrentWorldId()
+                val initialWorld = worlds.firstOrNull { it.worldId == currentWorldId } ?: worlds.firstOrNull()
+                initialWorld?.let { selectWorld(it) }
             } catch (cause: Throwable) {
                 renderPopup(
                     titleProvider = { Strings.onlineWorldsLoadFailedTitle },
@@ -234,13 +259,20 @@ class JoinWorldFieldSelectionScene : Scene() {
                     }
                 }
 
-                if (selectedWorld != null) {
+                val selectedDimensions = selectedWorldDimensions
+                if (selectedWorld != null && selectedDimensions != null) {
                     uiContainer {
                         size = Size(matrixWidth, matrixHeight)
                         position(matrixX, matrixY)
                         renderServerFieldMatrix(
-                            serverClient = serverClient,
+                            fields = selectedWorldFields,
+                            dimensions = selectedDimensions,
                             selectedFieldId = selectedFieldId,
+                            connectedFieldId = if (selectedWorld?.worldId == serverClient.getCurrentWorldId()) {
+                                serverClient.getConnectedFieldId()
+                            } else {
+                                null
+                            },
                             width = matrixWidth,
                             height = matrixHeight
                         ) { fieldId ->
@@ -254,20 +286,83 @@ class JoinWorldFieldSelectionScene : Scene() {
                         position(matrixX + matrixWidth / 2.0, matrixY + matrixHeight + 28.0)
                     }
 
-                    // Confirms the locally selected field and performs the final FIELD_CONNECT.
-                    actionButton(
-                        { Strings.onlineContinue },
-                        matrixX + (matrixWidth - UI.BUTTON_WIDTH) / 2.0,
-                        matrixY + matrixHeight + 60.0,
-                        enabled = selectedFieldId != null
-                    ) {
-                        launch {
-                            val result = continueWithSelectedField(serverClient, selectedFieldId) {
-                                sceneContainer.changeTo { LevelOverviewScene(Constants.playableLevels.loadLevels(), true) }
+                    val buttonY = matrixY + matrixHeight + 60.0
+                    when (val selectionMode = mode) {
+                        JoinFieldSelectionMode.StartFlow -> {
+                            // Confirms the locally selected field and performs the final FIELD_CONNECT.
+                            actionButton(
+                                { Strings.onlineContinue },
+                                matrixX + (matrixWidth - UI.BUTTON_WIDTH) / 2.0,
+                                buttonY,
+                                enabled = selectedFieldId != null
+                            ) {
+                                launch {
+                                    val result = continueWithSelectedJoinField(
+                                        serverClient = serverClient,
+                                        selectedWorld = selectedWorld,
+                                        selectedFieldId = selectedFieldId,
+                                        mode = selectionMode
+                                    ) {
+                                        sceneContainer.changeTo {
+                                            LevelOverviewScene(Constants.playableLevels.loadLevels(), true)
+                                        }
+                                    }
+                                    selectedWorldFields = result.fields
+                                    selectedFieldId = result.selectedFieldId
+                                    inlineError = result.inlineError
+                                    render()
+                                }
                             }
-                            selectedFieldId = result.selectedFieldId
-                            inlineError = result.inlineError
-                            render()
+                        }
+
+                        is JoinFieldSelectionMode.Settings -> {
+                            val smallButtonWidth = 145.0
+                            val buttonGap = 10.0
+                            actionButton(
+                                { Strings.onlineCancel },
+                                matrixX + matrixWidth / 2.0 - smallButtonWidth - buttonGap / 2.0,
+                                buttonY,
+                                width = smallButtonWidth
+                            ) {
+                                launch {
+                                    sceneContainer.changeTo {
+                                        SettingsScene(
+                                            selectionMode.roadGraph,
+                                            selectionMode.roadLevel,
+                                            selectionMode.returnPage
+                                        )
+                                    }
+                                }
+                            }
+
+                            actionButton(
+                                { Strings.onlineContinue },
+                                matrixX + matrixWidth / 2.0 + buttonGap / 2.0,
+                                buttonY,
+                                width = smallButtonWidth,
+                                enabled = selectedFieldId != null
+                            ) {
+                                launch {
+                                    val result = continueWithSelectedJoinField(
+                                        serverClient = serverClient,
+                                        selectedWorld = selectedWorld,
+                                        selectedFieldId = selectedFieldId,
+                                        mode = selectionMode
+                                    ) {
+                                        sceneContainer.changeTo {
+                                            SettingsScene(
+                                                selectionMode.roadGraph,
+                                                selectionMode.roadLevel,
+                                                selectionMode.returnPage
+                                            )
+                                        }
+                                    }
+                                    selectedWorldFields = result.fields
+                                    selectedFieldId = result.selectedFieldId
+                                    inlineError = result.inlineError
+                                    render()
+                                }
+                            }
                         }
                     }
                 } else {
@@ -369,6 +464,84 @@ private data class ContinueResult(
     val inlineError: String?
 )
 
+private data class JoinContinueResult(
+    val fields: List<ServerField>,
+    val selectedFieldId: String?,
+    val inlineError: String?
+)
+
+private suspend fun Container.continueWithSelectedJoinField(
+    serverClient: ServerConnectionClient,
+    selectedWorld: WorldProperties?,
+    selectedFieldId: String?,
+    mode: JoinFieldSelectionMode,
+    onConnected: suspend () -> Unit
+): JoinContinueResult {
+    if (selectedWorld == null) {
+        return JoinContinueResult(emptyList(), null, Strings.onlineNoWorld)
+    }
+    if (selectedFieldId == null) {
+        return JoinContinueResult(emptyList(), null, Strings.onlineNoFreeField)
+    }
+
+    val updatedFields = try {
+        serverClient.loadWorldFields(selectedWorld.worldId)
+    } catch (cause: Throwable) {
+        renderPopup(
+            titleProvider = { Strings.onlineFieldsRefreshFailedTitle },
+            messageProvider = { cause.message ?: Strings.onlineServerErrorFallback },
+            primaryButtonProvider = { Strings.ok }
+        )
+        return JoinContinueResult(emptyList(), null, null)
+    }
+
+    val isCurrentField = selectedWorld.worldId == serverClient.getCurrentWorldId() &&
+        selectedFieldId == serverClient.getConnectedFieldId()
+    val selectedFieldStillFree = updatedFields.any { field ->
+        field.fieldId == selectedFieldId && serverClient.isSelectableField(field)
+    }
+    if (!isCurrentField && !selectedFieldStillFree) {
+        return JoinContinueResult(
+            fields = updatedFields,
+            selectedFieldId = updatedFields.firstSelectableFieldId(),
+            inlineError = Strings.onlineFieldOccupiedInline
+        )
+    }
+
+    return try {
+        when (mode) {
+            JoinFieldSelectionMode.StartFlow -> {
+                serverClient.prepareExistingWorld(selectedWorld)
+                serverClient.connectToField(selectedFieldId)
+                onlinePlay = true
+                onConnected()
+            }
+
+            is JoinFieldSelectionMode.Settings -> {
+                if (!isCurrentField) {
+                    serverClient.switchToField(selectedWorld, selectedFieldId)
+                }
+                onlinePlay = true
+                onConnected()
+            }
+        }
+        JoinContinueResult(updatedFields, selectedFieldId, null)
+    } catch (cause: Throwable) {
+        val titleProvider: () -> String = when (mode) {
+            JoinFieldSelectionMode.StartFlow -> ({ Strings.onlineWebSocketFailedTitle })
+            is JoinFieldSelectionMode.Settings -> ({ Strings.onlineFieldSwitchFailedTitle })
+        }
+        renderPopup(
+            titleProvider = titleProvider,
+            messageProvider = { cause.message ?: Strings.onlineFieldConnectFailedMessage },
+            primaryButtonProvider = { Strings.ok }
+        )
+        val refreshedFields = runCatching { serverClient.loadWorldFields(selectedWorld.worldId) }
+            .getOrDefault(updatedFields)
+        JoinContinueResult(refreshedFields, refreshedFields.firstSelectableFieldId(), null)
+    }
+}
+
 private suspend fun Container.continueWithSelectedField(
     serverClient: ServerConnectionClient,
     selectedFieldId: String?,
@@ -417,6 +590,9 @@ private suspend fun Container.continueWithSelectedField(
 
 private fun ServerConnectionClient.firstSelectableFieldId(): String? =
     getWorldFields().firstOrNull { field -> isSelectableField(field) }?.fieldId
+
+private fun List<ServerField>.firstSelectableFieldId(): String? =
+    firstOrNull { field -> !field.active }?.fieldId
 
 private fun Container.renderPanel(width: Double, height: Double) {
     roundRect(Size(width, height), RectCorners(20), Colorization.menuBorder) {

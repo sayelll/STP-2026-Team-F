@@ -48,6 +48,8 @@ object Strings {
         val onlineFieldOccupiedInline: String,
         val onlineWebSocketFailedTitle: String,
         val onlineFieldConnectFailedMessage: String,
+        val onlineCancel: String,
+        val onlineFieldSwitchFailedTitle: String,
         val ok: String,
 
         // Settings
@@ -64,6 +66,9 @@ object Strings {
         val cameraDetectionSpeed: String,
         val charucoCalibration: String,
         val connectionSetup: String,
+        val settingsCurrentWorld: String,
+        val settingsNoCurrentWorld: String,
+        val settingsChangeWorldField: String,
         val tableOccupiedError: String,
         val close: String,
         val openCharucoCalibration: String,
@@ -173,6 +178,8 @@ object Strings {
         onlineFieldOccupiedInline = "Feld ist inzwischen belegt",
         onlineWebSocketFailedTitle = "WebSocket-Verbindung fehlgeschlagen",
         onlineFieldConnectFailedMessage = "FIELD_CONNECT fehlgeschlagen",
+        onlineCancel = "Abbrechen",
+        onlineFieldSwitchFailedTitle = "Feldwechsel fehlgeschlagen",
         ok = "OK",
 
         // Settings
@@ -189,6 +196,9 @@ object Strings {
         cameraDetectionSpeed = "Kamera Erfassung",
         charucoCalibration = "ChArUco Kalibrierung",
         connectionSetup = "Verbindungsaufbau",
+        settingsCurrentWorld = "Aktuelle Welt",
+        settingsNoCurrentWorld = "Keine Welt",
+        settingsChangeWorldField = "Welt / Feld wechseln",
         tableOccupiedError = "Tisch ist bereits besetzt",
         close = "Schließen",
         openCharucoCalibration = "Kalibrieren",
@@ -309,6 +319,8 @@ object Strings {
         onlineFieldOccupiedInline = "Field has been occupied",
         onlineWebSocketFailedTitle = "WebSocket connection failed",
         onlineFieldConnectFailedMessage = "FIELD_CONNECT failed",
+        onlineCancel = "Cancel",
+        onlineFieldSwitchFailedTitle = "Field switch failed",
         ok = "OK",
 
         // Settings
@@ -325,6 +337,9 @@ object Strings {
         cameraDetectionSpeed = "Camera-Detection",
         charucoCalibration = "ChArUco calibration",
         connectionSetup = "Connection setup",
+        settingsCurrentWorld = "Current world",
+        settingsNoCurrentWorld = "No world",
+        settingsChangeWorldField = "Change world / field",
         tableOccupiedError = "Table is already occupied",
         close = "Close",
         openCharucoCalibration = "Calibrate",
@@ -455,6 +470,8 @@ object Strings {
     val onlineFieldOccupiedInline: String get() = current.onlineFieldOccupiedInline
     val onlineWebSocketFailedTitle: String get() = current.onlineWebSocketFailedTitle
     val onlineFieldConnectFailedMessage: String get() = current.onlineFieldConnectFailedMessage
+    val onlineCancel: String get() = current.onlineCancel
+    val onlineFieldSwitchFailedTitle: String get() = current.onlineFieldSwitchFailedTitle
     val ok: String get() = current.ok
 
     // Settings
@@ -471,6 +488,9 @@ object Strings {
     val cameraDetectionSpeed: String get() = current.cameraDetectionSpeed
     val charucoCalibration: String get() = current.charucoCalibration
     val connectionSetup: String get() = current.connectionSetup
+    val settingsCurrentWorld: String get() = current.settingsCurrentWorld
+    val settingsNoCurrentWorld: String get() = current.settingsNoCurrentWorld
+    val settingsChangeWorldField: String get() = current.settingsChangeWorldField
     val tableOccupiedError: String get() = current.tableOccupiedError
     val close: String get() = current.close
     val openCharucoCalibration: String get() = current.openCharucoCalibration

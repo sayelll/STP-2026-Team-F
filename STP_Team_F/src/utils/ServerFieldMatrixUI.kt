@@ -10,6 +10,20 @@ import korlibs.korge.view.roundRect
 import korlibs.math.geom.RectCorners
 import korlibs.math.geom.Size
 import service.server.ServerConnectionClient
+import service.server.ServerField
+import service.server.WorldDimensions
+import service.server.gridCoordinateOf
+
+fun serverFieldMatrixCellColor(
+    field: ServerField,
+    selectedFieldId: String?,
+    connectedFieldId: String?
+) = when {
+    field.fieldId == connectedFieldId -> Colors.YELLOW
+    field.fieldId == selectedFieldId -> Colors.GREEN
+    field.active -> Colors.RED
+    else -> Colorization.menuButton
+}
 
 fun Container.renderServerFieldMatrix(
     serverClient: ServerConnectionClient,
@@ -18,13 +32,39 @@ fun Container.renderServerFieldMatrix(
     height: Double,
     onFieldSelected: (String) -> Unit
 ): Container {
+    val dimensions = serverClient.getConnectedWorldDimensions()
+    if (dimensions == null) {
+        return uiContainer {
+            size = Size(width, height)
+        }
+    }
+
+    return renderServerFieldMatrix(
+        fields = serverClient.getWorldFields(),
+        dimensions = dimensions,
+        selectedFieldId = selectedFieldId,
+        connectedFieldId = serverClient.getConnectedFieldId(),
+        width = width,
+        height = height,
+        isSelectable = serverClient::isSelectableField,
+        onFieldSelected = onFieldSelected
+    )
+}
+
+fun Container.renderServerFieldMatrix(
+    fields: List<ServerField>,
+    dimensions: WorldDimensions,
+    selectedFieldId: String?,
+    connectedFieldId: String?,
+    width: Double,
+    height: Double,
+    isSelectable: (ServerField) -> Boolean = { field -> !field.active },
+    onFieldSelected: (String) -> Unit
+): Container {
     return uiContainer {
         size = Size(width, height)
-
-        val dimensions = serverClient.getConnectedWorldDimensions() ?: return@uiContainer
-        val fields = serverClient.getWorldFields()
         val fieldsByCoordinate = fields.associateBy { field ->
-            val coordinate = serverClient.getGridCoordinate(field)
+            val coordinate = gridCoordinateOf(field, fields)
             coordinate.x to coordinate.y
         }
         val gap = if (maxOf(dimensions.columns, dimensions.rows) > 6) 2.0 else 7.0
@@ -48,12 +88,9 @@ fun Container.renderServerFieldMatrix(
             for (column in 0 until dimensions.columns) {
                 val field = fieldsByCoordinate[column to row] ?: continue
                 val isSelected = field.fieldId == selectedFieldId
-                val cellColor = when {
-                    !serverClient.isSelectableField(field) -> Colors.RED
-                    isSelected -> Colors.GREEN
-                    else -> Colorization.menuButton
-                }
-                val cellTextColor = if (isSelected && Colorization.currentColorMode == ColorMode.LIGHT) {
+                val isConnected = field.fieldId == connectedFieldId
+                val cellColor = serverFieldMatrixCellColor(field, selectedFieldId, connectedFieldId)
+                val cellTextColor = if ((isSelected || isConnected) && Colorization.currentColorMode == ColorMode.LIGHT) {
                     Colors.BLACK
                 } else {
                     Colorization.text
@@ -74,7 +111,7 @@ fun Container.renderServerFieldMatrix(
                         position(cellWidth / 2, cellHeight / 2 + textSize * 0.3)
                     }
 
-                    if (serverClient.isSelectableField(field)) {
+                    if (isSelectable(field)) {
                         uiButton {
                             size = parent?.size!!
                             alpha = 0.0
