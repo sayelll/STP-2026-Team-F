@@ -1,5 +1,6 @@
 import korlibs.korge.gradle.*
 import org.gradle.api.Project
+import org.gradle.testing.jacoco.tasks.JacocoReport
 
 fun Project.patchMacosCameraPermission() {
     val appName = korge.name
