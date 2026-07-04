@@ -36,6 +36,10 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonElement
 import model.Level
 import model.Graph
+import model.Edge
+import model.Point
+import model.Sink
+import model.Source
 import model.Transition
 import utils.Constants
 import utils.Constants.BASE_URL
@@ -729,12 +733,56 @@ class ServerConnectionClient(
         val activeLevel = level ?: return
         val fieldId = currentFieldId ?: return
         if (fieldId != serverTransition.fromFieldId && fieldId != serverTransition.toFieldId) return
-        if (activeLevel.getTransitions().any { it.nodeId == serverTransition.nodeId }) return
         val graph = activeLevel.getRoadNetwork().getGraph() ?: Graph().also(activeLevel::attachGraph)
-        activeLevel.addTransition(
-            serverTransition.toDomainTransition(fieldId, currentWorldFields, graph)
-        )
+        connectTransitionToGraph(serverTransition, graph)
     }
+
+    /**
+     * Materializes a server transition in the current graph and connects it to the
+     * matching road end in both directions. Re-detected graphs receive a fresh
+     * Point/Edge representation while the server node ID stays unchanged.
+     */
+    internal fun connectTransitionToGraph(
+        serverTransition: ServerTransition,
+        graph: Graph,
+        preferredRoadEnd: Point? = null
+    ): Transition? {
+        val activeLevel = level ?: return null
+        val fieldId = currentFieldId ?: return null
+        if (fieldId != serverTransition.fromFieldId && fieldId != serverTransition.toFieldId) return null
+
+        val transition = activeLevel.getTransitions().firstOrNull {
+            it.nodeId == serverTransition.nodeId && it.getGraph() === graph
+        } ?: serverTransition
+            .toDomainTransition(fieldId, currentWorldFields, graph)
+            .also(activeLevel::replaceTransition)
+
+        val alreadyConnected = graph.getEdges().any { edge ->
+            edge.getStartPoint() === transition || edge.getEndPoint() === transition
+        }
+        if (alreadyConnected) return transition
+
+        val roadEnd = preferredRoadEnd
+            ?.takeIf { it.getGraph() === graph }
+            ?: graph.getPoints()
+                .asSequence()
+                .filter { it !is Source && it !is Sink && it !is Transition }
+                .filter { it.getElevation() == transition.getElevation() }
+                .filter { point -> graph.getEdges().count { edge -> edge.touches(point) } == 1 }
+                .map { it to it.distanceTo(transition) }
+                .filter { (_, distance) -> distance <= Constants.SERVER_TRANSITION_MATCH_DISTANCE_CM }
+                .minByOrNull { (_, distance) -> distance }
+                ?.first
+            ?: return transition
+
+        val weight = roadEnd.distanceTo(transition)
+        graph.addEdge(Edge(roadEnd, transition, weight, graph))
+        graph.addEdge(Edge(transition, roadEnd, weight, graph))
+        return transition
+    }
+
+    private fun Edge.touches(point: Point): Boolean =
+        getStartPoint() === point || getEndPoint() === point
 
     /**
      * Closes the server connection if it is currently open by sending a FIELD_DISCONNECT

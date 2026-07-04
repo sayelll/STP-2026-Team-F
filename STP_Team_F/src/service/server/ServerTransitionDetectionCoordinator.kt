@@ -27,7 +27,11 @@ class ServerTransitionDetectionCoordinator(
         sinks: List<Sink>
     ): List<ServerTransition> = synchronizationMutex.withLock {
         val currentFieldId = client.getConnectedFieldId() ?: return@withLock emptyList()
-        val fields = client.getWorldFields()
+        val cachedTransitions = client.getWorldFields().flatMap { it.fieldTransitions }
+        val fields = client.refreshWorldFields()
+        val known = (cachedTransitions + fields.flatMap { it.fieldTransitions })
+            .distinctBy { it.nodeId }
+            .toMutableList()
         val currentField = fields.firstOrNull { it.fieldId == currentFieldId }
             ?: return@withLock emptyList()
         val required = detector.detectRequiredTransitions(
@@ -35,29 +39,35 @@ class ServerTransitionDetectionCoordinator(
             sources = sources,
             sinks = sinks,
             currentField = currentField,
-            worldFields = fields
+            worldFields = fields,
+            existingTransitions = known
         )
 
-        val known = fields
-            .flatMap { it.fieldTransitions }
-            .distinctBy { it.nodeId }
-            .toMutableList()
         val resolved = mutableListOf<ServerTransition>()
 
         required.forEach { candidate ->
-            val existing = candidate.closestMatch(known)
-            if (existing != null) {
-                resolved += existing
+            val transition = candidate.reusedTransition ?: candidate.closestMatch(known)
+            if (transition != null) {
+                resolved += transition
+                client.connectTransitionToGraph(transition, graph, candidate.roadEnd)
             } else {
-                val created = client.createTransition(
-                    fromFieldId = candidate.fromFieldId,
-                    toFieldId = candidate.toFieldId,
-                    coordinate = candidate.coordinate,
-                    level = candidate.level,
-                    biDirectionalWay = true
-                )
+                val created = try {
+                    client.createTransition(
+                        fromFieldId = candidate.fromFieldId,
+                        toFieldId = candidate.toFieldId,
+                        coordinate = candidate.coordinate,
+                        level = candidate.level,
+                        biDirectionalWay = true
+                    )
+                } catch (creationFailure: Throwable) {
+                    val refreshedTransitions = client.refreshWorldFields()
+                        .flatMap { it.fieldTransitions }
+                        .distinctBy { it.nodeId }
+                    candidate.closestMatch(refreshedTransitions) ?: throw creationFailure
+                }
                 known += created
                 resolved += created
+                client.connectTransitionToGraph(created, graph, candidate.roadEnd)
             }
         }
         resolved

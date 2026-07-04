@@ -30,12 +30,14 @@ class TrafficServerFixture(
         """{"type":"ACKNOWLEDGMENT","success":true,"message":"Field connected"}""",
     private val worldStatus: HttpStatusCode = HttpStatusCode.OK,
     private val fieldsJson: String = DEFAULT_FIELDS_JSON,
+    private val refreshedFieldsJson: String? = null,
     private val transitionJson: String = DEFAULT_TRANSITION_JSON,
     private val webSocketMessagesAfterConnect: List<String> = emptyList()
 ) {
     val messages = Channel<String>(Channel.UNLIMITED)
     val httpRequests = Channel<RecordedHttpRequest>(Channel.UNLIMITED)
     val releaseWebSocketResponse = CompletableDeferred<Unit>()
+    private var fieldLookupCount = 0
 
     private val server = embeddedServer(CIO, host = "127.0.0.1", port = 0) {
         install(WebSockets)
@@ -52,7 +54,12 @@ class TrafficServerFixture(
                 )
             }
             get("/worlds/world-1/fields") {
-                call.respondText(fieldsJson, ContentType.Application.Json)
+                val responseJson = if (fieldLookupCount++ == 0) {
+                    fieldsJson
+                } else {
+                    refreshedFieldsJson ?: fieldsJson
+                }
+                call.respondText(responseJson, ContentType.Application.Json)
             }
             get("/worlds/world-1/fields/{fieldId}/transitions/{nodeId}") {
                 call.respondText(transitionJson, ContentType.Application.Json)
