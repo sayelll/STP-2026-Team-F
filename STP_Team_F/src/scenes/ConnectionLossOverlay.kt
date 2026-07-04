@@ -12,6 +12,8 @@ import korlibs.korge.view.roundRect
 import korlibs.korge.view.solidRect
 import korlibs.math.geom.RectCorners
 import korlibs.math.geom.Size
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.TimeoutCancellationException
 import service.server.ServerConnectionClient
 import service.server.ServerConnectionService
 import utils.ColorMode
@@ -23,6 +25,7 @@ import utils.UI
 import utils.clickedByMouseOrProjection
 import utils.localizedText
 import utils.renderButton
+import utils.renderConnectionTimeoutPopup
 
 private enum class ConnectionLossOverlayMessage {
     CONNECTION_LOST,
@@ -132,22 +135,43 @@ private fun SContainer.showConnectionLossOverlay(
                 }
             }
 
+            suspend fun reconnectToLastField() {
+                val client = ServerConnectionService.client
+                if (client == null) {
+                    message = ConnectionLossOverlayMessage.RECONNECT_FAILED
+                    return
+                }
+
+                try {
+                    client.reconnectToLastField()
+                    ServerConnectionService.clearConnectionLoss()
+                    dismissOverlay()
+                } catch (_: TimeoutCancellationException) {
+                    renderConnectionTimeoutPopup(
+                        launchAction = launchAction,
+                        onReconnect = {
+                            reconnectToLastField()
+                        },
+                        onOfflinePlay = {
+                            Constants.onlinePlay = false
+                            val currentClient = ServerConnectionService.client
+                            ServerConnectionService.client = null
+                            ServerConnectionService.clearConnectionLoss()
+                            runCatching { currentClient?.close() }
+                            dismissOverlay()
+                        }
+                    )
+                } catch (cause: CancellationException) {
+                    throw cause
+                } catch (cause: Throwable) {
+                    println("[ServerConnection] Reconnect failed: ${cause.message}")
+                    message = ConnectionLossOverlayMessage.RECONNECT_FAILED
+                }
+            }
+
             button(160.0, { Strings.serverConnectionReconnect }) {
                 launchAction {
-                    val client = ServerConnectionService.client
-                    if (client == null) {
-                        message = ConnectionLossOverlayMessage.RECONNECT_FAILED
-                    } else {
-                        runCatching {
-                            client.reconnectToLastField()
-                        }.onSuccess {
-                            ServerConnectionService.clearConnectionLoss()
-                            dismissOverlay()
-                        }.onFailure { cause ->
-                            println("[ServerConnection] Reconnect failed: ${cause.message}")
-                            message = ConnectionLossOverlayMessage.RECONNECT_FAILED
-                        }
-                    }
+                    reconnectToLastField()
                 }
             }
 
@@ -156,16 +180,18 @@ private fun SContainer.showConnectionLossOverlay(
                     val oldClient = ServerConnectionService.client
                     val newClient = ServerConnectionClient()
 
-                    runCatching {
+                    try {
                         newClient.prepareWorld()
-                    }.onSuccess {
                         runCatching { oldClient?.close() }
                         ServerConnectionService.client = newClient
                         Constants.onlinePlay = true
                         ServerConnectionService.clearConnectionLoss()
                         dismissOverlay()
                         onNewConnectionReady()
-                    }.onFailure { cause ->
+                    } catch (cause: CancellationException) {
+                        runCatching { newClient.close() }
+                        throw cause
+                    } catch (cause: Throwable) {
                         runCatching { newClient.close() }
                         println("[ServerConnection] New connection failed: ${cause.message}")
                         message = ConnectionLossOverlayMessage.NEW_CONNECTION_FAILED

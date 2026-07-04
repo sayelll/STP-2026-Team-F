@@ -13,7 +13,9 @@ import korlibs.korge.view.position
 import korlibs.korge.view.roundRect
 import korlibs.math.geom.RectCorners
 import korlibs.math.geom.Size
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.TimeoutCancellationException
 import model.Graph
 import model.Level
 import service.server.ServerConnectionClient
@@ -31,6 +33,7 @@ import utils.UI
 import utils.clickedByMouseOrProjection
 import utils.localizedText
 import utils.renderButton
+import utils.renderConnectionTimeoutPopup
 import utils.renderPopup
 import utils.renderServerFieldMatrix
 
@@ -101,6 +104,7 @@ class OnlineConnectionModeScene : Scene() {
                         serverClient.prepareCreatedWorld(worldId, columns, rows)
                         sceneContainer.changeTo { CreateWorldFieldSelectionScene(worldId) }
                     } catch (cause: Throwable) {
+                        if (cause is CancellationException) throw cause
                         renderPopup(
                             titleProvider = { Strings.onlineCreateFailedTitle },
                             messageProvider = { cause.message ?: Strings.onlineCreateFailedMessage },
@@ -124,6 +128,13 @@ class CreateWorldFieldSelectionScene(
             launchAction = { action -> launch { action() } },
             onConnected = {
                 sceneContainer.changeTo { LevelOverviewScene(Constants.playableLevels.loadLevels(), true) }
+            },
+            onOfflinePlay = {
+                onlinePlay = false
+                val client = ServerConnectionService.client
+                ServerConnectionService.client = null
+                runCatching { client?.close() }
+                sceneContainer.changeTo { LevelOverviewScene(Constants.playableLevels.loadLevels(), true) }
             }
         )
     }
@@ -141,6 +152,7 @@ class JoinWorldFieldSelectionScene(
         var selectedFieldId: String? = null
         var inlineError: String? = null
         var worldPage = 0
+        val launchAction: (suspend () -> Unit) -> Unit = { action -> launch { action() } }
 
         uiContainer {
             scale = UI.SCALE
@@ -164,6 +176,7 @@ class JoinWorldFieldSelectionScene(
                 val initialWorld = worlds.firstOrNull { it.worldId == currentWorldId } ?: worlds.firstOrNull()
                 initialWorld?.let { selectWorld(it) }
             } catch (cause: Throwable) {
+                if (cause is CancellationException) throw cause
                 renderPopup(
                     titleProvider = { Strings.onlineWorldsLoadFailedTitle },
                     messageProvider = { cause.message ?: Strings.onlineServerErrorFallback },
@@ -219,6 +232,7 @@ class JoinWorldFieldSelectionScene(
                             try {
                                 selectWorld(world)
                             } catch (cause: Throwable) {
+                                if (cause is CancellationException) throw cause
                                 inlineError = Strings.onlineFieldsLoadFailed
                                 renderPopup(
                                     titleProvider = { Strings.onlineFieldsLoadFailed },
@@ -268,7 +282,7 @@ class JoinWorldFieldSelectionScene(
                             fields = selectedWorldFields,
                             dimensions = selectedDimensions,
                             selectedFieldId = selectedFieldId,
-                            connectedFieldId = if (selectedWorld?.worldId == serverClient.getCurrentWorldId()) {
+                            connectedFieldId = if (selectedWorld.worldId == serverClient.getCurrentWorldId()) {
                                 serverClient.getConnectedFieldId()
                             } else {
                                 null
@@ -287,6 +301,38 @@ class JoinWorldFieldSelectionScene(
                     }
 
                     val buttonY = matrixY + matrixHeight + 60.0
+
+                    suspend fun attemptJoinConnection(
+                        onConnected: suspend () -> Unit,
+                        onOfflinePlay: suspend () -> Unit
+                    ) {
+                        try {
+                            val result = continueWithSelectedJoinField(
+                                serverClient = serverClient,
+                                selectedWorld = selectedWorld,
+                                selectedFieldId = selectedFieldId,
+                                mode = mode
+                            ) {
+                                onConnected()
+                            }
+                            selectedWorldFields = result.fields
+                            selectedFieldId = result.selectedFieldId
+                            inlineError = result.inlineError
+                            render()
+                        } catch (_: TimeoutCancellationException) {
+                            renderConnectionTimeoutPopup(
+                                launchAction = launchAction,
+                                onReconnect = {
+                                    attemptJoinConnection(
+                                        onConnected = onConnected,
+                                        onOfflinePlay = onOfflinePlay
+                                    )
+                                },
+                                onOfflinePlay = onOfflinePlay
+                            )
+                        }
+                    }
+
                     when (val selectionMode = mode) {
                         JoinFieldSelectionMode.StartFlow -> {
                             // Confirms the locally selected field and performs the final FIELD_CONNECT.
@@ -297,20 +343,22 @@ class JoinWorldFieldSelectionScene(
                                 enabled = selectedFieldId != null
                             ) {
                                 launch {
-                                    val result = continueWithSelectedJoinField(
-                                        serverClient = serverClient,
-                                        selectedWorld = selectedWorld,
-                                        selectedFieldId = selectedFieldId,
-                                        mode = selectionMode
-                                    ) {
-                                        sceneContainer.changeTo {
-                                            LevelOverviewScene(Constants.playableLevels.loadLevels(), true)
+                                    attemptJoinConnection(
+                                        onConnected = {
+                                            sceneContainer.changeTo {
+                                                LevelOverviewScene(Constants.playableLevels.loadLevels(), true)
+                                            }
+                                        },
+                                        onOfflinePlay = {
+                                            onlinePlay = false
+                                            val client = ServerConnectionService.client
+                                            ServerConnectionService.client = null
+                                            runCatching { client?.close() }
+                                            sceneContainer.changeTo {
+                                                LevelOverviewScene(Constants.playableLevels.loadLevels(), true)
+                                            }
                                         }
-                                    }
-                                    selectedWorldFields = result.fields
-                                    selectedFieldId = result.selectedFieldId
-                                    inlineError = result.inlineError
-                                    render()
+                                    )
                                 }
                             }
                         }
@@ -343,24 +391,30 @@ class JoinWorldFieldSelectionScene(
                                 enabled = selectedFieldId != null
                             ) {
                                 launch {
-                                    val result = continueWithSelectedJoinField(
-                                        serverClient = serverClient,
-                                        selectedWorld = selectedWorld,
-                                        selectedFieldId = selectedFieldId,
-                                        mode = selectionMode
-                                    ) {
-                                        sceneContainer.changeTo {
-                                            SettingsScene(
-                                                selectionMode.roadGraph,
-                                                selectionMode.roadLevel,
-                                                selectionMode.returnPage
-                                            )
+                                    attemptJoinConnection(
+                                        onConnected = {
+                                            sceneContainer.changeTo {
+                                                SettingsScene(
+                                                    selectionMode.roadGraph,
+                                                    selectionMode.roadLevel,
+                                                    selectionMode.returnPage
+                                                )
+                                            }
+                                        },
+                                        onOfflinePlay = {
+                                            onlinePlay = false
+                                            val client = ServerConnectionService.client
+                                            ServerConnectionService.client = null
+                                            runCatching { client?.close() }
+                                            sceneContainer.changeTo {
+                                                SettingsScene(
+                                                    selectionMode.roadGraph,
+                                                    selectionMode.roadLevel,
+                                                    selectionMode.returnPage
+                                                )
+                                            }
                                         }
-                                    }
-                                    selectedWorldFields = result.fields
-                                    selectedFieldId = result.selectedFieldId
-                                    inlineError = result.inlineError
-                                    render()
+                                    )
                                 }
                             }
                         }
@@ -381,7 +435,8 @@ private fun Container.renderFieldSelectionScene(
     serverClient: ServerConnectionClient,
     titleProvider: () -> String,
     launchAction: (suspend () -> Unit) -> Unit,
-    onConnected: suspend () -> Unit
+    onConnected: suspend () -> Unit,
+    onOfflinePlay: suspend () -> Unit
 ) {
     var selectedFieldId: String? = serverClient.firstSelectableFieldId()
     var inlineError: String? = null
@@ -397,6 +452,24 @@ private fun Container.renderFieldSelectionScene(
                 centerXOnStage()
                 y = 125.0
             }
+
+            suspend fun attemptConnection() {
+                try {
+                    val result = continueWithSelectedField(serverClient, selectedFieldId, onConnected)
+                    selectedFieldId = result.selectedFieldId
+                    inlineError = result.inlineError
+                    render()
+                } catch (_: TimeoutCancellationException) {
+                    renderConnectionTimeoutPopup(
+                        launchAction = launchAction,
+                        onReconnect = {
+                            attemptConnection()
+                        },
+                        onOfflinePlay = onOfflinePlay
+                    )
+                }
+            }
+
             renderFieldSelectionContent(
                 serverClient = serverClient,
                 selectedFieldId = selectedFieldId,
@@ -409,10 +482,7 @@ private fun Container.renderFieldSelectionScene(
                 },
                 onContinue = {
                     launchAction {
-                        val result = continueWithSelectedField(serverClient, selectedFieldId, onConnected)
-                        selectedFieldId = result.selectedFieldId
-                        inlineError = result.inlineError
-                        render()
+                        attemptConnection()
                     }
                 }
             )
@@ -487,6 +557,7 @@ private suspend fun Container.continueWithSelectedJoinField(
     val updatedFields = try {
         serverClient.loadWorldFields(selectedWorld.worldId)
     } catch (cause: Throwable) {
+        if (cause is CancellationException) throw cause
         renderPopup(
             titleProvider = { Strings.onlineFieldsRefreshFailedTitle },
             messageProvider = { cause.message ?: Strings.onlineServerErrorFallback },
@@ -527,6 +598,7 @@ private suspend fun Container.continueWithSelectedJoinField(
         }
         JoinContinueResult(updatedFields, selectedFieldId, null)
     } catch (cause: Throwable) {
+        if (cause is CancellationException) throw cause
         val titleProvider: () -> String = when (mode) {
             JoinFieldSelectionMode.StartFlow -> ({ Strings.onlineWebSocketFailedTitle })
             is JoinFieldSelectionMode.Settings -> ({ Strings.onlineFieldSwitchFailedTitle })
@@ -554,6 +626,7 @@ private suspend fun Container.continueWithSelectedField(
     val updatedFields = try {
         serverClient.refreshWorldFields()
     } catch (cause: Throwable) {
+        if (cause is CancellationException) throw cause
         renderPopup(
             titleProvider = { Strings.onlineFieldsRefreshFailedTitle },
             messageProvider = { cause.message ?: Strings.onlineServerErrorFallback },
@@ -578,6 +651,7 @@ private suspend fun Container.continueWithSelectedField(
         onConnected()
         ContinueResult(selectedFieldId, null)
     } catch (cause: Throwable) {
+        if (cause is CancellationException) throw cause
         renderPopup(
             titleProvider = { Strings.onlineWebSocketFailedTitle },
             messageProvider = { cause.message ?: Strings.onlineFieldConnectFailedMessage },
