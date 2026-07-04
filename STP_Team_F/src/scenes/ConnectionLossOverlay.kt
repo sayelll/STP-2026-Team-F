@@ -13,8 +13,8 @@ import korlibs.korge.view.solidRect
 import korlibs.math.geom.RectCorners
 import korlibs.math.geom.Size
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.TimeoutCancellationException
 import service.server.ServerConnectionClient
+import service.server.ServerConnectionAcknowledgmentTimeoutException
 import service.server.ServerConnectionService
 import utils.ColorMode
 import utils.Colorization
@@ -146,7 +146,7 @@ private fun SContainer.showConnectionLossOverlay(
                     client.reconnectToLastField()
                     ServerConnectionService.clearConnectionLoss()
                     dismissOverlay()
-                } catch (_: TimeoutCancellationException) {
+                } catch (_: ServerConnectionAcknowledgmentTimeoutException) {
                     renderConnectionTimeoutPopup(
                         launchAction = launchAction,
                         onReconnect = {

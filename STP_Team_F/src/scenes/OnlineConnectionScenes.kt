@@ -15,10 +15,10 @@ import korlibs.math.geom.RectCorners
 import korlibs.math.geom.Size
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.TimeoutCancellationException
 import model.Graph
 import model.Level
 import service.server.ServerConnectionClient
+import service.server.ServerConnectionAcknowledgmentTimeoutException
 import service.server.ServerConnectionService
 import service.server.ServerField
 import service.server.WorldProperties
@@ -319,7 +319,7 @@ class JoinWorldFieldSelectionScene(
                             selectedFieldId = result.selectedFieldId
                             inlineError = result.inlineError
                             render()
-                        } catch (_: TimeoutCancellationException) {
+                        } catch (_: ServerConnectionAcknowledgmentTimeoutException) {
                             renderConnectionTimeoutPopup(
                                 launchAction = launchAction,
                                 onReconnect = {
@@ -459,7 +459,7 @@ private fun Container.renderFieldSelectionScene(
                     selectedFieldId = result.selectedFieldId
                     inlineError = result.inlineError
                     render()
-                } catch (_: TimeoutCancellationException) {
+                } catch (_: ServerConnectionAcknowledgmentTimeoutException) {
                     renderConnectionTimeoutPopup(
                         launchAction = launchAction,
                         onReconnect = {
@@ -598,6 +598,7 @@ private suspend fun Container.continueWithSelectedJoinField(
         }
         JoinContinueResult(updatedFields, selectedFieldId, null)
     } catch (cause: Throwable) {
+        if (cause is ServerConnectionAcknowledgmentTimeoutException) throw cause
         if (cause is CancellationException) throw cause
         val titleProvider: () -> String = when (mode) {
             JoinFieldSelectionMode.StartFlow -> ({ Strings.onlineWebSocketFailedTitle })
@@ -651,6 +652,7 @@ private suspend fun Container.continueWithSelectedField(
         onConnected()
         ContinueResult(selectedFieldId, null)
     } catch (cause: Throwable) {
+        if (cause is ServerConnectionAcknowledgmentTimeoutException) throw cause
         if (cause is CancellationException) throw cause
         renderPopup(
             titleProvider = { Strings.onlineWebSocketFailedTitle },

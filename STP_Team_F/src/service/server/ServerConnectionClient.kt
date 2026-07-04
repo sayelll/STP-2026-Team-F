@@ -28,6 +28,7 @@ import kotlinx.coroutines.channels.consumeEach
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.withTimeout
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.Serializable
@@ -132,11 +133,18 @@ internal data class ServerResponseMessage(
 )
 
 class ServerConnectionException(
-    val errorCode: String?,
-    val serverMessage: String?
+    errorCode: String?,
+    serverMessage: String?
 ) : IllegalStateException(
     listOfNotNull(errorCode, serverMessage).joinToString(": ")
         .ifBlank { "Server rejected field connection." }
+)
+
+class ServerConnectionAcknowledgmentTimeoutException(
+    cause: Throwable? = null
+) : IllegalStateException(
+    "Server did not acknowledge field connection in time.",
+    cause
 )
 
 internal val serverConnectionJson = Json {
@@ -688,14 +696,18 @@ class ServerConnectionClient(
     private suspend fun awaitSuccessfulConnectAcknowledgment(
         session: DefaultClientWebSocketSession
     ) {
-        withTimeout(10_000) {
-            while (true) {
-                val frame = session.incoming.receive()
-                if (frame !is Frame.Text) continue
+        try {
+            withTimeout(10_000) {
+                while (true) {
+                    val frame = session.incoming.receive()
+                    if (frame !is Frame.Text) continue
 
-                val response = json.decodeFromString<ServerResponseMessage>(frame.readText())
-                if (response.acceptsFieldConnection()) return@withTimeout
+                    val response = json.decodeFromString<ServerResponseMessage>(frame.readText())
+                    if (response.acceptsFieldConnection()) return@withTimeout
+                }
             }
+        } catch (cause: TimeoutCancellationException) {
+            throw ServerConnectionAcknowledgmentTimeoutException(cause)
         }
     }
 
