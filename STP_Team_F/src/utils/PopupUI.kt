@@ -27,7 +27,7 @@ fun Container.renderPopup(
         uiButton {
             size = parent!!.size
             alpha = 0.0
-        }.clickedByMouseOrProjection { }
+        }.clickedByMouseOrProjection({ }, playSound = false)
 
         val dialogWidth = 440.0
         val dialogHeight = if (secondaryButtonProvider == null) 170.0 else 220.0

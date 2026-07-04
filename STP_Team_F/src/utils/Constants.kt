@@ -4,6 +4,7 @@ import service.LevelJsonStore
 import org.bytedeco.opencv.opencv_core.Scalar
 
 object Constants {
+    var soundEffectsEnabled = true
 
     // routing penalties and deadlock detection
     const val OCCUPIED_EDGE_WEIGHT = 9999.0
