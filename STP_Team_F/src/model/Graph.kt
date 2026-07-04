@@ -24,6 +24,7 @@ class Graph(
      */
     internal var roadNetwork: RoadNetwork? = null
 
+
     /**
      * Adds an edge and registers its start and end points.
      *
@@ -104,9 +105,13 @@ class Graph(
         transitions: List<Transition> = emptyList()
     ) {
         val receivingTransitions = transitions.filter { it.isReceiving }
+        val sendingTransitions = transitions.filter { it.isSending }
 
-        if (sources.isEmpty() && receivingTransitions.isEmpty()) {
-            throw IllegalArgumentException("No sources given")
+        if (sources.isEmpty() &&
+            receivingTransitions.isEmpty() &&
+            transitions.isEmpty()
+            ) {
+                throw IllegalArgumentException("No sources given")
         }
 
         val orientations = mutableMapOf<Edge, DirectedEdge>()
@@ -118,6 +123,22 @@ class Graph(
                 orientAwayUntilFirstIntersection(sourceStart, orientations)
             }
 
+        receivingTransitions
+            .mapNotNull { transition ->
+                if (points.contains(transition)) {
+                    transition
+                } else {
+                    findNearestGraphPointOrNull(transition)
+                }
+            }
+            .distinct()
+            .forEach { transitionStart ->
+                orientAwayUntilFirstIntersection(
+                    transitionStart,
+                    orientations
+                )
+            }
+
         sinks
             .mapNotNull { findNearestGraphPointOrNull(it) }
             .distinct()
@@ -125,6 +146,21 @@ class Graph(
                 orientTowardUntilFirstIntersection(sinkEnd, orientations)
             }
 
+        sendingTransitions
+            .mapNotNull { transition ->
+                if (points.contains(transition)) {
+                    transition
+                } else {
+                    findNearestGraphPointOrNull(transition)
+                }
+            }
+            .distinct()
+            .forEach { transitionEnd ->
+                orientTowardUntilFirstIntersection(
+                    transitionEnd,
+                    orientations
+                )
+            }
         if (sinks.isNotEmpty()) {
             orientRemainingEdgesTowardNearestSink(sinks, orientations)
         }
@@ -134,6 +170,91 @@ class Graph(
         }
     }
 
+    /**
+     * Checks whether transitions with the same direction are connected
+     * through one road arm.
+     *
+     * Input: [transitions] - incoming and outgoing transitions to validate.
+     * Output: True when two incoming or two outgoing transitions are connected
+     * before reaching an intersection; otherwise false.
+     *
+     * Behavior:
+     * - Maps each transition to its corresponding graph point.
+     * - Compares every transition pair with the same direction.
+     * - Stops searching when an intersection or another transition is reached.
+     */
+    fun hasInvalidTransitionConnection(
+        transitions: List<Transition>
+    ): Boolean {
+        val transitionPoints = transitions.mapNotNull { transition ->
+            val graphPoint = if (points.contains(transition)) {
+                transition
+            } else {
+                findNearestGraphPointOrNull(transition)
+            }
+
+            graphPoint?.let { transition to it }
+        }
+
+        for (firstIndex in transitionPoints.indices) {
+            for (secondIndex in firstIndex + 1 until transitionPoints.size) {
+                val (firstTransition, firstPoint) =
+                    transitionPoints[firstIndex]
+                val (secondTransition, secondPoint) =
+                    transitionPoints[secondIndex]
+
+                val sameDirection =
+                    firstTransition.isSending == secondTransition.isSending
+
+                if (
+                    sameDirection &&
+                    areConnectedBeforeIntersection(firstPoint, secondPoint)
+                ) {
+                    return true
+                }
+            }
+        }
+
+        return false
+    }
+
+    private fun areConnectedBeforeIntersection(
+        start: Point,
+        target: Point
+    ): Boolean {
+        if (start === target) return true
+
+        val queue = ArrayDeque<Point>()
+        val visited = mutableSetOf<Point>()
+
+        queue.add(start)
+        visited.add(start)
+
+        while (queue.isNotEmpty()) {
+            val current = queue.removeFirst()
+
+            if (current !== start && isIntersection(current)) {
+                continue
+            }
+
+            for (edge in incidentEdges(current)) {
+                val neighbor = edge.otherPoint(current) ?: continue
+
+                if (neighbor === target) {
+                    return true
+                }
+
+                if (neighbor is Transition) {
+                    continue
+                }
+
+                if (visited.add(neighbor) && !isIntersection(neighbor)) {
+                    queue.add(neighbor)
+                }
+            }
+        }
+        return false
+    }
     private fun orientAwayUntilFirstIntersection(
         start: Point,
         orientations: MutableMap<Edge, DirectedEdge>

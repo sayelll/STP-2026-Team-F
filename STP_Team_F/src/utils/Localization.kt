@@ -130,6 +130,7 @@ object Strings {
         val roadViewOpenRoad: String,
         val roadViewInvalidSourcePosition: String,
         val roadViewInvalidSinkPosition: String,
+        val roadViewInvalidTransitionPosition: String,
 
         // SourceConfig
         val sourceConfigAcceleration: String,
@@ -261,6 +262,7 @@ object Strings {
         roadViewOpenRoad = "Straße ist offen",
         roadViewInvalidSourcePosition = "Quelle ist falsch positioniert",
         roadViewInvalidSinkPosition = "Senke ist falsch positioniert",
+        roadViewInvalidTransitionPosition = "Ungültige Übergangsverbindung: Zwei eingehende oder zwei ausgehende Übergänge sind verbunden",
 
         // SourceConfig
         sourceConfigAcceleration = "Beschleunigung",
@@ -403,6 +405,7 @@ object Strings {
         roadViewOpenRoad = "Road is open",
         roadViewInvalidSourcePosition = "Source is positioned incorrectly",
         roadViewInvalidSinkPosition = "Sink is positioned incorrectly",
+        roadViewInvalidTransitionPosition = "Invalid transition connection: Two incoming or two outgoing transitions are connected",
 
         // SourceConfig
         sourceConfigAcceleration = "Acceleration",
@@ -553,6 +556,7 @@ object Strings {
     val roadViewOpenRoad: String get() = current.roadViewOpenRoad
     val roadViewInvalidSourcePosition: String get() = current.roadViewInvalidSourcePosition
     val roadViewInvalidSinkPosition: String get() = current.roadViewInvalidSinkPosition
+    val roadViewInvalidTransitionConnection: String get() = current.roadViewInvalidTransitionPosition
 
     // SourceConfig
     val sourceConfigAcceleration: String get() = current.sourceConfigAcceleration
