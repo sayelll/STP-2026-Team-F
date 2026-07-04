@@ -28,7 +28,9 @@ data class RequiredTransition(
     val coordinate: TransitionPoint,
     val level: Int,
     val currentFieldEdge: TableEdge,
-    val roadEnd: Point
+    val roadEnd: Point,
+    /** Existing server transition that satisfies the exact identity and distance rules. */
+    val reusedTransition: ServerTransition? = null
 ) {
     fun distanceTo(existing: ServerTransition): Double {
         val dx = (coordinate.x - existing.coordinate.x) * Constants.ROAD_DETECTION_TABLE_WIDTH_CM
@@ -60,7 +62,8 @@ class TransitionDetector(
         sources: List<Source>,
         sinks: List<Sink>,
         currentField: ServerField,
-        worldFields: List<ServerField>
+        worldFields: List<ServerField>,
+        existingTransitions: List<ServerTransition> = emptyList()
     ): List<RequiredTransition> {
         val protectedEndpoints: List<Point> = sources + sinks
         val currentGrid = gridCoordinateOf(currentField, worldFields)
@@ -77,6 +80,13 @@ class TransitionDetector(
                 buildRequiredTransition(roadEnd, edge, currentField, neighbor, worldFields)
             }
             .toList()
+            .map { required ->
+                required.copy(
+                    reusedTransition = existingTransitions
+                        .filter(required::matches)
+                        .minByOrNull(required::distanceTo)
+                )
+            }
     }
 
     private fun detectEdge(point: Point): TableEdge? {

@@ -163,9 +163,6 @@ class ServerTransitionDetectionTest {
         val current = field("field-left", 0, 0, active = true)
         val right = field("field-right", 100, 0, active = true)
         val (graph, _) = graphWithRoadEnd(89.2, 25.0)
-        val required = TransitionDetector().detectRequiredTransitions(
-            graph, emptyList(), emptyList(), current, listOf(current, right)
-        ).single()
         val nearby = ServerTransition(
             nodeId = "transition-old",
             fromFieldId = "field-left",
@@ -174,12 +171,21 @@ class ServerTransitionDetectionTest {
             biDirectionalWay = true,
             level = 0
         )
+        val required = TransitionDetector().detectRequiredTransitions(
+            graph,
+            emptyList(),
+            emptyList(),
+            current,
+            listOf(current, right),
+            existingTransitions = listOf(nearby)
+        ).single()
         val reversed = nearby.copy(
             fromFieldId = "field-right",
             toFieldId = "field-left"
         )
 
         assertTrue(required.matches(nearby))
+        assertEquals("transition-old", required.reusedTransition?.nodeId)
         assertTrue(!required.matches(reversed))
     }
 }

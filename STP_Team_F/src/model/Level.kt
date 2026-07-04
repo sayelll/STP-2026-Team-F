@@ -52,6 +52,12 @@ class Level(
         transitions.add(transition)
     }
 
+    /** Rebinds a server transition to a newly detected graph while preserving its node ID. */
+    fun replaceTransition(transition: Transition) {
+        transitions.removeAll { it.nodeId == transition.nodeId }
+        transitions.add(transition)
+    }
+
     fun removeTransition(transition: Transition) {
         transitions.remove(transition)
     }
