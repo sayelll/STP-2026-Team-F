@@ -198,7 +198,10 @@ class RoadViewScene(
             }
 
             if (graphToDisplay.getEdges().isNotEmpty()) {
-                graphToDisplay.orientEdgesFromSources(graphSources, sink)
+                graphToDisplay.orientEdgesFromSources(
+                    graphSources,
+                    sink,
+                    level.getTransitions())
             }
 
             roadNetworkLayer.removeChildren()
@@ -217,6 +220,14 @@ class RoadViewScene(
                             sinks = sink
                         )
                     }.onSuccess {
+                        val transitions = level.getTransitions()
+
+                        graphToDisplay.orientEdgesFromSources(
+                            graphSources,
+                            sink,
+                            transitions
+                        )
+
                         transitionLayer.refreshTransitionPoints(
                             transitions = level.getTransitions(),
                             transform = transform
@@ -334,8 +345,17 @@ class RoadViewScene(
                         return
                     }
 
-
                     val errors = mutableListOf<RoadViewWarning>()
+
+                    if (
+                        activeGraph.hasInvalidTransitionConnection(
+                            level.getTransitions()
+                        )
+                    ) {
+                        errors.add(
+                            RoadViewWarning.INVALID_TRANSITION_CONNECTION
+                        )
+                    }
 
                     warningLayer.refreshConnectionWarnings(graphSources, sink, activeGraph, transform)
 
@@ -763,7 +783,8 @@ private enum class RoadViewWarning {
     UNCONNECTED_SINK,
     OPEN_ROAD,
     INVALID_SOURCE_POSITION,
-    INVALID_SINK_POSITION
+    INVALID_SINK_POSITION,
+    INVALID_TRANSITION_CONNECTION
 }
 
 private fun RoadViewWarning.localizedLabel(): String {
@@ -773,5 +794,6 @@ private fun RoadViewWarning.localizedLabel(): String {
         RoadViewWarning.OPEN_ROAD -> Strings.roadViewOpenRoad
         RoadViewWarning.INVALID_SOURCE_POSITION -> Strings.roadViewInvalidSourcePosition
         RoadViewWarning.INVALID_SINK_POSITION -> Strings.roadViewInvalidSinkPosition
+        RoadViewWarning.INVALID_TRANSITION_CONNECTION -> Strings.roadViewInvalidTransitionConnection
     }
 }
