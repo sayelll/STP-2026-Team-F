@@ -8,6 +8,7 @@ import model.Graph
 import model.Point
 import model.Level
 import model.Source
+import model.Transition
 import service.server.ServerConnectionClient
 import service.server.ServerTransitionDetectionCoordinator
 import testsupport.TrafficServerFixture
@@ -42,7 +43,19 @@ class ServerTransitionDetectionCoordinatorTest {
 
     @Test
     fun createsUnknownTransitionOnceAndThenReusesServerIdentity() = runBlocking {
-        val server = TrafficServerFixture()
+        val fieldsWithTransition = TrafficServerFixture.DEFAULT_FIELDS_JSON.replaceFirst(
+            "\"fieldTransitions\":[]",
+            "\"fieldTransitions\":[${TrafficServerFixture.DEFAULT_TRANSITION_JSON}]"
+        )
+        val server = TrafficServerFixture(
+            fieldResponsesByWorldId = mapOf(
+                "world-1" to listOf(
+                    TrafficServerFixture.DEFAULT_FIELDS_JSON,
+                    TrafficServerFixture.DEFAULT_FIELDS_JSON,
+                    fieldsWithTransition
+                )
+            )
+        )
         server.start()
         val client = ServerConnectionClient(httpBaseUrl = server.baseUrl)
         val firstRoad = roadGraph()
@@ -123,6 +136,67 @@ class ServerTransitionDetectionCoordinatorTest {
 
             assertEquals("transition-1", resolved.single().nodeId)
             assertNull(withTimeoutOrNull(200) { server.receiveHttpRequest() })
+        } finally {
+            client.close()
+            server.stop()
+        }
+    }
+
+    @Test
+    fun deletesTransitionMissingFromRedetectedGraphOnServerAndLocally() = runBlocking {
+        val fieldsWithTransition = TrafficServerFixture.DEFAULT_FIELDS_JSON.replaceFirst(
+            "\"fieldTransitions\":[]",
+            "\"fieldTransitions\":[${TrafficServerFixture.DEFAULT_TRANSITION_JSON}]"
+        )
+        val server = TrafficServerFixture(fieldsJson = fieldsWithTransition)
+        server.start()
+
+        val graph = Graph()
+        val source = Source(
+            x = 10.0,
+            y = 25.0,
+            elevation = 0,
+            direction = 0.0,
+            spawnCount = 0,
+            graph = graph,
+            vehicleSpawnQueue = mutableListOf()
+        )
+        val transition = Transition(
+            x = 90.0,
+            y = 25.0,
+            graph = graph,
+            isSending = true,
+            fromField = "field-0-0",
+            toField = "field-1-0",
+            nodeId = "transition-1",
+            biDirectionalWay = true
+        )
+        graph.addEdge(Edge(source, transition, source.distanceTo(transition), graph))
+        val level = Level(1, "transition graph", emptyList(), source)
+        level.addTransition(transition)
+        val client = ServerConnectionClient(httpBaseUrl = server.baseUrl)
+        client.setLevel(level)
+
+        try {
+            client.prepareWorld()
+            val connection = async { client.connectToField("field-0-0") }
+            server.receiveJson()
+            server.releaseWebSocketResponse.complete(Unit)
+            connection.await()
+
+            val resolved = ServerTransitionDetectionCoordinator(client)
+                .synchronizeNewTransitions(graph, listOf(source), emptyList())
+            val deleteRequest = server.receiveHttpRequest()
+
+            assertTrue(resolved.isEmpty())
+            assertEquals("DELETE", deleteRequest.method)
+            assertEquals(
+                "/worlds/world-1/fields/field-0-0/transitions/transition-1",
+                deleteRequest.path
+            )
+            assertTrue(level.getTransitions().isEmpty())
+            assertTrue(graph.getEdges().isEmpty())
+            assertTrue(transition !in graph.getPoints())
         } finally {
             client.close()
             server.stop()
