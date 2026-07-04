@@ -684,7 +684,6 @@ class ServerConnectionClient(
 
         val vehicleJson = buildJsonObject {
             put("type",vehicle.getType().getName())
-            put("type", vehicle.getType().getName())
             put("color", buildJsonObject {
                 put("r", vehicle.getColor().toRGBA().r)
                 put("g", vehicle.getColor().toRGBA().g)

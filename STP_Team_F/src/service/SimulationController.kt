@@ -8,6 +8,7 @@ import korlibs.korge.view.addUpdater
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.serialization.json.doubleOrNull
 import kotlinx.serialization.json.int
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
@@ -1270,8 +1271,8 @@ class SimulationController(
         val vehicleJson = msg.vehicleProperties ?: return
         val vehicleProperties = vehicleJson?.jsonObject ?: return
 
-        val typeName = vehicleProperties["type"] as? String ?: return
-        val speed = (vehicleProperties["currentSpeed"] as? Number)?.toDouble() ?: 0.0
+        val typeName = vehicleProperties["type"]?.jsonPrimitive?.content?: return
+        val speed = vehicleProperties["currentSpeed"]?.jsonPrimitive?.doubleOrNull ?: 0.0
 
         val colorObj = vehicleProperties["color"]?.jsonObject ?: return
 
@@ -1291,7 +1292,7 @@ class SimulationController(
                 Constants.DEFAULT_CAR_FREQUENCY
             )
 
-            "motorcycle" -> VehicleType(
+            "bike","motorcycle" -> VehicleType(
                 "Bike",
                 2.0,
                 colorToName(r, g, b),
@@ -1313,10 +1314,11 @@ class SimulationController(
                 )
         }
         val spawnTransition = level.getTransitions().find { transition ->
-            transition.nodeId == msg.transitionNodeId &&
+            transition.isReceiving &&
+                transition.nodeId == msg.transitionNodeId &&
                 transition.fromField == msg.fromFieldId &&
                 transition.toField == msg.toFieldId
-        }
+        } ?: return
         val path = findBestPathFromTransition(spawnTransition!!, type)
 
         val vehicle = Vehicle(
@@ -1401,9 +1403,9 @@ class SimulationController(
     fun colorToName(r: Int, g: Int, b: Int): String {
 
         return when {
-            r >= g && r >= b -> "RED"
-            g >= r && g >= b -> "GREEN"
-            b >= r && b >= g -> "BLUE"
+            r >= g && r >= b -> "red"
+            g >= r && g >= b -> "green"
+            b >= r && b >= g -> "blue"
             r >= 200 && g >= 200 && b < 100 -> "YELLOW"
             else -> {
                 // fallback: stärkster Kanal entscheidet trotzdem
