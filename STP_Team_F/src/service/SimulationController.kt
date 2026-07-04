@@ -23,7 +23,7 @@ import model.Transition
 import model.Vehicle
 import model.VehicleType
 import model.toPosition
-import scenes.SimpleSimulationResult
+import model.SimpleSimulationResult
 import service.renderer.GraphScreenTransform
 import service.renderer.VehicleRenderer
 import service.server.ServerConnectionService

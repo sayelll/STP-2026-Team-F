@@ -130,7 +130,20 @@ class LevelOverviewScene (val levelList : List<Level>, val isLevelView : Boolean
                                     }
                                 }
                                 if(level != null){
-                                    sceneContainer.changeTo { RoadViewScene(level = level) }
+                                    val savedResults = level.getSimulationResults()
+                                    val savedGraph = level.getRoadNetwork().getGraph()
+                                    if (!isLevelView && savedResults.isNotEmpty() && savedGraph != null) {
+                                        sceneContainer.changeTo {
+                                            ResultScene(
+                                                result = savedResults.last(),
+                                                roadGraph = savedGraph,
+                                                roadLevel = level,
+                                                recordResult = false
+                                            )
+                                        }
+                                    } else {
+                                        sceneContainer.changeTo { RoadViewScene(level = level) }
+                                    }
                                 } else {
                                     print("Level $index could not be loaded, level overview: $isLevelView, index: $index\n")
                                 }

@@ -26,6 +26,7 @@ class Level(
 
     private var savedAt: String? = null
     private var saveStateId: String? = null
+    private val simulationResults: MutableList<SimpleSimulationResult> = mutableListOf()
 
     init {
         if (sources.isEmpty()) {
@@ -47,11 +48,30 @@ class Level(
     fun getTransitions(): List<Transition> = transitions
 
     fun addTransition(transition: Transition) {
+        if (transitions.any { it.nodeId == transition.nodeId }) return
+        transitions.add(transition)
+    }
+
+    /** Rebinds a server transition to a newly detected graph while preserving its node ID. */
+    fun replaceTransition(transition: Transition) {
+        transitions.removeAll { it.nodeId == transition.nodeId }
         transitions.add(transition)
     }
 
     fun removeTransition(transition: Transition) {
         transitions.remove(transition)
+    }
+
+    fun removeTransitionByNodeId(nodeId: String) {
+        transitions
+            .filter { it.nodeId == nodeId }
+            .filter { transition ->
+                transition.getGraph().getEdges().none { edge ->
+                    edge.getStartPoint() === transition || edge.getEndPoint() === transition
+                }
+            }
+            .forEach { it.getGraph().removePoint(it) }
+        transitions.removeAll { it.nodeId == nodeId }
     }
 
     fun getSource(): Source = sources.first()
@@ -68,6 +88,17 @@ class Level(
 
     fun setSaveStateId(value: String?) {
         saveStateId = value
+    }
+
+    fun getSimulationResults(): List<SimpleSimulationResult> = simulationResults.toList()
+
+    fun addSimulationResult(result: SimpleSimulationResult) {
+        simulationResults.add(result)
+    }
+
+    fun setSimulationResults(results: List<SimpleSimulationResult>) {
+        simulationResults.clear()
+        simulationResults.addAll(results)
     }
 
     fun attachGraph(graph: Graph) {

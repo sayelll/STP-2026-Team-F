@@ -23,6 +23,7 @@ import utils.UI
 import utils.clickedByMouseOrProjection
 import utils.localizedText
 import utils.renderButton
+import utils.renderPopup
 
 class ServerConnectScreen(
     private val serverClientFactory: () -> ServerConnectionClient = { ServerConnectionClient() }
@@ -30,6 +31,7 @@ class ServerConnectScreen(
     override suspend fun SContainer.sceneMain() {
         uiContainer {
             this.scale = UI.SCALE
+            val root = this
 
             uiContainer {
                 val width = 700.0
@@ -69,12 +71,16 @@ class ServerConnectScreen(
                             ServerConnectionService.client = serverConnectionClient
 
                             try {
-                                serverConnectionClient.prepareWorld()
-                                onlinePlay = true
-                                sceneContainer.changeTo { LevelOverviewScene(Constants.playableLevels.loadLevels(), true) }
+                                serverConnectionClient.checkHttpConnection()
+                                sceneContainer.changeTo { OnlineConnectionModeScene() }
                             } catch (cause: Throwable) {
                                 runCatching { serverConnectionClient.close() }
                                 ServerConnectionService.client = null
+                                root.renderPopup(
+                                    titleProvider = { "Server nicht erreichbar" },
+                                    messageProvider = { cause.message ?: "HTTP-Verbindung fehlgeschlagen" },
+                                    primaryButtonProvider = { "OK" }
+                                )
                                 println("Failed to establish online connection: ${cause.message}")
                             }
                         }

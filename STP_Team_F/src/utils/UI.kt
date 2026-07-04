@@ -56,24 +56,33 @@ fun Container.renderButton(
     height: Double = UI.BUTTON_HEIGHT,
     textProvider: () -> String = { "" },
     color: RGBA = Colorization.buttonBackground,
+    textColor: RGBA = Colorization.buttonText,
+    borderColor: RGBA = color,
+    darkModeInnerColor: RGBA = Colorization.menuButton,
     alphaVal: Double = UI.BUTTON_ALPHA,
     interactable: Boolean = true,
 ) : Container {
     return uiContainer {
-        roundRect(Size(width, height), RectCorners(15), color) {
+        roundRect(Size(width, height), RectCorners(15), borderColor) {
             alpha = alphaVal
         }
 
         // Border in dark mode
         if(Colorization.currentColorMode == ColorMode.DARK){
-            roundRect(Size(width - DARK_MODE_BUTTON_BORDER, height - DARK_MODE_BUTTON_BORDER), RectCorners(13), Colorization.menuButton) {
+            roundRect(Size(width - DARK_MODE_BUTTON_BORDER, height - DARK_MODE_BUTTON_BORDER), RectCorners(13), darkModeInnerColor) {
+                x = DARK_MODE_BUTTON_BORDER / 2.0
+                y = DARK_MODE_BUTTON_BORDER / 2.0
+                alpha = alphaVal
+            }
+        } else if (borderColor != color) {
+            roundRect(Size(width - DARK_MODE_BUTTON_BORDER, height - DARK_MODE_BUTTON_BORDER), RectCorners(13), color) {
                 x = DARK_MODE_BUTTON_BORDER / 2.0
                 y = DARK_MODE_BUTTON_BORDER / 2.0
                 alpha = alphaVal
             }
         }
 
-        localizedText(textProvider, UI.BUTTON_TEXT_SIZE, Colorization.buttonText, alignment = TextAlignment.MIDDLE_LEFT) {
+        localizedText(textProvider, UI.BUTTON_TEXT_SIZE, textColor, alignment = TextAlignment.MIDDLE_LEFT) {
             x = 15.0
             y = height / 2.0 + 2
         }

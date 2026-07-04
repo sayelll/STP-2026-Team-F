@@ -11,7 +11,7 @@ import model.Point
 import model.Sink
 import model.Source
 import model.VehicleType
-import scenes.SimpleSimulationResult
+import model.SimpleSimulationResult
 import service.SimulationController
 import service.renderer.createGraphScreenTransform
 import kotlin.test.Test

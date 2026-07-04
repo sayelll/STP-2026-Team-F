@@ -162,6 +162,11 @@ object Constants {
     const val ROAD_DETECTION_MAX_ELEVATION_TRANSITION_FORWARD_ANGLE_DEGREES = 75.0
     const val ROAD_DETECTION_MAX_ELEVATION_TRANSITION_DIRECTION_MISMATCH_DEGREES = 90.0
 
+    // detection of server transitions at the physical table boundary
+    const val SERVER_TRANSITION_EDGE_TOLERANCE_CM = 2.0
+    const val SERVER_TRANSITION_ENDPOINT_EXCLUSION_DISTANCE_CM = 3.0
+    const val SERVER_TRANSITION_MATCH_DISTANCE_CM = 3.0
+
     // current road-detection resolution multiplier
     const val ROAD_DETECTION_RESOLUTION_FACTOR = 1.0
 
@@ -213,6 +218,8 @@ object Constants {
     const val SETTINGS_TEXT_SIZE = 26.0
     const val SETTINGS_LINE_HEIGHT = 4.0
     const val SETTINGS_BUTTON_WIDTH = UI.BUTTON_WIDTH / 2
+    const val ADJUSTMENT_BUTTON_WIDTH = 35.0
+    const val ADJUSTMENT_BUTTON_SPACING = 5.0
     const val SETTINGS_BUTTON_DIST_X = 15.0
     const val SETTINGS_BUTTON_DIST_Y = 2 * SETTINGS_PADDING_Y + UI.BUTTON_HEIGHT
     const val SETTINGS_MENU_BUTTON_WIDTH = 200.0
