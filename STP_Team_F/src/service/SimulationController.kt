@@ -16,6 +16,7 @@ import model.Vehicle
 import model.VehicleType
 import model.toPosition
 import model.SimpleSimulationResult
+import service.SoundEffects
 import service.renderer.GraphScreenTransform
 import service.renderer.VehicleRenderer
 import utils.Constants.CAR_BRAKING_DECELERATION
@@ -184,6 +185,9 @@ class SimulationController(
         private const val FREE_INTERSECTION_BRAKING_FACTOR = 1.1
         private const val CURVE_LOOKAHEAD_BUFFER_IN_METERS = 20.0
         private const val CURVE_AREA_EPSILON = 0.00001
+        private const val CONGESTION_WARNING_VOLUME_LOW = 0.25
+        private const val CONGESTION_WARNING_VOLUME_MEDIUM = 0.5
+        private const val CONGESTION_WARNING_VOLUME_HIGH = 0.8
     }
 
     private val vehicleLastPositions = mutableMapOf<Int, Position>()
@@ -381,10 +385,14 @@ class SimulationController(
         }
 
         checkDeadlock(dtSec)
+        if (updater == null) return
 
         if (isSimulationFinished()) {
             stopSimulation()
+            return
         }
+
+        updateCongestionWarningSound()
     }
 
     /**
@@ -1172,6 +1180,42 @@ class SimulationController(
             sourceState.vehicleQueue.isEmpty()
         } && activeVehicles.isEmpty()
 
+    private fun updateCongestionWarningSound() {
+        val longestTimer = longestActiveCongestionTimer()
+
+        if (longestTimer == null) {
+            SoundEffects.stopCongestionWarning()
+            return
+        }
+
+        SoundEffects.startCongestionWarning(congestionWarningVolumeForTimer(longestTimer))
+    }
+
+    private fun longestActiveCongestionTimer(): Double? {
+        val sourceBlockedTimers = sourceStates.asSequence()
+            .flatMap { sourceState ->
+                sourceState.blockedSinceByType.values.asSequence()
+                    .map { blockedSince -> inGameElapsedSeconds - blockedSince }
+            }
+            .toList()
+
+        val activeVehicleStuckTimers = vehicleStuckTimers.values.asSequence()
+            .filter { timer -> timer > 0.0 }
+            .toList()
+
+        return (sourceBlockedTimers + activeVehicleStuckTimers).maxOrNull()
+    }
+
+    internal fun congestionWarningVolumeForTimer(timerSeconds: Double): Double {
+        val progress = timerSeconds / DEADLOCK_THRESHOLD_SECONDS
+
+        return when {
+            progress >= 2.0 / 3.0 -> CONGESTION_WARNING_VOLUME_HIGH
+            progress >= 1.0 / 3.0 -> CONGESTION_WARNING_VOLUME_MEDIUM
+            else -> CONGESTION_WARNING_VOLUME_LOW
+        }
+    }
+
     /**
      * Stops the simulation and clears all active vehicles.
      * Input: None.
@@ -1181,6 +1225,7 @@ class SimulationController(
         val wasRunning = updater != null
         val finalInGameSeconds = inGameElapsedSeconds
 
+        SoundEffects.stopCongestionWarning()
         updater?.cancel()
         updater = null
         inGameElapsedSeconds = 0.0
@@ -1201,6 +1246,9 @@ class SimulationController(
 
         vehicleLastPositions.clear()
         vehicleStuckTimers.clear()
+        sourceStates.forEach { sourceState ->
+            sourceState.blockedSinceByType.clear()
+        }
 
         if (wasRunning && showResultScreen) {
             onSimulationFinished(

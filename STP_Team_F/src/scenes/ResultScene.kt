@@ -14,6 +14,7 @@ import kotlinx.coroutines.launch
 import model.Graph
 import model.Level
 import model.SimpleSimulationResult
+import service.SoundEffects
 import service.camera.ProjectionButtonRegistry
 import service.camera.ProjectionInputController
 import utils.ColorMode
@@ -44,6 +45,14 @@ class ResultScene(
     override suspend fun SContainer.sceneMain() {
         ProjectionButtonRegistry.clear()
         ProjectionInputController.start(this)
+        SoundEffects.load()
+        SoundEffects.stopCongestionWarning()
+
+        if (result.isCongested || result.isDeadlocked) {
+            SoundEffects.playDeadlock()
+        } else {
+            SoundEffects.playSuccess()
+        }
 
         uiContainer {
             this.scale = UI.SCALE

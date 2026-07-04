@@ -12,6 +12,7 @@ import korlibs.korge.view.roundRect
 import korlibs.korge.view.solidRect
 import korlibs.math.geom.RectCorners
 import korlibs.math.geom.Size
+import service.SoundEffects
 import service.server.ServerConnectionClient
 import service.server.ServerConnectionService
 import utils.ColorMode
@@ -42,6 +43,7 @@ fun SContainer.installConnectionLossOverlay(
             !ServerConnectionService.connectionLossDialogOpen
         ) {
             ServerConnectionService.connectionLossDialogOpen = true
+            SoundEffects.stopAll()
             onConnectionLossVisible?.invoke()
             showConnectionLossOverlay(
                 launchAction = launchAction,
@@ -81,7 +83,7 @@ private fun SContainer.showConnectionLossOverlay(
         uiButton {
             size = Size(UI.WINDOW_WIDTH, UI.WINDOW_HEIGHT)
             alpha = 0.0
-        }.clickedByMouseOrProjection { }
+        }.clickedByMouseOrProjection({ }, playSound = false)
 
         uiContainer {
             val width = 720.0
