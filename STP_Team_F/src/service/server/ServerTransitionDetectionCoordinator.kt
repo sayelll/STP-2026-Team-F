@@ -8,13 +8,7 @@ import model.Source
 import service.camera.RequiredTransition
 import service.camera.TransitionDetector
 
-/**
- * Publishes newly detected table-edge transitions.
- *
- * Deleting transitions that disappear from a re-detected graph intentionally belongs
- * to the graph reconciliation workflow. This coordinator only reuses known server
- * identities or creates transitions that do not have a sufficiently close match.
- */
+/** Reconciles the transitions required by a detected graph with the server state. */
 class ServerTransitionDetectionCoordinator(
     private val client: ServerConnectionClient,
     private val detector: TransitionDetector = TransitionDetector()
@@ -27,11 +21,11 @@ class ServerTransitionDetectionCoordinator(
         sinks: List<Sink>
     ): List<ServerTransition> = synchronizationMutex.withLock {
         val currentFieldId = client.getConnectedFieldId() ?: return@withLock emptyList()
-        val cachedTransitions = client.getWorldFields().flatMap { it.fieldTransitions }
         val fields = client.refreshWorldFields()
-        val known = (cachedTransitions + fields.flatMap { it.fieldTransitions })
+        val existingTransitions = fields
+            .flatMap { it.fieldTransitions }
             .distinctBy { it.nodeId }
-            .toMutableList()
+            .filter { it.fromFieldId == currentFieldId || it.toFieldId == currentFieldId }
         val currentField = fields.firstOrNull { it.fieldId == currentFieldId }
             ?: return@withLock emptyList()
         val required = detector.detectRequiredTransitions(
@@ -39,14 +33,18 @@ class ServerTransitionDetectionCoordinator(
             sources = sources,
             sinks = sinks,
             currentField = currentField,
-            worldFields = fields,
-            existingTransitions = known
+            worldFields = fields
         )
 
-        val resolved = mutableListOf<ServerTransition>()
+        val matches = matchOneToOne(required, existingTransitions)
+        val reusedNodeIds = matches.values.mapTo(mutableSetOf()) { it.nodeId }
+        existingTransitions
+            .filterNot { it.nodeId in reusedNodeIds }
+            .forEach { client.deleteTransition(it.nodeId, fieldId = currentFieldId) }
 
+        val resolved = mutableListOf<ServerTransition>()
         required.forEach { candidate ->
-            val transition = candidate.reusedTransition ?: candidate.closestMatch(known)
+            val transition = matches[candidate]
             if (transition != null) {
                 resolved += transition
                 client.connectTransitionToGraph(transition, graph, candidate.roadEnd)
@@ -65,12 +63,44 @@ class ServerTransitionDetectionCoordinator(
                         .distinctBy { it.nodeId }
                     candidate.closestMatch(refreshedTransitions) ?: throw creationFailure
                 }
-                known += created
                 resolved += created
                 client.connectTransitionToGraph(created, graph, candidate.roadEnd)
             }
         }
         resolved
+    }
+
+    /**
+     * Assigns every existing transition at most once. Considering closest pairs first
+     * prevents two nearby road ends from accidentally reusing the same server node.
+     */
+    private fun matchOneToOne(
+        required: List<RequiredTransition>,
+        existing: List<ServerTransition>
+    ): Map<RequiredTransition, ServerTransition> {
+        val candidates = required.flatMap { requiredTransition ->
+            existing
+                .filter(requiredTransition::matches)
+                .map { existingTransition ->
+                    Triple(
+                        requiredTransition.distanceTo(existingTransition),
+                        requiredTransition,
+                        existingTransition
+                    )
+                }
+        }.sortedBy { it.first }
+
+        val matchedRequired = mutableSetOf<RequiredTransition>()
+        val matchedExistingIds = mutableSetOf<String>()
+        val matches = mutableMapOf<RequiredTransition, ServerTransition>()
+        candidates.forEach { (_, requiredTransition, existingTransition) ->
+            if (requiredTransition !in matchedRequired && existingTransition.nodeId !in matchedExistingIds) {
+                matches[requiredTransition] = existingTransition
+                matchedRequired += requiredTransition
+                matchedExistingIds += existingTransition.nodeId
+            }
+        }
+        return matches
     }
 
     private fun RequiredTransition.closestMatch(
