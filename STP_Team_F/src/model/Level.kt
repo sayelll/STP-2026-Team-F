@@ -63,14 +63,16 @@ class Level(
     }
 
     fun removeTransitionByNodeId(nodeId: String) {
-        transitions
-            .filter { it.nodeId == nodeId }
-            .filter { transition ->
-                transition.getGraph().getEdges().none { edge ->
+        transitions.filter { it.nodeId == nodeId }.forEach { transition ->
+            val graph = transition.getGraph()
+            graph.getEdges()
+                .filter { edge ->
                     edge.getStartPoint() === transition || edge.getEndPoint() === transition
                 }
-            }
-            .forEach { it.getGraph().removePoint(it) }
+                .toList()
+                .forEach(graph::removeEdge)
+            graph.removePoint(transition)
+        }
         transitions.removeAll { it.nodeId == nodeId }
     }
 
