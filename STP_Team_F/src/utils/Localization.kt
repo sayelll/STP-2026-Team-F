@@ -25,6 +25,33 @@ object Strings {
         val serverConnectionReconnectFailed: String,
         val serverConnectionNewConnectionFailed: String,
 
+        // Online Connection
+        val onlineSelectionTitle: String,
+        val onlineJoin: String,
+        val onlineCreate: String,
+        val onlineColumns: String,
+        val onlineRows: String,
+        val onlineInvalidWorldSizeTitle: String,
+        val onlineInvalidWorldSizeMessage: String,
+        val onlineCreateFailedTitle: String,
+        val onlineCreateFailedMessage: String,
+        val onlineCreatedWorldPrefix: String,
+        val onlineWorldsLoadFailedTitle: String,
+        val onlineServerErrorFallback: String,
+        val onlineWorldLabel: String,
+        val onlineNoWorld: String,
+        val onlineNoWorldsAvailable: String,
+        val onlineFieldsLoadFailed: String,
+        val onlineContinue: String,
+        val onlineNoFreeField: String,
+        val onlineFieldsRefreshFailedTitle: String,
+        val onlineFieldOccupiedInline: String,
+        val onlineWebSocketFailedTitle: String,
+        val onlineFieldConnectFailedMessage: String,
+        val onlineCancel: String,
+        val onlineFieldSwitchFailedTitle: String,
+        val ok: String,
+
         // Settings
         val colorBlindMode: String,
         val weather: String,
@@ -39,6 +66,9 @@ object Strings {
         val cameraDetectionSpeed: String,
         val charucoCalibration: String,
         val connectionSetup: String,
+        val settingsCurrentWorld: String,
+        val settingsNoCurrentWorld: String,
+        val settingsChangeWorldField: String,
         val tableOccupiedError: String,
         val close: String,
         val openCharucoCalibration: String,
@@ -126,6 +156,33 @@ object Strings {
         serverConnectionReconnectFailed = "Erneutes Verbinden fehlgeschlagen.",
         serverConnectionNewConnectionFailed = "Neue Verbindung fehlgeschlagen.",
 
+        // Online Connection
+        onlineSelectionTitle = "Online-Auswahl",
+        onlineJoin = "Beitreten",
+        onlineCreate = "Erstellen",
+        onlineColumns = "Spalten",
+        onlineRows = "Zeilen",
+        onlineInvalidWorldSizeTitle = "Ungueltige Weltgroesse",
+        onlineInvalidWorldSizeMessage = "columns und rows muessen zwischen 2 und 10 liegen.",
+        onlineCreateFailedTitle = "Erstellen fehlgeschlagen",
+        onlineCreateFailedMessage = "Welt konnte nicht erstellt werden.",
+        onlineCreatedWorldPrefix = "Neue Welt: ",
+        onlineWorldsLoadFailedTitle = "Welten konnten nicht geladen werden",
+        onlineServerErrorFallback = "Serverfehler",
+        onlineWorldLabel = "Welt",
+        onlineNoWorld = "Keine Welt",
+        onlineNoWorldsAvailable = "Keine Welten verfuegbar",
+        onlineFieldsLoadFailed = "Felder konnten nicht geladen werden",
+        onlineContinue = "Weiter",
+        onlineNoFreeField = "Kein freies Feld verfuegbar",
+        onlineFieldsRefreshFailedTitle = "Felder konnten nicht aktualisiert werden",
+        onlineFieldOccupiedInline = "Feld ist inzwischen belegt",
+        onlineWebSocketFailedTitle = "WebSocket-Verbindung fehlgeschlagen",
+        onlineFieldConnectFailedMessage = "FIELD_CONNECT fehlgeschlagen",
+        onlineCancel = "Abbrechen",
+        onlineFieldSwitchFailedTitle = "Feldwechsel fehlgeschlagen",
+        ok = "OK",
+
         // Settings
         colorBlindMode = "Farbenblind Modus",
         weather = "Wetterlage",
@@ -140,6 +197,9 @@ object Strings {
         cameraDetectionSpeed = "Kamera Erfassung",
         charucoCalibration = "ChArUco Kalibrierung",
         connectionSetup = "Verbindungsaufbau",
+        settingsCurrentWorld = "Aktuelle Welt",
+        settingsNoCurrentWorld = "Keine Welt",
+        settingsChangeWorldField = "Welt / Feld wechseln",
         tableOccupiedError = "Tisch ist bereits besetzt",
         close = "Schließen",
         openCharucoCalibration = "Kalibrieren",
@@ -238,6 +298,33 @@ object Strings {
         serverConnectionReconnectFailed = "Reconnect failed.",
         serverConnectionNewConnectionFailed = "New connection failed.",
 
+        // Online Connection
+        onlineSelectionTitle = "Online selection",
+        onlineJoin = "Join",
+        onlineCreate = "Create",
+        onlineColumns = "Columns",
+        onlineRows = "Rows",
+        onlineInvalidWorldSizeTitle = "Invalid world size",
+        onlineInvalidWorldSizeMessage = "columns and rows must be between 2 and 10.",
+        onlineCreateFailedTitle = "Create failed",
+        onlineCreateFailedMessage = "World could not be created.",
+        onlineCreatedWorldPrefix = "New world: ",
+        onlineWorldsLoadFailedTitle = "Worlds could not be loaded",
+        onlineServerErrorFallback = "Server error",
+        onlineWorldLabel = "World",
+        onlineNoWorld = "No world",
+        onlineNoWorldsAvailable = "No worlds available",
+        onlineFieldsLoadFailed = "Fields could not be loaded",
+        onlineContinue = "Continue",
+        onlineNoFreeField = "No free field available",
+        onlineFieldsRefreshFailedTitle = "Fields could not be refreshed",
+        onlineFieldOccupiedInline = "Field has been occupied",
+        onlineWebSocketFailedTitle = "WebSocket connection failed",
+        onlineFieldConnectFailedMessage = "FIELD_CONNECT failed",
+        onlineCancel = "Cancel",
+        onlineFieldSwitchFailedTitle = "Field switch failed",
+        ok = "OK",
+
         // Settings
         colorBlindMode = "Colorblind mode",
         weather = "Weather",
@@ -252,6 +339,9 @@ object Strings {
         cameraDetectionSpeed = "Camera-Detection",
         charucoCalibration = "ChArUco calibration",
         connectionSetup = "Connection setup",
+        settingsCurrentWorld = "Current world",
+        settingsNoCurrentWorld = "No world",
+        settingsChangeWorldField = "Change world / field",
         tableOccupiedError = "Table is already occupied",
         close = "Close",
         openCharucoCalibration = "Calibrate",
@@ -361,6 +451,32 @@ object Strings {
     val serverConnectionReconnectFailed: String get() = current.serverConnectionReconnectFailed
     val serverConnectionNewConnectionFailed: String get() = current.serverConnectionNewConnectionFailed
 
+    // Online Connection
+    val onlineSelectionTitle: String get() = current.onlineSelectionTitle
+    val onlineJoin: String get() = current.onlineJoin
+    val onlineCreate: String get() = current.onlineCreate
+    val onlineColumns: String get() = current.onlineColumns
+    val onlineRows: String get() = current.onlineRows
+    val onlineInvalidWorldSizeTitle: String get() = current.onlineInvalidWorldSizeTitle
+    val onlineInvalidWorldSizeMessage: String get() = current.onlineInvalidWorldSizeMessage
+    val onlineCreateFailedTitle: String get() = current.onlineCreateFailedTitle
+    val onlineCreateFailedMessage: String get() = current.onlineCreateFailedMessage
+    val onlineWorldsLoadFailedTitle: String get() = current.onlineWorldsLoadFailedTitle
+    val onlineServerErrorFallback: String get() = current.onlineServerErrorFallback
+    val onlineWorldLabel: String get() = current.onlineWorldLabel
+    val onlineNoWorld: String get() = current.onlineNoWorld
+    val onlineNoWorldsAvailable: String get() = current.onlineNoWorldsAvailable
+    val onlineFieldsLoadFailed: String get() = current.onlineFieldsLoadFailed
+    val onlineContinue: String get() = current.onlineContinue
+    val onlineNoFreeField: String get() = current.onlineNoFreeField
+    val onlineFieldsRefreshFailedTitle: String get() = current.onlineFieldsRefreshFailedTitle
+    val onlineFieldOccupiedInline: String get() = current.onlineFieldOccupiedInline
+    val onlineWebSocketFailedTitle: String get() = current.onlineWebSocketFailedTitle
+    val onlineFieldConnectFailedMessage: String get() = current.onlineFieldConnectFailedMessage
+    val onlineCancel: String get() = current.onlineCancel
+    val onlineFieldSwitchFailedTitle: String get() = current.onlineFieldSwitchFailedTitle
+    val ok: String get() = current.ok
+
     // Settings
     val colorBlindMode: String get() = current.colorBlindMode
     val weather: String get() = current.weather
@@ -375,6 +491,9 @@ object Strings {
     val cameraDetectionSpeed: String get() = current.cameraDetectionSpeed
     val charucoCalibration: String get() = current.charucoCalibration
     val connectionSetup: String get() = current.connectionSetup
+    val settingsCurrentWorld: String get() = current.settingsCurrentWorld
+    val settingsNoCurrentWorld: String get() = current.settingsNoCurrentWorld
+    val settingsChangeWorldField: String get() = current.settingsChangeWorldField
     val tableOccupiedError: String get() = current.tableOccupiedError
     val close: String get() = current.close
     val openCharucoCalibration: String get() = current.openCharucoCalibration
@@ -441,6 +560,10 @@ object Strings {
     val sourceConfigStartSpeed: String get() = current.sourceConfigStartSpeed
     val sourceConfigSpawnInterval: String get() = current.sourceConfigSpawnInterval
     val sourceConfigSecondsUnit: String get() = current.sourceConfigSecondsUnit
+
+    fun onlineCreatedWorldTitle(worldId: String): String {
+        return "${current.onlineCreatedWorldPrefix}$worldId"
+    }
 
     fun levelLabel(levelId: Int): String {
         return "${current.levelPrefix}${levelId + 1}"

@@ -99,6 +99,27 @@ class ServerConnectionClientTest {
     }
 
     @Test
+    fun selectFieldIdAllowsInactiveFieldWithOldSourcesForStartFlow() {
+        val client = ServerConnectionClient()
+
+        try {
+            val field = ServerField(
+                fieldId = "field-with-old-data",
+                active = false,
+                coordinate = FieldCoordinate(0, 0),
+                parentWorldId = "world-1",
+                fieldQuellen = listOf(serverConnectionJson.parseToJsonElement("""{"nodeId":"old"}""")),
+                fieldTransitions = listOf(serverConnectionJson.parseToJsonElement("""{"nodeId":"old-transition"}"""))
+            )
+
+            assertTrue(client.isSelectableField(field))
+            assertEquals("field-with-old-data", client.selectFieldId("world-1", listOf(field)))
+        } finally {
+            runBlocking { client.close() }
+        }
+    }
+
+    @Test
     fun successfulAcknowledgmentAcceptsSelectedField() {
         val response = ServerResponseMessage(
             type = "ACKNOWLEDGMENT",

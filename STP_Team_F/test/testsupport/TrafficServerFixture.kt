@@ -4,6 +4,7 @@ import io.ktor.http.ContentType
 import io.ktor.http.HttpStatusCode
 import io.ktor.server.application.call
 import io.ktor.server.application.install
+import io.ktor.server.request.receiveText
 import io.ktor.server.cio.CIO
 import io.ktor.server.engine.embeddedServer
 import io.ktor.server.response.respondText
@@ -25,16 +26,32 @@ import service.server.serverConnectionJson
 class TrafficServerFixture(
     private val webSocketResponse: String =
         """{"type":"ACKNOWLEDGMENT","success":true,"message":"Field connected"}""",
+    private val webSocketResponses: List<String> = listOf(webSocketResponse),
     private val worldStatus: HttpStatusCode = HttpStatusCode.OK,
-    private val fieldsJson: String = DEFAULT_FIELDS_JSON
+    private val fieldsJson: String = DEFAULT_FIELDS_JSON,
+    private val worldsJson: String = DEFAULT_WORLDS_JSON,
+    private val fieldResponsesByWorldId: Map<String, List<String>> = mapOf("world-1" to listOf(fieldsJson))
 ) {
     val messages = Channel<String>(Channel.UNLIMITED)
+    val requestedFieldWorldIds = Channel<String>(Channel.UNLIMITED)
     val releaseWebSocketResponse = CompletableDeferred<Unit>()
+    var lastWorldCreationRequest: JsonObject? = null
+        private set
+    private val fieldRequestCounts = mutableMapOf<String, Int>()
+    private var webSocketConnectionCount = 0
 
     private val server = embeddedServer(CIO, host = "127.0.0.1", port = 0) {
         install(WebSockets)
         routing {
+            get("/worlds") {
+                call.respondText(
+                    if (worldStatus == HttpStatusCode.OK) worldsJson else "Server unavailable",
+                    ContentType.Application.Json,
+                    worldStatus
+                )
+            }
             post("/worlds") {
+                lastWorldCreationRequest = serverConnectionJson.parseToJsonElement(call.receiveText()).jsonObject
                 call.respondText(
                     if (worldStatus == HttpStatusCode.OK) {
                         """{"worldId":"world-1"}"""
@@ -45,17 +62,27 @@ class TrafficServerFixture(
                     worldStatus
                 )
             }
-            get("/worlds/world-1/fields") {
-                call.respondText(fieldsJson, ContentType.Application.Json)
+            get("/worlds/{worldId}/fields") {
+                val worldId = call.parameters["worldId"] ?: "world-1"
+                requestedFieldWorldIds.send(worldId)
+                val responses = fieldResponsesByWorldId[worldId] ?: listOf(fieldsJson)
+                val requestCount = fieldRequestCounts.getOrDefault(worldId, 0)
+                fieldRequestCounts[worldId] = requestCount + 1
+                call.respondText(
+                    responses.getOrElse(requestCount) { responses.last() },
+                    ContentType.Application.Json
+                )
             }
             webSocket("/ws/fields") {
+                val connectionIndex = webSocketConnectionCount++
+                val response = webSocketResponses.getOrElse(connectionIndex) { webSocketResponses.last() }
                 var responseSent = false
                 for (frame in incoming) {
                     if (frame !is Frame.Text) continue
                     messages.send(frame.readText())
                     if (!responseSent) {
                         releaseWebSocketResponse.await()
-                        send(Frame.Text(webSocketResponse))
+                        send(Frame.Text(response))
                         responseSent = true
                     }
                 }
@@ -80,9 +107,22 @@ class TrafficServerFixture(
     fun stop() {
         server.stop(gracePeriodMillis = 0, timeoutMillis = 5_000)
         messages.close()
+        requestedFieldWorldIds.close()
     }
 
     companion object {
+        val DEFAULT_WORLDS_JSON = """
+            [
+              {
+                "worldId":"world-1",
+                "columns":2,
+                "rows":2,
+                "fieldHeight":100,
+                "fieldWidth":100
+              }
+            ]
+        """.trimIndent()
+
         val DEFAULT_FIELDS_JSON = """
             [
               {

@@ -17,6 +17,8 @@ import model.Source
 import scenes.CalibrationExitTarget
 import scenes.CharucoCalibrationScene
 import scenes.LevelOverviewScene
+import scenes.CreateWorldFieldSelectionScene
+import scenes.OnlineConnectionModeScene
 import scenes.ServerConnectScreen
 import scenes.SettingsScene
 import service.server.ConnectionLossEvent
@@ -223,86 +225,6 @@ class UiUseCaseTest : ViewsForTesting() {
     }
 
     @Test
-    fun freeMatrixFieldConnectsAndOccupiedFieldIsNotSelectable() = viewsTest {
-        val server = TrafficServerFixture()
-        server.start()
-        val client = ServerConnectionClient(httpBaseUrl = server.baseUrl)
-        ServerConnectionService.client = client
-        val graph = Graph()
-        val level = Level(
-            1,
-            "Server Matrix Test",
-            emptyList(),
-            Source(0.0, 0.0, 0, graph, 0.0, 0, mutableListOf())
-        )
-
-        try {
-            client.prepareWorld()
-            val container = sceneContainer()
-            container.changeTo { SettingsScene(graph, level, 2) }
-            waitForScene<SettingsScene>(container)
-
-            waitForText("1,0")
-            assertNull(views.stage.findCellButton("1,0"), "Occupied field must not have a button")
-
-            server.releaseWebSocketResponse.complete(Unit)
-            waitForCellButton("0,0").simulateClick()
-            waitUntil("Field connection did not become active") { client.checkConnectionStatus() }
-
-            val connectJson = server.receiveJson()
-            assertEquals("FIELD_CONNECT", connectJson.getValue("type").jsonPrimitive.content)
-            assertEquals("field-0-0", connectJson.getValue("fieldId").jsonPrimitive.content)
-
-            assertTrue(client.checkConnectionStatus())
-            assertEquals("field-0-0", client.getConnectedFieldId())
-        } finally {
-            client.close()
-            ServerConnectionService.client = null
-            server.stop()
-        }
-    }
-
-    @Test
-    fun occupiedTableServerErrorShowsVisibleDialog() = viewsTest {
-        val server = TrafficServerFixture(
-            webSocketResponse =
-                """{"type":"ERROR","errorCode":"FIELD_REGISTRATION_FAILED","message":"Field is already active"}"""
-        )
-        server.start()
-        val client = ServerConnectionClient(httpBaseUrl = server.baseUrl)
-        ServerConnectionService.client = client
-        val graph = Graph()
-        val level = Level(
-            1,
-            "Occupied Table Dialog Test",
-            emptyList(),
-            Source(0.0, 0.0, 0, graph, 0.0, 0, mutableListOf())
-        )
-
-        try {
-            client.prepareWorld()
-            val container = sceneContainer()
-            container.changeTo { SettingsScene(graph, level, 2) }
-            waitForScene<SettingsScene>(container)
-
-            server.releaseWebSocketResponse.complete(Unit)
-            waitForCellButton("0,0").simulateClick()
-
-            waitForText(Strings.tableOccupiedError)
-            assertTrue(!client.checkConnectionStatus())
-
-            waitForButton(container, Strings.close).simulateClick()
-            waitUntil("Occupied table dialog did not close") {
-                views.stage.descendantsOfType<Text>().none { it.text == Strings.tableOccupiedError }
-            }
-        } finally {
-            client.close()
-            ServerConnectionService.client = null
-            server.stop()
-        }
-    }
-
-    @Test
     fun offlineButtonStartsApplicationWithoutServer() = viewsTest {
         val previousOnlinePlay = onlinePlay
         ServerConnectionService.client = null
@@ -319,6 +241,82 @@ class UiUseCaseTest : ViewsForTesting() {
             assertNull(ServerConnectionService.client)
         } finally {
             onlinePlay = previousOnlinePlay
+        }
+    }
+
+    @Test
+    fun connectButtonChecksHttpAndOpensOnlineModeSelection() = viewsTest {
+        val server = TrafficServerFixture()
+        server.start()
+        ServerConnectionService.client = null
+
+        try {
+            val container = sceneContainer()
+            container.changeTo {
+                ServerConnectScreen {
+                    ServerConnectionClient(httpBaseUrl = server.baseUrl)
+                }
+            }
+            waitForScene<ServerConnectScreen>(container)
+            waitForButton(container, Strings.connect).simulateClick()
+
+            waitForScene<OnlineConnectionModeScene>(container)
+            waitForButton(container, Strings.onlineJoin)
+            waitForButton(container, Strings.onlineCreate)
+            assertTrue(ServerConnectionService.client?.checkConnectionStatus() == false)
+            assertNull(server.lastWorldCreationRequest)
+        } finally {
+            ServerConnectionService.client?.close()
+            ServerConnectionService.client = null
+            server.stop()
+        }
+    }
+
+    @Test
+    fun createButtonPostsWorldWithConfiguredDimensions() = viewsTest {
+        val server = TrafficServerFixture()
+        server.start()
+        val client = ServerConnectionClient(httpBaseUrl = server.baseUrl)
+        ServerConnectionService.client = client
+
+        try {
+            val container = sceneContainer()
+            container.changeTo { OnlineConnectionModeScene() }
+            waitForScene<OnlineConnectionModeScene>(container)
+
+            waitForButton(container, Strings.onlineCreate).simulateClick()
+
+            waitUntil("World creation request was not recorded") {
+                server.lastWorldCreationRequest != null
+            }
+            assertEquals("2", server.lastWorldCreationRequest?.get("columns")?.jsonPrimitive?.content)
+            assertEquals("2", server.lastWorldCreationRequest?.get("rows")?.jsonPrimitive?.content)
+        } finally {
+            client.close()
+            ServerConnectionService.client = null
+            server.stop()
+        }
+    }
+
+    @Test
+    fun createFieldSelectionShowsReturnedWorldId() = viewsTest {
+        val server = TrafficServerFixture()
+        server.start()
+        val client = ServerConnectionClient(httpBaseUrl = server.baseUrl)
+        ServerConnectionService.client = client
+
+        try {
+            client.prepareCreatedWorld("world-1", 2, 2)
+            val container = sceneContainer()
+            container.changeTo { CreateWorldFieldSelectionScene("world-1") }
+
+            waitForScene<CreateWorldFieldSelectionScene>(container)
+            waitForText(Strings.onlineCreatedWorldTitle("world-1"))
+            waitForText(Strings.onlineContinue)
+        } finally {
+            client.close()
+            ServerConnectionService.client = null
+            server.stop()
         }
     }
 
@@ -344,6 +342,7 @@ class UiUseCaseTest : ViewsForTesting() {
                 factoryCalled && ServerConnectionService.client == null
             }
 
+            waitForText("Server nicht erreichbar")
             assertTrue(factoryCalled)
             assertNull(ServerConnectionService.client)
             assertTrue(container.currentScene is ServerConnectScreen)
