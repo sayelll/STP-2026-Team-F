@@ -98,8 +98,14 @@ class Graph(
      * - Sink arms point from the last intersection toward each sink.
      * - Remaining edges point toward the nearest sink by undirected distance.
      */
-    fun orientEdgesFromSources(sources: List<Source>, sinks: List<Sink> = emptyList()) {
-        if (sources.isEmpty()) {
+    fun orientEdgesFromSources(
+        sources: List<Source>,
+        sinks: List<Sink> = emptyList(),
+        transitions: List<Transition> = emptyList()
+    ) {
+        val receivingTransitions = transitions.filter { it.isReceiving }
+
+        if (sources.isEmpty() && receivingTransitions.isEmpty()) {
             throw IllegalArgumentException("No sources given")
         }
 
