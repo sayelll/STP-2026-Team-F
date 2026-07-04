@@ -75,6 +75,23 @@ class TransitionTest {
     }
 
     @Test
+    fun bidirectionalTransitionCanSendAndReceive() {
+        val transition = Transition(
+            x = 0.0,
+            y = 40.0,
+            graph = Graph(),
+            isSending = false,
+            fromField = "field-a",
+            toField = "field-b",
+            nodeId = "transition-bidirectional",
+            biDirectionalWay = true
+        )
+
+        assertTrue(transition.isSending)
+        assertTrue(transition.isReceiving)
+    }
+
+    @Test
     fun levelStoresAndRemovesTransition() {
         val graph = Graph()
 

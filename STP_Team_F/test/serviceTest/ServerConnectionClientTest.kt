@@ -11,6 +11,8 @@ import service.server.FieldDisconnectMessage
 import service.server.ServerConnectionClient
 import service.server.ServerField
 import service.server.ServerResponseMessage
+import service.server.ServerTransition
+import service.server.TransitionPoint
 import service.server.acceptsFieldConnection
 import service.server.gridCoordinateOf
 import service.server.serverConnectionJson
@@ -33,7 +35,7 @@ class ServerConnectionClientTest {
             coordinate = FieldCoordinate(x, y),
             parentWorldId = "world-1",
             fieldQuellen = emptyList<JsonElement>(),
-            fieldTransitions = emptyList<JsonElement>()
+            fieldTransitions = emptyList()
         )
     }
 
@@ -109,7 +111,16 @@ class ServerConnectionClientTest {
                 coordinate = FieldCoordinate(0, 0),
                 parentWorldId = "world-1",
                 fieldQuellen = listOf(serverConnectionJson.parseToJsonElement("""{"nodeId":"old"}""")),
-                fieldTransitions = listOf(serverConnectionJson.parseToJsonElement("""{"nodeId":"old-transition"}"""))
+                fieldTransitions = listOf(
+                    ServerTransition(
+                        nodeId = "old-transition",
+                        fromFieldId = "field-with-old-data",
+                        toFieldId = "field-neighbor",
+                        coordinate = TransitionPoint(1.0, 0.5),
+                        biDirectionalWay = true,
+                        level = 0
+                    )
+                )
             )
 
             assertTrue(client.isSelectableField(field))
@@ -204,5 +215,12 @@ class ServerConnectionClientTest {
             "INVALID_MESSAGE_FORMAT: Message could not be parsed",
             error.message
         )
+    }
+
+    @Test
+    fun transitionPointMustBeNormalizedAndOnAnEdge() {
+        assertEquals(TransitionPoint(1.0, 0.4), TransitionPoint(1.0, 0.4))
+        assertFailsWith<IllegalArgumentException> { TransitionPoint(1.1, 0.4) }
+        assertFailsWith<IllegalArgumentException> { TransitionPoint(0.5, 0.4) }
     }
 }
