@@ -185,9 +185,9 @@ class SimulationController(
         private const val FREE_INTERSECTION_BRAKING_FACTOR = 1.1
         private const val CURVE_LOOKAHEAD_BUFFER_IN_METERS = 20.0
         private const val CURVE_AREA_EPSILON = 0.00001
-        private const val CONGESTION_WARNING_VOLUME_LOW = 0.25
+        private const val CONGESTION_WARNING_VOLUME_LOW = 0.1
         private const val CONGESTION_WARNING_VOLUME_MEDIUM = 0.5
-        private const val CONGESTION_WARNING_VOLUME_HIGH = 0.8
+        private const val CONGESTION_WARNING_VOLUME_HIGH = 1.0
     }
 
     private val vehicleLastPositions = mutableMapOf<Int, Position>()
