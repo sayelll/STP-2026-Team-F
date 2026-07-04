@@ -24,6 +24,8 @@ object Strings {
         val serverConnectionContinueOffline: String,
         val serverConnectionReconnectFailed: String,
         val serverConnectionNewConnectionFailed: String,
+        val serverConnectionTimeoutTitle: String,
+        val serverConnectionTimeoutMessage: String,
 
         // Online Connection
         val onlineSelectionTitle: String,
@@ -155,6 +157,8 @@ object Strings {
         serverConnectionContinueOffline = "Offline fortfahren",
         serverConnectionReconnectFailed = "Erneutes Verbinden fehlgeschlagen.",
         serverConnectionNewConnectionFailed = "Neue Verbindung fehlgeschlagen.",
+        serverConnectionTimeoutTitle = "Verbindung abgelaufen",
+        serverConnectionTimeoutMessage = "Der Server hat die Verbindung nicht rechtzeitig bestaetigt.",
 
         // Online Connection
         onlineSelectionTitle = "Online-Auswahl",
@@ -297,6 +301,8 @@ object Strings {
         serverConnectionContinueOffline = "Continue offline",
         serverConnectionReconnectFailed = "Reconnect failed.",
         serverConnectionNewConnectionFailed = "New connection failed.",
+        serverConnectionTimeoutTitle = "Connection timed out",
+        serverConnectionTimeoutMessage = "The server did not acknowledge the connection in time.",
 
         // Online Connection
         onlineSelectionTitle = "Online selection",
@@ -450,6 +456,8 @@ object Strings {
     val serverConnectionContinueOffline: String get() = current.serverConnectionContinueOffline
     val serverConnectionReconnectFailed: String get() = current.serverConnectionReconnectFailed
     val serverConnectionNewConnectionFailed: String get() = current.serverConnectionNewConnectionFailed
+    val serverConnectionTimeoutTitle: String get() = current.serverConnectionTimeoutTitle
+    val serverConnectionTimeoutMessage: String get() = current.serverConnectionTimeoutMessage
 
     // Online Connection
     val onlineSelectionTitle: String get() = current.onlineSelectionTitle
