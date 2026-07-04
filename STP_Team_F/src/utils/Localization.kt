@@ -75,6 +75,7 @@ object Strings {
         val averageSpeed: String,
         val simulationDuration: String,
         val seconds: String,
+        val run: String,
         val congestion: String,
         val deadlock: String,
         val yes: String,
@@ -175,6 +176,7 @@ object Strings {
         averageSpeed = "Ø Geschwindigkeit:",
         simulationDuration = "Simulationsdauer:",
         seconds = "Sekunden",
+        run = "Lauf",
         congestion = "Verstopfung:",
         deadlock = "Verklemmung:",
         yes = "Ja",
@@ -286,6 +288,7 @@ object Strings {
         averageSpeed = "Avg. speed:",
         simulationDuration = "Simulation duration:",
         seconds = "seconds",
+        run = "Run",
         congestion = "Congestion:",
         deadlock = "Deadlock:",
         yes = "Yes",
@@ -407,6 +410,7 @@ object Strings {
     val averageSpeed: String get() = current.averageSpeed
     val simulationDuration: String get() = current.simulationDuration
     val seconds: String get() = current.seconds
+    val run: String get() = current.run
     val congestion: String get() = current.congestion
     val deadlock: String get() = current.deadlock
     val yes: String get() = current.yes
