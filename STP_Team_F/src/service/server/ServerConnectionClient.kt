@@ -176,13 +176,6 @@ internal data class ServerResponseMessage(
     val errorCode: String? = null
 )
 
-@Serializable
-internal data class ServerWebSocketMessage(
-    val type: String,
-    val fieldId: String? = null,
-    val transitionNodeId: String? = null
-)
-
 class ServerConnectionException(
     val errorCode: String?,
     val serverMessage: String?
@@ -824,20 +817,28 @@ class ServerConnectionClient(
     fun getLastConnectedFieldId(): String? = lastConnectedFieldId
 
     private suspend fun handleIncomingMessage(messageText: String, connectedFieldId: String) {
-        val message = try {
-            json.decodeFromString<ServerWebSocketMessage>(messageText)
+        val msg = try {
+            json.decodeFromString<WebSocketMessage>(messageText)
         } catch (cause: Throwable) {
             println("Ignored invalid server message: ${cause.message}")
             return
         }
 
-        if (message.type != "TRANSITION_ADDED") return
+        when(msg.type){
+            "VEHICLE_ARRIVAL" -> {
+                println("Fahrzeug angekommen")
+                onVehicleSource?.invoke(msg)
+            }
+            "TRANSITION_ADDED"->{
+                val worldId = currentWorldId ?: return
+                val fieldId = msg.fieldId ?: connectedFieldId
+                val nodeId = msg.transitionNodeId ?: return
+                val transition = loadTransition(worldId, fieldId, nodeId)
+                applyServerTransition(transition)
+            }
+        }
 
-        val worldId = currentWorldId ?: return
-        val fieldId = message.fieldId ?: connectedFieldId
-        val nodeId = message.transitionNodeId ?: return
-        val transition = loadTransition(worldId, fieldId, nodeId)
-        applyServerTransition(transition)
+
     }
 
     private suspend fun applyServerTransition(serverTransition: ServerTransition) {
