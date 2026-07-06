@@ -193,6 +193,17 @@ class SimulationController(
     private val vehicleLastPositions = mutableMapOf<Int, Position>()
     private val vehicleStuckTimers = mutableMapOf<Int, Double>()
 
+    // Pre-computed graph-unit equivalents of constant meter distances.
+    // metersToGraphDistance() multiplies by a compile-time constant, so caching
+    // these avoids a multiply per call-site inside the per-frame hot paths.
+    private val positionToleranceGraphUnits = metersToGraphDistance(POSITION_TOLERANCE_IN_METERS)
+    private val positionToleranceGraphUnitsSq = positionToleranceGraphUnits * positionToleranceGraphUnits
+    private val cachedIntersectionStopDistance = metersToGraphDistance(INTERSECTION_STOP_DISTANCE_IN_METERS)
+    private val cachedIntersectionExitDistance = metersToGraphDistance(INTERSECTION_EXIT_DISTANCE_IN_METERS)
+    private val cachedIntersectionApproachMinDistance = metersToGraphDistance(INTERSECTION_APPROACH_DISTANCE_IN_METERS)
+    private val cachedIntersectionBrakingBuffer = metersToGraphDistance(INTERSECTION_BRAKING_BUFFER_IN_METERS)
+    private val cachedMinFollowingDistance = metersToGraphDistance(MIN_FOLLOWING_DISTANCE_IN_METERS)
+
     /**
      * Initializes and starts the simulation loop.
      * Resets previous states, spawns vehicles based on source configurations,
@@ -352,11 +363,8 @@ class SimulationController(
         // check physical rules and street rules
         val ruleLimits = applyRules(activeVehicles, dtSec)
 
-        val intersectionStopDistance =
-            metersToGraphDistance(INTERSECTION_STOP_DISTANCE_IN_METERS)
-
-        val intersectionExitDistance =
-            metersToGraphDistance(INTERSECTION_EXIT_DISTANCE_IN_METERS)
+        val intersectionStopDistance = cachedIntersectionStopDistance
+        val intersectionExitDistance = cachedIntersectionExitDistance
 
         activeVehicles.toList().forEach { vehicle ->
             vehicle.update(
@@ -548,11 +556,9 @@ class SimulationController(
         activeVehicles: List<Vehicle>,
         dtSec: Double
     ): RuleLimits {
-        val speedLimits =
-            calculateFollowingSpeedLimits(activeVehicles, dtSec).toMutableMap()
-
-        val maxTravelDistances =
-            calculateFollowingTravelLimits(activeVehicles).toMutableMap()
+        val speedLimits = mutableMapOf<Int, Double>()
+        val maxTravelDistances = mutableMapOf<Int, Double>()
+        calculateFollowingLimits(activeVehicles, dtSec, speedLimits, maxTravelDistances)
 
         val intersectionSpeedLimits =
             calculateIntersectionSpeedLimits(activeVehicles)
@@ -592,6 +598,65 @@ class SimulationController(
     }
 
     /**
+     * Single O(N²) pass that computes both following speed limits and maximum
+     * travel distances, avoiding the duplicate path-traversal cost of running
+     * two separate quadratic loops.
+     *
+     * Input: The active vehicles, delta time, and two mutable output maps.
+     * Output: Fills [speedLimits] and [maxTravelDistances] in-place.
+     */
+    private fun calculateFollowingLimits(
+        activeVehicles: List<Vehicle>,
+        dtSec: Double,
+        speedLimits: MutableMap<Int, Double>,
+        maxTravelDistances: MutableMap<Int, Double>
+    ) {
+        val canComputeSpeed = dtSec > 0.0
+
+        for (i in activeVehicles.indices) {
+            val vehicleA = activeVehicles[i]
+            val vehicleID = vehicleA.getId()
+            val radiusA = getVehicleRadius(vehicleA)
+            val brakingDecelA = if (canComputeSpeed) brakingDeceleration(vehicleA) else 0.0
+
+            for (j in activeVehicles.indices) {
+                if (i == j) continue
+
+                val vehicleB = activeVehicles[j]
+
+                val centerDistance = distanceAlongPathToPosition(
+                    startPosition = vehicleA.getCurrentPosition(),
+                    path = vehicleA.getPath(),
+                    targetPosition = vehicleB.getCurrentPosition()
+                ) ?: continue
+
+                if (centerDistance <= 0.0) continue
+
+                val edgeDistance = centerDistance - (radiusA + getVehicleRadius(vehicleB))
+                val availableDistance = edgeDistance - cachedMinFollowingDistance
+
+                // Travel limit
+                val maxTravel = availableDistance.coerceAtLeast(0.0)
+                val currentTravelLimit = maxTravelDistances[vehicleID]
+                maxTravelDistances[vehicleID] = min(currentTravelLimit ?: maxTravel, maxTravel)
+
+                // Speed limit (only meaningful when dtSec > 0)
+                if (canComputeSpeed) {
+                    val availableDistanceMeters = graphDistanceToMeters(availableDistance)
+                    val leaderSpeed = vehicleB.getCurrentSpeed()
+                    val speedLimit = if (availableDistanceMeters <= 0.0) {
+                        leaderSpeed
+                    } else {
+                        sqrt(leaderSpeed * leaderSpeed + 2.0 * brakingDecelA * availableDistanceMeters)
+                    }
+                    val currentSpeedLimit = speedLimits[vehicleID]
+                    speedLimits[vehicleID] = min(currentSpeedLimit ?: speedLimit, speedLimit)
+                }
+            }
+        }
+    }
+
+    /**
      * Calculates speed limits for vehicles approaching intersections.
      * Input: The active vehicles.
      * Output: A map of vehicle IDs and speed limits.
@@ -600,8 +665,7 @@ class SimulationController(
         activeVehicles: List<Vehicle>
     ): Map<Int, Double> {
         val roadNetwork = level.getRoadNetwork()
-        val stopDistanceBeforeIntersection =
-            metersToGraphDistance(INTERSECTION_STOP_DISTANCE_IN_METERS)
+        val stopDistanceBeforeIntersection = cachedIntersectionStopDistance
 
         val speedLimits = mutableMapOf<Int, Double>()
 
@@ -720,14 +784,9 @@ class SimulationController(
             )
         }
 
-        val minimumApproachDistance =
-            metersToGraphDistance(INTERSECTION_APPROACH_DISTANCE_IN_METERS)
-
-        val stopDistanceBeforeIntersection =
-            metersToGraphDistance(INTERSECTION_STOP_DISTANCE_IN_METERS)
-
-        val brakingBuffer =
-            metersToGraphDistance(INTERSECTION_BRAKING_BUFFER_IN_METERS)
+        val minimumApproachDistance = cachedIntersectionApproachMinDistance
+        val stopDistanceBeforeIntersection = cachedIntersectionStopDistance
+        val brakingBuffer = cachedIntersectionBrakingBuffer
 
         return maxOf(
             minimumApproachDistance,
@@ -767,63 +826,6 @@ class SimulationController(
         return null
     }
 
-    /**
-     * Calculates the maximum travel distances between vehicles.
-     * Input: The active vehicles.
-     * Output: A map of vehicle IDs and travel distances.
-     */
-    private fun calculateFollowingSpeedLimits(
-        activeVehicles: List<Vehicle>,
-        dtSec: Double
-    ): Map<Int, Double> {
-        if (dtSec <= 0.0) return emptyMap()
-
-        val speedLimits = mutableMapOf<Int, Double>()
-
-        for (i in activeVehicles.indices) {
-            val vehicleA = activeVehicles[i]
-            val vehicleID = vehicleA.getId()
-
-            for (j in activeVehicles.indices) {
-                if (i == j) continue
-
-                val vehicleB = activeVehicles[j]
-
-                val centerDistance = distanceAlongPathToPosition(
-                    startPosition = vehicleA.getCurrentPosition(),
-                    path = vehicleA.getPath(),
-                    targetPosition = vehicleB.getCurrentPosition()
-                ) ?: continue
-
-                if (centerDistance <= 0.0) continue
-
-                val edgeDistance =
-                    centerDistance -
-                        (getVehicleRadius(vehicleA) + getVehicleRadius(vehicleB))
-
-                val availableClosingDistance =
-                    edgeDistance - minFollowingDistance()
-                val availableClosingDistanceMeters = graphDistanceToMeters(availableClosingDistance)
-
-                val leaderSpeed = vehicleB.getCurrentSpeed()
-                val brakingDeceleration = brakingDeceleration(vehicleA)
-                val speedLimit = if (availableClosingDistanceMeters <= 0.0) {
-                    leaderSpeed
-                } else {
-                    sqrt(
-                        leaderSpeed * leaderSpeed +
-                            2.0 * brakingDeceleration * availableClosingDistanceMeters
-                    )
-                }
-
-                val currentLimit = speedLimits[vehicleID]
-                speedLimits[vehicleID] = min(currentLimit ?: speedLimit, speedLimit)
-            }
-        }
-
-        return speedLimits
-    }
-
     internal fun curveRadius(previous: Point, current: Point, next: Point): Double? {
         val a = previous.distanceTo(current)
         val b = current.distanceTo(next)
@@ -858,10 +860,7 @@ class SimulationController(
 
     internal fun distanceAlongRouteToPoint(vehicle: Vehicle, targetPoint: Point): Double? {
         if (targetPoint === vehicle.getCurrentPoint()) {
-            return if (vehicle.getCurrentPosition().distanceTo(targetPoint) <= metersToGraphDistance(
-                    POSITION_TOLERANCE_IN_METERS
-                )
-            ) {
+            return if (vehicle.getCurrentPosition().distanceTo(targetPoint) <= positionToleranceGraphUnits) {
                 0.0
             } else {
                 null
@@ -951,49 +950,6 @@ class SimulationController(
     }
 
     /**
-     * Calculates the maximum travel distances between vehicles.
-     * Input: The active vehicles.
-     * Output: A map of vehicle IDs and travel distances.
-     */
-    private fun calculateFollowingTravelLimits(
-        activeVehicles: List<Vehicle>
-    ): Map<Int, Double> {
-        val maxTravelDistances = mutableMapOf<Int, Double>()
-
-        for (i in activeVehicles.indices) {
-            val vehicleA = activeVehicles[i]
-            val vehicleID = vehicleA.getId()
-
-            for (j in activeVehicles.indices) {
-                if (i == j) continue
-
-                val vehicleB = activeVehicles[j]
-
-                val centerDistance = distanceAlongPathToPosition(
-                    startPosition = vehicleA.getCurrentPosition(),
-                    path = vehicleA.getPath(),
-                    targetPosition = vehicleB.getCurrentPosition()
-                ) ?: continue
-
-                if (centerDistance <= 0.0) continue
-
-                val edgeDistance =
-                    centerDistance -
-                        (getVehicleRadius(vehicleA) + getVehicleRadius(vehicleB))
-
-                val maxTravelDistance =
-                    (edgeDistance - minFollowingDistance()).coerceAtLeast(0.0)
-
-                val currentLimit = maxTravelDistances[vehicleID]
-                maxTravelDistances[vehicleID] =
-                    min(currentLimit ?: maxTravelDistance, maxTravelDistance)
-            }
-        }
-
-        return maxTravelDistances
-    }
-
-    /**
      * Checks whether a vehicle can be spawned safely.
      * Input: The vehicle type and path.
      * Output: True if enough space is available, otherwise false.
@@ -1078,11 +1034,7 @@ class SimulationController(
         val projection =
             (targetX * segmentX + targetY * segmentY) / segmentLengthSquared
 
-        val positionTolerance =
-            metersToGraphDistance(POSITION_TOLERANCE_IN_METERS)
-
-        val projectionTolerance =
-            positionTolerance / segmentLength
+        val projectionTolerance = positionToleranceGraphUnits / segmentLength
 
         if (
             projection < -projectionTolerance ||
@@ -1093,20 +1045,15 @@ class SimulationController(
 
         val clampedProjection = projection.coerceIn(0.0, 1.0)
 
-        val projectedX =
-            segmentStart.x + clampedProjection * segmentX
+        val projectedX = segmentStart.x + clampedProjection * segmentX
+        val projectedY = segmentStart.y + clampedProjection * segmentY
 
-        val projectedY =
-            segmentStart.y + clampedProjection * segmentY
+        // Avoid sqrt by comparing squared distances against the squared tolerance.
+        val perpendicularDistanceSq =
+            (targetPosition.x - projectedX) * (targetPosition.x - projectedX) +
+                (targetPosition.y - projectedY) * (targetPosition.y - projectedY)
 
-        val perpendicularDistance = sqrt(
-            (targetPosition.x - projectedX) *
-                (targetPosition.x - projectedX) +
-                (targetPosition.y - projectedY) *
-                (targetPosition.y - projectedY)
-        )
-
-        if (perpendicularDistance > positionTolerance) return null
+        if (perpendicularDistanceSq > positionToleranceGraphUnitsSq) return null
 
         return sqrt(
             (projectedX - segmentStart.x) *
@@ -1161,9 +1108,7 @@ class SimulationController(
         return metersToGraphDistance(type.getLength()) / 2
     }
 
-    private fun minFollowingDistance(): Double {
-        return metersToGraphDistance(MIN_FOLLOWING_DISTANCE_IN_METERS)
-    }
+    private fun minFollowingDistance(): Double = cachedMinFollowingDistance
 
     private fun metersToGraphDistance(meters: Double): Double {
         return meters * SIMULATION_GRAPH_UNITS_PER_METER
@@ -1192,18 +1137,20 @@ class SimulationController(
     }
 
     private fun longestActiveCongestionTimer(): Double? {
-        val sourceBlockedTimers = sourceStates.asSequence()
-            .flatMap { sourceState ->
-                sourceState.blockedSinceByType.values.asSequence()
-                    .map { blockedSince -> inGameElapsedSeconds - blockedSince }
+        var max: Double? = null
+
+        for (sourceState in sourceStates) {
+            for (blockedSince in sourceState.blockedSinceByType.values) {
+                val timer = inGameElapsedSeconds - blockedSince
+                if (max == null || timer > max) max = timer
             }
-            .toList()
+        }
 
-        val activeVehicleStuckTimers = vehicleStuckTimers.values.asSequence()
-            .filter { timer -> timer > 0.0 }
-            .toList()
+        for (timer in vehicleStuckTimers.values) {
+            if (timer > 0.0 && (max == null || timer > max)) max = timer
+        }
 
-        return (sourceBlockedTimers + activeVehicleStuckTimers).maxOrNull()
+        return max
     }
 
     internal fun congestionWarningVolumeForTimer(timerSeconds: Double): Double {

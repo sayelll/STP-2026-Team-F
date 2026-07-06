@@ -153,11 +153,13 @@ class VehicleRenderer(
     fun updateView(view: Container, vehicle: Vehicle) {
         val position = vehicle.getCurrentPosition()
         val angle = vehicle.getCurrentAngle()
-        val letterOffset = 15
 
         view.position(transform.screenX(position.x), transform.screenY(position.y))
         view.rotation = Angle.fromRadians(angle)
 
+        // Text labels only exist in colorBlind mode; skip traversal otherwise.
+        if (!colorBlind) return
+        val letterOffset = 15
         view.descendantsOfType<Text>().forEach { label ->
             label.x = -letterOffset * sin(angle)
             label.y = -letterOffset * cos(angle)

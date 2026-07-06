@@ -13,6 +13,7 @@ class RoadNetwork(
     // Attributes
     private var graph: Graph? = null
     private val intersectionStates = mutableMapOf<Point, IntersectionState>()
+    private val intersectionCache = mutableMapOf<Point, Boolean>()
 
     init {
         setGraph(graph)
@@ -42,6 +43,10 @@ class RoadNetwork(
     }
 
     fun isIntersection(point: Point): Boolean {
+        return intersectionCache.getOrPut(point) { computeIsIntersection(point) }
+    }
+
+    private fun computeIsIntersection(point: Point): Boolean {
         val graph = graph ?: return false
         if (point is Source || point is Sink) return false
 
@@ -173,6 +178,7 @@ class RoadNetwork(
         if (graph === g) return
         val old = graph
         graph = g
+        intersectionCache.clear()
         if (old?.roadNetwork === this) {
             old.roadNetwork = null
         }
