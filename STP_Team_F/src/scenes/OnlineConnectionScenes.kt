@@ -37,17 +37,31 @@ import utils.renderConnectionTimeoutPopup
 import utils.renderPopup
 import utils.renderServerFieldMatrix
 
+sealed class OnlineConnectionMode {
+    data object StartFlow : OnlineConnectionMode()
+
+    data class Settings(
+        val roadGraph: Graph,
+        val roadLevel: Level,
+        val returnPage: Int,
+        val ownsTemporaryClient: Boolean = false
+    ) : OnlineConnectionMode()
+}
+
 sealed class JoinFieldSelectionMode {
     data object StartFlow : JoinFieldSelectionMode()
 
     data class Settings(
         val roadGraph: Graph,
         val roadLevel: Level,
-        val returnPage: Int
+        val returnPage: Int,
+        val ownsTemporaryClient: Boolean = false
     ) : JoinFieldSelectionMode()
 }
 
-class OnlineConnectionModeScene : Scene() {
+class OnlineConnectionModeScene(
+    private val mode: OnlineConnectionMode = OnlineConnectionMode.StartFlow
+) : Scene() {
     override suspend fun SContainer.sceneMain() {
         val serverClient = ServerConnectionService.client ?: return
 
@@ -83,7 +97,9 @@ class OnlineConnectionModeScene : Scene() {
             // Opens the join flow where an existing world can be selected.
             actionButton({ Strings.onlineJoin }, 270.0, 205.0) {
                 launch {
-                    sceneContainer.changeTo { JoinWorldFieldSelectionScene() }
+                    sceneContainer.changeTo {
+                        JoinWorldFieldSelectionScene(mode.toJoinFieldSelectionMode())
+                    }
                 }
             }
 
@@ -102,7 +118,7 @@ class OnlineConnectionModeScene : Scene() {
                     try {
                         val worldId = serverClient.createWorld(columns = columns, rows = rows)
                         serverClient.prepareCreatedWorld(worldId, columns, rows)
-                        sceneContainer.changeTo { CreateWorldFieldSelectionScene(worldId) }
+                        sceneContainer.changeTo { CreateWorldFieldSelectionScene(worldId, mode) }
                     } catch (cause: Throwable) {
                         if (cause is CancellationException) throw cause
                         renderPopup(
@@ -118,7 +134,8 @@ class OnlineConnectionModeScene : Scene() {
 }
 
 class CreateWorldFieldSelectionScene(
-    private val worldId: String
+    private val worldId: String,
+    private val mode: OnlineConnectionMode = OnlineConnectionMode.StartFlow
 ) : Scene() {
     override suspend fun SContainer.sceneMain() {
         val serverClient = ServerConnectionService.client ?: return
@@ -127,14 +144,57 @@ class CreateWorldFieldSelectionScene(
             titleProvider = { Strings.onlineCreatedWorldTitle(worldId) },
             launchAction = { action -> launch { action() } },
             onConnected = {
-                sceneContainer.changeTo { LevelOverviewScene(Constants.playableLevels.loadLevels(), true) }
+                when (val selectionMode = mode) {
+                    OnlineConnectionMode.StartFlow -> {
+                        sceneContainer.changeTo { LevelOverviewScene(Constants.playableLevels.loadLevels(), true) }
+                    }
+
+                    is OnlineConnectionMode.Settings -> {
+                        sceneContainer.changeTo {
+                            SettingsScene(
+                                selectionMode.roadGraph,
+                                selectionMode.roadLevel,
+                                selectionMode.returnPage
+                            )
+                        }
+                    }
+                }
             },
             onOfflinePlay = {
                 onlinePlay = false
                 val client = ServerConnectionService.client
                 ServerConnectionService.client = null
                 runCatching { client?.close() }
-                sceneContainer.changeTo { LevelOverviewScene(Constants.playableLevels.loadLevels(), true) }
+                when (val selectionMode = mode) {
+                    OnlineConnectionMode.StartFlow -> {
+                        sceneContainer.changeTo { LevelOverviewScene(Constants.playableLevels.loadLevels(), true) }
+                    }
+
+                    is OnlineConnectionMode.Settings -> {
+                        sceneContainer.changeTo {
+                            SettingsScene(
+                                selectionMode.roadGraph,
+                                selectionMode.roadLevel,
+                                selectionMode.returnPage
+                            )
+                        }
+                    }
+                }
+            },
+            onCancel = when (val selectionMode = mode) {
+                OnlineConnectionMode.StartFlow -> null
+                is OnlineConnectionMode.Settings -> ({
+                    launch {
+                        cleanupTemporarySettingsClient(selectionMode.ownsTemporaryClient)
+                        sceneContainer.changeTo {
+                            SettingsScene(
+                                selectionMode.roadGraph,
+                                selectionMode.roadLevel,
+                                selectionMode.returnPage
+                            )
+                        }
+                    }
+                })
             }
         )
     }
@@ -335,11 +395,14 @@ class JoinWorldFieldSelectionScene(
 
                     when (val selectionMode = mode) {
                         JoinFieldSelectionMode.StartFlow -> {
+                            val smallButtonWidth = 145.0
+                            val buttonGap = 10.0
                             // Confirms the locally selected field and performs the final FIELD_CONNECT.
                             actionButton(
                                 { Strings.onlineContinue },
-                                matrixX + (matrixWidth - UI.BUTTON_WIDTH) / 2.0,
+                                matrixX + matrixWidth / 2.0 + buttonGap / 2.0,
                                 buttonY,
+                                width = smallButtonWidth,
                                 enabled = selectedFieldId != null
                             ) {
                                 launch {
@@ -361,11 +424,7 @@ class JoinWorldFieldSelectionScene(
                                     )
                                 }
                             }
-                        }
 
-                        is JoinFieldSelectionMode.Settings -> {
-                            val smallButtonWidth = 145.0
-                            val buttonGap = 10.0
                             actionButton(
                                 { Strings.onlineCancel },
                                 matrixX + matrixWidth / 2.0 - smallButtonWidth - buttonGap / 2.0,
@@ -374,15 +433,15 @@ class JoinWorldFieldSelectionScene(
                             ) {
                                 launch {
                                     sceneContainer.changeTo {
-                                        SettingsScene(
-                                            selectionMode.roadGraph,
-                                            selectionMode.roadLevel,
-                                            selectionMode.returnPage
-                                        )
+                                        OnlineConnectionModeScene(OnlineConnectionMode.StartFlow)
                                     }
                                 }
                             }
+                        }
 
+                        is JoinFieldSelectionMode.Settings -> {
+                            val smallButtonWidth = 145.0
+                            val buttonGap = 10.0
                             actionButton(
                                 { Strings.onlineContinue },
                                 matrixX + matrixWidth / 2.0 + buttonGap / 2.0,
@@ -417,11 +476,63 @@ class JoinWorldFieldSelectionScene(
                                     )
                                 }
                             }
+
+                            actionButton(
+                                { Strings.onlineCancel },
+                                matrixX + matrixWidth / 2.0 - smallButtonWidth - buttonGap / 2.0,
+                                buttonY,
+                                width = smallButtonWidth
+                            ) {
+                                launch {
+                                    cleanupTemporarySettingsClient(selectionMode.ownsTemporaryClient)
+                                    sceneContainer.changeTo {
+                                        SettingsScene(
+                                            selectionMode.roadGraph,
+                                            selectionMode.roadLevel,
+                                            selectionMode.returnPage
+                                        )
+                                    }
+                                }
+                            }
                         }
                     }
                 } else {
                     localizedText({ Strings.onlineNoWorldsAvailable }, 20, Colorization.text, alignment = TextAlignment.MIDDLE_CENTER) {
                         position(matrixX + matrixWidth / 2.0, matrixY + 95.0)
+                    }
+                    when (val selectionMode = mode) {
+                        JoinFieldSelectionMode.StartFlow -> {
+                            actionButton(
+                                { Strings.onlineCancel },
+                                matrixX + (matrixWidth - UI.BUTTON_WIDTH) / 2.0,
+                                matrixY + matrixHeight + 60.0
+                            ) {
+                                launch {
+                                    sceneContainer.changeTo {
+                                        OnlineConnectionModeScene(OnlineConnectionMode.StartFlow)
+                                    }
+                                }
+                            }
+                        }
+
+                        is JoinFieldSelectionMode.Settings -> {
+                            actionButton(
+                                { Strings.onlineCancel },
+                                matrixX + (matrixWidth - UI.BUTTON_WIDTH) / 2.0,
+                                matrixY + matrixHeight + 60.0
+                            ) {
+                                launch {
+                                    cleanupTemporarySettingsClient(selectionMode.ownsTemporaryClient)
+                                    sceneContainer.changeTo {
+                                        SettingsScene(
+                                            selectionMode.roadGraph,
+                                            selectionMode.roadLevel,
+                                            selectionMode.returnPage
+                                        )
+                                    }
+                                }
+                            }
+                        }
                     }
                 }
             }
@@ -436,7 +547,8 @@ private fun Container.renderFieldSelectionScene(
     titleProvider: () -> String,
     launchAction: (suspend () -> Unit) -> Unit,
     onConnected: suspend () -> Unit,
-    onOfflinePlay: suspend () -> Unit
+    onOfflinePlay: suspend () -> Unit,
+    onCancel: (() -> Unit)? = null
 ) {
     var selectedFieldId: String? = serverClient.firstSelectableFieldId()
     var inlineError: String? = null
@@ -484,7 +596,8 @@ private fun Container.renderFieldSelectionScene(
                     launchAction {
                         attemptConnection()
                     }
-                }
+                },
+                onCancel = onCancel
             )
         }
 
@@ -498,7 +611,8 @@ private fun Container.renderFieldSelectionContent(
     inlineError: String?,
     matrixY: Double,
     onSelected: (String) -> Unit,
-    onContinue: () -> Unit
+    onContinue: () -> Unit,
+    onCancel: (() -> Unit)? = null
 ) {
     val matrixWidth = 360.0
     val matrixHeight = 210.0
@@ -519,14 +633,36 @@ private fun Container.renderFieldSelectionContent(
         y = matrixY + matrixHeight + 28.0
     }
 
-    // Confirms the locally selected field and performs the final FIELD_CONNECT.
-    actionButton(
-        { Strings.onlineContinue },
-        (UI.WINDOW_WIDTH - UI.BUTTON_WIDTH) / 2.0,
-        matrixY + matrixHeight + 60.0,
-        enabled = selectedFieldId != null,
-        action = onContinue
-    )
+    val buttonY = matrixY + matrixHeight + 60.0
+    if (onCancel == null) {
+        // Confirms the locally selected field and performs the final FIELD_CONNECT.
+        actionButton(
+            { Strings.onlineContinue },
+            (UI.WINDOW_WIDTH - UI.BUTTON_WIDTH) / 2.0,
+            buttonY,
+            enabled = selectedFieldId != null,
+            action = onContinue
+        )
+    } else {
+        val smallButtonWidth = 145.0
+        val buttonGap = 10.0
+        val centerX = UI.WINDOW_WIDTH / 2.0
+        actionButton(
+            { Strings.onlineContinue },
+            centerX + buttonGap / 2.0,
+            buttonY,
+            width = smallButtonWidth,
+            enabled = selectedFieldId != null,
+            action = onContinue
+        )
+        actionButton(
+            { Strings.onlineCancel },
+            centerX - smallButtonWidth - buttonGap / 2.0,
+            buttonY,
+            width = smallButtonWidth,
+            action = onCancel
+        )
+    }
 }
 
 private data class ContinueResult(
@@ -589,7 +725,10 @@ private suspend fun Container.continueWithSelectedJoinField(
             }
 
             is JoinFieldSelectionMode.Settings -> {
-                if (!isCurrentField) {
+                if (serverClient.getConnectedFieldId().isNullOrBlank()) {
+                    serverClient.prepareExistingWorld(selectedWorld)
+                    serverClient.connectToField(selectedFieldId)
+                } else if (!isCurrentField) {
                     serverClient.switchToField(selectedWorld, selectedFieldId)
                 }
                 onlinePlay = true
@@ -672,12 +811,10 @@ private fun List<ServerField>.firstSelectableFieldId(): String? =
 
 private fun Container.renderPanel(width: Double, height: Double) {
     roundRect(Size(width, height), RectCorners(20), Colorization.menuBorder) {
-        centerXOnStage()
-        centerYOnStage()
+        position((UI.WINDOW_WIDTH - width) / 2.0, (UI.WINDOW_HEIGHT - height) / 2.0)
     }
     roundRect(Size(width - 4, height - 4), RectCorners(18), Colorization.menuButton) {
-        centerXOnStage()
-        centerYOnStage()
+        position((UI.WINDOW_WIDTH - width) / 2.0 + 2.0, (UI.WINDOW_HEIGHT - height) / 2.0 + 2.0)
     }
 }
 
@@ -798,4 +935,24 @@ private fun Container.dimensionStepper(
             }
         }.clickedByMouseOrProjection(increaseValueAction)
     }
+}
+
+private fun OnlineConnectionMode.toJoinFieldSelectionMode(): JoinFieldSelectionMode =
+    when (this) {
+        OnlineConnectionMode.StartFlow -> JoinFieldSelectionMode.StartFlow
+        is OnlineConnectionMode.Settings -> JoinFieldSelectionMode.Settings(
+            roadGraph = roadGraph,
+            roadLevel = roadLevel,
+            returnPage = returnPage,
+            ownsTemporaryClient = ownsTemporaryClient
+        )
+    }
+
+private suspend fun cleanupTemporarySettingsClient(ownsTemporaryClient: Boolean) {
+    if (!ownsTemporaryClient || onlinePlay) return
+
+    val client = ServerConnectionService.client
+    ServerConnectionService.client = null
+    ServerConnectionService.clearConnectionLoss()
+    runCatching { client?.close() }
 }

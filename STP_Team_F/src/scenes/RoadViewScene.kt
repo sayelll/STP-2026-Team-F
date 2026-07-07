@@ -111,10 +111,17 @@ class RoadViewScene(
         val warningLayer = graphVals.warningLayer
         val roadNetworkLayer = graphVals.roadNetworkLayer
         val levelSources = level.getSources()
-        val serverTransitionCoordinator = ServerConnectionService.client?.let { client ->
-            client.setLevel(level)
-            ServerTransitionDetectionCoordinator(client)
-        }
+        val serverTransitionCoordinator =
+            if (Constants.onlinePlay) {
+                ServerConnectionService.client
+                    ?.takeIf { it.getConnectedFieldId() != null }
+                    ?.let { client ->
+                        client.setLevel(level)
+                        ServerTransitionDetectionCoordinator(client)
+                    }
+            } else {
+                null
+            }
 
         val xDist = Constants.ROAD_VIEW_EDGE_DISTANCE            // Distance from the edges of the screen on the x-Axis
         val extenderWidth = Constants.ROAD_VIEW_EXTENDER_WIDTH   // Width of the +/- button
