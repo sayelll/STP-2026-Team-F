@@ -11,11 +11,13 @@ import korlibs.korge.view.position
 import korlibs.korge.view.roundRect
 import korlibs.math.geom.RectCorners
 import korlibs.math.geom.Size
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import model.Graph
 import model.Level
 import service.camera.ProjectionButtonRegistry
 import service.camera.ProjectionInputController
+import service.server.ServerConnectionClient
 import service.server.ServerConnectionService
 import utils.AppLanguage
 import utils.ColorMode
@@ -29,20 +31,22 @@ import utils.UI
 import utils.localizedText
 import utils.renderButton
 import utils.clickedByMouseOrProjection
+import utils.renderPopup
 
 // This screen comes up after saving a level successfully
 class SettingsScene(
     val roadGraph: Graph,
     val roadLevel: Level,
     val currentPage: Int = 0,
-    private val occupiedTableErrorVisible: Boolean = false
+    private val occupiedTableErrorVisible: Boolean = false,
+    private val serverClientFactory: () -> ServerConnectionClient = { ServerConnectionClient() }
 ) : Scene() {
     override suspend fun SContainer.sceneInit() {
         ProjectionButtonRegistry.clear()
         ProjectionInputController.start(this)
         if (currentPage == 2) {
             runCatching {
-                ServerConnectionService.client?.refreshWorldFields()
+                ServerConnectionService.activeOnlineClient()?.refreshWorldFields()
             }.onFailure { cause ->
                 println("[ServerConnection] Could not refresh matrix: ${cause.message}")
             }
@@ -58,6 +62,7 @@ class SettingsScene(
 
         uiContainer {
             this.scale = UI.SCALE
+            val settingsRoot = this
 
             // Settings list
             uiContainer {
@@ -268,7 +273,7 @@ class SettingsScene(
                             dividerY = Constants.SETTINGS_BUTTON_DIST_Y - Constants.SETTINGS_LINE_HEIGHT / 2
                         ) {
                             val contentWidth = Constants.SETTINGS_BOX_WIDTH - 2 * Constants.SETTINGS_PADDING_X
-                            val serverClient = ServerConnectionService.client
+                            val serverClient = ServerConnectionService.activeOnlineClient()
                             val worldLabel = serverClient?.getCurrentWorldId()?.ifBlank { null }
                                 ?: Strings.settingsNoCurrentWorld
                             val displayedWorldLabel = if (worldLabel.length > MAX_DISPLAYED_WORLD_ID_LENGTH) {
@@ -295,17 +300,27 @@ class SettingsScene(
                                 x = contentWidth - UI.BUTTON_WIDTH,
                                 y = UI.BUTTON_HEIGHT + 8.0,
                                 width = UI.BUTTON_WIDTH,
-                                textProvider = { Strings.settingsChangeWorldField },
+                                textProvider = {
+                                    if (Constants.onlinePlay) {
+                                        Strings.settingsChangeWorldField
+                                    } else {
+                                        Strings.settingsConnectOnline
+                                    }
+                                },
                                 onClick = {
                                     launch {
-                                        sceneContainer.changeTo {
-                                            JoinWorldFieldSelectionScene(
-                                                JoinFieldSelectionMode.Settings(
-                                                    roadGraph = roadGraph,
-                                                    roadLevel = roadLevel,
-                                                    returnPage = currentPage
+                                        if (Constants.onlinePlay) {
+                                            sceneContainer.changeTo {
+                                                JoinWorldFieldSelectionScene(
+                                                    JoinFieldSelectionMode.Settings(
+                                                        roadGraph = roadGraph,
+                                                        roadLevel = roadLevel,
+                                                        returnPage = currentPage
+                                                    )
                                                 )
-                                            )
+                                            }
+                                        } else {
+                                            connectOnlineFromSettings(settingsRoot)
                                         }
                                     }
                                 }
@@ -370,6 +385,57 @@ class SettingsScene(
                 sceneContainer.changeTo { LevelOverviewScene(Constants.playableLevels.loadLevels(), true) }
             }
         )
+    }
+
+    private suspend fun connectOnlineFromSettings(root: Container) {
+        Constants.onlinePlay = false
+        ServerConnectionService.clearConnectionLoss()
+
+        val existingClient = ServerConnectionService.client
+        val client = if (
+            existingClient != null &&
+            existingClient.getConnectedFieldId() == null &&
+            !existingClient.checkConnectionStatus()
+        ) {
+            existingClient
+        } else {
+            runCatching { existingClient?.close() }
+            serverClientFactory()
+        }
+
+        ServerConnectionService.client = client
+
+        try {
+            client.checkHttpConnection()
+            sceneContainer.changeTo {
+                OnlineConnectionModeScene(
+                    OnlineConnectionMode.Settings(
+                        roadGraph = roadGraph,
+                        roadLevel = roadLevel,
+                        returnPage = currentPage,
+                        ownsTemporaryClient = true
+                    )
+                )
+            }
+        } catch (cause: Throwable) {
+            if (cause is CancellationException) {
+                runCatching { client.close() }
+                if (ServerConnectionService.client === client) {
+                    ServerConnectionService.client = null
+                }
+                throw cause
+            }
+            runCatching { client.close() }
+            if (ServerConnectionService.client === client) {
+                ServerConnectionService.client = null
+            }
+            root.renderPopup(
+                titleProvider = { Strings.settingsOnlineConnectFailedTitle },
+                messageProvider = { Strings.settingsOnlineConnectFailedMessage },
+                primaryButtonProvider = { Strings.retry }
+            )
+            println("Failed to establish online connection from settings: ${cause.message}")
+        }
     }
 
     private fun Container.renderOccupiedTableErrorDialog() {

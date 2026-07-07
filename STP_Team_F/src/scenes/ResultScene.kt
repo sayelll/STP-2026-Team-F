@@ -205,15 +205,6 @@ class ResultScene(
                         }
                         currentY += 24.0
                     }
-                } else {
-                    localizedText(
-                        { Strings.unknownError },
-                        16.0,
-                        Colorization.text,
-                        alignment = TextAlignment.MIDDLE_LEFT
-                    ) {
-                        position(paddingX, currentY)
-                    }
                 }
             }
 

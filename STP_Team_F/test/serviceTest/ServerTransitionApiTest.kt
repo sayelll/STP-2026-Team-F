@@ -13,11 +13,12 @@ import model.Source
 import testsupport.TrafficServerFixture
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 class ServerTransitionApiTest {
     @Test
-    fun createsBidirectionalTransitionWithNormalizedCoordinate() = runBlocking {
+    fun createsTransitionWithConvertedFieldCoordinate() = runBlocking {
         val server = TrafficServerFixture()
         server.start()
         val client = ServerConnectionClient(httpBaseUrl = server.baseUrl)
@@ -37,8 +38,9 @@ class ServerTransitionApiTest {
             assertEquals("/worlds/world-1/fields/transitions", request.path)
             assertEquals("field-0-0", body.getValue("fromFieldId").jsonPrimitive.content)
             assertEquals("field-1-0", body.getValue("toFieldId").jsonPrimitive.content)
-            assertTrue(body.getValue("biDirectionalWay").jsonPrimitive.content.toBoolean())
-            assertEquals(1.0, body.getValue("coordinate").jsonObject.getValue("x").jsonPrimitive.content.toDouble())
+            assertFalse(body.getValue("biDirectionalWay").jsonPrimitive.content.toBoolean())
+            assertEquals(100.0, body.getValue("coordinate").jsonObject.getValue("x").jsonPrimitive.content.toDouble())
+            assertEquals(50.0, body.getValue("coordinate").jsonObject.getValue("y").jsonPrimitive.content.toDouble())
             assertEquals("transition-1", created.nodeId)
         } finally {
             client.close()

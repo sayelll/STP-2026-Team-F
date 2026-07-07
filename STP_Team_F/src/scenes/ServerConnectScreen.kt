@@ -10,6 +10,7 @@ import korlibs.korge.view.align.centerYOnStage
 import korlibs.korge.view.roundRect
 import korlibs.math.geom.RectCorners
 import korlibs.math.geom.Size
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import service.server.ServerConnectionClient
 import service.server.ServerConnectionService
@@ -71,14 +72,20 @@ class ServerConnectScreen(
                             ServerConnectionService.client = serverConnectionClient
 
                             try {
+                                ServerConnectionService.clearConnectionLoss()
                                 serverConnectionClient.checkHttpConnection()
                                 sceneContainer.changeTo { OnlineConnectionModeScene() }
                             } catch (cause: Throwable) {
+                                if (cause is CancellationException) {
+                                    runCatching { serverConnectionClient.close() }
+                                    ServerConnectionService.client = null
+                                    throw cause
+                                }
                                 runCatching { serverConnectionClient.close() }
                                 ServerConnectionService.client = null
                                 root.renderPopup(
-                                    titleProvider = { Strings.serverOnlineConnectFailedTitle },
-                                    messageProvider = { cause.message ?: Strings.serverOnlineConnectFailedMessage },
+                                    titleProvider = { Strings.settingsOnlineConnectFailedTitle },
+                                    messageProvider = { cause.message ?: Strings.settingsOnlineConnectFailedMessage },
                                     primaryButtonProvider = { Strings.ok }
                                 )
                                 println("Failed to establish online connection: ${cause.message}")

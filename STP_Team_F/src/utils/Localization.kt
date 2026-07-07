@@ -17,8 +17,6 @@ object Strings {
         val establishConnection: String,
         val connect: String,
         val playOffline: String,
-        val serverOnlineConnectFailedTitle: String,
-        val serverOnlineConnectFailedMessage: String,
         val serverConnectionLostTitle: String,
         val serverConnectionLostMessage: String,
         val serverConnectionReconnect: String,
@@ -157,8 +155,6 @@ object Strings {
         establishConnection = "Verbindung zum Server aufbauen?",
         connect = "Verbinden",
         playOffline = "Offline spielen",
-        serverOnlineConnectFailedTitle = "Server nicht erreichbar",
-        serverOnlineConnectFailedMessage = "HTTP-Verbindung fehlgeschlagen",
         serverConnectionLostTitle = "Verbindung verloren",
         serverConnectionLostMessage = "Die Verbindung zum Server wurde unterbrochen.",
         serverConnectionReconnect = "Erneut verbinden",
@@ -308,8 +304,6 @@ object Strings {
         establishConnection = "Connect to the Server?",
         connect = "Connect",
         playOffline = "Play offline",
-        serverOnlineConnectFailedTitle = "Server unavailable",
-        serverOnlineConnectFailedMessage = "HTTP connection failed",
         serverConnectionLostTitle = "Connection lost",
         serverConnectionLostMessage = "The connection to the server was interrupted.",
         serverConnectionReconnect = "Reconnect",
@@ -470,8 +464,6 @@ object Strings {
     val establishConnection: String get() = current.establishConnection
     val connect: String get() = current.connect
     val playOffline: String get() = current.playOffline
-    val serverOnlineConnectFailedTitle: String get() = current.serverOnlineConnectFailedTitle
-    val serverOnlineConnectFailedMessage: String get() = current.serverOnlineConnectFailedMessage
     val serverConnectionLostTitle: String get() = current.serverConnectionLostTitle
     val serverConnectionLostMessage: String get() = current.serverConnectionLostMessage
     val serverConnectionReconnect: String get() = current.serverConnectionReconnect

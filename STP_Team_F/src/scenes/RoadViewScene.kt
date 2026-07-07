@@ -111,17 +111,10 @@ class RoadViewScene(
         val warningLayer = graphVals.warningLayer
         val roadNetworkLayer = graphVals.roadNetworkLayer
         val levelSources = level.getSources()
-        val serverTransitionCoordinator =
-            if (Constants.onlinePlay) {
-                ServerConnectionService.client
-                    ?.takeIf { it.getConnectedFieldId() != null }
-                    ?.let { client ->
-                        client.setLevel(level)
-                        ServerTransitionDetectionCoordinator(client)
-                    }
-            } else {
-                null
-            }
+        val serverTransitionCoordinator = ServerConnectionService.activeOnlineClient()?.let { client ->
+            client.setLevel(level)
+            ServerTransitionDetectionCoordinator(client)
+        }
 
         val xDist = Constants.ROAD_VIEW_EDGE_DISTANCE            // Distance from the edges of the screen on the x-Axis
         val extenderWidth = Constants.ROAD_VIEW_EXTENDER_WIDTH   // Width of the +/- button
@@ -456,14 +449,9 @@ class RoadViewScene(
                         launch {
                             try {
                                 if (Constants.onlinePlay) {
-                                    val serverConnection = ServerConnectionService.client
+                                    val serverConnection = ServerConnectionService.activeOnlineClient()
                                     if (serverConnection == null) {
-                                        println("Server connection has not been initialized.")
-                                        return@launch
-                                    }
-
-                                    if (!serverConnection.checkConnectionStatus()) {
-                                        println("Server connection is not active.")
+                                        println("Server connection has not been initialized or is not active.")
                                         return@launch
                                     }
 

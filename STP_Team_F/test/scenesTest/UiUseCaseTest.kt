@@ -17,6 +17,7 @@ import model.Source
 import scenes.CalibrationExitTarget
 import scenes.CharucoCalibrationScene
 import scenes.CreateWorldFieldSelectionScene
+import scenes.JoinWorldFieldSelectionScene
 import scenes.LevelOverviewScene
 import scenes.OnlineConnectionModeScene
 import scenes.ServerConnectScreen
@@ -44,13 +45,14 @@ class UiUseCaseTest : ViewsForTesting() {
                 continue
             }
 
-            val button = label.parent
-                ?.descendantsOfType<UIButton>()
-                ?.firstOrNull()
-                ?: label.parent
-                    ?.parent
+            val button =
+                label.parent
                     ?.descendantsOfType<UIButton>()
                     ?.firstOrNull()
+                    ?: label.parent
+                        ?.parent
+                        ?.descendantsOfType<UIButton>()
+                        ?.firstOrNull()
 
             if (button != null) {
                 return button
@@ -69,15 +71,18 @@ class UiUseCaseTest : ViewsForTesting() {
                 .findButtonWithText(text)
                 ?.let { return it }
 
-            views.stage.delay(16.milliseconds)
+            views.stage.delay(
+                16.milliseconds
+            )
         }
 
-        val visibleTexts = views.stage
-            .descendantsOfType<Text>()
-            .map { it.text }
-            .filter { it.isNotBlank() }
-            .distinct()
-            .joinToString(", ")
+        val visibleTexts =
+            views.stage
+                .descendantsOfType<Text>()
+                .map { it.text }
+                .filter { it.isNotBlank() }
+                .distinct()
+                .joinToString(", ")
 
         fail(
             "Button '$text' was not found. " +
@@ -98,18 +103,46 @@ class UiUseCaseTest : ViewsForTesting() {
                 return
             }
 
-            views.stage.delay(16.milliseconds)
+            views.stage.delay(
+                16.milliseconds
+            )
         }
 
-        val visibleTexts = views.stage
-            .descendantsOfType<Text>()
-            .map { it.text }
-            .filter { it.isNotBlank() }
-            .distinct()
+        val visibleTexts =
+            views.stage
+                .descendantsOfType<Text>()
+                .map { it.text }
+                .filter { it.isNotBlank() }
+                .distinct()
+                .joinToString(", ")
 
         fail(
             "Text '$text' was not found. " +
                 "Visible texts: $visibleTexts"
+        )
+    }
+
+    private suspend fun waitForNoText(
+        text: String,
+        frames: Int = 600
+    ) {
+        repeat(frames) {
+            val textIsVisible =
+                views.stage
+                    .descendantsOfType<Text>()
+                    .any { it.text == text }
+
+            if (!textIsVisible) {
+                return
+            }
+
+            views.stage.delay(
+                16.milliseconds
+            )
+        }
+
+        fail(
+            "Text '$text' was still visible."
         )
     }
 
@@ -123,7 +156,9 @@ class UiUseCaseTest : ViewsForTesting() {
                 return
             }
 
-            views.stage.delay(16.milliseconds)
+            views.stage.delay(
+                16.milliseconds
+            )
         }
 
         fail(message)
@@ -135,13 +170,19 @@ class UiUseCaseTest : ViewsForTesting() {
         noinline predicate: (T) -> Boolean = { true }
     ): T {
         repeat(frames) {
-            val scene = container.currentScene as? T
+            val scene =
+                container.currentScene as? T
 
-            if (scene != null && predicate(scene)) {
+            if (
+                scene != null &&
+                predicate(scene)
+            ) {
                 return scene
             }
 
-            views.stage.delay(16.milliseconds)
+            views.stage.delay(
+                16.milliseconds
+            )
         }
 
         fail(
@@ -151,35 +192,41 @@ class UiUseCaseTest : ViewsForTesting() {
     }
 
     private suspend fun cleanConnectionState() {
-        val client = ServerConnectionService.client
+        val client =
+            ServerConnectionService.client
 
-        ServerConnectionService.client = null
-        ServerConnectionService.clearConnectionLoss()
+        ServerConnectionService.client =
+            null
+
+        ServerConnectionService
+            .clearConnectionLoss()
 
         try {
             client?.close()
         } catch (_: Throwable) {
-            // The client may already be closed.
         }
     }
 
-    private fun createSettingsData(): Pair<Graph, Level> {
-        val graph = Graph()
+    private fun createSettingsData():
+        Pair<Graph, Level> {
+        val graph =
+            Graph()
 
-        val level = Level(
-            1,
-            "Settings Test",
-            emptyList(),
-            Source(
-                0.0,
-                0.0,
-                0,
-                graph,
-                0.0,
-                0,
-                mutableListOf()
+        val level =
+            Level(
+                1,
+                "Settings Test",
+                emptyList(),
+                Source(
+                    0.0,
+                    0.0,
+                    0,
+                    graph,
+                    0.0,
+                    0,
+                    mutableListOf()
+                )
             )
-        )
 
         return graph to level
     }
@@ -187,12 +234,14 @@ class UiUseCaseTest : ViewsForTesting() {
     @Test
     fun initialCalibrationContinueOpensConnectionScreenWithoutRunningCalibration() =
         viewsTest {
-            val container = sceneContainer()
+            val container =
+                sceneContainer()
 
             container.changeTo {
                 CharucoCalibrationScene(
                     exitTarget =
-                        CalibrationExitTarget.SERVER_CONNECT
+                        CalibrationExitTarget
+                            .SERVER_CONNECT
                 )
             }
 
@@ -212,8 +261,13 @@ class UiUseCaseTest : ViewsForTesting() {
                 container
             )
 
-            waitForButton(Strings.connect)
-            waitForButton(Strings.playOffline)
+            waitForButton(
+                Strings.connect
+            )
+
+            waitForButton(
+                Strings.playOffline
+            )
         }
 
     @Test
@@ -225,7 +279,8 @@ class UiUseCaseTest : ViewsForTesting() {
                 val (graph, level) =
                     createSettingsData()
 
-                val container = sceneContainer()
+                val container =
+                    sceneContainer()
 
                 container.changeTo {
                     SettingsScene(
@@ -270,47 +325,6 @@ class UiUseCaseTest : ViewsForTesting() {
         }
 
     @Test
-    fun settingsPageTwoShowsCurrentWorldControls() =
-        viewsTest {
-            cleanConnectionState()
-
-            try {
-                val (graph, level) =
-                    createSettingsData()
-
-                val container = sceneContainer()
-
-                container.changeTo {
-                    SettingsScene(
-                        roadGraph = graph,
-                        roadLevel = level,
-                        currentPage = 2
-                    )
-                }
-
-                waitForScene<SettingsScene>(
-                    container
-                ) {
-                    it.currentPage == 2
-                }
-
-                waitForText(
-                    Strings.settingsCurrentWorld
-                )
-
-                waitForText(
-                    Strings.settingsNoCurrentWorld
-                )
-
-                waitForButton(
-                    Strings.settingsChangeWorldField
-                )
-            } finally {
-                cleanConnectionState()
-            }
-        }
-
-    @Test
     fun simulationCameraIntervalButtonsAdjustWithinLimits() =
         viewsTest {
             val previousDetectionInterval =
@@ -319,12 +333,14 @@ class UiUseCaseTest : ViewsForTesting() {
             cleanConnectionState()
 
             try {
-                Constants.detectionInterval = 5
+                Constants.detectionInterval =
+                    5
 
                 val (graph, level) =
                     createSettingsData()
 
-                val container = sceneContainer()
+                val container =
+                    sceneContainer()
 
                 container.changeTo {
                     SettingsScene(
@@ -340,14 +356,16 @@ class UiUseCaseTest : ViewsForTesting() {
                     it.currentPage == 1
                 }
 
-                waitForButton("-").simulateClick()
+                waitForButton("-")
+                    .simulateClick()
 
                 assertEquals(
                     4,
                     Constants.detectionInterval
                 )
 
-                waitForButton("+").simulateClick()
+                waitForButton("+")
+                    .simulateClick()
 
                 assertEquals(
                     5,
@@ -364,21 +382,30 @@ class UiUseCaseTest : ViewsForTesting() {
     @Test
     fun connectionLossPopupAppearsOnOnlineScreen() =
         viewsTest {
-            val previousOnlinePlay = onlinePlay
+            val previousOnlinePlay =
+                onlinePlay
+
+            cleanConnectionState()
 
             try {
-                onlinePlay = true
-                ServerConnectionService.client = null
-                ServerConnectionService.connectionLossDialogOpen =
+                onlinePlay =
+                    true
+
+                ServerConnectionService
+                    .connectionLossDialogOpen =
                     false
 
-                ServerConnectionService.connectionLossEvent =
+                ServerConnectionService
+                    .connectionLossEvent =
                     ConnectionLossEvent(
-                        previousWorldId = "world-1",
-                        previousFieldId = "field-0-0"
+                        previousWorldId =
+                            "world-1",
+                        previousFieldId =
+                            "field-0-0"
                     )
 
-                val container = sceneContainer()
+                val container =
+                    sceneContainer()
 
                 container.changeTo {
                     LevelOverviewScene(
@@ -411,7 +438,9 @@ class UiUseCaseTest : ViewsForTesting() {
                     Strings.serverConnectionContinueOffline
                 )
             } finally {
-                onlinePlay = previousOnlinePlay
+                onlinePlay =
+                    previousOnlinePlay
+
                 cleanConnectionState()
             }
         }
@@ -419,14 +448,17 @@ class UiUseCaseTest : ViewsForTesting() {
     @Test
     fun offlineButtonStartsApplicationWithoutServer() =
         viewsTest {
-            val previousOnlinePlay = onlinePlay
+            val previousOnlinePlay =
+                onlinePlay
 
             cleanConnectionState()
 
             try {
-                onlinePlay = true
+                onlinePlay =
+                    true
 
-                val container = sceneContainer()
+                val container =
+                    sceneContainer()
 
                 container.changeTo {
                     ServerConnectScreen()
@@ -444,12 +476,17 @@ class UiUseCaseTest : ViewsForTesting() {
                     container
                 )
 
-                assertTrue(!onlinePlay)
+                assertTrue(
+                    !onlinePlay
+                )
+
                 assertNull(
                     ServerConnectionService.client
                 )
             } finally {
-                onlinePlay = previousOnlinePlay
+                onlinePlay =
+                    previousOnlinePlay
+
                 cleanConnectionState()
             }
         }
@@ -457,18 +494,21 @@ class UiUseCaseTest : ViewsForTesting() {
     @Test
     fun connectButtonChecksHttpAndOpensOnlineModeSelection() =
         viewsTest {
-            val server = TrafficServerFixture()
-            server.start()
+            val server =
+                TrafficServerFixture()
 
+            server.start()
             cleanConnectionState()
 
             try {
-                val container = sceneContainer()
+                val container =
+                    sceneContainer()
 
                 container.changeTo {
                     ServerConnectScreen {
                         ServerConnectionClient(
-                            httpBaseUrl = server.baseUrl
+                            httpBaseUrl =
+                                server.baseUrl
                         )
                     }
                 }
@@ -485,8 +525,13 @@ class UiUseCaseTest : ViewsForTesting() {
                     container
                 )
 
-                waitForButton(Strings.onlineJoin)
-                waitForButton(Strings.onlineCreate)
+                waitForButton(
+                    Strings.onlineJoin
+                )
+
+                waitForButton(
+                    Strings.onlineCreate
+                )
 
                 assertEquals(
                     false,
@@ -504,19 +549,349 @@ class UiUseCaseTest : ViewsForTesting() {
         }
 
     @Test
-    fun createButtonPostsWorldWithConfiguredDimensions() =
+    fun settingsOnlineButtonTextFollowsOnlineMode() =
         viewsTest {
-            val server = TrafficServerFixture()
-            server.start()
+            val previousOnlinePlay =
+                onlinePlay
 
-            val client = ServerConnectionClient(
-                httpBaseUrl = server.baseUrl
-            )
+            cleanConnectionState()
 
-            ServerConnectionService.client = client
+            val (graph, level) =
+                createSettingsData()
 
             try {
-                val container = sceneContainer()
+                val container =
+                    sceneContainer()
+
+                onlinePlay =
+                    false
+
+                container.changeTo {
+                    SettingsScene(
+                        roadGraph = graph,
+                        roadLevel = level,
+                        currentPage = 2
+                    )
+                }
+
+                waitForScene<SettingsScene>(
+                    container
+                ) {
+                    it.currentPage == 2
+                }
+
+                waitForButton(
+                    Strings.settingsConnectOnline
+                )
+
+                waitForNoText(
+                    Strings.settingsChangeWorldField
+                )
+
+                onlinePlay =
+                    true
+
+                container.changeTo {
+                    SettingsScene(
+                        roadGraph = graph,
+                        roadLevel = level,
+                        currentPage = 2
+                    )
+                }
+
+                waitForScene<SettingsScene>(
+                    container
+                ) {
+                    it.currentPage == 2
+                }
+
+                waitForButton(
+                    Strings.settingsChangeWorldField
+                )
+
+                waitForNoText(
+                    Strings.settingsConnectOnline
+                )
+            } finally {
+                onlinePlay =
+                    previousOnlinePlay
+
+                cleanConnectionState()
+            }
+        }
+
+    @Test
+    fun settingsOnlineConnectFailureKeepsOfflineGameActive() =
+        viewsTest {
+            val previousOnlinePlay =
+                onlinePlay
+
+            val server =
+                TrafficServerFixture(
+                    worldStatus =
+                        HttpStatusCode
+                            .ServiceUnavailable
+                )
+
+            server.start()
+            cleanConnectionState()
+
+            val (graph, level) =
+                createSettingsData()
+
+            try {
+                onlinePlay =
+                    false
+
+                val container =
+                    sceneContainer()
+
+                container.changeTo {
+                    SettingsScene(
+                        roadGraph = graph,
+                        roadLevel = level,
+                        currentPage = 2,
+                        serverClientFactory = {
+                            ServerConnectionClient(
+                                httpBaseUrl =
+                                    server.baseUrl
+                            )
+                        }
+                    )
+                }
+
+                waitForScene<SettingsScene>(
+                    container
+                ) {
+                    it.currentPage == 2
+                }
+
+                waitForButton(
+                    Strings.settingsConnectOnline
+                ).simulateClick()
+
+                waitUntil(
+                    "Temporary client was not cleared."
+                ) {
+                    ServerConnectionService.client ==
+                        null
+                }
+
+                waitForText(
+                    Strings
+                        .settingsOnlineConnectFailedTitle
+                )
+
+                waitForText(
+                    Strings
+                        .settingsOnlineConnectFailedMessage
+                )
+
+                waitForButton(
+                    Strings.retry
+                )
+
+                assertTrue(
+                    !onlinePlay
+                )
+
+                assertNull(
+                    ServerConnectionService.client
+                )
+
+                assertTrue(
+                    container.currentScene
+                        is SettingsScene
+                )
+            } finally {
+                onlinePlay =
+                    previousOnlinePlay
+
+                cleanConnectionState()
+                server.stop()
+            }
+        }
+
+    @Test
+    fun offlineSettingsJoinOpensJoinSelectionAndKeepsOfflineUntilFieldConnect() =
+        viewsTest {
+            val previousOnlinePlay =
+                onlinePlay
+
+            val server =
+                TrafficServerFixture()
+
+            server.start()
+            cleanConnectionState()
+
+            val (graph, level) =
+                createSettingsData()
+
+            try {
+                onlinePlay =
+                    false
+
+                val container =
+                    sceneContainer()
+
+                container.changeTo {
+                    SettingsScene(
+                        roadGraph = graph,
+                        roadLevel = level,
+                        currentPage = 2,
+                        serverClientFactory = {
+                            ServerConnectionClient(
+                                httpBaseUrl =
+                                    server.baseUrl
+                            )
+                        }
+                    )
+                }
+
+                waitForScene<SettingsScene>(
+                    container
+                )
+
+                waitForButton(
+                    Strings.settingsConnectOnline
+                ).simulateClick()
+
+                waitForScene<OnlineConnectionModeScene>(
+                    container
+                )
+
+                waitForButton(
+                    Strings.onlineJoin
+                ).simulateClick()
+
+                waitForScene<JoinWorldFieldSelectionScene>(
+                    container
+                )
+
+                assertTrue(
+                    !onlinePlay
+                )
+
+                assertNull(
+                    ServerConnectionService.client
+                        ?.getConnectedFieldId()
+                )
+            } finally {
+                onlinePlay =
+                    previousOnlinePlay
+
+                cleanConnectionState()
+                server.stop()
+            }
+        }
+
+    @Test
+    fun offlineSettingsCreateOpensCreateFieldSelectionAndKeepsOfflineUntilFieldConnect() =
+        viewsTest {
+            val previousOnlinePlay =
+                onlinePlay
+
+            val server =
+                TrafficServerFixture()
+
+            server.start()
+            cleanConnectionState()
+
+            val (graph, level) =
+                createSettingsData()
+
+            try {
+                onlinePlay =
+                    false
+
+                val container =
+                    sceneContainer()
+
+                container.changeTo {
+                    SettingsScene(
+                        roadGraph = graph,
+                        roadLevel = level,
+                        currentPage = 2,
+                        serverClientFactory = {
+                            ServerConnectionClient(
+                                httpBaseUrl =
+                                    server.baseUrl
+                            )
+                        }
+                    )
+                }
+
+                waitForScene<SettingsScene>(
+                    container
+                )
+
+                waitForButton(
+                    Strings.settingsConnectOnline
+                ).simulateClick()
+
+                waitForScene<OnlineConnectionModeScene>(
+                    container
+                )
+
+                waitForButton(
+                    Strings.onlineCreate
+                ).simulateClick()
+
+                waitForScene<CreateWorldFieldSelectionScene>(
+                    container
+                )
+
+                waitForButton(
+                    Strings.onlineCancel
+                )
+
+                waitForButton(
+                    Strings.onlineContinue
+                )
+
+                assertTrue(
+                    !onlinePlay
+                )
+
+                assertEquals(
+                    "world-1",
+                    ServerConnectionService.client
+                        ?.getCurrentWorldId()
+                )
+
+                assertNull(
+                    ServerConnectionService.client
+                        ?.getConnectedFieldId()
+                )
+            } finally {
+                onlinePlay =
+                    previousOnlinePlay
+
+                cleanConnectionState()
+                server.stop()
+            }
+        }
+
+    @Test
+    fun createButtonPostsWorldWithConfiguredDimensions() =
+        viewsTest {
+            val server =
+                TrafficServerFixture()
+
+            server.start()
+
+            val client =
+                ServerConnectionClient(
+                    httpBaseUrl =
+                        server.baseUrl
+                )
+
+            ServerConnectionService.client =
+                client
+
+            try {
+                val container =
+                    sceneContainer()
 
                 container.changeTo {
                     OnlineConnectionModeScene()
@@ -533,7 +908,8 @@ class UiUseCaseTest : ViewsForTesting() {
                 waitUntil(
                     "World creation request was not recorded."
                 ) {
-                    server.lastWorldCreationRequest != null
+                    server.lastWorldCreationRequest !=
+                        null
                 }
 
                 assertEquals(
@@ -560,23 +936,29 @@ class UiUseCaseTest : ViewsForTesting() {
     @Test
     fun createFieldSelectionShowsReturnedWorldId() =
         viewsTest {
-            val server = TrafficServerFixture()
+            val server =
+                TrafficServerFixture()
+
             server.start()
 
-            val client = ServerConnectionClient(
-                httpBaseUrl = server.baseUrl
-            )
+            val client =
+                ServerConnectionClient(
+                    httpBaseUrl =
+                        server.baseUrl
+                )
 
-            ServerConnectionService.client = client
+            ServerConnectionService.client =
+                client
 
             try {
                 client.prepareCreatedWorld(
-                    "world-1",
-                    2,
-                    2
+                    worldId = "world-1",
+                    columns = 2,
+                    rows = 2
                 )
 
-                val container = sceneContainer()
+                val container =
+                    sceneContainer()
 
                 container.changeTo {
                     CreateWorldFieldSelectionScene(
@@ -606,26 +988,32 @@ class UiUseCaseTest : ViewsForTesting() {
     @Test
     fun failedServerPreparationKeepsConnectionScreenUsable() =
         viewsTest {
-            val server = TrafficServerFixture(
-                worldStatus =
-                    HttpStatusCode.ServiceUnavailable
-            )
+            val server =
+                TrafficServerFixture(
+                    worldStatus =
+                        HttpStatusCode
+                            .ServiceUnavailable
+                )
 
             server.start()
 
-            var factoryCalled = false
+            var factoryCalled =
+                false
 
             cleanConnectionState()
 
             try {
-                val container = sceneContainer()
+                val container =
+                    sceneContainer()
 
                 container.changeTo {
                     ServerConnectScreen {
-                        factoryCalled = true
+                        factoryCalled =
+                            true
 
                         ServerConnectionClient(
-                            httpBaseUrl = server.baseUrl
+                            httpBaseUrl =
+                                server.baseUrl
                         )
                     }
                 }
@@ -642,14 +1030,17 @@ class UiUseCaseTest : ViewsForTesting() {
                     "Failed server preparation did not finish."
                 ) {
                     factoryCalled &&
-                        ServerConnectionService.client == null
+                        ServerConnectionService.client ==
+                        null
                 }
 
                 waitForText(
-                    Strings.serverOnlineConnectFailedTitle
+                    "Server nicht erreichbar"
                 )
 
-                assertTrue(factoryCalled)
+                assertTrue(
+                    factoryCalled
+                )
 
                 assertNull(
                     ServerConnectionService.client
