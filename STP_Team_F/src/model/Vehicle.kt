@@ -11,7 +11,8 @@ class Vehicle(
     private val id: Int,
     private var roadNetwork: RoadNetwork,
     private val path: MutableList<Point> = mutableListOf(),
-    initialSpeed: Double = 0.0
+    initialSpeed: Double = 0.0,
+    private val targetTransition: Transition?=null
 ) {
     companion object {
         private const val INTERSECTION_CLEARANCE_TIME_SECONDS = 0.1
@@ -201,4 +202,6 @@ class Vehicle(
     fun getCurrentAngle(): Double = currentAngle
 
     fun getCurrentSpeed(): Double = currentSpeed
+
+    fun getTargetTransition(): Transition? = targetTransition
 }

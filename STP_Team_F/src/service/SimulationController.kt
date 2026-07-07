@@ -5,6 +5,13 @@ import korlibs.io.lang.CloseableCancellable
 import korlibs.io.lang.cancel
 import korlibs.korge.view.Container
 import korlibs.korge.view.addUpdater
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.serialization.json.doubleOrNull
+import kotlinx.serialization.json.int
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 import model.Edge
 import model.Graph
 import model.Level
@@ -12,6 +19,7 @@ import model.Point
 import model.Position
 import model.Sink
 import model.Source
+import model.Transition
 import model.Vehicle
 import model.VehicleType
 import model.toPosition
@@ -19,6 +27,9 @@ import model.SimpleSimulationResult
 import service.SoundEffects
 import service.renderer.GraphScreenTransform
 import service.renderer.VehicleRenderer
+import service.server.ServerConnectionService
+import service.server.WebSocketMessage
+import utils.Constants
 import utils.Constants.CAR_BRAKING_DECELERATION
 import utils.Constants.DEADLOCK_THRESHOLD_SECONDS
 import utils.Constants.DEBUG_SIMULATION
@@ -211,6 +222,13 @@ class SimulationController(
             "Simulation step must be finite and greater than zero."
         }
 
+        // Registers a callback for remote vehicle arrival events and dispatches handling on the main thread
+        ServerConnectionService.client?.onVehicleSource = { msg ->
+            CoroutineScope(Dispatchers.Main).launch {
+                handleRemoteVehicleSpawn(msg)
+            }
+        }
+
         val roadNetwork = level.getRoadNetwork()
 
         sourceStates.clear()
@@ -291,6 +309,13 @@ class SimulationController(
 
                 val path = findBestPathForSpawn(sourceState, type)
                 if (path.isEmpty()) return@forEach
+                var pathAtTransition: Transition?
+                val last = path.get(path.size - 1)
+                if (last is Transition) {
+                    pathAtTransition = last
+                } else {
+                    pathAtTransition = null
+                }
 
                 val timeOk = inGameElapsedSeconds >= nextAllowedTime
                 val spaceOk = hasMinimumSpawnDistance(type, path)
@@ -308,7 +333,8 @@ class SimulationController(
                         id = nextVehicleId++,
                         roadNetwork = level.getRoadNetwork(),
                         path = path.drop(1).toMutableList(),
-                        initialSpeed = type.getSpawnSpeed() / 3.6
+                        initialSpeed = type.getSpawnSpeed() / 3.6,
+                        pathAtTransition
                     )
 
                     assignCurveKeysToVehicle(vehicle, path)
@@ -322,8 +348,7 @@ class SimulationController(
                     sourceState.vehicleQueue.removeAt(0)
                     sourceState.spawnCount++
                     sourceState.source.setSpawnCount(sourceState.source.getSpawnCount() + 1)
-                    sourceState.nextSpawnTimeByType[type] =
-                        inGameElapsedSeconds + type.getTimeDiff()
+                    sourceState.nextSpawnTimeByType[type] = inGameElapsedSeconds + type.getTimeDiff()
 
                     return@spawnBlock
                 } else {
@@ -376,6 +401,13 @@ class SimulationController(
             // check, if sink is reached
             if (vehicle.getPath().isEmpty()) {
                 arrivedVehiclesCount++
+
+                // if the vehicles last Point in the Path is a Transition the Vehicle is sent
+                // with the Websocket
+                if (vehicle.getTargetTransition() != null) {
+                    handleDeparture(vehicle, vehicle.getTargetTransition()!!)
+                }
+
                 removeVehicle(vehicle)
             } else {
                 vehicleViews[vehicle]?.let { view ->
@@ -393,6 +425,19 @@ class SimulationController(
         }
 
         updateCongestionWarningSound()
+    }
+
+    /**
+     * This Method is sending the vehicle to the neighbouring table of the Transition.
+     */
+    fun handleDeparture(vehicle: Vehicle, transition: Transition) {
+        val client = ServerConnectionService.client
+        if (client != null) {
+            CoroutineScope(Dispatchers.IO).launch {
+                client.vehicleDeparture(vehicle, transition)
+            }
+
+        }
     }
 
     /**
@@ -1261,6 +1306,164 @@ class SimulationController(
                     simulationDurationSeconds = finalInGameSeconds
                 )
             )
+        }
+    }
+
+    /**
+     *  Handles incoming remote vehicle spawn messages:
+     *  parses vehicle properties, reconstructs vehicle type,
+     *  computes spawn path from transition, and adds it to the simulation.
+     */
+    internal fun handleRemoteVehicleSpawn(msg: WebSocketMessage) {
+
+        val vehicleJson = msg.vehicleProperties ?: return
+        val vehicleProperties = vehicleJson?.jsonObject ?: return
+
+        val typeName = vehicleProperties["type"]?.jsonPrimitive?.content?: return
+        val speed = vehicleProperties["currentSpeed"]?.jsonPrimitive?.doubleOrNull ?: 0.0
+
+        val colorObj = vehicleProperties["color"]?.jsonObject ?: return
+
+        val r = colorObj["r"]?.jsonPrimitive?.int ?: 0
+        val g = colorObj["g"]?.jsonPrimitive?.int ?: 0
+        val b = colorObj["b"]?.jsonPrimitive?.int ?: 0
+        val a = colorObj["a"]?.jsonPrimitive?.int ?: 255
+
+        val type = when (typeName.lowercase()) {
+            "car" -> VehicleType(
+                "Car",
+                4.0,
+                colorToName(r, g, b),
+                Constants.DEFAULT_CAR_MAX_SPEED,
+                Constants.DEFAULT_CAR_MAX_ACCELERATION,
+                Constants.DEFAULT_CAR_STARTING_SPEED,
+                Constants.DEFAULT_CAR_FREQUENCY
+            )
+
+            "bike","motorcycle" -> VehicleType(
+                "Bike",
+                2.0,
+                colorToName(r, g, b),
+                Constants.DEFAULT_BIKE_MAX_SPEED,
+                Constants.DEFAULT_BIKE_MAX_ACCELERATION,
+                Constants.DEFAULT_BIKE_STARTING_SPEED,
+                Constants.DEFAULT_BIKE_FREQUENCY
+            )
+
+            else ->
+                VehicleType(
+                    "Truck",
+                    8.0,
+                    colorToName(r, g, b),
+                    Constants.DEFAULT_TRUCK_MAX_SPEED,
+                    Constants.DEFAULT_TRUCK_MAX_ACCELERATION,
+                    Constants.DEFAULT_TRUCK_STARTING_SPEED,
+                    Constants.DEFAULT_TRUCK_FREQUENCY
+                )
+        }
+        val spawnTransition = level.getTransitions().find { transition ->
+            transition.isReceiving &&
+                transition.nodeId == msg.transitionNodeId &&
+                transition.fromField == msg.fromFieldId &&
+                transition.toField == msg.toFieldId
+        } ?: return
+        val path = findBestPathFromTransition(spawnTransition, type)
+        if (path.isEmpty()) return
+
+        val vehicle = Vehicle(
+            type = type,
+            currentPoint = path.first(),
+            color = type.getColor(),
+            id = nextVehicleId++,
+            roadNetwork = level.getRoadNetwork(),
+            path = path.drop(1).toMutableList(),
+            initialSpeed = speed,
+            targetTransition = null
+        )
+
+        addRemoteVehicle(vehicle)
+    }
+
+    /**
+     * Registers a remotely received vehicle in the local simulation,
+     * adds it to active state, road network, and creates its visual representation.
+     */
+    private fun addRemoteVehicle(vehicle: Vehicle) {
+
+        activeVehicles.add(vehicle)
+        level.getRoadNetwork().addVehicle(vehicle)
+
+        vehicleViews[vehicle] =
+            renderer.run { simulationLayer.createVehicleView(vehicle) }
+
+        totalVehiclesSpawned++
+    }
+
+    /**
+     * Computes the optimal path from a transition to a matching sink,
+     * temporarily adjusting edge weights to account for congestion,
+     * then restores original weights after path calculation.
+     */
+    private fun findBestPathFromTransition(
+        transition: Transition,
+        nextType: VehicleType
+    ): List<Point> {
+
+        val matchingSinks = graphSinks.filter {
+            it.getColor() == nextType.getColor()
+        }
+
+        val transitions = level.getTransitions()
+        val hasOutgoingTransition = transitions.any { it.isSending }
+
+        if (matchingSinks.isEmpty() && !hasOutgoingTransition) {
+            return emptyList()
+        }
+
+        val occupiedEdges = findOccupiedEdges()
+        val oldWeights = occupiedEdges.associateWith { it.getWeight() }
+
+        try {
+            occupiedEdges.forEach {
+                it.setWeight(OCCUPIED_EDGE_WEIGHT)
+            }
+
+            val dynamicPath = visualGraph.getBestPath(
+                source = transition,
+                sinks = matchingSinks,
+                transitions = transitions
+            )
+
+            if (dynamicPath.isNotEmpty()) {
+                return dynamicPath
+            }
+        } finally {
+            oldWeights.forEach { (edge, weight) ->
+                edge.setWeight(weight)
+            }
+        }
+
+        return emptyList()
+    }
+
+    /**
+     * Converts RGB values into a basic color name
+     */
+    fun colorToName(r: Int, g: Int, b: Int): String {
+
+        return when {
+            r >= 200 && g >= 200 && b < 100 -> "yellow"
+            r >= g && r >= b -> "red"
+            g >= r && g >= b -> "green"
+            b >= r && b >= g -> "blue"
+            else -> {
+                // fallback: stärkster Kanal entscheidet trotzdem
+                when (maxOf(r, g, b)) {
+                    r -> "red"
+                    g -> "green"
+                    else -> "blue"
+                }
+            }
         }
     }
 

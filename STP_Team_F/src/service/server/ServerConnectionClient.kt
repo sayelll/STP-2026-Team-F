@@ -35,6 +35,8 @@ import kotlinx.serialization.encodeToString
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
 import model.Level
 import model.Graph
 import model.Edge
@@ -45,6 +47,8 @@ import model.Transition
 import utils.Constants
 import utils.Constants.BASE_URL
 import javax.net.ssl.X509TrustManager
+import model.Vehicle
+import utils.Colorization.toRGBA
 
 object ServerConnectionService {
     @Volatile
@@ -173,13 +177,6 @@ internal data class ServerResponseMessage(
     val errorCode: String? = null
 )
 
-@Serializable
-internal data class ServerWebSocketMessage(
-    val type: String,
-    val fieldId: String? = null,
-    val transitionNodeId: String? = null
-)
-
 class ServerConnectionException(
     errorCode: String?,
     serverMessage: String?
@@ -263,6 +260,21 @@ internal fun ServerTransition.toDomainTransition(
     )
 }
 
+@Serializable
+data class WebSocketMessage(
+    val type: String,
+    val fieldId: String? = null,
+    val transitionNodeId: String? = null,
+    val fromFieldId: String? = null,
+    val toFieldId: String? = null,
+    val level: Int? = null,
+    val vehicleProperties: JsonElement? = null,
+    val sourceNodeId: String? = null,
+    val message: String? = null,
+    val success: Boolean? = null,
+    val errorCode: String? = null,
+    val biDirectionalWay: Boolean? = null
+)
 class ServerConnectionClient(
     private val httpBaseUrl: String = BASE_URL,
     private val defaultColumns: Int = 2,
@@ -272,7 +284,7 @@ class ServerConnectionClient(
     private val defaultDeleteToken: String = "team-f-token",
     private val defaultPreferredCoordinate: FieldCoordinate = FieldCoordinate(0, 0),
     private val trustManagerProvider: (() -> X509TrustManager?)? = { ServerTrustStore.trustManager() },
-    private var level: Level?=null
+    private var level: Level? = null
 ) {
     private val json = serverConnectionJson
 
@@ -312,9 +324,10 @@ class ServerConnectionClient(
     private var closed = false
     private var transitionAddedListener: (suspend (ServerTransition) -> Unit)? = null
 
+    var onVehicleSource: ((WebSocketMessage) -> Unit)? = null
 
-    fun setLevel(level: Level){
-        this.level=level
+    fun setLevel(level: Level) {
+        this.level = level
     }
 
     suspend fun checkHttpConnection() {
@@ -513,9 +526,9 @@ class ServerConnectionClient(
         val selectedField = availableFields.firstOrNull { field ->
             gridCoordinateOf(field, fields) == preferredCoordinate
         } ?: availableFields.firstOrNull()
-            ?: throw IllegalStateException(
-                "No empty field available in world $worldId for coordinate ${preferredCoordinate.x},${preferredCoordinate.y}"
-            )
+        ?: throw IllegalStateException(
+            "No empty field available in world $worldId for coordinate ${preferredCoordinate.x},${preferredCoordinate.y}"
+        )
 
         return selectedField.fieldId
     }
@@ -813,20 +826,28 @@ class ServerConnectionClient(
     fun getLastConnectedFieldId(): String? = lastConnectedFieldId
 
     private suspend fun handleIncomingMessage(messageText: String, connectedFieldId: String) {
-        val message = try {
-            json.decodeFromString<ServerWebSocketMessage>(messageText)
+        val msg = try {
+            json.decodeFromString<WebSocketMessage>(messageText)
         } catch (cause: Throwable) {
             println("Ignored invalid server message: ${cause.message}")
             return
         }
 
-        if (message.type != "TRANSITION_ADDED") return
+        when(msg.type){
+            "VEHICLE_ARRIVAL" -> {
+                println("Fahrzeug angekommen")
+                onVehicleSource?.invoke(msg)
+            }
+            "TRANSITION_ADDED"->{
+                val worldId = currentWorldId ?: return
+                val fieldId = msg.fieldId ?: connectedFieldId
+                val nodeId = msg.transitionNodeId ?: return
+                val transition = loadTransition(worldId, fieldId, nodeId)
+                applyServerTransition(transition)
+            }
+        }
 
-        val worldId = currentWorldId ?: return
-        val fieldId = message.fieldId ?: connectedFieldId
-        val nodeId = message.transitionNodeId ?: return
-        val transition = loadTransition(worldId, fieldId, nodeId)
-        applyServerTransition(transition)
+
     }
 
     private suspend fun applyServerTransition(serverTransition: ServerTransition) {
@@ -1005,5 +1026,67 @@ class ServerConnectionClient(
         require(fieldHeight in 10..200) { "fieldHeight must be between 10 and 200" }
         require(fieldWidth in 10..200) { "fieldWidth must be between 10 and 200" }
         require(deleteToken.isNotBlank()) { "deleteToken must not be blank" }
+    }
+
+    /**
+     * Handles incoming WebSocket messages and dispatches them by type
+     */
+    private suspend fun handleMessage(msg: WebSocketMessage) {
+
+        when (msg.type) {
+
+            "VEHICLE_ARRIVAL" -> {
+                println("Fahrzeug angekommen")
+                onVehicleSource?.invoke(msg)
+            }
+
+            "ACKNOWLEDGMENT" -> {
+                println("ACK: ${msg.message}")
+            }
+
+            "ERROR" -> {
+                println("ERROR: ${msg} ${msg.message}")
+            }
+
+            else -> {
+                println("Unbekannter Typ: ${msg.type}")
+            }
+        }
+    }
+
+    /**
+     * Sends a vehicle to a connected field via WebSocket when it leaves through a transition.
+     * Serializes vehicle state and target transition so it can be reconstructed remotely.
+     */
+    suspend fun vehicleDeparture(
+        vehicle: Vehicle,
+        transition: Transition
+    ) {
+
+        val session = websocketSession
+
+        val vehicleJson = buildJsonObject {
+            put("type",vehicle.getType().getName())
+            put("color", buildJsonObject {
+                put("r", vehicle.getColor().toRGBA().r)
+                put("g", vehicle.getColor().toRGBA().g)
+                put("b", vehicle.getColor().toRGBA().b)
+                put("a", vehicle.getColor().toRGBA().a)
+            })
+            put("currentSpeed", vehicle.getCurrentSpeed())
+        }
+        if (session != null) {
+            val msg = WebSocketMessage(
+                type = "VEHICLE_DEPARTURE",
+                transitionNodeId = transition.nodeId,
+                fromFieldId = this.currentFieldId,
+                toFieldId = transition.toField,
+                level = 0,
+                vehicleProperties = vehicleJson
+            )
+            val msgJson = Json.encodeToString(msg)
+
+            session.send(Frame.Text(msgJson))
+        }
     }
 }
