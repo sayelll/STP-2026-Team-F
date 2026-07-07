@@ -68,7 +68,6 @@ class LevelOverviewSceneTest : SceneUiTestBase() {
     }
 
     private fun cleanupSceneGlobals() {
-        ProjectionInputController.stop()
         ServerConnectionService.client = null
         ServerConnectionService.clearConnectionLoss()
     }

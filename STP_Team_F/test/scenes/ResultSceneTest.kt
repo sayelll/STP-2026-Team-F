@@ -54,7 +54,6 @@ class ResultSceneTest : ViewsForTesting() {
             )
         } finally {
             SoundEffects.stopAll()
-            ProjectionInputController.stop()
             Constants.onlinePlay = previousOnlinePlay
         }
     }
@@ -101,7 +100,6 @@ class ResultSceneTest : ViewsForTesting() {
             )
         } finally {
             SoundEffects.stopAll()
-            ProjectionInputController.stop()
             Constants.onlinePlay = previousOnlinePlay
         }
     }
@@ -148,7 +146,6 @@ class ResultSceneTest : ViewsForTesting() {
             )
         } finally {
             SoundEffects.stopAll()
-            ProjectionInputController.stop()
             Constants.onlinePlay = previousOnlinePlay
         }
     }

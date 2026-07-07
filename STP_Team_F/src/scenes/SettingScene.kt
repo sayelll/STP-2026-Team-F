@@ -12,12 +12,10 @@ import korlibs.korge.view.roundRect
 import korlibs.math.geom.RectCorners
 import korlibs.math.geom.Size
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.CancellationException
 import model.Graph
 import model.Level
 import service.camera.ProjectionButtonRegistry
 import service.camera.ProjectionInputController
-import service.server.ServerConnectionClient
 import service.server.ServerConnectionService
 import utils.AppLanguage
 import utils.ColorMode
@@ -29,7 +27,6 @@ import utils.Constants.SETTINGS_MENU_BUTTON_WIDTH
 import utils.Strings
 import utils.UI
 import utils.localizedText
-import utils.renderPopup
 import utils.renderButton
 import utils.clickedByMouseOrProjection
 
@@ -38,13 +35,12 @@ class SettingsScene(
     val roadGraph: Graph,
     val roadLevel: Level,
     val currentPage: Int = 0,
-    private val occupiedTableErrorVisible: Boolean = false,
-    private val serverClientFactory: () -> ServerConnectionClient = { ServerConnectionClient() }
+    private val occupiedTableErrorVisible: Boolean = false
 ) : Scene() {
     override suspend fun SContainer.sceneInit() {
         ProjectionButtonRegistry.clear()
         ProjectionInputController.start(this)
-        if (currentPage == 2 && Constants.onlinePlay) {
+        if (currentPage == 2) {
             runCatching {
                 ServerConnectionService.client?.refreshWorldFields()
             }.onFailure { cause ->
@@ -62,7 +58,6 @@ class SettingsScene(
 
         uiContainer {
             this.scale = UI.SCALE
-            val settingsRoot = this
 
             // Settings list
             uiContainer {
@@ -266,28 +261,11 @@ class SettingsScene(
                             )
                         }
 
-                        val serverClient = ServerConnectionService.client
-                        val worldLabel = if (Constants.onlinePlay) {
-                            serverClient?.getCurrentWorldId()?.ifBlank { null }
-                                ?: Strings.settingsNoCurrentWorld
-                        } else {
-                            Strings.settingsNoCurrentWorld
-                        }
-                        val displayedWorldLabel = if (worldLabel.length > MAX_DISPLAYED_WORLD_ID_LENGTH) {
-                            worldLabel.take(MAX_DISPLAYED_WORLD_ID_LENGTH - 3) + "..."
-                        } else {
-                            worldLabel
-                        }
-                        val worldTextSize = if (displayedWorldLabel.length > 28) {
-                            16.0
-                        } else {
-                            Constants.SETTINGS_TEXT_SIZE
-                        }
-                        localizedText(
-                            { displayedWorldLabel },
-                            worldTextSize,
-                            Colorization.text,
-                            alignment = TextAlignment.MIDDLE_LEFT
+                        settingsSection(
+                            y = Constants.SETTINGS_PADDING_Y + Constants.SETTINGS_BUTTON_DIST_Y,
+                            height = Constants.SETTINGS_BUTTON_DIST_Y,
+                            labelProvider = { Strings.settingsCurrentWorld },
+                            dividerY = Constants.SETTINGS_BUTTON_DIST_Y - Constants.SETTINGS_LINE_HEIGHT / 2
                         ) {
                             val contentWidth = Constants.SETTINGS_BOX_WIDTH - 2 * Constants.SETTINGS_PADDING_X
                             val serverClient = ServerConnectionService.client
@@ -317,20 +295,9 @@ class SettingsScene(
                                 x = contentWidth - UI.BUTTON_WIDTH,
                                 y = UI.BUTTON_HEIGHT + 8.0,
                                 width = UI.BUTTON_WIDTH,
-                                textProvider = {
-                                    if (Constants.onlinePlay) {
-                                        Strings.settingsChangeWorldField
-                                    } else {
-                                        Strings.settingsConnectOnline
-                                    }
-                                },
-                                alphaVal = if(currentColorMode == ColorMode.DARK) 1.0 else UI.BUTTON_ALPHA,
-                                interactable = false
-                            )
-
-                            val changeWorldFieldAction = {
-                                launch {
-                                    if (Constants.onlinePlay) {
+                                textProvider = { Strings.settingsChangeWorldField },
+                                onClick = {
+                                    launch {
                                         sceneContainer.changeTo {
                                             JoinWorldFieldSelectionScene(
                                                 JoinFieldSelectionMode.Settings(
@@ -340,8 +307,6 @@ class SettingsScene(
                                                 )
                                             )
                                         }
-                                    } else {
-                                        connectOnlineFromSettings(settingsRoot)
                                     }
                                 }
                             )
@@ -483,39 +448,106 @@ class SettingsScene(
         }
     }
 
-    private suspend fun connectOnlineFromSettings(root: Container) {
-        ServerConnectionService.clearConnectionLoss()
-        val existingClient = ServerConnectionService.client
-        val temporaryClient = existingClient
-            ?.takeIf { it.getConnectedFieldId().isNullOrBlank() }
-            ?: serverClientFactory().also { ServerConnectionService.client = it }
+    private fun Container.settingsSection(
+        y: Double,
+        height: Double = UI.BUTTON_HEIGHT,
+        labelProvider: () -> String,
+        divider: Boolean = true,
+        dividerY: Double = UI.BUTTON_HEIGHT + Constants.SETTINGS_PADDING_Y - Constants.SETTINGS_LINE_HEIGHT / 2,
+        content: Container.() -> Unit
+    ) {
+        val contentWidth = Constants.SETTINGS_BOX_WIDTH - 2 * Constants.SETTINGS_PADDING_X
 
-        try {
-            temporaryClient.checkHttpConnection()
-            sceneContainer.changeTo {
-                OnlineConnectionModeScene(
-                    OnlineConnectionMode.Settings(
-                        roadGraph = roadGraph,
-                        roadLevel = roadLevel,
-                        returnPage = currentPage,
-                        ownsTemporaryClient = true
-                    )
-                )
+        uiContainer {
+            size = Size(contentWidth, height)
+            position(Constants.SETTINGS_PADDING_X, y)
+
+            localizedText(
+                labelProvider,
+                Constants.SETTINGS_TEXT_SIZE,
+                Colorization.text,
+                alignment = TextAlignment.MIDDLE_LEFT
+            ) {
+                position(0, UI.BUTTON_HEIGHT / 2 + 6)
             }
-        } catch (cause: Throwable) {
-            if (cause is CancellationException) throw cause
-            if (ServerConnectionService.client === temporaryClient) {
-                ServerConnectionService.client = null
+
+            if (divider) {
+                roundRect(
+                    Size(contentWidth, Constants.SETTINGS_LINE_HEIGHT - 1),
+                    RectCorners(2),
+                    Colorization.menuBorder
+                ) {
+                    position(0, dividerY)
+                }
             }
-            runCatching { temporaryClient.close() }
-            Constants.onlinePlay = false
-            root.renderPopup(
-                titleProvider = { Strings.settingsOnlineConnectFailedTitle },
-                messageProvider = { Strings.settingsOnlineConnectFailedMessage },
-                primaryButtonProvider = { Strings.retry }
-            )
-            println("Failed to establish online connection from settings: ${cause.message}")
+            content()
         }
+    }
+
+    private fun Container.settingsActionButton(
+        x: Double,
+        y: Double = 0.0,
+        width: Double = Constants.SETTINGS_BUTTON_WIDTH,
+        height: Double = UI.BUTTON_HEIGHT,
+        textProvider: () -> String,
+        onClick: () -> Unit,
+        alphaVal: Double = if (currentColorMode == ColorMode.DARK) 1.0 else UI.BUTTON_ALPHA
+    ): Container {
+        lateinit var buttonVisual: Container
+
+        uiContainer {
+            size = Size(width, height)
+            position(x, y)
+
+            buttonVisual = renderButton(
+                width,
+                textProvider = textProvider,
+                alphaVal = alphaVal,
+                interactable = false
+            )
+
+            uiButton {
+                size = parent!!.size
+                if (UI.HIDE_BUTTONS) {
+                    this.alpha = 0.0
+                }
+            }.clickedByMouseOrProjection(onClick)
+        }
+
+        return buttonVisual
+    }
+
+    private fun Container.settingsStepperControl(
+        controlX: Double,
+        valueTextProvider: () -> String,
+        onDecrease: () -> Unit,
+        onIncrease: () -> Unit
+    ) {
+        val controlWidth = Constants.SETTINGS_BUTTON_WIDTH
+        val adjustmentButtonWidth = Constants.ADJUSTMENT_BUTTON_WIDTH
+        val speedButtonSpacing = Constants.ADJUSTMENT_BUTTON_SPACING
+        val valueWidth = controlWidth - 2 * adjustmentButtonWidth - 2 * speedButtonSpacing
+
+        settingsActionButton(
+            x = controlX,
+            width = adjustmentButtonWidth,
+            textProvider = { "-" },
+            onClick = onDecrease
+        )
+
+        renderButton(
+            valueWidth,
+            textProvider = valueTextProvider,
+            alphaVal = if (currentColorMode == ColorMode.DARK) 1.0 else UI.BUTTON_ALPHA,
+            interactable = false
+        ).position(controlX + adjustmentButtonWidth + speedButtonSpacing, 0)
+
+        settingsActionButton(
+            x = controlX + controlWidth - adjustmentButtonWidth,
+            width = adjustmentButtonWidth,
+            textProvider = { "+" },
+            onClick = onIncrease
+        )
     }
 
     private companion object {

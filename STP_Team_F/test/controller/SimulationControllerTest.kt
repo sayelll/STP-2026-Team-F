@@ -855,34 +855,88 @@ class SimulationControllerTest : ViewsForTesting() {
 
     @Test
     fun congestionWarningVolumeUsesDeadlockThresholdThirds() = viewsTest {
-        val controller = createMinimalController(sceneContainer().container())
-
-        assertEquals(0.1, controller.congestionWarningVolumeForTimer(0.0))
-        assertEquals(0.1, controller.congestionWarningVolumeForTimer(Constants.DEADLOCK_THRESHOLD_SECONDS / 3.0 - 0.01))
-        assertEquals(0.5, controller.congestionWarningVolumeForTimer(Constants.DEADLOCK_THRESHOLD_SECONDS / 3.0))
-        assertEquals(1.0, controller.congestionWarningVolumeForTimer(Constants.DEADLOCK_THRESHOLD_SECONDS * 2.0 / 3.0))
-    }
-
-    private fun createMinimalController(simulationLayer: Container): SimulationController {
         val levelGraph = Graph()
-        val source = Source(0.0, 0.0, 0, levelGraph, 0.0, 0, mutableListOf(testType("red")), 0.0)
-        val sink = Sink(1.0, 0.0, 0, "red", 0, levelGraph)
-        val level = Level(1, "Test Level", listOf(sink), source)
+
+        val source = Source(
+            0.0,
+            0.0,
+            0,
+            levelGraph,
+            0.0,
+            0,
+            mutableListOf<VehicleType>(),
+            0.0
+        )
+
+        val level = Level(
+            1,
+            "Congestion warning volume test",
+            emptyList(),
+            source
+        )
 
         val visualGraph = Graph()
-        val startPoint = Point(0.0, 0.0, 0, visualGraph)
-        visualGraph.addPoint(startPoint)
-        visualGraph.addPoint(sink)
 
-        return SimulationController(
+        val simulationLayer =
+            sceneContainer().container()
+
+        val controller = SimulationController(
             level = level,
             simulationLayer = simulationLayer,
-            transform = createGraphScreenTransform(visualGraph, 800, 600),
-            visualGraph = visualGraph,
-            pathPoints = listOf(startPoint, sink),
-            pixelsPerMeter = 4.8
+            transform = createGraphScreenTransform(
+                visualGraph,
+                800,
+                600
+            ),
+            visualGraph = visualGraph
+        )
+
+        val threshold =
+            Constants.DEADLOCK_THRESHOLD_SECONDS
+
+        assertEquals(
+            0.1,
+            controller.congestionWarningVolumeForTimer(
+                0.0
+            )
+        )
+
+        assertEquals(
+            0.1,
+            controller.congestionWarningVolumeForTimer(
+                threshold / 3.0 - 0.001
+            )
+        )
+
+        assertEquals(
+            0.5,
+            controller.congestionWarningVolumeForTimer(
+                threshold / 3.0
+            )
+        )
+
+        assertEquals(
+            0.5,
+            controller.congestionWarningVolumeForTimer(
+                2.0 * threshold / 3.0 - 0.001
+            )
+        )
+
+        assertEquals(
+            1.0,
+            controller.congestionWarningVolumeForTimer(
+                2.0 * threshold / 3.0
+            )
+        )
+
+        assertEquals(
+            1.0,
+            controller.congestionWarningVolumeForTimer(
+                threshold
+            )
         )
     }
+
 }
 private fun testType(color: String): VehicleType{
     return VehicleType(

@@ -1,5 +1,6 @@
 package scenes
 
+import junit.framework.TestCase.assertEquals
 import korlibs.korge.scene.SceneContainer
 import korlibs.korge.scene.sceneContainer
 import korlibs.korge.tests.ViewsForTesting
@@ -16,7 +17,6 @@ import model.Point
 import model.Sink
 import model.Source
 import service.LevelJsonStore
-import service.camera.ProjectionInputController
 import service.renderer.VehicleBitmapCache
 import service.server.ConnectionLossEvent
 import service.server.ServerConnectionService
@@ -25,6 +25,7 @@ import utils.Colorization
 import utils.Constants
 import utils.Strings
 import utils.UI
+import java.awt.Image
 import java.io.File
 import kotlin.math.abs
 import kotlin.test.Test
@@ -270,24 +271,145 @@ class RoadViewSceneTest : ViewsForTesting() {
             )
         }
 
-        val scene = waitForScene<RoadViewScene>(container)
+        val scene =
+            waitForScene<RoadViewScene>(container)
 
-        waitForButton(Strings.startSimulation)
+        val simulationButton =
+            waitForButton(Strings.startSimulation)
 
-        /*
-         * Der Simulationsbutton wird vor WarningOverlay und
-         * ConnectionLossOverlay erzeugt. Deshalb warten wir,
-         * bis sceneMain vollständig durchgelaufen ist.
-         */
-        views.stage.delay(100.milliseconds)
+        val extensionContainer =
+            findExtensionContainer(simulationButton)
+
+        waitUntil(
+            "RoadViewScene did not finish building its controls."
+        ) {
+            val sceneButtonCount =
+                container.currentScene
+                    ?.sceneView
+                    ?.descendantsOfType<UIButton>()
+                    ?.size
+                    ?: 0
+
+            extensionContainer
+                .descendantsOfType<UIButton>()
+                .size >= 5 &&
+                sceneButtonCount >= 6
+        }
+
+        views.stage.delay(32.milliseconds)
 
         return scene
     }
 
     private fun cleanupRoadViewGlobals() {
-        ProjectionInputController.stop()
         ServerConnectionService.clearConnectionLoss()
         Colorization.simulationRoadColorsActive = false
+    }
+
+    private suspend fun waitUntil(
+        message: String,
+        frames: Int = 900,
+        predicate: () -> Boolean
+    ) {
+        repeat(frames) {
+            if (predicate()) {
+                return
+            }
+
+            views.stage.delay(16.milliseconds)
+        }
+
+        fail(message)
+    }
+
+    private fun findExtensionContainer(
+        simulationButton: UIButton
+    ): Container {
+        val simulationControl =
+            simulationButton.parent as? Container
+                ?: fail(
+                    "The simulation button has no parent container."
+                )
+
+        return simulationControl.parent as? Container
+            ?: fail(
+                "The RoadView extension container was not found."
+            )
+    }
+
+    private suspend fun waitForExtensionToggleButton(
+        container: SceneContainer,
+        extensionContainer: Container,
+        frames: Int = 900
+    ): UIButton {
+        val extensionButtons =
+            extensionContainer
+                .descendantsOfType<UIButton>()
+                .toSet()
+
+        val expectedX =
+            UI.WINDOW_WIDTH -
+                (
+                    Constants.ROAD_VIEW_EDGE_DISTANCE +
+                        Constants.ROAD_VIEW_EXTENDER_WIDTH
+                    )
+
+        repeat(frames) {
+            val toggleButton =
+                container.currentScene
+                    ?.sceneView
+                    ?.descendantsOfType<UIButton>()
+                    ?.firstOrNull { button ->
+                        val buttonContainer =
+                            button.parent as? Container
+                                ?: return@firstOrNull false
+
+                        button !in extensionButtons &&
+                            abs(
+                                buttonContainer.width -
+                                    Constants.ROAD_VIEW_EXTENDER_WIDTH
+                            ) < 0.01 &&
+                            abs(
+                                buttonContainer.height -
+                                    UI.BUTTON_HEIGHT
+                            ) < 0.01 &&
+                            abs(
+                                buttonContainer.x -
+                                    expectedX
+                            ) < 0.01 &&
+                            abs(
+                                buttonContainer.y -
+                                    UI.Y_POS
+                            ) < 0.01
+                    }
+
+            if (toggleButton != null) {
+                return toggleButton
+            }
+
+            views.stage.delay(16.milliseconds)
+        }
+
+        fail("The RoadView extension toggle button was not found.")
+    }
+
+    private fun findSettingsButton(
+        extensionContainer: Container
+    ): UIButton {
+        val settingsContainer =
+            extensionContainer.children
+                .lastOrNull() as? Container
+                ?: fail(
+                    "The settings control container was not found."
+                )
+
+        return settingsContainer
+            .descendantsOfType<UIButton>()
+            .singleOrNull()
+            ?: fail(
+                "Expected exactly one UIButton inside " +
+                    "the settings control container."
+            )
     }
 
     @Test
@@ -508,10 +630,6 @@ class RoadViewSceneTest : ViewsForTesting() {
                 level = level
             )
 
-            /*
-             * warningBgRect und warningErrorText werden erst nach
-             * den Hauptbuttons erzeugt.
-             */
             views.stage.delay(100.milliseconds)
 
             waitForButton(
@@ -540,140 +658,229 @@ class RoadViewSceneTest : ViewsForTesting() {
         }
     }
     @Test
-    fun extensionButtonShowsAndHidesControlPanel() = viewsTest {
-        val previousOnlinePlay = Constants.onlinePlay
-        val previousClient = ServerConnectionService.client
+    fun extensionButtonShowsAndHidesControlPanel() =
+        viewsTest {
+            try {
+                Constants.onlinePlay = false
+                ServerConnectionService.client = null
+                ServerConnectionService.clearConnectionLoss()
 
-        try {
-            Constants.onlinePlay = false
-            ServerConnectionService.client = null
-            ServerConnectionService.clearConnectionLoss()
+                val (graph, level) =
+                    createRoadViewTestData()
 
-            val (graph, level) = createRoadViewTestData()
-            val container = sceneContainer()
+                val container =
+                    sceneContainer()
 
-            openRoadView(
-                container = container,
-                graph = graph,
-                level = level
-            )
+                val roadView =
+                    openRoadView(
+                        container = container,
+                        graph = graph,
+                        level = level
+                    )
 
-            val simulationButton = waitForButton(
-                Strings.startSimulation
-            )
+                val simulationButton =
+                    waitForButton(
+                        Strings.startSimulation
+                    )
 
-            val extensionContainer = assertNotNull(
-                simulationButton.parent?.parent as? Container,
-                "The RoadView extension container was not found."
-            )
+                val extensionContainer =
+                    findExtensionContainer(
+                        simulationButton
+                    )
 
-            val toggleButton = findExtensionToggleButton(
-                container,
-                extensionContainer
-            )
+                val toggleButton =
+                    waitForExtensionToggleButton(
+                        container,
+                        extensionContainer
+                    )
 
-            assertFalse(extensionContainer.visible)
+                assertFalse(
+                    extensionContainer.visible
+                )
 
-            toggleButton.simulateClick()
-            views.stage.delay(16.milliseconds)
+                toggleButton.simulateClick()
 
-            assertTrue(
-                extensionContainer.visible,
-                "Extension should be visible after first click."
-            )
+                waitUntil(
+                    "Extension did not become visible."
+                ) {
+                    extensionContainer.visible
+                }
 
-            toggleButton.simulateClick()
-            views.stage.delay(16.milliseconds)
+                assertTrue(
+                    extensionContainer.visible
+                )
 
-            assertFalse(
-                extensionContainer.visible,
-                "Extension should be hidden after second click."
-            )
-        } finally {
-            cleanupRoadViewGlobals()
-            Constants.onlinePlay = previousOnlinePlay
-            ServerConnectionService.client = previousClient
-        }
-    }
+                assertSame(
+                    roadView,
+                    container.currentScene
+                )
 
-    private fun findExtensionToggleButton(
-        container: SceneContainer,
-        extensionContainer: Container
-    ): UIButton {
-        val extensionButtons = extensionContainer
-            .descendantsOfType<UIButton>()
-            .toSet()
+                toggleButton.simulateClick()
 
-        return container.currentScene
-            ?.sceneView
-            ?.descendantsOfType<UIButton>()
-            ?.lastOrNull { button ->
-                button !in extensionButtons
+                waitUntil(
+                    "Extension did not become hidden."
+                ) {
+                    !extensionContainer.visible
+                }
+
+                assertFalse(
+                    extensionContainer.visible
+                )
+
+                assertSame(
+                    roadView,
+                    container.currentScene
+                )
+            } finally {
+                cleanupRoadViewGlobals()
+                Constants.onlinePlay = false
+                ServerConnectionService.client = null
+                ServerConnectionService.clearConnectionLoss()
             }
-            ?: fail("The RoadView extension toggle button was not found.")
-    }
+        }
 
     @Test
-    fun settingsButtonOpensSettingsScene() = viewsTest {
-        val previousOnlinePlay = Constants.onlinePlay
-        val previousClient = ServerConnectionService.client
+    fun openingExtensionDisplaysAllControlButtons() =
+        viewsTest {
+            try {
+                Constants.onlinePlay = false
+                ServerConnectionService.client = null
+                ServerConnectionService.clearConnectionLoss()
 
-        try {
-            Constants.onlinePlay = false
-            ServerConnectionService.client = null
-            ServerConnectionService.clearConnectionLoss()
+                val (graph, level) =
+                    createRoadViewTestData()
 
-            val (graph, level) = createRoadViewTestData()
-            val container = sceneContainer()
+                val container =
+                    sceneContainer()
 
-            openRoadView(
-                container = container,
-                graph = graph,
-                level = level
-            )
+                openRoadView(
+                    container = container,
+                    graph = graph,
+                    level = level
+                )
 
-            val simulationButton = waitForButton(
-                Strings.startSimulation
-            )
+                val simulationButton =
+                    waitForButton(
+                        Strings.startSimulation
+                    )
 
-            val extensionContainer = assertNotNull(
-                simulationButton.parent?.parent as? Container
-            )
+                val extensionContainer =
+                    findExtensionContainer(
+                        simulationButton
+                    )
 
-            val toggleButton = findExtensionToggleButton(
-                container,
-                extensionContainer
-            )
+                val toggleButton =
+                    waitForExtensionToggleButton(
+                        container,
+                        extensionContainer
+                    )
 
-            toggleButton.simulateClick()
-            views.stage.delay(16.milliseconds)
+                toggleButton.simulateClick()
 
-            assertTrue(extensionContainer.visible)
+                waitUntil(
+                    "Extension did not become visible."
+                ) {
+                    extensionContainer.visible
+                }
 
-            /*
-             * Reihenfolge innerhalb der Extension:
-             * Kamera, Simulation, Übersicht, Speichern, Settings.
-             */
-            val extensionButtons = extensionContainer
-                .descendantsOfType<UIButton>()
+                assertNotNull(
+                    extensionContainer.findButtonWithText(
+                        Strings.startCameraDetection
+                    )
+                )
 
-            assertTrue(
-                extensionButtons.size >= 5,
-                "Expected at least five extension buttons, " +
-                    "but found ${extensionButtons.size}."
-            )
+                assertNotNull(
+                    extensionContainer.findButtonWithText(
+                        Strings.startSimulation
+                    )
+                )
 
-            val settingsButton = extensionButtons.last()
+                assertNotNull(
+                    extensionContainer.findButtonWithText(
+                        Strings.backToOverview
+                    )
+                )
 
-            settingsButton.simulateClick()
+                assertNotNull(
+                    extensionContainer.findButtonWithText(
+                        Strings.save
+                    )
+                )
 
-            waitForScene<SettingsScene>(container)
-        } finally {
-            cleanupRoadViewGlobals()
-            Constants.onlinePlay = previousOnlinePlay
-            ServerConnectionService.client = previousClient
+                assertTrue(
+                    extensionContainer
+                        .descendantsOfType<UIButton>()
+                        .size >= 5
+                )
+            } finally {
+                cleanupRoadViewGlobals()
+                Constants.onlinePlay = false
+                ServerConnectionService.client = null
+                ServerConnectionService.clearConnectionLoss()
+            }
         }
-    }
+    @Test
+    fun settingsButtonOpensSettingsScene() =
+        viewsTest {
+            try {
+                Constants.onlinePlay = false
+                ServerConnectionService.client = null
+                ServerConnectionService.clearConnectionLoss()
+
+                val (graph, level) =
+                    createRoadViewTestData()
+
+                val container =
+                    sceneContainer()
+
+                openRoadView(
+                    container = container,
+                    graph = graph,
+                    level = level
+                )
+
+                val simulationButton =
+                    waitForButton(
+                        Strings.startSimulation
+                    )
+
+                val extensionContainer =
+                    findExtensionContainer(
+                        simulationButton
+                    )
+
+                extensionContainer.visible = true
+                extensionContainer.mouseEnabled = true
+
+                val settingsButton =
+                    waitForSettingsButton(
+                        extensionContainer
+                    )
+
+                settingsButton.simulateClick()
+
+                val settingsScene =
+                    waitForScene<SettingsScene>(
+                        container
+                    )
+
+                assertEquals(
+                    0,
+                    settingsScene.currentPage
+                )
+
+                assertSame(
+                    settingsScene,
+                    container.currentScene
+                )
+            } finally {
+                cleanupRoadViewGlobals()
+
+                Constants.onlinePlay = false
+                ServerConnectionService.client = null
+                ServerConnectionService.clearConnectionLoss()
+            }
+        }
     @Test
     fun saveButtonStoresLevelAndOpensNotificationScene() =
         viewsTest {
@@ -789,10 +996,6 @@ class RoadViewSceneTest : ViewsForTesting() {
                 level = level
             )
 
-            /*
-             * Erst jetzt ist installConnectionLossOverlay()
-             * sicher vollständig installiert.
-             */
             ServerConnectionService.connectionLossEvent =
                 ConnectionLossEvent(
                     previousWorldId = "world-test",
@@ -838,4 +1041,32 @@ class RoadViewSceneTest : ViewsForTesting() {
 
             assertTrue(true)
         }
+
+    private suspend fun waitForSettingsButton(
+        extensionContainer: Container,
+        frames: Int = 900
+    ): UIButton {
+        repeat(frames) {
+            val settingsContainer =
+                extensionContainer.children
+                    .filterIsInstance<Container>()
+                    .lastOrNull()
+
+            val button =
+                settingsContainer
+                    ?.descendantsOfType<UIButton>()
+                    ?.singleOrNull()
+
+            if (button != null) {
+                return button
+            }
+
+            views.stage.delay(16.milliseconds)
+        }
+
+        fail(
+            "The settings button was not found. " +
+                "Extension children: ${extensionContainer.children.size}"
+        )
+    }
 }
