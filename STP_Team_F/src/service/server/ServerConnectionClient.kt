@@ -774,7 +774,9 @@ class ServerConnectionClient(
                             try {
                                 handleIncomingMessage(frame.readText(), fieldId)
                             } catch (cause: Throwable) {
-                                println("Failed to process server message: ${cause.message}")
+                                debugLog {
+                                    "[ServerConnection] Failed to process server message: ${cause.message}"
+                                }
                             }
                         }
                     }
@@ -840,7 +842,7 @@ class ServerConnectionClient(
         val msg = try {
             json.decodeFromString<WebSocketMessage>(messageText)
         } catch (cause: Throwable) {
-            println("Ignored invalid server message: ${cause.message}")
+            debugLog { "[ServerConnection] Ignored invalid server message: ${cause.message}" }
             return
         }
 
@@ -850,10 +852,23 @@ class ServerConnectionClient(
                 onVehicleSource?.invoke(msg)
             }
             "TRANSITION_ADDED"->{
-                val worldId = currentWorldId ?: return
+                val worldId = currentWorldId ?: run {
+                    debugLog { "[ServerConnection] Ignored TRANSITION_ADDED without current world." }
+                    return
+                }
                 val fieldId = msg.fieldId ?: connectedFieldId
-                val nodeId = msg.transitionNodeId ?: return
-                val transition = loadTransition(worldId, fieldId, nodeId)
+                val nodeId = msg.transitionNodeId ?: run {
+                    debugLog { "[ServerConnection] Ignored TRANSITION_ADDED without transitionNodeId." }
+                    return
+                }
+                val transition = runCatching {
+                    loadTransition(worldId, fieldId, nodeId)
+                }.getOrElse { cause ->
+                    debugLog {
+                        "[ServerConnection] Could not load transition $nodeId: ${cause.message}"
+                    }
+                    return
+                }
                 applyServerTransition(transition)
             }
         }
@@ -872,13 +887,18 @@ class ServerConnectionClient(
                 field
             }
         }
-        transitionAddedListener?.invoke(serverTransition)
 
-        val activeLevel = level ?: return
-        val fieldId = currentFieldId ?: return
-        if (fieldId != serverTransition.fromFieldId && fieldId != serverTransition.toFieldId) return
-        val graph = activeLevel.getRoadNetwork().getGraph() ?: Graph().also(activeLevel::attachGraph)
-        connectTransitionToGraph(serverTransition, graph)
+        val activeLevel = level
+        val fieldId = currentFieldId
+        if (
+            activeLevel != null &&
+            fieldId != null &&
+            (fieldId == serverTransition.fromFieldId || fieldId == serverTransition.toFieldId)
+        ) {
+            val graph = activeLevel.getRoadNetwork().getGraph() ?: Graph().also(activeLevel::attachGraph)
+            connectTransitionToGraph(serverTransition, graph)
+        }
+        transitionAddedListener?.invoke(serverTransition)
     }
 
     /**
@@ -897,9 +917,14 @@ class ServerConnectionClient(
 
         val transition = activeLevel.getTransitions().firstOrNull {
             it.nodeId == serverTransition.nodeId && it.getGraph() === graph
-        } ?: serverTransition
-            .toDomainTransition(fieldId, currentWorldFields, graph)
-            .also(activeLevel::replaceTransition)
+        } ?: runCatching {
+            serverTransition.toDomainTransition(fieldId, currentWorldFields, graph)
+        }.getOrElse { cause ->
+            debugLog {
+                "[ServerConnection] Could not materialize transition ${serverTransition.nodeId}: ${cause.message}"
+            }
+            return null
+        }.also(activeLevel::replaceTransition)
 
         val alreadyConnected = graph.getEdges().any { edge ->
             edge.getStartPoint() === transition || edge.getEndPoint() === transition
@@ -927,6 +952,12 @@ class ServerConnectionClient(
 
     private fun Edge.touches(point: Point): Boolean =
         getStartPoint() === point || getEndPoint() === point
+
+    private fun debugLog(message: () -> String) {
+        if (Constants.DEBUG_SIMULATION) {
+            println(message())
+        }
+    }
 
     /**
      * Closes the server connection if it is currently open by sending a FIELD_DISCONNECT

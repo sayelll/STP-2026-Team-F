@@ -79,6 +79,9 @@ class TrafficServerFixture(
                 )
             }
             get("/worlds/{worldId}/fields/{fieldId}/transitions/{nodeId}") {
+                httpRequests.send(
+                    RecordedHttpRequest("GET", call.request.uri, "")
+                )
                 call.respondText(transitionJson, ContentType.Application.Json)
             }
             post("/worlds/{worldId}/fields/transitions") {
