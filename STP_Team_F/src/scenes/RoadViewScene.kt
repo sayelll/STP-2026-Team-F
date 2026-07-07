@@ -2,6 +2,7 @@ package scenes
 
 import service.renderer.VehicleBitmapCache
 import service.SimulationController
+import service.server.ServerConnectionClient
 import service.server.ServerConnectionService
 import service.server.ServerTransitionDetectionCoordinator
 import korlibs.image.color.Colors
@@ -20,7 +21,9 @@ import korlibs.korge.view.position
 import korlibs.korge.view.Text
 import korlibs.korge.view.text
 import korlibs.math.geom.*
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import utils.UI
 import utils.Strings
 import utils.localizedText
@@ -57,6 +60,7 @@ class RoadViewScene(
     private var graph: Graph? = null,
     private val level: Level
 ) : Scene() {
+    private var transitionListenerClient: ServerConnectionClient? = null
 
     private val cameraRoadDetectionService =
         SharedCameraService.cameraRoadDetectionService         // Service for the Road Detection with a camera
@@ -68,6 +72,7 @@ class RoadViewScene(
      */
     override suspend fun sceneAfterDestroy() {
         roadDetectionController.stop()
+        clearTransitionAddedListener()
     }
 
     /**
@@ -75,6 +80,7 @@ class RoadViewScene(
      */
     override suspend fun sceneBeforeLeaving() {
         roadDetectionController.stop()
+        clearTransitionAddedListener()
     }
 
     /**
@@ -111,8 +117,49 @@ class RoadViewScene(
         val warningLayer = graphVals.warningLayer
         val roadNetworkLayer = graphVals.roadNetworkLayer
         val levelSources = level.getSources()
+
+        fun visibleTransitionsForConnectedField(): List<Transition> {
+            val fieldId = transitionListenerClient
+                ?.getConnectedFieldId()
+                ?.takeIf { it.isNotBlank() }
+                ?: return level.getTransitions()
+
+            return level.getTransitions().filter { transition ->
+                transition.fromField == fieldId || transition.toField == fieldId
+            }
+        }
+
+        fun refreshVisibleTransitions() {
+            transitionLayer.refreshTransitionPoints(
+                transitions = visibleTransitionsForConnectedField(),
+                transform = transform
+            )
+        }
+
         val serverTransitionCoordinator = ServerConnectionService.activeOnlineClient()?.let { client ->
             client.setLevel(level)
+            transitionListenerClient = client
+            client.setTransitionAddedListener { serverTransition ->
+                val connectedFieldId = client.getConnectedFieldId()
+                    ?.takeIf { it.isNotBlank() }
+                    ?: return@setTransitionAddedListener
+                if (
+                    serverTransition.fromFieldId != connectedFieldId &&
+                    serverTransition.toFieldId != connectedFieldId
+                ) {
+                    return@setTransitionAddedListener
+                }
+
+                withContext(Dispatchers.Main) {
+                    refreshVisibleTransitions()
+                    activeGraph.orientEdgesFromSources(
+                        graphSources,
+                        sink,
+                        level.getTransitions()
+                    )
+                }
+            }
+            refreshVisibleTransitions()
             ServerTransitionDetectionCoordinator(client)
         }
 
@@ -166,7 +213,7 @@ class RoadViewScene(
  * Reposition transition markers whenever the graph transform changes.
  */
             transitionLayer.refreshTransitionPoints(
-                transitions = level.getTransitions(),
+                transitions = visibleTransitionsForConnectedField(),
                 transform = transform
             )
             extendRoadDeadEndsToLevelEndpoints(level, detectedGraph, transform)
@@ -229,7 +276,7 @@ class RoadViewScene(
                         )
 
                         transitionLayer.refreshTransitionPoints(
-                            transitions = level.getTransitions(),
+                            transitions = visibleTransitionsForConnectedField(),
                             transform = transform
                         )
                     }.onFailure { cause ->
@@ -357,11 +404,21 @@ class RoadViewScene(
                         )
                     }
 
-                    warningLayer.refreshConnectionWarnings(graphSources, sink, activeGraph, transform)
+                    warningLayer.refreshConnectionWarnings(
+                        graphSources = graphSources,
+                        graphSinks = sink,
+                        transitions = level.getTransitions(),
+                        graph = activeGraph,
+                        transform = transform
+                    )
 
                     /* Error warning: unconnected source / sink */
 
-                    val (unconnectedSources, unreachableSinks) = activeGraph.getUnconnectedEndpoints(graphSources, sink)
+                    val (unconnectedSources, unreachableSinks) = activeGraph.getUnconnectedEndpoints(
+                        sources = graphSources,
+                        sinks = sink,
+                        transitions = level.getTransitions()
+                    )
                     unconnectedSources.forEach { _ ->
                         errors.add(RoadViewWarning.UNCONNECTED_SOURCE)
                     }
@@ -769,6 +826,11 @@ class RoadViewScene(
                 sceneContainer.changeTo { LevelOverviewScene(Constants.playableLevels.loadLevels(), true) }
             }
         )
+    }
+
+    private fun clearTransitionAddedListener() {
+        transitionListenerClient?.setTransitionAddedListener(null)
+        transitionListenerClient = null
     }
 }
 
