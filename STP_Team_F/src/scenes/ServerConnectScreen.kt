@@ -77,9 +77,9 @@ class ServerConnectScreen(
                                 runCatching { serverConnectionClient.close() }
                                 ServerConnectionService.client = null
                                 root.renderPopup(
-                                    titleProvider = { Strings.serverOnlineConnectFailedTitle },
-                                    messageProvider = { cause.message ?: Strings.serverOnlineConnectFailedMessage },
-                                    primaryButtonProvider = { Strings.ok }
+                                    titleProvider = { "Server nicht erreichbar" },
+                                    messageProvider = { cause.message ?: "HTTP-Verbindung fehlgeschlagen" },
+                                    primaryButtonProvider = { "OK" }
                                 )
                                 println("Failed to establish online connection: ${cause.message}")
                             }
