@@ -223,10 +223,14 @@ class SimulationController(
         }
 
         // Registers a callback for remote vehicle arrival events and dispatches handling on the main thread
-        ServerConnectionService.client?.onVehicleSource = { msg ->
-            CoroutineScope(Dispatchers.Main).launch {
-                handleRemoteVehicleSpawn(msg)
-            }
+        if (Constants.onlinePlay) {
+            ServerConnectionService.client
+                ?.takeIf { it.getConnectedFieldId() != null }
+                ?.onVehicleSource = { msg ->
+                    CoroutineScope(Dispatchers.Main).launch {
+                        handleRemoteVehicleSpawn(msg)
+                    }
+                }
         }
 
         val roadNetwork = level.getRoadNetwork()
@@ -431,7 +435,9 @@ class SimulationController(
      * This Method is sending the vehicle to the neighbouring table of the Transition.
      */
     fun handleDeparture(vehicle: Vehicle, transition: Transition) {
-        val client = ServerConnectionService.client
+        if (!Constants.onlinePlay) return
+
+        val client = ServerConnectionService.client?.takeIf { it.getConnectedFieldId() != null }
         if (client != null) {
             CoroutineScope(Dispatchers.IO).launch {
                 client.vehicleDeparture(vehicle, transition)

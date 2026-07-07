@@ -15,10 +15,12 @@ import korlibs.math.geom.RectCorners
 import korlibs.math.geom.Size
 import korlibs.math.geom.Size2D
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.CancellationException
 import model.Graph
 import model.Level
 import service.camera.ProjectionButtonRegistry
 import service.camera.ProjectionInputController
+import service.server.ServerConnectionClient
 import service.server.ServerConnectionService
 import utils.AppLanguage
 import utils.ColorMode
@@ -30,6 +32,7 @@ import utils.Constants.SETTINGS_MENU_BUTTON_WIDTH
 import utils.Strings
 import utils.UI
 import utils.localizedText
+import utils.renderPopup
 import utils.renderButton
 import utils.clickedByMouseOrProjection
 
@@ -38,12 +41,13 @@ class SettingsScene(
     val roadGraph: Graph,
     val roadLevel: Level,
     val currentPage: Int = 0,
-    private val occupiedTableErrorVisible: Boolean = false
+    private val occupiedTableErrorVisible: Boolean = false,
+    private val serverClientFactory: () -> ServerConnectionClient = { ServerConnectionClient() }
 ) : Scene() {
     override suspend fun SContainer.sceneInit() {
         ProjectionButtonRegistry.clear()
         ProjectionInputController.start(this)
-        if (currentPage == 2) {
+        if (currentPage == 2 && Constants.onlinePlay) {
             runCatching {
                 ServerConnectionService.client?.refreshWorldFields()
             }.onFailure { cause ->
@@ -60,6 +64,7 @@ class SettingsScene(
 
         uiContainer {
             this.scale = UI.SCALE
+            val settingsRoot = this
 
             // Settings list
             uiContainer {
@@ -561,8 +566,12 @@ class SettingsScene(
                         }
 
                         val serverClient = ServerConnectionService.client
-                        val worldLabel = serverClient?.getCurrentWorldId()?.ifBlank { null }
-                            ?: Strings.settingsNoCurrentWorld
+                        val worldLabel = if (Constants.onlinePlay) {
+                            serverClient?.getCurrentWorldId()?.ifBlank { null }
+                                ?: Strings.settingsNoCurrentWorld
+                        } else {
+                            Strings.settingsNoCurrentWorld
+                        }
                         val displayedWorldLabel = if (worldLabel.length > MAX_DISPLAYED_WORLD_ID_LENGTH) {
                             worldLabel.take(MAX_DISPLAYED_WORLD_ID_LENGTH - 3) + "..."
                         } else {
@@ -588,21 +597,31 @@ class SettingsScene(
 
                             renderButton(
                                 width = UI.BUTTON_WIDTH,
-                                textProvider = { Strings.settingsChangeWorldField },
+                                textProvider = {
+                                    if (Constants.onlinePlay) {
+                                        Strings.settingsChangeWorldField
+                                    } else {
+                                        Strings.settingsConnectOnline
+                                    }
+                                },
                                 alphaVal = if(currentColorMode == ColorMode.DARK) 1.0 else UI.BUTTON_ALPHA,
                                 interactable = false
                             )
 
                             val changeWorldFieldAction = {
                                 launch {
-                                    sceneContainer.changeTo {
-                                        JoinWorldFieldSelectionScene(
-                                            JoinFieldSelectionMode.Settings(
-                                                roadGraph = roadGraph,
-                                                roadLevel = roadLevel,
-                                                returnPage = currentPage
+                                    if (Constants.onlinePlay) {
+                                        sceneContainer.changeTo {
+                                            JoinWorldFieldSelectionScene(
+                                                JoinFieldSelectionMode.Settings(
+                                                    roadGraph = roadGraph,
+                                                    roadLevel = roadLevel,
+                                                    returnPage = currentPage
+                                                )
                                             )
-                                        )
+                                        }
+                                    } else {
+                                        connectOnlineFromSettings(settingsRoot)
                                     }
                                 }
                             }
@@ -800,6 +819,41 @@ class SettingsScene(
                     }.clickedByMouseOrProjection(closeDialogAction)
                 }
             }
+        }
+    }
+
+    private suspend fun connectOnlineFromSettings(root: Container) {
+        ServerConnectionService.clearConnectionLoss()
+        val existingClient = ServerConnectionService.client
+        val temporaryClient = existingClient
+            ?.takeIf { it.getConnectedFieldId().isNullOrBlank() }
+            ?: serverClientFactory().also { ServerConnectionService.client = it }
+
+        try {
+            temporaryClient.checkHttpConnection()
+            sceneContainer.changeTo {
+                OnlineConnectionModeScene(
+                    OnlineConnectionMode.Settings(
+                        roadGraph = roadGraph,
+                        roadLevel = roadLevel,
+                        returnPage = currentPage,
+                        ownsTemporaryClient = true
+                    )
+                )
+            }
+        } catch (cause: Throwable) {
+            if (cause is CancellationException) throw cause
+            if (ServerConnectionService.client === temporaryClient) {
+                ServerConnectionService.client = null
+            }
+            runCatching { temporaryClient.close() }
+            Constants.onlinePlay = false
+            root.renderPopup(
+                titleProvider = { Strings.settingsOnlineConnectFailedTitle },
+                messageProvider = { Strings.settingsOnlineConnectFailedMessage },
+                primaryButtonProvider = { Strings.retry }
+            )
+            println("Failed to establish online connection from settings: ${cause.message}")
         }
     }
 
