@@ -8,9 +8,9 @@ import model.Sink
 import model.Source
 import model.Vehicle
 import model.VehicleType
-import service.GraphScreenTransform
-import service.createGraphScreenTransformForLevel
-import service.extendRoadDeadEndsToLevelEndpoints
+import service.renderer.GraphScreenTransform
+import service.renderer.createGraphScreenTransformForLevel
+import service.renderer.extendRoadDeadEndsToLevelEndpoints
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -541,20 +541,21 @@ class DomainModelTest {
             color = "red",
             id = 2,
             roadNetwork = secondLevel.getRoadNetwork(),
-            path = mutableListOf(Point(10.0, 0.0, 0, graph))
+            path = mutableListOf(Point(10.0, 0.0, 0, graph)),
+            initialSpeed = 10.0
         )
 
-        movingVehicle.update(0.5)
+        repeat(15) { movingVehicle.update() }
 
         // Check that update moves the vehicle along its path without reaching the target.
-        assertEquals(2.5, movingVehicle.getCurrentPosition().x)
+        assertEquals(2.5, movingVehicle.getCurrentPosition().x, 0.0001)
         assertEquals(0.0, movingVehicle.getCurrentPosition().y)
         assertEquals(1, movingVehicle.getPath().size)
 
-        movingVehicle.update(1.0)
+        repeat(46) { movingVehicle.update() }
 
         // Check that update reaches the target and consumes the waypoint.
-        assertEquals(10.0, movingVehicle.getCurrentPosition().x)
+        assertEquals(10.0, movingVehicle.getCurrentPosition().x, 0.0001)
         assertEquals(0.0, movingVehicle.getCurrentPosition().y)
         assertEquals(emptyList(), movingVehicle.getPath())
     }

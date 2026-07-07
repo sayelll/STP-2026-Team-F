@@ -4,6 +4,7 @@ import service.LevelJsonStore
 import org.bytedeco.opencv.opencv_core.Scalar
 
 object Constants {
+    var soundEffectsEnabled = true
 
     // routing penalties and deadlock detection
     const val OCCUPIED_EDGE_WEIGHT = 9999.0
@@ -89,15 +90,10 @@ object Constants {
     const val CHARUCO_RECTIFIED_HEIGHT_PX = 500
     const val CHARUCO_PROJECTION_WIDTH = UI.WINDOW_WIDTH
     const val CHARUCO_PROJECTION_HEIGHT = UI.WINDOW_HEIGHT
-    const val CHARUCO_PROJECTION_MARGIN = 40
-    const val CHARUCO_BOARD_IMAGE_WIDTH = 1800
-    const val CHARUCO_BOARD_IMAGE_HEIGHT = 1000
-    const val CHARUCO_BOARD_IMAGE_MARGIN = 40
+    const val CHARUCO_PROJECTION_MARGIN = 80
     const val CHARUCO_BOARD_IMAGE_BORDER_BITS = 1
 
     // Projection control with a printed ArUco marker on the table.
-    // -1 accepts any marker from DICT_4X4_50; set a concrete id to restrict input to one marker.
-    const val PROJECTION_CONTROL_MARKER_ID = -1
     const val PROJECTION_CONTROL_DETECTION_INTERVAL_SECONDS = 0.15
     const val PROJECTION_CONTROL_MARKER_STALE_SECONDS = 0.5
     const val PROJECTION_CONTROL_HOLD_SECONDS = 1.0
@@ -105,13 +101,6 @@ object Constants {
     const val PROJECTION_BUTTON_HIT_BUFFER_PX = 24.0
 
     // table extraction thresholds; ratios are relative to the source image size
-    const val ROAD_DETECTION_MIN_TABLE_PART_AREA_RATIO = 0.01
-    const val ROAD_DETECTION_TABLE_PADDING_RATIO = 0.01
-    const val ROAD_DETECTION_TABLE_BLUR_KERNEL_SIZE = 5
-    const val ROAD_DETECTION_TABLE_THRESHOLD = 170.0
-    const val ROAD_DETECTION_TABLE_THRESHOLD_DARK = 100.0
-    const val ROAD_DETECTION_DARK_IMAGE_BRIGHTNESS_LIMIT = 140.0
-    const val ROAD_DETECTION_BINARY_MAX_VALUE = 255.0
     const val ROAD_DETECTION_TABLE_CLOSE_KERNEL_SIZE = 3
 
     // debug drawing sizes for OpenCV visualization images
@@ -161,6 +150,11 @@ object Constants {
     const val ROAD_DETECTION_MAX_ELEVATION_TRANSITION_DISTANCE_CM = 3.0
     const val ROAD_DETECTION_MAX_ELEVATION_TRANSITION_FORWARD_ANGLE_DEGREES = 75.0
     const val ROAD_DETECTION_MAX_ELEVATION_TRANSITION_DIRECTION_MISMATCH_DEGREES = 90.0
+
+    // detection of server transitions at the physical table boundary
+    const val SERVER_TRANSITION_EDGE_TOLERANCE_CM = 2.0
+    const val SERVER_TRANSITION_ENDPOINT_EXCLUSION_DISTANCE_CM = 3.0
+    const val SERVER_TRANSITION_MATCH_DISTANCE_CM = 3.0
 
     // current road-detection resolution multiplier
     const val ROAD_DETECTION_RESOLUTION_FACTOR = 1.0
@@ -213,6 +207,8 @@ object Constants {
     const val SETTINGS_TEXT_SIZE = 26.0
     const val SETTINGS_LINE_HEIGHT = 4.0
     const val SETTINGS_BUTTON_WIDTH = UI.BUTTON_WIDTH / 2
+    const val ADJUSTMENT_BUTTON_WIDTH = 35.0
+    const val ADJUSTMENT_BUTTON_SPACING = 5.0
     const val SETTINGS_BUTTON_DIST_X = 15.0
     const val SETTINGS_BUTTON_DIST_Y = 2 * SETTINGS_PADDING_Y + UI.BUTTON_HEIGHT
     const val SETTINGS_MENU_BUTTON_WIDTH = 200.0
@@ -223,4 +219,8 @@ object Constants {
     const val WEATHER_SNOW = 0.2
     var mu = WEATHER_SUN
     var detectionInterval = 5
+
+    // Server constants
+    const val BASE_URL = "https://traficsim.se.uni-kassel.de"
+    var onlinePlay = true
 }

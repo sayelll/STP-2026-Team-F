@@ -20,9 +20,9 @@ import utils.Strings
 import utils.UI
 import utils.localizedText
 import utils.renderButton
-import service.VehicleBitmapCache
-import service.ProjectionButtonRegistry
-import service.ProjectionInputController
+import service.renderer.VehicleBitmapCache
+import service.camera.ProjectionButtonRegistry
+import service.camera.ProjectionInputController
 import utils.clickedByMouseOrProjection
 import utils.UI.DARK_MODE_BUTTON_BORDER
 import utils.UI.SQUARE_OFFSET
@@ -129,7 +129,20 @@ class LevelOverviewScene (val levelList : List<Level>, val isLevelView : Boolean
                                     }
                                 }
                                 if(level != null){
-                                    sceneContainer.changeTo { RoadViewScene(level = level) }
+                                    val savedResults = level.getSimulationResults()
+                                    val savedGraph = level.getRoadNetwork().getGraph()
+                                    if (!isLevelView && savedResults.isNotEmpty() && savedGraph != null) {
+                                        sceneContainer.changeTo {
+                                            ResultScene(
+                                                result = savedResults.last(),
+                                                roadGraph = savedGraph,
+                                                roadLevel = level,
+                                                recordResult = false
+                                            )
+                                        }
+                                    } else {
+                                        sceneContainer.changeTo { RoadViewScene(level = level) }
+                                    }
                                 } else {
                                     print("Level $index could not be loaded, level overview: $isLevelView, index: $index\n")
                                 }
@@ -254,5 +267,11 @@ class LevelOverviewScene (val levelList : List<Level>, val isLevelView : Boolean
             }
         }
         VehicleBitmapCache.preload()
+        installConnectionLossOverlay(
+            launchAction = { action -> launch { action() } },
+            onNewConnectionReady = {
+                sceneContainer.changeTo { LevelOverviewScene(Constants.playableLevels.loadLevels(), true) }
+            }
+        )
     }
 }

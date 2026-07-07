@@ -1,4 +1,4 @@
-package model.modelTest
+package modelTest
 
 import org.bytedeco.opencv.global.opencv_core.CV_8UC1
 import org.bytedeco.opencv.global.opencv_core.CV_8UC3
@@ -11,9 +11,9 @@ import org.bytedeco.opencv.opencv_core.Mat
 import org.bytedeco.opencv.opencv_core.Point
 import org.bytedeco.opencv.opencv_core.Scalar
 import org.bytedeco.opencv.opencv_core.Size
-import service.CharucoCalibrationService
-import service.RoadDetection
-import service.RoadPoint
+import service.camera.CharucoCalibrationService
+import service.camera.RoadDetection
+import service.camera.RoadPoint
 import utils.Constants
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -363,7 +363,7 @@ class RoadDetectionTest {
         val blueMask = detector.extractRoadMask(image, elevation = 2)
 
         assertTrue(countNonZero(blueMask) > 0)
-        assertEquals(0, maskValueAt(blueMask, 20, 20))
+        assertEquals(0, maskValueAt(blueMask))
     }
 
     @Test
@@ -420,7 +420,7 @@ class RoadDetectionTest {
         return colorBoard
     }
 
-    private fun maskValueAt(mask: Mat, x: Int, y: Int): Int {
-        return mask.ptr(y).get(x.toLong()).toInt() and 0xFF
+    private fun maskValueAt(mask: Mat): Int {
+        return mask.ptr(20).get(20).toInt() and 0xFF
     }
 }

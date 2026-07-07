@@ -17,7 +17,7 @@ class VehicleSimulationTest {
     private fun testLevel(graph: Graph): Level {
         val testSource = Source(
             0.0, 0.0, 0, graph, 0.0, 1,
-            vehicleSpawnQueue = mutableListOf<VehicleType>()
+            vehicleSpawnQueue = mutableListOf()
         )
         val testSink = Sink(100.0, 0.0, 0, "red", 0, graph)
         return Level(1, "Test Level", listOf(testSink), testSource)
@@ -29,7 +29,7 @@ class VehicleSimulationTest {
         val start = Point(0.0, 0.0, 0, graph)
         val targetEast = Point(10.0, 0.0, 0, graph)
         val level = testLevel(graph)
-        val type = testType("blue")
+        val type = testTypeCar()
 
 
         val vehicle = Vehicle(
@@ -52,7 +52,7 @@ class VehicleSimulationTest {
         val targetSouth = Point(0.0, 10.0, 0, graph)
 
         val level = testLevel(graph)
-        val type = testType("blue")
+        val type = testTypeCar()
 
         val vehicle = Vehicle(
             type = type,
@@ -74,7 +74,7 @@ class VehicleSimulationTest {
         val start = Point(0.0, 0.0, 0, graph)
         val target = Point(100.0, 0.0, 0, graph)
         val level = testLevel(graph)
-        val type = testType("blue")
+        val type = testTypeCar()
 
         val vehicle = Vehicle(
             type = type,
@@ -87,10 +87,10 @@ class VehicleSimulationTest {
 
         assertEquals(0.0, vehicle.getCurrentSpeed(), 0.001)
 
-        vehicle.update(1.0)
+        repeat(60) { vehicle.update() }
         assertEquals(10.0, vehicle.getCurrentSpeed(), 0.001)
 
-        vehicle.update(1.5)
+        repeat(90) { vehicle.update() }
         assertEquals(25.0, vehicle.getCurrentSpeed(), 0.001)
     }
 
@@ -158,10 +158,10 @@ class VehicleSimulationTest {
         val target = Point(1000.0, 0.0, 0, graph)
         val level = testLevel(graph)
 
-        val type = testType("blue")
+        val type = testTypeCar()
         val vehicle = Vehicle(type, start, "red", 1, level.getRoadNetwork(), mutableListOf(target))
 
-        repeat(10) { vehicle.update(1.0) }
+        repeat(150) { vehicle.update() }
 
         val maxSpeedMs = 90.0 / 3.6
         assertEquals(maxSpeedMs, vehicle.getCurrentSpeed(), 0.001)
@@ -175,7 +175,7 @@ class VehicleSimulationTest {
         val targetWest = Point(0.0, 0.0, 0, graph)
 
         val level = testLevel(graph)
-        val type = testType("blue")
+        val type = testTypeCar()
         val vehicle = Vehicle(type, start, "red", 1, level.getRoadNetwork(), mutableListOf(targetWest))
 
         vehicle.update(0.1)
@@ -191,10 +191,18 @@ class VehicleSimulationTest {
         val target = Point(10.0, 0.0, 0, graph)
 
         val level = testLevel(graph)
-        val type = testType("blue")
-        val vehicle = Vehicle(type, start, "red", 1, level.getRoadNetwork(), mutableListOf(target))
+        val type = testTypeCar()
+        val vehicle = Vehicle(
+            type = type,
+            currentPoint = start,
+            color = "red",
+            id = 1,
+            roadNetwork = level.getRoadNetwork(),
+            path = mutableListOf(target),
+            initialSpeed = 10.0
+        )
 
-        vehicle.update(10.0)
+        vehicle.update(graphUnitsPerMeter = 60.0)
 
         assertEquals(target.getX(), vehicle.getCurrentPoint().getX(), 0.001)
         assertTrue(vehicle.getPath().isEmpty())
@@ -203,7 +211,7 @@ class VehicleSimulationTest {
     // test, if vehicle length is correct
     @Test
     fun vehicleLengthConsistencyTest() {
-        val type = testType("blue","Truck")
+        val type = testTypeTruck()
 
         assertEquals(8.0, type.getLength(), 0.001)
     }
@@ -214,7 +222,7 @@ class VehicleSimulationTest {
         val graph = Graph()
         val source = Source(
             0.0, 0.0, 0, graph,0.0, 5,
-            vehicleSpawnQueue = mutableListOf<VehicleType>()
+            vehicleSpawnQueue = mutableListOf()
         )
         val sink = Sink(100.0, 0.0, 0, "blue", 0, graph)
 
@@ -227,11 +235,11 @@ class VehicleSimulationTest {
     }
 }
 
-private fun testType(color: String): VehicleType {
+private fun testTypeCar(): VehicleType {
     return VehicleType(
         "Car",
         4.0,
-        color,
+        "blue",
         90.0,
         36.0,
         30.0,
@@ -239,11 +247,11 @@ private fun testType(color: String): VehicleType {
     )
 }
 
-private fun testType(color: String,name:String): VehicleType{
+private fun testTypeTruck(): VehicleType{
     return VehicleType(
-        name,
+        "Truck",
         8.0,
-        color,
+        "blue",
         30.0,
         4.0,
         30.0,

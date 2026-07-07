@@ -1,5 +1,6 @@
 package model
 
+import utils.Constants.SIMULATION_STEP_SECONDS
 import kotlin.math.atan2
 import kotlin.math.max
 import kotlin.math.min
@@ -11,7 +12,8 @@ class Vehicle(
     private val id: Int,
     private var roadNetwork: RoadNetwork,
     private val path: MutableList<Point> = mutableListOf(),
-    initialSpeed: Double = 0.0
+    initialSpeed: Double = 0.0,
+    private val targetTransition: Transition?=null
 ) {
     companion object {
         private const val INTERSECTION_CLEARANCE_TIME_SECONDS = 0.1
@@ -36,7 +38,6 @@ class Vehicle(
     // Functions
 
     fun update(
-        dt: Double,
         speedLimit: Double? = null,
         simulationTime: Double = 0.0,
         intersectionStopDistance: Double = 0.0,
@@ -52,34 +53,33 @@ class Vehicle(
             return
         }
 
-        updateSpeed(dt, speedLimit, brakingDeceleration)
-        moveAlongPath(dt, simulationTime, intersectionStopDistance, intersectionExitDistance, maxTravelDistance, graphUnitsPerMeter)
+        updateSpeed(speedLimit, brakingDeceleration)
+        moveAlongPath(simulationTime, intersectionStopDistance, intersectionExitDistance, maxTravelDistance, graphUnitsPerMeter)
         releaseOccupiedIntersectionsIfCleared(simulationTime, intersectionExitDistance)
         checkArrivalAtDestination()
     }
 
-    private fun updateSpeed(dt: Double, speedLimit: Double?, brakingDeceleration: Double) {
+    private fun updateSpeed(speedLimit: Double?, brakingDeceleration: Double) {
         val maxSpeedMs = min(type.getMaxSpeed() / 3.6, speedLimit ?: Double.MAX_VALUE)
         val acceleration = type.getMaxAcceleration() / 3.6
         currentSpeed = if (currentSpeed > maxSpeedMs) {
-            max(maxSpeedMs, currentSpeed - brakingDeceleration * dt)
+            max(maxSpeedMs, currentSpeed - brakingDeceleration * SIMULATION_STEP_SECONDS)
         } else {
-            min(maxSpeedMs, currentSpeed + acceleration * dt)
+            min(maxSpeedMs, currentSpeed + acceleration * SIMULATION_STEP_SECONDS)
         }
     }
 
     private fun moveAlongPath(
-        dt: Double,
         simulationTime: Double,
         intersectionStopDistance: Double,
         intersectionExitDistance: Double,
         maxTravelDistance: Double?,
         graphUnitsPerMeter: Double
     ) {
-        val requestedDistance = currentSpeed * dt * graphUnitsPerMeter
+        val requestedDistance = currentSpeed * SIMULATION_STEP_SECONDS * graphUnitsPerMeter
         var distanceToTravel = min(requestedDistance, maxTravelDistance ?: Double.MAX_VALUE)
         if (distanceToTravel < requestedDistance) {
-            currentSpeed = if (dt > 0.0) (distanceToTravel / graphUnitsPerMeter) / dt else 0.0
+            currentSpeed = (distanceToTravel / graphUnitsPerMeter) / SIMULATION_STEP_SECONDS
         }
 
         while (distanceToTravel > 0 && path.isNotEmpty()) {
@@ -140,10 +140,6 @@ class Vehicle(
         }
     }
 
-    fun forceStop() {
-        currentSpeed = 0.0
-    }
-
     private fun checkArrivalAtDestination() {
         if (path.isEmpty()) {
             val finalPoint = currentGraphPoint
@@ -201,4 +197,6 @@ class Vehicle(
     fun getCurrentAngle(): Double = currentAngle
 
     fun getCurrentSpeed(): Double = currentSpeed
+
+    fun getTargetTransition(): Transition? = targetTransition
 }

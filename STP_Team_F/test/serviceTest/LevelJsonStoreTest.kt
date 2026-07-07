@@ -5,6 +5,7 @@ import model.Graph
 import model.Level
 import model.Point
 import model.Sink
+import model.SimpleSimulationResult
 import model.Source
 import model.Vehicle
 import model.VehicleType
@@ -42,6 +43,7 @@ class LevelJsonStoreTest {
 
         assertTrue(levels.isNotEmpty())
         assertTrue(levels.any { it.getId() == 0 })
+        assertTrue(levels.all { it.getSimulationResults().isEmpty() })
     }
     @Test
     fun bundledPlayableLevelLoadsInlineGraph() {
@@ -252,6 +254,42 @@ class LevelJsonStoreTest {
         val savedAt = assertNotNull(loadedLevel.getSavedAt())
 
         LocalDateTime.parse(savedAt, savedAtFormat)
+    }
+
+    @Test
+    fun bundledPlayableLevelDoesNotRetainResultsWhenReloaded() {
+        val store = LevelJsonStore.bundled("levels/playableLevels.json")
+        val firstLoad = assertNotNull(store.loadLevelById(0))
+        firstLoad.addSimulationResult(
+            SimpleSimulationResult(false, false, 1, 1, 30.0, 5.0)
+        )
+
+        val secondLoad = assertNotNull(store.loadLevelById(0))
+
+        assertTrue(secondLoad.getSimulationResults().isEmpty())
+    }
+
+    @Test
+    fun savedLevelKeepsSimulationResults() {
+        val saveFile = File("build/tmp/test-level-simulation-results.json")
+        saveFile.delete()
+        val store = LevelJsonStore(saveFile.path)
+        val level = createTestLevel()
+        val result = SimpleSimulationResult(
+            isCongested = true,
+            isDeadlocked = false,
+            totalVehiclesSpawned = 12,
+            arrivedVehiclesCount = 9,
+            averageSpeedKmh = 31.5,
+            simulationDurationSeconds = 42.0
+        )
+        level.addSimulationResult(result)
+
+        store.saveLevel(level)
+
+        val saveStateId = assertNotNull(level.getSaveStateId())
+        val loadedLevel = assertNotNull(LevelJsonStore(saveFile.path).loadLevelBySaveStateId(saveStateId))
+        assertEquals(listOf(result), loadedLevel.getSimulationResults())
     }
 
     // Creates an example Level object, makes test more readable.

@@ -72,8 +72,17 @@ dependencies {
     add("commonMainApi", project(":deps"))
     //add("commonMainApi", project(":korge-dragonbones"))
     add("jvmMainImplementation", "org.jgrapht:jgrapht-core:1.5.2")
-
+    add("jvmMainImplementation","org.json:json:20231013")
     add("jvmMainImplementation", "org.bytedeco:opencv-platform:4.9.0-1.5.10")
+    add("jvmMainImplementation", platform("io.ktor:ktor-bom:2.3.12"))
+    add("jvmMainImplementation", "io.ktor:ktor-client-cio")
+    add("jvmMainImplementation", "io.ktor:ktor-client-content-negotiation")
+    add("jvmMainImplementation", "io.ktor:ktor-client-websockets")
+    add("jvmMainImplementation", "io.ktor:ktor-serialization-kotlinx-json")
+    add("jvmMainRuntimeOnly", "org.slf4j:slf4j-simple:1.7.36")
+    add("jvmTestImplementation", "io.ktor:ktor-server-cio:2.3.12")
+    add("jvmTestImplementation", "io.ktor:ktor-server-netty:2.3.12")
+    add("jvmTestImplementation", "io.ktor:ktor-server-websockets:2.3.12")
 }
 
 repositories {
