@@ -24,7 +24,7 @@ import kotlin.test.assertNull
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
-class SimulationControllerCurveTest : ViewsForTesting() {
+class SimulationControllerTest3 : ViewsForTesting() {
 
     @Test
     fun curveRadiusReturnsNullForCollinearPointsAndExpectedValuesForCurves() = viewsTest {
