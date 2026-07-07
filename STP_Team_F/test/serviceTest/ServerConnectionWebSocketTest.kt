@@ -10,7 +10,9 @@ import kotlinx.serialization.json.int
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import model.Graph
+import model.Level
 import model.Point
+import model.Source
 import model.Transition
 import model.Vehicle
 import model.VehicleType
@@ -18,6 +20,7 @@ import service.server.ServerConnectionClient
 import service.server.ServerConnectionService
 import service.server.WorldProperties
 import testsupport.TrafficServerFixture
+import utils.Constants
 import utils.Colorization.toRGBA
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -375,9 +378,24 @@ class ServerConnectionWebSocketTest {
         )
         server.start()
         val client = ServerConnectionClient(httpBaseUrl = server.baseUrl)
-        val receivedTransition = CompletableDeferred<String>()
+        val graph = Graph()
+        val source = Source(
+            x = 10.0,
+            y = 25.0,
+            elevation = 0,
+            direction = 0.0,
+            spawnCount = 0,
+            graph = graph,
+            vehicleSpawnQueue = mutableListOf()
+        )
+        val level = Level(1, "server transition event", emptyList(), source)
+        client.setLevel(level)
+        val listenerSawLocalTransition = CompletableDeferred<Boolean>()
         client.setTransitionAddedListener { transition ->
-            receivedTransition.complete(transition.nodeId)
+            listenerSawLocalTransition.complete(
+                transition.nodeId == "transition-1" &&
+                    level.getTransitions().any { it.nodeId == transition.nodeId }
+            )
         }
 
         try {
@@ -387,10 +405,103 @@ class ServerConnectionWebSocketTest {
             server.releaseWebSocketResponse.complete(Unit)
             connection.await()
 
+            val transitionLookup = server.receiveHttpRequest()
+            assertEquals("GET", transitionLookup.method)
+            assertEquals(
+                "/worlds/world-1/fields/field-0-0/transitions/transition-1",
+                transitionLookup.path
+            )
+            assertTrue(
+                withTimeout(5_000.milliseconds) { listenerSawLocalTransition.await() }
+            )
+
+            val localTransition = level.getTransitions().single()
             assertEquals(
                 "transition-1",
-                withTimeout(5_000.milliseconds) { receivedTransition.await() }
+                localTransition.nodeId
             )
+            assertEquals(Constants.ROAD_DETECTION_TABLE_WIDTH_CM, localTransition.getX())
+            assertEquals(Constants.ROAD_DETECTION_TABLE_HEIGHT_CM * 0.5, localTransition.getY())
+            assertTrue(
+                client.getWorldFields()
+                    .first { it.fieldId == "field-0-0" }
+                    .fieldTransitions
+                    .any { it.nodeId == "transition-1" }
+            )
+        } finally {
+            client.close()
+            server.stop()
+            ServerConnectionService.clearConnectionLoss()
+        }
+    }
+
+    @Test
+    fun transitionAddedMirrorsCoordinateWhenConnectedFieldIsTarget() = runBlocking {
+        ServerConnectionService.clearConnectionLoss()
+        val fieldsJson = """
+            [
+              {
+                "fieldId":"field-0-0",
+                "active":false,
+                "coordinate":{"x":0,"y":0},
+                "parentWorldId":"world-1",
+                "fieldQuellen":[],
+                "fieldTransitions":[]
+              },
+              {
+                "fieldId":"field-1-0",
+                "active":false,
+                "coordinate":{"x":100,"y":0},
+                "parentWorldId":"world-1",
+                "fieldQuellen":[],
+                "fieldTransitions":[]
+              }
+            ]
+        """.trimIndent()
+        val server = TrafficServerFixture(
+            fieldsJson = fieldsJson,
+            webSocketMessagesAfterConnect = listOf(
+                """{"type":"TRANSITION_ADDED","fieldId":"field-1-0","transitionNodeId":"transition-1"}"""
+            )
+        )
+        server.start()
+        val client = ServerConnectionClient(httpBaseUrl = server.baseUrl)
+        val graph = Graph()
+        val source = Source(
+            x = 10.0,
+            y = 25.0,
+            elevation = 0,
+            direction = 0.0,
+            spawnCount = 0,
+            graph = graph,
+            vehicleSpawnQueue = mutableListOf()
+        )
+        val level = Level(1, "server transition target event", emptyList(), source)
+        client.setLevel(level)
+        val receivedTransition = CompletableDeferred<Unit>()
+        client.setTransitionAddedListener {
+            receivedTransition.complete(Unit)
+        }
+
+        try {
+            client.prepareWorld()
+            val connection = async { client.connectToField("field-1-0") }
+            server.receiveJson()
+            server.releaseWebSocketResponse.complete(Unit)
+            connection.await()
+
+            val transitionLookup = server.receiveHttpRequest()
+            assertEquals("GET", transitionLookup.method)
+            assertEquals(
+                "/worlds/world-1/fields/field-1-0/transitions/transition-1",
+                transitionLookup.path
+            )
+            withTimeout(5_000.milliseconds) { receivedTransition.await() }
+
+            val localTransition = level.getTransitions().single()
+            assertEquals(0.0, localTransition.getX())
+            assertEquals(Constants.ROAD_DETECTION_TABLE_HEIGHT_CM * 0.5, localTransition.getY())
+            assertTrue(localTransition.isReceiving)
         } finally {
             client.close()
             server.stop()

@@ -7,6 +7,7 @@ import model.Sink
 import model.Source
 import service.camera.RequiredTransition
 import service.camera.TransitionDetector
+import utils.Constants.DEBUG_SIMULATION
 
 /** Reconciles the transitions required by a detected graph with the server state. */
 class ServerTransitionDetectionCoordinator(
@@ -38,34 +39,50 @@ class ServerTransitionDetectionCoordinator(
 
         val matches = matchOneToOne(required, existingTransitions)
         val reusedNodeIds = matches.values.mapTo(mutableSetOf()) { it.nodeId }
+        val removedTransitions = existingTransitions.filterNot { it.nodeId in reusedNodeIds }
         existingTransitions
             .filterNot { it.nodeId in reusedNodeIds }
             .forEach { client.deleteTransition(it.nodeId, fieldId = currentFieldId) }
 
         val resolved = mutableListOf<ServerTransition>()
+        val addedTransitions = mutableListOf<ServerTransition>()
         required.forEach { candidate ->
             val transition = matches[candidate]
             if (transition != null) {
                 resolved += transition
                 client.connectTransitionToGraph(transition, graph, candidate.roadEnd)
             } else {
+                var createdTransition = false
                 val created = try {
-                    client.createTransition(
+                    val newTransition = client.createTransition(
                         fromFieldId = candidate.fromFieldId,
                         toFieldId = candidate.toFieldId,
                         coordinate = candidate.coordinate,
                         level = candidate.level,
                         biDirectionalWay = true
                     )
+                    createdTransition = true
+                    newTransition
                 } catch (creationFailure: Throwable) {
                     val refreshedTransitions = client.refreshWorldFields()
                         .flatMap { it.fieldTransitions }
                         .distinctBy { it.nodeId }
                     candidate.closestMatch(refreshedTransitions) ?: throw creationFailure
                 }
+                if (createdTransition) {
+                    addedTransitions += created
+                }
                 resolved += created
                 client.connectTransitionToGraph(created, graph, candidate.roadEnd)
             }
+        }
+        if (DEBUG_SIMULATION) {
+            println(buildString {
+                appendLine("Transition redetection for field $currentFieldId")
+                appendTransitionSection("Current transitions", resolved, currentFieldId)
+                appendTransitionSection("Added transitions", addedTransitions, currentFieldId)
+                appendTransitionSection("Removed transitions", removedTransitions, currentFieldId)
+            })
         }
         resolved
     }
@@ -108,4 +125,34 @@ class ServerTransitionDetectionCoordinator(
     ): ServerTransition? = existingTransitions
         .filter(::matches)
         .minByOrNull(::distanceTo)
+
+    private fun StringBuilder.appendTransitionSection(
+        title: String,
+        transitions: List<ServerTransition>,
+        currentFieldId: String
+    ) {
+        appendLine("$title (${transitions.size}):")
+        if (transitions.isEmpty()) {
+            appendLine("  (none)")
+            return
+        }
+        transitions.forEach { transition ->
+            appendLine("  - ${transition.describeForDebug(currentFieldId)}")
+        }
+    }
+
+    private fun ServerTransition.describeForDebug(currentFieldId: String): String {
+        val incoming = toFieldId == currentFieldId
+        val otherFieldId = if (incoming) fromFieldId else toFieldId
+        return buildString {
+            append("nodeId=").append(nodeId)
+            append(", coordinate=(").append(coordinate.x).append(", ").append(coordinate.y).append(")")
+            append(", incoming=").append(incoming)
+            append(", otherFieldId=").append(otherFieldId)
+            append(", fromFieldId=").append(fromFieldId)
+            append(", toFieldId=").append(toFieldId)
+            append(", biDirectionalWay=").append(biDirectionalWay)
+            append(", level=").append(level)
+        }
+    }
 }

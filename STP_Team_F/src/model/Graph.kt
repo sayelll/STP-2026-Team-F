@@ -966,14 +966,20 @@ class Graph {
     fun getPoints(): List<Point> = points
 
     /**
-     * Finds sources that cannot reach any sink and sinks that cannot be reached from any source.
+     * Finds sources that cannot reach any sink or outgoing transition, and sinks that cannot be reached
+     * from any source.
      *
-     * Input: [sources] - source positions to check; [sinks] - sink positions to check.
-     * Output: Pair of (sources with no directed path to any sink, sinks not reachable from any source).
+     * Input: [sources] - source positions to check; [sinks] - sink positions to check;
+     * [transitions] - outgoing transitions that also count as valid destinations for sources.
+     * Output: Pair of (sources with no directed path to any sink or transition, sinks not reachable from any source).
      */
-    fun getUnconnectedEndpoints(sources: List<Source>, sinks: List<Sink>): Pair<List<Source>, List<Sink>> {
+    fun getUnconnectedEndpoints(
+        sources: List<Source>,
+        sinks: List<Sink>,
+        transitions: List<Transition> = emptyList()
+    ): Pair<List<Source>, List<Sink>> {
         val unconnectedSources = sources.filter { source ->
-            getBestPath(source, sinks).isEmpty()
+            getBestPath(source, sinks, transitions).isEmpty()
         }
         val unreachableSinks = sinks.filter { sink ->
             sources.none { source -> getBestPath(source, listOf(sink)).isNotEmpty() }

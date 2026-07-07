@@ -211,12 +211,16 @@ private fun Container.drawSource(
 }
 
 fun Container.refreshConnectionWarnings(
-    graphSources: List<Source>, graphSinks: List<Sink>, graph: Graph, transform: GraphScreenTransform
+    graphSources: List<Source>,
+    graphSinks: List<Sink>,
+    transitions: List<Transition>,
+    graph: Graph,
+    transform: GraphScreenTransform
 ) {
     removeChildren()
 
     // Generate warning sign for unconnected source/sink
-    val (unconnectedSources, unreachableSinks) = graph.getUnconnectedEndpoints(graphSources, graphSinks)
+    val (unconnectedSources, unreachableSinks) = graph.getUnconnectedEndpoints(graphSources, graphSinks, transitions)
     graphSources.forEach { graphSource ->
         if (graphSource in unconnectedSources) drawWarningSign(graphSource.getScreenX(), graphSource.getScreenY())
     }
@@ -318,7 +322,6 @@ fun Container.refreshTransitionPoints(
         val screenY = transform.screenY(transition.getY())
 
         val transitionColor = when {
-            transition.biDirectionalWay -> Colors.YELLOW
             transition.isSending -> Colors.RED
             else -> Colors.GREEN
         }

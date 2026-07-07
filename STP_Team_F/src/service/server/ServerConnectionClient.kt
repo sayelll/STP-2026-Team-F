@@ -11,6 +11,7 @@ import io.ktor.client.request.get
 import io.ktor.client.request.delete
 import io.ktor.client.request.post
 import io.ktor.client.request.setBody
+import io.ktor.client.statement.bodyAsText
 import io.ktor.http.ContentType
 import io.ktor.http.contentType
 import io.ktor.http.isSuccess
@@ -35,6 +36,10 @@ import kotlinx.serialization.encodeToString
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import model.Level
@@ -49,6 +54,7 @@ import utils.Constants.BASE_URL
 import javax.net.ssl.X509TrustManager
 import model.Vehicle
 import utils.Colorization.toRGBA
+import kotlin.math.roundToInt
 import kotlin.time.Duration.Companion.milliseconds
 
 object ServerConnectionService {
@@ -74,6 +80,23 @@ object ServerConnectionService {
         connectionLossEvent = null
         connectionLossDialogOpen = false
     }
+
+    fun activeOnlineClient(): ServerConnectionClient? {
+        val currentClient = client ?: return null
+        return currentClient.takeIf {
+            Constants.onlinePlay &&
+                it.checkConnectionStatus() &&
+                !it.getConnectedFieldId().isNullOrBlank()
+        }
+    }
+
+    suspend fun closeTemporaryOfflineSettingsClient(ownsTemporaryClient: Boolean) {
+        if (!ownsTemporaryClient || Constants.onlinePlay) return
+        val currentClient = client ?: return
+        if (currentClient.getConnectedFieldId() != null || currentClient.checkConnectionStatus()) return
+        client = null
+        runCatching { currentClient.close() }
+    }
 }
 
 data class ConnectionLossEvent(
@@ -90,6 +113,11 @@ data class FieldCoordinate(
 data class WorldDimensions(
     val columns: Int,
     val rows: Int
+)
+
+private data class WorldFieldSize(
+    val width: Int,
+    val height: Int
 )
 
 @Serializable
@@ -116,6 +144,12 @@ data class WorldProperties(
 )
 
 @Serializable
+data class TransitionCreationCoordinate(
+    val x: Int,
+    val y: Int
+)
+
+@Serializable
 data class TransitionPoint(
     val x: Double,
     val y: Double
@@ -133,8 +167,8 @@ data class TransitionPoint(
 data class TransitionCreationRequest(
     val fromFieldId: String,
     val toFieldId: String,
-    val coordinate: TransitionPoint,
-    val biDirectionalWay: Boolean = true,
+    val coordinate: TransitionCreationCoordinate,
+    val biDirectionalWay: Boolean = false,
     val level: Int
 )
 
@@ -144,7 +178,7 @@ data class ServerTransition(
     val fromFieldId: String,
     val toFieldId: String,
     val coordinate: TransitionPoint,
-    val biDirectionalWay: Boolean = true,
+    val biDirectionalWay: Boolean = false,
     val level: Int
 )
 
@@ -315,6 +349,7 @@ class ServerConnectionClient(
     private var currentWorldId: String? = null
     private var currentFieldId: String? = null
     private var currentWorldDimensions: WorldDimensions? = null
+    private var currentWorldFieldSize: WorldFieldSize? = null
     private var currentWorldFields: List<ServerField> = emptyList()
     private var lastConnectedWorldId: String? = null
     private var lastConnectedFieldId: String? = null
@@ -423,7 +458,7 @@ class ServerConnectionClient(
             throw IllegalStateException("Server rejected field lookup for $worldId with ${response.status}")
         }
 
-        return response.body()
+        return parseServerFields(response.bodyAsText())
     }
 
     suspend fun loadTransition(
@@ -443,7 +478,8 @@ class ServerConnectionClient(
                 "Server rejected transition lookup for $nodeId with ${response.status}"
             )
         }
-        return response.body()
+        return parseServerTransition(response.bodyAsText())
+            ?: error("Server returned an invalid transition payload for $nodeId.")
     }
 
     suspend fun createTransition(
@@ -453,12 +489,15 @@ class ServerConnectionClient(
         level: Int,
         worldId: String = currentWorldId
             ?: throw IllegalStateException("No world is currently prepared."),
-        biDirectionalWay: Boolean = true
+        biDirectionalWay: Boolean = false
     ): ServerTransition {
         require(fromFieldId.isNotBlank()) { "fromFieldId must not be blank" }
         require(toFieldId.isNotBlank()) { "toFieldId must not be blank" }
         require(fromFieldId != toFieldId) { "A transition must connect two different fields." }
         require(level in 0..2) { "Transition level must be between 0 and 2." }
+        val fieldSize = currentWorldFieldSize
+            ?: throw IllegalStateException("No world field size is currently prepared.")
+        val requestCoordinate = coordinate.toServerRequestCoordinate(fieldSize)
 
         val response = client.post("$httpBaseUrl/worlds/$worldId/fields/transitions") {
             contentType(ContentType.Application.Json)
@@ -466,19 +505,27 @@ class ServerConnectionClient(
                 TransitionCreationRequest(
                     fromFieldId = fromFieldId,
                     toFieldId = toFieldId,
-                    coordinate = coordinate,
+                    coordinate = requestCoordinate,
                     biDirectionalWay = biDirectionalWay,
                     level = level
                 )
             )
         }
         if (!response.status.isSuccess()) {
+            val responseBody = runCatching { response.bodyAsText() }
+                .getOrElse { "<failed to read response body: ${it.message}>" }
+            println(
+                "Server rejected transition creation with ${response.status}. " +
+                    "Response body: $responseBody"
+            )
             throw IllegalStateException(
-                "Server rejected transition creation with ${response.status}"
+                "Server rejected transition creation with ${response.status}: $responseBody"
             )
         }
 
-        return response.body<ServerTransition>().also { applyServerTransition(it) }
+        return parseServerTransition(response.bodyAsText())
+            ?.also { applyServerTransition(it) }
+            ?: error("Server returned an invalid transition payload after creation.")
     }
 
     suspend fun deleteTransition(
@@ -549,6 +596,7 @@ class ServerConnectionClient(
     ): List<ServerField> {
         check(!closed) { "ServerConnectionClient has already been closed." }
         check(currentFieldId == null) { "Cannot prepare another world while a field is connected." }
+        currentWorldFieldSize = WorldFieldSize(width = fieldWidth, height = fieldHeight)
 
         val worldId = createWorld(columns, rows, fieldHeight, fieldWidth, deleteToken)
         val fields = loadWorldFields(worldId)
@@ -561,10 +609,13 @@ class ServerConnectionClient(
     suspend fun prepareCreatedWorld(
         worldId: String,
         columns: Int,
-        rows: Int
+        rows: Int,
+        fieldHeight: Int = defaultFieldHeight,
+        fieldWidth: Int = defaultFieldWidth
     ): List<ServerField> {
         check(!closed) { "ServerConnectionClient has already been closed." }
         check(currentFieldId == null) { "Cannot prepare another world while a field is connected." }
+        currentWorldFieldSize = WorldFieldSize(width = fieldWidth, height = fieldHeight)
 
         val fields = loadWorldFields(worldId)
         currentWorldId = worldId
@@ -576,6 +627,7 @@ class ServerConnectionClient(
     suspend fun prepareExistingWorld(world: WorldProperties): List<ServerField> {
         check(!closed) { "ServerConnectionClient has already been closed." }
         check(currentFieldId == null) { "Cannot prepare another world while a field is connected." }
+        currentWorldFieldSize = WorldFieldSize(width = world.fieldWidth, height = world.fieldHeight)
 
         val fields = loadWorldFields(world.worldId)
         currentWorldId = world.worldId
@@ -624,9 +676,11 @@ class ServerConnectionClient(
 
         val oldWorldId = currentWorldId
         val oldWorldDimensions = currentWorldDimensions
+        val oldWorldFieldSize = currentWorldFieldSize
         val oldWorldFields = currentWorldFields
         val oldFieldId = currentFieldId
 
+        currentWorldFieldSize = WorldFieldSize(width = world.fieldWidth, height = world.fieldHeight)
         val targetFields = loadWorldFields(world.worldId)
         val targetField = targetFields.firstOrNull { it.fieldId == fieldId }
             ?: throw IllegalArgumentException("Field $fieldId does not belong to world ${world.worldId}.")
@@ -643,6 +697,7 @@ class ServerConnectionClient(
         } catch (switchFailure: Throwable) {
             currentWorldId = oldWorldId
             currentWorldDimensions = oldWorldDimensions
+            currentWorldFieldSize = oldWorldFieldSize
             currentWorldFields = oldWorldFields
 
             if (oldWorldId != null && oldWorldDimensions != null && oldFieldId != null) {
@@ -719,7 +774,9 @@ class ServerConnectionClient(
                             try {
                                 handleIncomingMessage(frame.readText(), fieldId)
                             } catch (cause: Throwable) {
-                                println("Failed to process server message: ${cause.message}")
+                                debugLog {
+                                    "[ServerConnection] Failed to process server message: ${cause.message}"
+                                }
                             }
                         }
                     }
@@ -785,7 +842,7 @@ class ServerConnectionClient(
         val msg = try {
             json.decodeFromString<WebSocketMessage>(messageText)
         } catch (cause: Throwable) {
-            println("Ignored invalid server message: ${cause.message}")
+            debugLog { "[ServerConnection] Ignored invalid server message: ${cause.message}" }
             return
         }
 
@@ -795,10 +852,23 @@ class ServerConnectionClient(
                 onVehicleSource?.invoke(msg)
             }
             "TRANSITION_ADDED"->{
-                val worldId = currentWorldId ?: return
+                val worldId = currentWorldId ?: run {
+                    debugLog { "[ServerConnection] Ignored TRANSITION_ADDED without current world." }
+                    return
+                }
                 val fieldId = msg.fieldId ?: connectedFieldId
-                val nodeId = msg.transitionNodeId ?: return
-                val transition = loadTransition(worldId, fieldId, nodeId)
+                val nodeId = msg.transitionNodeId ?: run {
+                    debugLog { "[ServerConnection] Ignored TRANSITION_ADDED without transitionNodeId." }
+                    return
+                }
+                val transition = runCatching {
+                    loadTransition(worldId, fieldId, nodeId)
+                }.getOrElse { cause ->
+                    debugLog {
+                        "[ServerConnection] Could not load transition $nodeId: ${cause.message}"
+                    }
+                    return
+                }
                 applyServerTransition(transition)
             }
         }
@@ -817,13 +887,18 @@ class ServerConnectionClient(
                 field
             }
         }
-        transitionAddedListener?.invoke(serverTransition)
 
-        val activeLevel = level ?: return
-        val fieldId = currentFieldId ?: return
-        if (fieldId != serverTransition.fromFieldId && fieldId != serverTransition.toFieldId) return
-        val graph = activeLevel.getRoadNetwork().getGraph() ?: Graph().also(activeLevel::attachGraph)
-        connectTransitionToGraph(serverTransition, graph)
+        val activeLevel = level
+        val fieldId = currentFieldId
+        if (
+            activeLevel != null &&
+            fieldId != null &&
+            (fieldId == serverTransition.fromFieldId || fieldId == serverTransition.toFieldId)
+        ) {
+            val graph = activeLevel.getRoadNetwork().getGraph() ?: Graph().also(activeLevel::attachGraph)
+            connectTransitionToGraph(serverTransition, graph)
+        }
+        transitionAddedListener?.invoke(serverTransition)
     }
 
     /**
@@ -842,9 +917,14 @@ class ServerConnectionClient(
 
         val transition = activeLevel.getTransitions().firstOrNull {
             it.nodeId == serverTransition.nodeId && it.getGraph() === graph
-        } ?: serverTransition
-            .toDomainTransition(fieldId, currentWorldFields, graph)
-            .also(activeLevel::replaceTransition)
+        } ?: runCatching {
+            serverTransition.toDomainTransition(fieldId, currentWorldFields, graph)
+        }.getOrElse { cause ->
+            debugLog {
+                "[ServerConnection] Could not materialize transition ${serverTransition.nodeId}: ${cause.message}"
+            }
+            return null
+        }.also(activeLevel::replaceTransition)
 
         val alreadyConnected = graph.getEdges().any { edge ->
             edge.getStartPoint() === transition || edge.getEndPoint() === transition
@@ -873,6 +953,12 @@ class ServerConnectionClient(
     private fun Edge.touches(point: Point): Boolean =
         getStartPoint() === point || getEndPoint() === point
 
+    private fun debugLog(message: () -> String) {
+        if (Constants.DEBUG_SIMULATION) {
+            println(message())
+        }
+    }
+
     /**
      * Closes the server connection if it is currently open by sending a FIELD_DISCONNECT
      *
@@ -888,6 +974,7 @@ class ServerConnectionClient(
 
         currentWorldId = null
         currentWorldDimensions = null
+        currentWorldFieldSize = null
         currentWorldFields = emptyList()
         runCatching { client.close() }
         scope.cancel()
@@ -1018,4 +1105,111 @@ class ServerConnectionClient(
             session.send(Frame.Text(msgJson))
         }
     }
+
+    private fun TransitionPoint.toServerRequestCoordinate(
+        fieldSize: WorldFieldSize
+    ): TransitionCreationCoordinate = TransitionCreationCoordinate(
+        x = (x * fieldSize.width).roundToInt(),
+        y = (y * fieldSize.height).roundToInt()
+    )
+
+    private fun parseServerFields(bodyText: String): List<ServerField> =
+        json.parseToJsonElement(bodyText).jsonArray.map { element ->
+            parseServerField(element.jsonObject)
+        }
+
+    private fun parseServerField(fieldObject: JsonElement): ServerField {
+        val fieldJson = fieldObject.jsonObject
+        val transitions = fieldJson["fieldTransitions"]
+            ?.jsonArray
+            ?.mapNotNull { transitionElement ->
+                parseServerTransition(transitionElement.jsonObject, allowSkippingIfAbsolute = true)
+            }
+            .orEmpty()
+
+        return ServerField(
+            fieldId = fieldJson.requiredString("fieldId"),
+            active = fieldJson.requiredBoolean("active"),
+            coordinate = FieldCoordinate(
+                x = fieldJson.requiredInt("coordinate", "x"),
+                y = fieldJson.requiredInt("coordinate", "y")
+            ),
+            parentWorldId = fieldJson.requiredString("parentWorldId"),
+            fieldQuellen = fieldJson["fieldQuellen"]?.jsonArray?.toList().orEmpty(),
+            fieldTransitions = transitions
+        )
+    }
+
+    private fun parseServerTransition(bodyText: String): ServerTransition? =
+        parseServerTransition(json.parseToJsonElement(bodyText), allowSkippingIfAbsolute = false)
+
+    private fun parseServerTransition(
+        transitionObject: JsonElement,
+        allowSkippingIfAbsolute: Boolean = false
+    ): ServerTransition? {
+        val transitionJson = transitionObject.jsonObject
+        val coordinate = parseTransitionPoint(
+            transitionJson.requiredObject("coordinate"),
+            allowSkippingIfAbsolute = allowSkippingIfAbsolute
+        ) ?: return null
+
+        return ServerTransition(
+            nodeId = transitionJson.requiredString("nodeId"),
+            fromFieldId = transitionJson.requiredString("fromFieldId"),
+            toFieldId = transitionJson.requiredString("toFieldId"),
+            coordinate = coordinate,
+            biDirectionalWay = transitionJson.requiredBoolean("biDirectionalWay"),
+            level = transitionJson.requiredInt("level")
+        )
+    }
+
+    private fun parseTransitionPoint(
+        coordinateObject: JsonObject,
+        allowSkippingIfAbsolute: Boolean
+    ): TransitionPoint? {
+        val rawX = coordinateObject.requiredDouble("x")
+        val rawY = coordinateObject.requiredDouble("y")
+
+        if (rawX in 0.0..1.0 && rawY in 0.0..1.0) {
+            return TransitionPoint(rawX, rawY)
+        }
+
+        val fieldSize = currentWorldFieldSize ?: return if (allowSkippingIfAbsolute) null else {
+            throw IllegalStateException(
+                "Transition coordinate is absolute, but no world field size is available to normalize it."
+            )
+        }
+
+        return TransitionPoint(
+            x = rawX / fieldSize.width,
+            y = rawY / fieldSize.height
+        )
+    }
+
+    private fun JsonObject.requiredString(key: String): String =
+        this[key]?.jsonPrimitive?.content ?: error("Missing required string field '$key'.")
+
+    private fun JsonObject.requiredBoolean(key: String): Boolean =
+        this[key]?.jsonPrimitive?.content?.let {
+            when (it) {
+                "true" -> true
+                "false" -> false
+                else -> error("Field '$key' must be boolean, was '$it'.")
+            }
+        } ?: error("Missing required boolean field '$key'.")
+
+    private fun JsonObject.requiredInt(key: String): Int =
+        this[key]?.jsonPrimitive?.content?.toIntOrNull()
+            ?: error("Missing required integer field '$key'.")
+
+    private fun JsonObject.requiredInt(parentKey: String, childKey: String): Int =
+        this[parentKey]?.jsonObject?.get(childKey)?.jsonPrimitive?.content?.toIntOrNull()
+            ?: error("Missing required integer field '$parentKey.$childKey'.")
+
+    private fun JsonObject.requiredObject(key: String): JsonObject =
+        this[key]?.jsonObject ?: error("Missing required object field '$key'.")
+
+    private fun JsonObject.requiredDouble(key: String): Double =
+        this[key]?.jsonPrimitive?.content?.toDoubleOrNull()
+            ?: error("Missing required number field '$key'.")
 }
