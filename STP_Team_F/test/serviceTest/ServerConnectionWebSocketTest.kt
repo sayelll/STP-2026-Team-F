@@ -5,11 +5,20 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
+import kotlinx.serialization.json.double
+import kotlinx.serialization.json.int
+import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
+import model.Graph
+import model.Point
+import model.Transition
+import model.Vehicle
+import model.VehicleType
 import service.server.ServerConnectionClient
 import service.server.ServerConnectionService
 import service.server.WorldProperties
 import testsupport.TrafficServerFixture
+import utils.Colorization.toRGBA
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -381,6 +390,123 @@ class ServerConnectionWebSocketTest {
                 "transition-1",
                 withTimeout(5_000) { receivedTransition.await() }
             )
+        } finally {
+            client.close()
+            server.stop()
+            ServerConnectionService.clearConnectionLoss()
+        }
+    }
+
+    @Test
+    fun vehicleArrivalWebSocketMessageDispatchesToVehicleSourceCallback() = runBlocking {
+        ServerConnectionService.clearConnectionLoss()
+        val server = TrafficServerFixture(
+            webSocketMessagesAfterConnect = listOf(
+                """
+                {
+                  "type":"VEHICLE_ARRIVAL",
+                  "transitionNodeId":"transition-42",
+                  "fromFieldId":"field-0-0",
+                  "toFieldId":"field-1-0",
+                  "level":0,
+                  "vehicleProperties":{
+                    "type":"Car",
+                    "color":{"r":255,"g":0,"b":0,"a":255},
+                    "currentSpeed":11.5
+                  }
+                }
+                """.trimIndent()
+            )
+        )
+        server.start()
+        val client = ServerConnectionClient(httpBaseUrl = server.baseUrl)
+        val receivedArrival = CompletableDeferred<String>()
+        client.onVehicleSource = { msg ->
+            val properties = msg.vehicleProperties?.jsonObject
+            receivedArrival.complete(
+                listOf(
+                    msg.type,
+                    msg.transitionNodeId,
+                    msg.fromFieldId,
+                    msg.toFieldId,
+                    properties?.getValue("type")?.jsonPrimitive?.content,
+                    properties?.getValue("currentSpeed")?.jsonPrimitive?.double
+                ).joinToString("|")
+            )
+        }
+
+        try {
+            client.prepareWorld()
+            val connection = async { client.connectToField("field-0-0") }
+            server.receiveJson()
+            server.releaseWebSocketResponse.complete(Unit)
+            connection.await()
+
+            assertEquals(
+                "VEHICLE_ARRIVAL|transition-42|field-0-0|field-1-0|Car|11.5",
+                withTimeout(5_000) { receivedArrival.await() }
+            )
+        } finally {
+            client.close()
+            server.stop()
+            ServerConnectionService.clearConnectionLoss()
+        }
+    }
+
+    @Test
+    fun vehicleDepartureSendsTransferredVehicleStateAndTransitionIds() = runBlocking {
+        ServerConnectionService.clearConnectionLoss()
+        val server = TrafficServerFixture()
+        server.start()
+        val client = ServerConnectionClient(httpBaseUrl = server.baseUrl)
+
+        try {
+            client.prepareWorld()
+            val connection = async { client.connectToField("field-0-0") }
+            server.receiveJson()
+            server.releaseWebSocketResponse.complete(Unit)
+            connection.await()
+
+            val graph = Graph()
+            val start = Point(0.0, 0.0, 0, graph)
+            val vehicleType = VehicleType("Bike", 2.0, "green", 90.0, 20.0, 40.0, 1.0)
+            val vehicle = Vehicle(
+                type = vehicleType,
+                currentPoint = start,
+                color = vehicleType.getColor(),
+                id = 7,
+                roadNetwork = graph.getRoadNetwork(),
+                initialSpeed = 12.5
+            )
+            val transition = Transition(
+                x = 100.0,
+                y = 50.0,
+                elevation = 0,
+                graph = graph,
+                isSending = true,
+                fromField = "field-0-0",
+                toField = "field-1-0",
+                nodeId = "transition-42"
+            )
+
+            client.vehicleDeparture(vehicle, transition)
+
+            val departureJson = server.receiveJson()
+            assertEquals("VEHICLE_DEPARTURE", departureJson.getValue("type").jsonPrimitive.content)
+            assertEquals("transition-42", departureJson.getValue("transitionNodeId").jsonPrimitive.content)
+            assertEquals("field-0-0", departureJson.getValue("fromFieldId").jsonPrimitive.content)
+            assertEquals("field-1-0", departureJson.getValue("toFieldId").jsonPrimitive.content)
+
+            val properties = departureJson.getValue("vehicleProperties").jsonObject
+            assertEquals("Bike", properties.getValue("type").jsonPrimitive.content)
+            assertEquals(12.5, properties.getValue("currentSpeed").jsonPrimitive.double)
+
+            val expectedColor = "green".toRGBA()
+            val color = properties.getValue("color").jsonObject
+            assertEquals(expectedColor.r, color.getValue("r").jsonPrimitive.int)
+            assertEquals(expectedColor.g, color.getValue("g").jsonPrimitive.int)
+            assertEquals(expectedColor.b, color.getValue("b").jsonPrimitive.int)
+            assertEquals(expectedColor.a, color.getValue("a").jsonPrimitive.int)
         } finally {
             client.close()
             server.stop()

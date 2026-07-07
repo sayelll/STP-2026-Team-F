@@ -1266,7 +1266,7 @@ class SimulationController(
      *  parses vehicle properties, reconstructs vehicle type,
      *  computes spawn path from transition, and adds it to the simulation.
      */
-    private fun handleRemoteVehicleSpawn(msg: WebSocketMessage) {
+    internal fun handleRemoteVehicleSpawn(msg: WebSocketMessage) {
 
         val vehicleJson = msg.vehicleProperties ?: return
         val vehicleProperties = vehicleJson?.jsonObject ?: return
@@ -1319,7 +1319,8 @@ class SimulationController(
                 transition.fromField == msg.fromFieldId &&
                 transition.toField == msg.toFieldId
         } ?: return
-        val path = findBestPathFromTransition(spawnTransition!!, type)
+        val path = findBestPathFromTransition(spawnTransition, type)
+        if (path.isEmpty()) return
 
         val vehicle = Vehicle(
             type = type,
@@ -1403,16 +1404,16 @@ class SimulationController(
     fun colorToName(r: Int, g: Int, b: Int): String {
 
         return when {
+            r >= 200 && g >= 200 && b < 100 -> "yellow"
             r >= g && r >= b -> "red"
             g >= r && g >= b -> "green"
             b >= r && b >= g -> "blue"
-            r >= 200 && g >= 200 && b < 100 -> "YELLOW"
             else -> {
                 // fallback: stärkster Kanal entscheidet trotzdem
                 when (maxOf(r, g, b)) {
-                    r -> "Red"
-                    g -> "Green"
-                    else -> "Blue"
+                    r -> "red"
+                    g -> "green"
+                    else -> "blue"
                 }
             }
         }

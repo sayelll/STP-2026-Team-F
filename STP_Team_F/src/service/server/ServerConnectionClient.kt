@@ -252,6 +252,7 @@ internal fun ServerTransition.toDomainTransition(
     )
 }
 
+@Serializable
 data class WebSocketMessage(
     val type: String,
     val fieldId: String? = null,
