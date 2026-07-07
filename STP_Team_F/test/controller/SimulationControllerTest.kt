@@ -114,10 +114,10 @@ class SimulationControllerTest : ViewsForTesting() {
         val controller = SimulationController(
             level,
             simulationLayer,
-            transform,
             visualGraph,
+            transform = transform,
             pathPoints = visualGraph.getPoints(),
-            4.8
+            pixelsPerMeter = 4.8
         )
 
         controller.startSimulation()
@@ -146,7 +146,14 @@ class SimulationControllerTest : ViewsForTesting() {
         val transform = createGraphScreenTransform(visualGraph, 800, 600)
 
         val controller =
-            SimulationController(level, simulationLayer, transform, visualGraph, visualGraph.getPoints(), 4.8)
+            SimulationController(
+                level,
+                simulationLayer,
+                visualGraph,
+                transform = transform,
+                pathPoints = visualGraph.getPoints(),
+                pixelsPerMeter = 4.8
+            )
 
         controller.startSimulation()
         delay(1000.milliseconds)
@@ -850,10 +857,10 @@ class SimulationControllerTest : ViewsForTesting() {
     fun congestionWarningVolumeUsesDeadlockThresholdThirds() = viewsTest {
         val controller = createMinimalController(sceneContainer().container())
 
-        assertEquals(0.25, controller.congestionWarningVolumeForTimer(0.0))
-        assertEquals(0.25, controller.congestionWarningVolumeForTimer(Constants.DEADLOCK_THRESHOLD_SECONDS / 3.0 - 0.01))
+        assertEquals(0.1, controller.congestionWarningVolumeForTimer(0.0))
+        assertEquals(0.1, controller.congestionWarningVolumeForTimer(Constants.DEADLOCK_THRESHOLD_SECONDS / 3.0 - 0.01))
         assertEquals(0.5, controller.congestionWarningVolumeForTimer(Constants.DEADLOCK_THRESHOLD_SECONDS / 3.0))
-        assertEquals(0.8, controller.congestionWarningVolumeForTimer(Constants.DEADLOCK_THRESHOLD_SECONDS * 2.0 / 3.0))
+        assertEquals(1.0, controller.congestionWarningVolumeForTimer(Constants.DEADLOCK_THRESHOLD_SECONDS * 2.0 / 3.0))
     }
 
     private fun createMinimalController(simulationLayer: Container): SimulationController {

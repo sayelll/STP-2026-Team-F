@@ -49,6 +49,7 @@ import utils.Constants.BASE_URL
 import javax.net.ssl.X509TrustManager
 import model.Vehicle
 import utils.Colorization.toRGBA
+import kotlin.time.Duration.Companion.milliseconds
 
 object ServerConnectionService {
     @Volatile
@@ -693,7 +694,7 @@ class ServerConnectionClient(
 
     private suspend fun openFieldConnectionLocked(fieldId: String): String {
         connectingFieldId = fieldId
-        val session = client.webSocketSession(urlString = websocketUrl("/ws/fields"))
+        val session = client.webSocketSession(urlString = websocketUrl())
         websocketSession = session
 
         return try {
@@ -749,42 +750,6 @@ class ServerConnectionClient(
     }
 
     /**
-     * Connects to the server through the following steps
-     * * create new world
-     * * select field within the newly created world
-     * * open a coroutine to consume incoming frames
-     * * send FIELD_CONNECT to create a connection
-     *
-     * The connection is considered open only after the server acknowledges FIELD_CONNECT.
-     *
-     * Input:
-     * * [columns], [rows]: Int - decides the size of the matrix of fields that make up a world
-     * * [fieldHeight], [fieldWidth]: Int - decides the size of a single field (= table)
-     * * [deleteToken]: String - needs to be provided for the creation to allow later deletion of the world
-     * * [preferredCoordinate]: [FieldCoordinate] - position that is chosen if valid and available
-     *
-     * Output: fieldId: String - returns the ID of the field inside the newly created world that this table is assigned to
-     */
-    suspend fun connect(
-        columns: Int = defaultColumns,
-        rows: Int = defaultRows,
-        fieldHeight: Int = defaultFieldHeight,
-        fieldWidth: Int = defaultFieldWidth,
-        deleteToken: String = defaultDeleteToken,
-        preferredCoordinate: FieldCoordinate = defaultPreferredCoordinate
-    ): String {
-        val fields = prepareWorld(columns, rows, fieldHeight, fieldWidth, deleteToken)
-        val worldId = currentWorldId
-            ?: throw IllegalStateException("World preparation did not return a world ID.")
-        val fieldId = selectFieldId(
-            worldId = worldId,
-            fields = fields,
-            preferredCoordinate = preferredCoordinate
-        )
-        return connectToField(fieldId)
-    }
-
-    /**
      * Returns the status of the server connection
      *
      * Input: None
@@ -804,8 +769,6 @@ class ServerConnectionClient(
      */
     fun getConnectedFieldId(): String? = currentFieldId
 
-    fun getConnectedWorldId(): String? = currentWorldId
-
     /** Returns the matrix size of the world containing the connected field. */
     fun getConnectedWorldDimensions(): WorldDimensions? = currentWorldDimensions
 
@@ -813,13 +776,6 @@ class ServerConnectionClient(
     fun getWorldFields(): List<ServerField> = currentWorldFields
 
     fun getCurrentWorldId(): String? = currentWorldId
-
-    /** Converts the server's absolute world position into a zero-based matrix coordinate. */
-    fun getGridCoordinate(field: ServerField): FieldCoordinate =
-        gridCoordinateOf(field, currentWorldFields)
-
-    /** Returns the field for which a connection acknowledgment is currently pending. */
-    fun getConnectingFieldId(): String? = connectingFieldId
 
     fun getLastConnectedWorldId(): String? = lastConnectedWorldId
 
@@ -846,8 +802,6 @@ class ServerConnectionClient(
                 applyServerTransition(transition)
             }
         }
-
-
     }
 
     private suspend fun applyServerTransition(serverTransition: ServerTransition) {
@@ -981,7 +935,7 @@ class ServerConnectionClient(
         session: DefaultClientWebSocketSession
     ) {
         try {
-            withTimeout(10_000) {
+            withTimeout(10_000.milliseconds) {
                 while (true) {
                     val frame = session.incoming.receive()
                     if (frame !is Frame.Text) continue
@@ -998,7 +952,8 @@ class ServerConnectionClient(
     /**
      * Normalizes the URL to not be dependent on an exact start- and end-string
      */
-    private fun websocketUrl(path: String): String {
+    private fun websocketUrl(): String {
+        val path = "/ws/fields"
         val normalizedBaseUrl = httpBaseUrl.trimEnd('/')
         return when {
             normalizedBaseUrl.startsWith("https://") ->
@@ -1026,32 +981,6 @@ class ServerConnectionClient(
         require(fieldHeight in 10..200) { "fieldHeight must be between 10 and 200" }
         require(fieldWidth in 10..200) { "fieldWidth must be between 10 and 200" }
         require(deleteToken.isNotBlank()) { "deleteToken must not be blank" }
-    }
-
-    /**
-     * Handles incoming WebSocket messages and dispatches them by type
-     */
-    private suspend fun handleMessage(msg: WebSocketMessage) {
-
-        when (msg.type) {
-
-            "VEHICLE_ARRIVAL" -> {
-                println("Fahrzeug angekommen")
-                onVehicleSource?.invoke(msg)
-            }
-
-            "ACKNOWLEDGMENT" -> {
-                println("ACK: ${msg.message}")
-            }
-
-            "ERROR" -> {
-                println("ERROR: ${msg} ${msg.message}")
-            }
-
-            else -> {
-                println("Unbekannter Typ: ${msg.type}")
-            }
-        }
     }
 
     /**
