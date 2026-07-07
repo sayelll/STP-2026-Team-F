@@ -74,6 +74,23 @@ object ServerConnectionService {
         connectionLossEvent = null
         connectionLossDialogOpen = false
     }
+
+    fun activeOnlineClient(): ServerConnectionClient? {
+        val currentClient = client ?: return null
+        return currentClient.takeIf {
+            Constants.onlinePlay &&
+                it.checkConnectionStatus() &&
+                !it.getConnectedFieldId().isNullOrBlank()
+        }
+    }
+
+    suspend fun closeTemporaryOfflineSettingsClient(ownsTemporaryClient: Boolean) {
+        if (!ownsTemporaryClient || Constants.onlinePlay) return
+        val currentClient = client ?: return
+        if (currentClient.getConnectedFieldId() != null || currentClient.checkConnectionStatus()) return
+        client = null
+        runCatching { currentClient.close() }
+    }
 }
 
 data class ConnectionLossEvent(

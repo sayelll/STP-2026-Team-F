@@ -71,6 +71,10 @@ object Strings {
         val settingsCurrentWorld: String,
         val settingsNoCurrentWorld: String,
         val settingsChangeWorldField: String,
+        val settingsConnectOnline: String,
+        val settingsOnlineConnectFailedTitle: String,
+        val settingsOnlineConnectFailedMessage: String,
+        val retry: String,
         val tableOccupiedError: String,
         val close: String,
         val openCharucoCalibration: String,
@@ -205,6 +209,10 @@ object Strings {
         settingsCurrentWorld = "Aktuelle Welt",
         settingsNoCurrentWorld = "Keine Welt",
         settingsChangeWorldField = "Welt / Feld wechseln",
+        settingsConnectOnline = "Online verbinden",
+        settingsOnlineConnectFailedTitle = "Online-Verbindung fehlgeschlagen",
+        settingsOnlineConnectFailedMessage = "Der Server ist nicht erreichbar. Das Offline-Spiel bleibt aktiv.",
+        retry = "Erneut versuchen",
         tableOccupiedError = "Tisch ist bereits besetzt",
         close = "Schließen",
         openCharucoCalibration = "Kalibrieren",
@@ -350,6 +358,10 @@ object Strings {
         settingsCurrentWorld = "Current world",
         settingsNoCurrentWorld = "No world",
         settingsChangeWorldField = "Change world / field",
+        settingsConnectOnline = "Connect online",
+        settingsOnlineConnectFailedTitle = "Online connection failed",
+        settingsOnlineConnectFailedMessage = "The server is unavailable. Offline play remains active.",
+        retry = "Retry",
         tableOccupiedError = "Table is already occupied",
         close = "Close",
         openCharucoCalibration = "Calibrate",
@@ -505,6 +517,10 @@ object Strings {
     val settingsCurrentWorld: String get() = current.settingsCurrentWorld
     val settingsNoCurrentWorld: String get() = current.settingsNoCurrentWorld
     val settingsChangeWorldField: String get() = current.settingsChangeWorldField
+    val settingsConnectOnline: String get() = current.settingsConnectOnline
+    val settingsOnlineConnectFailedTitle: String get() = current.settingsOnlineConnectFailedTitle
+    val settingsOnlineConnectFailedMessage: String get() = current.settingsOnlineConnectFailedMessage
+    val retry: String get() = current.retry
     val tableOccupiedError: String get() = current.tableOccupiedError
     val close: String get() = current.close
     val openCharucoCalibration: String get() = current.openCharucoCalibration

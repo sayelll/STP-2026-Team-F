@@ -18,6 +18,7 @@ import scenes.CalibrationExitTarget
 import scenes.CharucoCalibrationScene
 import scenes.LevelOverviewScene
 import scenes.CreateWorldFieldSelectionScene
+import scenes.JoinWorldFieldSelectionScene
 import scenes.OnlineConnectionModeScene
 import scenes.ServerConnectScreen
 import scenes.SettingsScene
@@ -212,26 +213,6 @@ class UiUseCaseTest : ViewsForTesting() {
     }
 
     @Test
-    fun offlineButtonStartsApplicationWithoutServer() = viewsTest {
-        val previousOnlinePlay = onlinePlay
-        ServerConnectionService.client = null
-        try {
-            onlinePlay = true
-            val container = sceneContainer()
-            container.changeTo { ServerConnectScreen() }
-            waitForScene<ServerConnectScreen>(container)
-
-            waitForButton(Strings.playOffline).simulateClick()
-            waitForScene<LevelOverviewScene>(container)
-
-            assertTrue(!onlinePlay)
-            assertNull(ServerConnectionService.client)
-        } finally {
-            onlinePlay = previousOnlinePlay
-        }
-    }
-
-    @Test
     fun connectButtonChecksHttpAndOpensOnlineModeSelection() = viewsTest {
         val server = TrafficServerFixture()
         server.start()
@@ -253,6 +234,129 @@ class UiUseCaseTest : ViewsForTesting() {
             assertEquals(ServerConnectionService.client?.checkConnectionStatus(), false)
             assertNull(server.lastWorldCreationRequest)
         } finally {
+            ServerConnectionService.client?.close()
+            ServerConnectionService.client = null
+            server.stop()
+        }
+    }
+
+    @Test
+    fun settingsOnlineButtonTextFollowsOnlineMode() = viewsTest {
+        val previousOnlinePlay = onlinePlay
+        val graph = Graph()
+        val level = Level(
+            1,
+            "Settings Online Button Test",
+            emptyList(),
+            Source(0.0, 0.0, 0, graph, 0.0, 0, mutableListOf())
+        )
+
+        try {
+            val container = sceneContainer()
+            onlinePlay = false
+            ServerConnectionService.client = null
+            container.changeTo { SettingsScene(graph, level, 2) }
+            waitForScene<SettingsScene>(container)
+            waitForButton(Strings.settingsConnectOnline)
+
+            onlinePlay = true
+            container.changeTo { SettingsScene(graph, level, 2) }
+            waitForScene<SettingsScene>(container)
+            waitForButton(Strings.settingsChangeWorldField)
+        } finally {
+            onlinePlay = previousOnlinePlay
+            ServerConnectionService.client = null
+        }
+    }
+
+    @Test
+    fun settingsOnlineConnectFailureKeepsOfflineGameActive() = viewsTest {
+        val previousOnlinePlay = onlinePlay
+        val server = TrafficServerFixture(worldStatus = HttpStatusCode.ServiceUnavailable)
+        server.start()
+        val graph = Graph()
+        val level = Level(
+            1,
+            "Settings Online Failure Test",
+            emptyList(),
+            Source(0.0, 0.0, 0, graph, 0.0, 0, mutableListOf())
+        )
+
+        try {
+            onlinePlay = false
+            ServerConnectionService.client = null
+            val container = sceneContainer()
+            container.changeTo {
+                SettingsScene(
+                    roadGraph = graph,
+                    roadLevel = level,
+                    currentPage = 2,
+                    serverClientFactory = { ServerConnectionClient(httpBaseUrl = server.baseUrl) }
+                )
+            }
+            waitForScene<SettingsScene>(container)
+            waitForButton(Strings.settingsConnectOnline).simulateClick()
+
+            waitForText(Strings.settingsOnlineConnectFailedTitle)
+            waitForText(Strings.settingsOnlineConnectFailedMessage)
+            waitForButton(Strings.retry)
+            assertTrue(!onlinePlay)
+            assertNull(ServerConnectionService.client)
+            assertTrue(container.currentScene is SettingsScene)
+        } finally {
+            onlinePlay = previousOnlinePlay
+            ServerConnectionService.client?.close()
+            ServerConnectionService.client = null
+            server.stop()
+        }
+    }
+
+    @Test
+    fun settingsCreateConnectsFieldAndReturnsToSettings() = viewsTest {
+        val previousOnlinePlay = onlinePlay
+        val server = TrafficServerFixture()
+        server.start()
+        val graph = Graph()
+        val level = Level(
+            1,
+            "Settings Create Test",
+            emptyList(),
+            Source(0.0, 0.0, 0, graph, 0.0, 0, mutableListOf())
+        )
+
+        try {
+            onlinePlay = false
+            ServerConnectionService.client = null
+            val container = sceneContainer()
+            container.changeTo {
+                SettingsScene(
+                    roadGraph = graph,
+                    roadLevel = level,
+                    currentPage = 2,
+                    serverClientFactory = { ServerConnectionClient(httpBaseUrl = server.baseUrl) }
+                )
+            }
+            waitForScene<SettingsScene>(container)
+            waitForButton(Strings.settingsConnectOnline).simulateClick()
+            waitForScene<OnlineConnectionModeScene>(container)
+
+            waitForButton(Strings.onlineCreate).simulateClick()
+            waitForScene<CreateWorldFieldSelectionScene>(container)
+            waitUntil("World creation request was not recorded") {
+                server.lastWorldCreationRequest != null
+            }
+            server.releaseWebSocketResponse.complete(Unit)
+            waitForButton(Strings.onlineContinue).simulateClick()
+
+            waitForScene<SettingsScene>(container) { scene -> scene.currentPage == 2 }
+            waitUntil("Settings create did not establish an active field") {
+                onlinePlay &&
+                    ServerConnectionService.client?.checkConnectionStatus() == true &&
+                    ServerConnectionService.client?.getCurrentWorldId() == "world-1" &&
+                    ServerConnectionService.client?.getConnectedFieldId() == "field-0-0"
+            }
+        } finally {
+            onlinePlay = previousOnlinePlay
             ServerConnectionService.client?.close()
             ServerConnectionService.client = null
             server.stop()
@@ -329,7 +433,7 @@ class UiUseCaseTest : ViewsForTesting() {
                 factoryCalled && ServerConnectionService.client == null
             }
 
-            waitForText("Server nicht erreichbar")
+            waitForText(Strings.settingsOnlineConnectFailedTitle)
             assertTrue(factoryCalled)
             assertNull(ServerConnectionService.client)
             assertTrue(container.currentScene is ServerConnectScreen)

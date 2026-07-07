@@ -111,7 +111,7 @@ class RoadViewScene(
         val warningLayer = graphVals.warningLayer
         val roadNetworkLayer = graphVals.roadNetworkLayer
         val levelSources = level.getSources()
-        val serverTransitionCoordinator = ServerConnectionService.client?.let { client ->
+        val serverTransitionCoordinator = ServerConnectionService.activeOnlineClient()?.let { client ->
             client.setLevel(level)
             ServerTransitionDetectionCoordinator(client)
         }
@@ -449,14 +449,9 @@ class RoadViewScene(
                         launch {
                             try {
                                 if (Constants.onlinePlay) {
-                                    val serverConnection = ServerConnectionService.client
+                                    val serverConnection = ServerConnectionService.activeOnlineClient()
                                     if (serverConnection == null) {
-                                        println("Server connection has not been initialized.")
-                                        return@launch
-                                    }
-
-                                    if (!serverConnection.checkConnectionStatus()) {
-                                        println("Server connection is not active.")
+                                        println("Server connection has not been initialized or is not active.")
                                         return@launch
                                     }
 
