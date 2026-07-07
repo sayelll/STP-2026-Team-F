@@ -9,6 +9,7 @@ import service.server.FieldConnectMessage
 import service.server.FieldCoordinate
 import service.server.FieldDisconnectMessage
 import service.server.ServerConnectionClient
+import service.server.ServerConnectionService
 import service.server.ServerField
 import service.server.ServerResponseMessage
 import service.server.ServerTransition
@@ -16,10 +17,12 @@ import service.server.TransitionPoint
 import service.server.acceptsFieldConnection
 import service.server.gridCoordinateOf
 import service.server.serverConnectionJson
+import utils.Constants
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class ServerConnectionClientTest {
@@ -222,5 +225,26 @@ class ServerConnectionClientTest {
         assertEquals(TransitionPoint(1.0, 0.4), TransitionPoint(1.0, 0.4))
         assertFailsWith<IllegalArgumentException> { TransitionPoint(1.1, 0.4) }
         assertFailsWith<IllegalArgumentException> { TransitionPoint(0.5, 0.4) }
+    }
+
+    @Test
+    fun temporaryOfflineSettingsCleanupRemovesUnusedClient() = runBlocking {
+        val previousOnlinePlay = Constants.onlinePlay
+        val client = ServerConnectionClient()
+
+        try {
+            Constants.onlinePlay = false
+            ServerConnectionService.client = client
+
+            ServerConnectionService.closeTemporaryOfflineSettingsClient(ownsTemporaryClient = true)
+
+            assertNull(ServerConnectionService.client)
+        } finally {
+            Constants.onlinePlay = previousOnlinePlay
+            if (ServerConnectionService.client === client) {
+                ServerConnectionService.client = null
+            }
+            client.close()
+        }
     }
 }
