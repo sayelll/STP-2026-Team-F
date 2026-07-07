@@ -850,10 +850,10 @@ class SimulationControllerTest : ViewsForTesting() {
     fun congestionWarningVolumeUsesDeadlockThresholdThirds() = viewsTest {
         val controller = createMinimalController(sceneContainer().container())
 
-        assertEquals(0.25, controller.congestionWarningVolumeForTimer(0.0))
-        assertEquals(0.25, controller.congestionWarningVolumeForTimer(Constants.DEADLOCK_THRESHOLD_SECONDS / 3.0 - 0.01))
+        assertEquals(0.1, controller.congestionWarningVolumeForTimer(0.0))
+        assertEquals(0.1, controller.congestionWarningVolumeForTimer(Constants.DEADLOCK_THRESHOLD_SECONDS / 3.0 - 0.01))
         assertEquals(0.5, controller.congestionWarningVolumeForTimer(Constants.DEADLOCK_THRESHOLD_SECONDS / 3.0))
-        assertEquals(0.8, controller.congestionWarningVolumeForTimer(Constants.DEADLOCK_THRESHOLD_SECONDS * 2.0 / 3.0))
+        assertEquals(1.0, controller.congestionWarningVolumeForTimer(Constants.DEADLOCK_THRESHOLD_SECONDS * 2.0 / 3.0))
     }
 
     private fun createMinimalController(simulationLayer: Container): SimulationController {
