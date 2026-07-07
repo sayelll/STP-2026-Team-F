@@ -7,13 +7,10 @@ import korlibs.korge.ui.uiButton
 import korlibs.korge.ui.uiContainer
 import korlibs.korge.view.Container
 import korlibs.korge.view.SContainer
-import korlibs.korge.view.align.centerXOnStage
-import korlibs.korge.view.container
 import korlibs.korge.view.position
 import korlibs.korge.view.roundRect
 import korlibs.math.geom.RectCorners
 import korlibs.math.geom.Size
-import korlibs.math.geom.Size2D
 import kotlinx.coroutines.launch
 import model.Graph
 import model.Level
@@ -56,6 +53,7 @@ class SettingsScene(
                 sceneContainer.changeTo { SettingsScene(roadGraph, roadLevel, currentPage) }
             }
         }
+
         val maxSettingsPage = 2
 
         uiContainer {
@@ -69,99 +67,45 @@ class SettingsScene(
 
                 // Background
                 uiContainer {
-                    roundRect(Size(Constants.SETTINGS_BOX_WIDTH, Constants.SETTINGS_BOX_HEIGHT), RectCorners(20),
-                        Colorization.menuBorder) {
+                    roundRect(
+                        Size(Constants.SETTINGS_BOX_WIDTH, Constants.SETTINGS_BOX_HEIGHT), RectCorners(20),
+                        Colorization.menuBorder
+                    ) {
                     }
 
-                    roundRect(Size(Constants.SETTINGS_BOX_WIDTH - Constants.SETTINGS_LINE_HEIGHT, Constants.SETTINGS_BOX_HEIGHT - Constants.SETTINGS_LINE_HEIGHT), RectCorners(18), Colorization.menuButton) {
+                    roundRect(
+                        Size(
+                            Constants.SETTINGS_BOX_WIDTH - Constants.SETTINGS_LINE_HEIGHT,
+                            Constants.SETTINGS_BOX_HEIGHT - Constants.SETTINGS_LINE_HEIGHT
+                        ), RectCorners(18), Colorization.menuButton
+                    ) {
                         position(2, 2)
                     }
                 }
 
                 when (currentPage) {
                     0 -> {
-                        // Colorblind mode toggle
-                        uiContainer {
-                            size = Size(Constants.SETTINGS_BOX_WIDTH - 2 * Constants.SETTINGS_PADDING_X, UI.BUTTON_HEIGHT)
-                            position(Constants.SETTINGS_PADDING_X, Constants.SETTINGS_PADDING_Y)
-
-                            localizedText(
-                                { Strings.colorBlindMode },
-                                Constants.SETTINGS_TEXT_SIZE,
-                                Colorization.text,
-                                alignment = TextAlignment.MIDDLE_LEFT
-                            ) {
-                                position(0, UI.BUTTON_HEIGHT / 2 + 6)
-                            }
-
-                            // Divider line
-                            roundRect(
-                                Size(
-                                    Constants.SETTINGS_BOX_WIDTH - 2 * Constants.SETTINGS_PADDING_X,
-                                    Constants.SETTINGS_LINE_HEIGHT - 1
-                                ), RectCorners(2), Colorization.menuBorder
-                            ) {
-                                position(0, UI.BUTTON_HEIGHT + Constants.SETTINGS_PADDING_Y - Constants.SETTINGS_LINE_HEIGHT / 2)
-                            }
-
-                            // Button
-                            uiContainer {
-                                size = Size(Constants.SETTINGS_BUTTON_WIDTH, UI.BUTTON_HEIGHT)
-                                position(
-                                    Constants.SETTINGS_BOX_WIDTH - 2 * Constants.SETTINGS_PADDING_X - Constants.SETTINGS_BUTTON_WIDTH,
-                                    0
-                                )
-
-                                // Button visual
-                                renderButton(
-                                    Constants.SETTINGS_BUTTON_WIDTH,
-                                    textProvider = { if (colorBlind) Strings.disable else Strings.enable },
-                                    alphaVal = if (currentColorMode == ColorMode.DARK) 1.0 else UI.BUTTON_ALPHA,
-                                    interactable = false
-                                )
-
-                                // Button logic
-                                val toggleColorBlindAction = {
+                        settingsSection(
+                            y = Constants.SETTINGS_PADDING_Y,
+                            labelProvider = { Strings.colorBlindMode }
+                        ) {
+                            settingsActionButton(
+                                x = Constants.SETTINGS_BOX_WIDTH - 2 * Constants.SETTINGS_PADDING_X - Constants.SETTINGS_BUTTON_WIDTH,
+                                textProvider = { if (colorBlind) Strings.disable else Strings.enable },
+                                onClick = {
                                     colorBlind = !colorBlind
                                     refreshSettingsScene()
                                 }
-
-                                uiButton {
-                                    size = parent!!.size
-                                    if (UI.HIDE_BUTTONS) {
-                                        this.alpha = 0.0
-                                    }
-                                }.clickedByMouseOrProjection(toggleColorBlindAction)
-                            }
+                            )
                         }
 
-                        // Friction coefficient switch
-                        uiContainer {
-                            size = Size(Constants.SETTINGS_BOX_WIDTH - 2 * Constants.SETTINGS_PADDING_X, UI.BUTTON_HEIGHT)
-                            position(Constants.SETTINGS_PADDING_X, Constants.SETTINGS_PADDING_Y + Constants.SETTINGS_BUTTON_DIST_Y)
-
-                            localizedText(
-                                { Strings.weather },
-                                Constants.SETTINGS_TEXT_SIZE,
-                                Colorization.text,
-                                alignment = TextAlignment.MIDDLE_LEFT
-                            ) {
-                                position(0, UI.BUTTON_HEIGHT / 2 + 6)
-                            }
-
-                            // Divider line
-                            roundRect(
-                                Size(
-                                    Constants.SETTINGS_BOX_WIDTH - 2 * Constants.SETTINGS_PADDING_X,
-                                    Constants.SETTINGS_LINE_HEIGHT - 1
-                                ), RectCorners(2), Colorization.menuBorder
-                            ) {
-                                position(0, UI.BUTTON_HEIGHT + Constants.SETTINGS_PADDING_Y - Constants.SETTINGS_LINE_HEIGHT / 2)
-                            }
-
-                            var sunButtonVisual = container { }
-                            var rainButtonVisual = container { }
-                            var snowButtonVisual = container { }
+                        settingsSection(
+                            y = Constants.SETTINGS_PADDING_Y + Constants.SETTINGS_BUTTON_DIST_Y,
+                            labelProvider = { Strings.weather }
+                        ) {
+                            lateinit var sunButtonVisual: Container
+                            lateinit var rainButtonVisual: Container
+                            lateinit var snowButtonVisual: Container
 
                             fun updateWeatherButtonSelection() {
                                 sunButtonVisual.alpha = if (Constants.mu == Constants.WEATHER_SUN) 0.5 else 1.0
@@ -169,233 +113,82 @@ class SettingsScene(
                                 snowButtonVisual.alpha = if (Constants.mu == Constants.WEATHER_SNOW) 0.5 else 1.0
                             }
 
-                            // Sun
-                            uiContainer {
-                                size = Size(Constants.SETTINGS_BUTTON_WIDTH, UI.BUTTON_HEIGHT)
-                                position(
-                                    Constants.SETTINGS_BOX_WIDTH - 2 * Constants.SETTINGS_PADDING_X - Constants.SETTINGS_BUTTON_WIDTH,
-                                    0
-                                )
-
-                                // Button visual
-                                sunButtonVisual = renderButton(
-                                    Constants.SETTINGS_BUTTON_WIDTH,
-                                    textProvider = { Strings.weatherSun },
-                                    alphaVal = if (currentColorMode == ColorMode.DARK) 1.0 else UI.BUTTON_ALPHA,
-                                    interactable = false
-                                )
-
-                                // Button logic
-                                val selectSunAction = {
+                            sunButtonVisual = settingsActionButton(
+                                x = Constants.SETTINGS_BOX_WIDTH - 2 * Constants.SETTINGS_PADDING_X - Constants.SETTINGS_BUTTON_WIDTH,
+                                textProvider = { Strings.weatherSun },
+                                onClick = {
                                     Constants.mu = Constants.WEATHER_SUN
                                     updateWeatherButtonSelection()
                                 }
+                            )
 
-                                uiButton {
-                                    size = parent!!.size
-                                    if (UI.HIDE_BUTTONS) {
-                                        this.alpha = 0.0
-                                    }
-                                }.clickedByMouseOrProjection(selectSunAction)
-                            }
-
-                            // Rain
-                            uiContainer {
-                                size = Size(Constants.SETTINGS_BUTTON_WIDTH, UI.BUTTON_HEIGHT)
-                                position(
-                                    Constants.SETTINGS_BOX_WIDTH - 2 * Constants.SETTINGS_PADDING_X - 2 * Constants.SETTINGS_BUTTON_WIDTH - Constants.SETTINGS_BUTTON_DIST_X,
-                                    0
-                                )
-
-                                // Button visual
-                                rainButtonVisual = renderButton(
-                                    Constants.SETTINGS_BUTTON_WIDTH,
-                                    textProvider = { Strings.weatherRain },
-                                    alphaVal = if (currentColorMode == ColorMode.DARK) 1.0 else UI.BUTTON_ALPHA,
-                                    interactable = false
-                                )
-
-                                // Button logic
-                                val selectRainAction = {
+                            rainButtonVisual = settingsActionButton(
+                                x = Constants.SETTINGS_BOX_WIDTH - 2 * Constants.SETTINGS_PADDING_X - 2 * Constants.SETTINGS_BUTTON_WIDTH - Constants.SETTINGS_BUTTON_DIST_X,
+                                textProvider = { Strings.weatherRain },
+                                onClick = {
                                     Constants.mu = Constants.WEATHER_RAIN
                                     updateWeatherButtonSelection()
                                 }
+                            )
 
-                                uiButton {
-                                    size = parent!!.size
-                                    if (UI.HIDE_BUTTONS) {
-                                        this.alpha = 0.0
-                                    }
-                                }.clickedByMouseOrProjection(selectRainAction)
-                            }
-
-                            // Snow
-                            uiContainer {
-                                size = Size(Constants.SETTINGS_BUTTON_WIDTH, UI.BUTTON_HEIGHT)
-                                position(
-                                    Constants.SETTINGS_BOX_WIDTH - 2 * Constants.SETTINGS_PADDING_X - 3 * Constants.SETTINGS_BUTTON_WIDTH - 2 * Constants.SETTINGS_BUTTON_DIST_X,
-                                    0
-                                )
-
-                                // Button visual
-                                snowButtonVisual = renderButton(
-                                    Constants.SETTINGS_BUTTON_WIDTH,
-                                    textProvider = { Strings.weatherSnow },
-                                    alphaVal = if (currentColorMode == ColorMode.DARK) 1.0 else UI.BUTTON_ALPHA,
-                                    interactable = false
-                                )
-
-                                // Button logic
-                                val selectSnowAction = {
+                            snowButtonVisual = settingsActionButton(
+                                x = Constants.SETTINGS_BOX_WIDTH - 2 * Constants.SETTINGS_PADDING_X - 3 * Constants.SETTINGS_BUTTON_WIDTH - 2 * Constants.SETTINGS_BUTTON_DIST_X,
+                                textProvider = { Strings.weatherSnow },
+                                onClick = {
                                     Constants.mu = Constants.WEATHER_SNOW
                                     updateWeatherButtonSelection()
                                 }
-
-                                uiButton {
-                                    size = parent!!.size
-                                    if (UI.HIDE_BUTTONS) {
-                                        this.alpha = 0.0
-                                    }
-                                }.clickedByMouseOrProjection(selectSnowAction)
-                            }
+                            )
 
                             updateWeatherButtonSelection()
-
                         }
 
-                        // Language switch
-                        uiContainer {
-                            size = Size(Constants.SETTINGS_BOX_WIDTH - 2 * Constants.SETTINGS_PADDING_X, UI.BUTTON_HEIGHT)
-                            position(Constants.SETTINGS_PADDING_X, Constants.SETTINGS_PADDING_Y + 2 * Constants.SETTINGS_BUTTON_DIST_Y)
-
-                            localizedText(
-                                { Strings.language },
-                                Constants.SETTINGS_TEXT_SIZE,
-                                Colorization.text,
-                                alignment = TextAlignment.MIDDLE_LEFT
-                            ) {
-                                position(0, UI.BUTTON_HEIGHT / 2 + 6)
-                            }
-
-                            var germanButtonVisual = container { }
-                            var englishButtonVisual = container { }
+                        settingsSection(
+                            y = Constants.SETTINGS_PADDING_Y + 2 * Constants.SETTINGS_BUTTON_DIST_Y,
+                            labelProvider = { Strings.language },
+                            divider = false
+                        ) {
+                            lateinit var germanButtonVisual: Container
+                            lateinit var englishButtonVisual: Container
 
                             fun updateLanguageButtonSelection() {
                                 germanButtonVisual.alpha = if (Strings.currentLanguage == AppLanguage.GERMAN) 0.5 else 1.0
                                 englishButtonVisual.alpha = if (Strings.currentLanguage == AppLanguage.ENGLISH) 0.5 else 1.0
                             }
 
-                            // German
-                            uiContainer {
-                                size = Size(Constants.SETTINGS_BUTTON_WIDTH, UI.BUTTON_HEIGHT)
-                                position(
-                                    Constants.SETTINGS_BOX_WIDTH - 2 * Constants.SETTINGS_PADDING_X - Constants.SETTINGS_BUTTON_WIDTH,
-                                    0
-                                )
-
-                                // Button visual
-                                germanButtonVisual = renderButton(
-                                    Constants.SETTINGS_BUTTON_WIDTH,
-                                    textProvider = { Strings.languageGerman },
-                                    alphaVal = if (currentColorMode == ColorMode.DARK) 1.0 else UI.BUTTON_ALPHA,
-                                    interactable = false
-                                )
-
-                                // Button logic
-                                val selectGermanAction = {
+                            germanButtonVisual = settingsActionButton(
+                                x = Constants.SETTINGS_BOX_WIDTH - 2 * Constants.SETTINGS_PADDING_X - Constants.SETTINGS_BUTTON_WIDTH,
+                                textProvider = { Strings.languageGerman },
+                                onClick = {
                                     Strings.currentLanguage = AppLanguage.GERMAN
                                     updateLanguageButtonSelection()
                                 }
+                            )
 
-                                uiButton {
-                                    size = parent!!.size
-                                    if (UI.HIDE_BUTTONS) {
-                                        this.alpha = 0.0
-                                    }
-                                }.clickedByMouseOrProjection(selectGermanAction)
-                            }
-
-                            // English
-                            uiContainer {
-                                size = Size(Constants.SETTINGS_BUTTON_WIDTH, UI.BUTTON_HEIGHT)
-                                position(
-                                    Constants.SETTINGS_BOX_WIDTH - 2 * Constants.SETTINGS_PADDING_X - 2 * Constants.SETTINGS_BUTTON_WIDTH - Constants.SETTINGS_BUTTON_DIST_X,
-                                    0
-                                )
-
-                                // Button visual
-                                englishButtonVisual = renderButton(
-                                    Constants.SETTINGS_BUTTON_WIDTH,
-                                    textProvider = { Strings.languageEnglish },
-                                    alphaVal = if (currentColorMode == ColorMode.DARK) 1.0 else UI.BUTTON_ALPHA,
-                                    interactable = false
-                                )
-
-                                // Button logic
-                                val selectEnglishAction = {
+                            englishButtonVisual = settingsActionButton(
+                                x = Constants.SETTINGS_BOX_WIDTH - 2 * Constants.SETTINGS_PADDING_X - 2 * Constants.SETTINGS_BUTTON_WIDTH - Constants.SETTINGS_BUTTON_DIST_X,
+                                textProvider = { Strings.languageEnglish },
+                                onClick = {
                                     Strings.currentLanguage = AppLanguage.ENGLISH
                                     updateLanguageButtonSelection()
                                 }
+                            )
 
-                                uiButton {
-                                    size = parent!!.size
-                                    if (UI.HIDE_BUTTONS) {
-                                        this.alpha = 0.0
-                                    }
-                                }.clickedByMouseOrProjection(selectEnglishAction)
-                            }
                             updateLanguageButtonSelection()
-
                         }
                     }
+
                     1 -> {
-                        // Dark Mode
-                        uiContainer {
-                            size = Size(Constants.SETTINGS_BOX_WIDTH - 2 * Constants.SETTINGS_PADDING_X, UI.BUTTON_HEIGHT)
-                            position(Constants.SETTINGS_PADDING_X, Constants.SETTINGS_PADDING_Y)
-
-                            localizedText(
-                                { Strings.darkMode },
-                                Constants.SETTINGS_TEXT_SIZE,
-                                Colorization.text,
-                                alignment = TextAlignment.MIDDLE_LEFT
-                            ) {
-                                position(0, UI.BUTTON_HEIGHT / 2 + 6)
-                            }
-
-                            // Divider line
-                            roundRect(
-                                Size(
-                                    Constants.SETTINGS_BOX_WIDTH - 2 * Constants.SETTINGS_PADDING_X,
-                                    Constants.SETTINGS_LINE_HEIGHT - 1
-                                ), RectCorners(2), Colorization.menuBorder
-                            ) {
-                                position(0, UI.BUTTON_HEIGHT + Constants.SETTINGS_PADDING_Y - Constants.SETTINGS_LINE_HEIGHT / 2)
-                            }
-
-                            // Button
-                            uiContainer {
-                                size = Size(Constants.SETTINGS_BUTTON_WIDTH, UI.BUTTON_HEIGHT)
-                                position(
-                                    Constants.SETTINGS_BOX_WIDTH - 2 * Constants.SETTINGS_PADDING_X - Constants.SETTINGS_BUTTON_WIDTH,
-                                    0
-                                )
-
-                                // Button visual
-                                renderButton(
-                                    Constants.SETTINGS_BUTTON_WIDTH,
-                                    textProvider = { if (currentColorMode == ColorMode.DARK) Strings.disable else Strings.enable },
-                                    alphaVal = if (currentColorMode == ColorMode.DARK) 1.0 else UI.BUTTON_ALPHA,
-                                    interactable = false
-                                )
-
-                                // Button logic
-                                uiButton {
-                                    size = parent!!.size
-                                    if (UI.HIDE_BUTTONS) {
-                                        this.alpha = 0.0
-                                    }
-                                }.clicked {
+                        settingsSection(
+                            y = Constants.SETTINGS_PADDING_Y,
+                            labelProvider = { Strings.darkMode }
+                        ) {
+                            settingsActionButton(
+                                x = Constants.SETTINGS_BOX_WIDTH - 2 * Constants.SETTINGS_PADDING_X - Constants.SETTINGS_BUTTON_WIDTH,
+                                textProvider = {
+                                    if (currentColorMode == ColorMode.DARK) Strings.disable else Strings.enable
+                                },
+                                onClick = {
                                     currentColorMode = if (currentColorMode == ColorMode.DARK) {
                                         ColorMode.LIGHT
                                     } else {
@@ -403,257 +196,78 @@ class SettingsScene(
                                     }
                                     refreshSettingsScene()
                                 }
-                            }
+                            )
                         }
 
-                        // Detection interval
-                        uiContainer {
-                            size = Size(width - 2 * Constants.SETTINGS_PADDING_X, UI.BUTTON_HEIGHT)
-                            position(Constants.SETTINGS_PADDING_X, Constants.SETTINGS_PADDING_Y + Constants.SETTINGS_BUTTON_DIST_Y)
-
-                            localizedText(
-                                { Strings.cameraDetectionSpeed },
-                                Constants.SETTINGS_TEXT_SIZE,
-                                Colorization.text,
-                                alignment = TextAlignment.MIDDLE_LEFT
-                            ) {
-                                position(0, UI.BUTTON_HEIGHT / 2 + 6)
-                            }
-
-                            val controlWidth = Constants.SETTINGS_BUTTON_WIDTH
-                            val adjustmentButtonWidth = Constants.ADJUSTMENT_BUTTON_WIDTH
-                            val speedButtonSpacing = Constants.ADJUSTMENT_BUTTON_SPACING
-                            val valueWidth = controlWidth - 2 * adjustmentButtonWidth - 2 * speedButtonSpacing
+                        settingsSection(
+                            y = Constants.SETTINGS_PADDING_Y + Constants.SETTINGS_BUTTON_DIST_Y,
+                            labelProvider = { Strings.cameraDetectionSpeed }
+                        ) {
                             val controlX =
                                 Constants.SETTINGS_BOX_WIDTH - 2 * Constants.SETTINGS_PADDING_X - Constants.SETTINGS_BUTTON_WIDTH
 
-                            // Decrease button
-                            uiContainer {
-                                size = Size(adjustmentButtonWidth, UI.BUTTON_HEIGHT)
-                                position(controlX, 0)
-
-                                renderButton(
-                                    adjustmentButtonWidth,
-                                    textProvider = { "-" },
-                                    alphaVal = if (currentColorMode == ColorMode.DARK) 1.0 else UI.BUTTON_ALPHA,
-                                    interactable = false
-                                )
-
-                                val decreaseDetectionIntervalAction = {
+                            settingsStepperControl(
+                                controlX = controlX,
+                                valueTextProvider = { "${Constants.detectionInterval}s" },
+                                onDecrease = {
                                     if (Constants.detectionInterval - 1 > 0) {
                                         Constants.detectionInterval--
                                     }
-                                }
-
-                                uiButton {
-                                    size = parent!!.size
-                                    if (UI.HIDE_BUTTONS) {
-                                        this.alpha = 0.0
-                                    }
-                                }.clickedByMouseOrProjection(decreaseDetectionIntervalAction)
-                            }
-
-                            // Current speed
-                            renderButton(
-                                valueWidth,
-                                textProvider = { "${Constants.detectionInterval}s" },
-                                alphaVal = if (currentColorMode == ColorMode.DARK) 1.0 else UI.BUTTON_ALPHA,
-                                interactable = false
-                            ).position(
-                                controlX + adjustmentButtonWidth + speedButtonSpacing,
-                                0
-                            )
-
-                            // Increase button
-                            uiContainer {
-                                size = Size(adjustmentButtonWidth, UI.BUTTON_HEIGHT)
-                                position(controlX + controlWidth - adjustmentButtonWidth, 0)
-
-                                renderButton(
-                                    adjustmentButtonWidth,
-                                    textProvider = { "+" },
-                                    alphaVal = if (currentColorMode == ColorMode.DARK) 1.0 else UI.BUTTON_ALPHA,
-                                    interactable = false
-                                )
-
-                                val increaseDetectionIntervalAction = {
+                                },
+                                onIncrease = {
                                     Constants.detectionInterval++
                                 }
-
-                                uiButton {
-                                    size = parent!!.size
-                                    if (UI.HIDE_BUTTONS) {
-                                        this.alpha = 0.0
-                                    }
-                                }.clickedByMouseOrProjection(increaseDetectionIntervalAction)
-                            }
-
-                            // Divider line
-                            roundRect(
-                                Size(
-                                    Constants.SETTINGS_BOX_WIDTH - 2 * Constants.SETTINGS_PADDING_X,
-                                    Constants.SETTINGS_LINE_HEIGHT - 1
-                                ), RectCorners(2), Colorization.menuBorder
-                            ) {
-                                position(0, UI.BUTTON_HEIGHT + Constants.SETTINGS_PADDING_Y - Constants.SETTINGS_LINE_HEIGHT / 2)
-                            }
+                            )
                         }
 
-                        // Simulation speed
-                        uiContainer {
-                            size = Size(Constants.SETTINGS_BOX_WIDTH - 2 * Constants.SETTINGS_PADDING_X, UI.BUTTON_HEIGHT)
-                            position(Constants.SETTINGS_PADDING_X, Constants.SETTINGS_PADDING_Y + 2 * Constants.SETTINGS_BUTTON_DIST_Y)
-
-                            localizedText(
-                                { Strings.simulationSpeed },
-                                Constants.SETTINGS_TEXT_SIZE,
-                                Colorization.text,
-                                alignment = TextAlignment.MIDDLE_LEFT
-                            ) {
-                                position(0, UI.BUTTON_HEIGHT / 2 + 6)
-                            }
-
-                            val controlWidth = Constants.SETTINGS_BUTTON_WIDTH
-                            val adjustmentButtonWidth = Constants.ADJUSTMENT_BUTTON_WIDTH
-                            val speedButtonSpacing = Constants.ADJUSTMENT_BUTTON_SPACING
-                            val valueWidth = controlWidth - 2 * adjustmentButtonWidth - 2 * speedButtonSpacing
+                        settingsSection(
+                            y = Constants.SETTINGS_PADDING_Y + 2 * Constants.SETTINGS_BUTTON_DIST_Y,
+                            labelProvider = { Strings.simulationSpeed },
+                            divider = false
+                        ) {
                             val controlX =
                                 Constants.SETTINGS_BOX_WIDTH - 2 * Constants.SETTINGS_PADDING_X - Constants.SETTINGS_BUTTON_WIDTH
 
-                            // Decrease button
-                            uiContainer {
-                                size = Size(adjustmentButtonWidth, UI.BUTTON_HEIGHT)
-                                position(controlX, 0)
-
-                                renderButton(
-                                    adjustmentButtonWidth,
-                                    textProvider = { "-" },
-                                    alphaVal = if (currentColorMode == ColorMode.DARK) 1.0 else UI.BUTTON_ALPHA,
-                                    interactable = false
-                                )
-
-                                val decreaseSimulationSpeedAction = {
+                            settingsStepperControl(
+                                controlX = controlX,
+                                valueTextProvider = { "${Constants.SIMULATION_SPEED}x" },
+                                onDecrease = {
                                     if (Constants.SIMULATION_SPEED > Constants.MIN_SIMULATION_SPEED) {
                                         Constants.SIMULATION_SPEED--
                                     }
-                                }
-
-                                uiButton {
-                                    size = parent!!.size
-                                    if (UI.HIDE_BUTTONS) {
-                                        this.alpha = 0.0
-                                    }
-                                }.clickedByMouseOrProjection(decreaseSimulationSpeedAction)
-                            }
-
-                            // Current speed
-                            renderButton(
-                                valueWidth,
-                                textProvider = { "${Constants.SIMULATION_SPEED}x" },
-                                alphaVal = if (currentColorMode == ColorMode.DARK) 1.0 else UI.BUTTON_ALPHA,
-                                interactable = false
-                            ).position(
-                                controlX + adjustmentButtonWidth + speedButtonSpacing,
-                                0
-                            )
-
-                            // Increase button
-                            uiContainer {
-                                size = Size(adjustmentButtonWidth, UI.BUTTON_HEIGHT)
-                                position(controlX + controlWidth - adjustmentButtonWidth, 0)
-
-                                renderButton(
-                                    adjustmentButtonWidth,
-                                    textProvider = { "+" },
-                                    alphaVal = if (currentColorMode == ColorMode.DARK) 1.0 else UI.BUTTON_ALPHA,
-                                    interactable = false
-                                )
-
-                                val increaseSimulationSpeedAction = {
+                                },
+                                onIncrease = {
                                     if (Constants.SIMULATION_SPEED < Constants.MAX_SIMULATION_SPEED) {
                                         Constants.SIMULATION_SPEED++
                                     }
                                 }
-
-                                uiButton {
-                                    size = parent!!.size
-                                    if (UI.HIDE_BUTTONS) {
-                                        this.alpha = 0.0
-                                    }
-                                }.clickedByMouseOrProjection(increaseSimulationSpeedAction)
-                            }
+                            )
                         }
                     }
+
                     else -> {
-                        // ChArUco calibration board
-                        uiContainer {
-                            size = Size(Constants.SETTINGS_BOX_WIDTH - 2 * Constants.SETTINGS_PADDING_X, UI.BUTTON_HEIGHT)
-                            position(Constants.SETTINGS_PADDING_X, Constants.SETTINGS_PADDING_Y)
-
-                            localizedText(
-                                { Strings.charucoCalibration },
-                                Constants.SETTINGS_TEXT_SIZE,
-                                Colorization.text,
-                                alignment = TextAlignment.MIDDLE_LEFT
-                            ) {
-                                position(0, UI.BUTTON_HEIGHT / 2 + 6)
-                            }
-
-                            uiContainer {
-                                size = Size(Constants.SETTINGS_BUTTON_WIDTH, UI.BUTTON_HEIGHT)
-                                position(
-                                    Constants.SETTINGS_BOX_WIDTH - 2 * Constants.SETTINGS_PADDING_X - Constants.SETTINGS_BUTTON_WIDTH,
-                                    0
-                                )
-
-                                renderButton(
-                                    Constants.SETTINGS_BUTTON_WIDTH,
-                                    textProvider = { Strings.openCharucoCalibration },
-                                    alphaVal = if (currentColorMode == ColorMode.DARK) 1.0 else UI.BUTTON_ALPHA,
-                                    interactable = false
-                                )
-
-                                val openCharucoCalibrationAction = {
+                        settingsSection(
+                            y = Constants.SETTINGS_PADDING_Y,
+                            labelProvider = { Strings.charucoCalibration }
+                        ) {
+                            settingsActionButton(
+                                x = Constants.SETTINGS_BOX_WIDTH - 2 * Constants.SETTINGS_PADDING_X - Constants.SETTINGS_BUTTON_WIDTH,
+                                textProvider = { Strings.openCharucoCalibration },
+                                onClick = {
                                     launch {
                                         sceneContainer.changeTo { CharucoCalibrationScene(roadGraph, roadLevel) }
                                     }
                                 }
-
-                                uiButton {
-                                    size = parent!!.size
-                                    if (UI.HIDE_BUTTONS) {
-                                        this.alpha = 0.0
-                                    }
-                                }.clickedByMouseOrProjection(openCharucoCalibrationAction)
-                            }
-
-                            // Divider line
-                            roundRect(
-                                Size(
-                                    Constants.SETTINGS_BOX_WIDTH - 2 * Constants.SETTINGS_PADDING_X,
-                                    Constants.SETTINGS_LINE_HEIGHT - 1
-                                ), RectCorners(2), Colorization.menuBorder
-                            ) {
-                                position(0, UI.BUTTON_HEIGHT + Constants.SETTINGS_PADDING_Y - Constants.SETTINGS_LINE_HEIGHT / 2)
-                            }
+                            )
                         }
 
-                        // Current online world and entry point for the shared field selection flow.
-                        uiContainer {
+                        settingsSection(
+                            y = Constants.SETTINGS_PADDING_Y + Constants.SETTINGS_BUTTON_DIST_Y,
+                            height = Constants.SETTINGS_BUTTON_DIST_Y,
+                            labelProvider = { Strings.settingsCurrentWorld },
+                            dividerY = Constants.SETTINGS_BUTTON_DIST_Y - Constants.SETTINGS_LINE_HEIGHT / 2
+                        ) {
                             val contentWidth = Constants.SETTINGS_BOX_WIDTH - 2 * Constants.SETTINGS_PADDING_X
-                            val sectionHeight = Constants.SETTINGS_BUTTON_DIST_Y
-                            size = Size(contentWidth, sectionHeight)
-                            position(Constants.SETTINGS_PADDING_X, Constants.SETTINGS_PADDING_Y + Constants.SETTINGS_BUTTON_DIST_Y)
-
-                            localizedText(
-                                { Strings.settingsCurrentWorld },
-                                Constants.SETTINGS_TEXT_SIZE,
-                                Colorization.text,
-                                alignment = TextAlignment.MIDDLE_LEFT
-                            ) {
-                                position(0, UI.BUTTON_HEIGHT / 2 + 6)
-                            }
-
                             val serverClient = ServerConnectionService.client
                             val worldLabel = serverClient?.getCurrentWorldId()?.ifBlank { null }
                                 ?: Strings.settingsNoCurrentWorld
@@ -667,6 +281,7 @@ class SettingsScene(
                             } else {
                                 Constants.SETTINGS_TEXT_SIZE
                             }
+
                             localizedText(
                                 { displayedWorldLabel },
                                 worldTextSize,
@@ -676,18 +291,12 @@ class SettingsScene(
                                 position(contentWidth - UI.BUTTON_WIDTH - 80.0, UI.BUTTON_HEIGHT / 2 + 6)
                             }
 
-                            uiContainer {
-                                size = Size(UI.BUTTON_WIDTH, UI.BUTTON_HEIGHT)
-                                position(contentWidth - UI.BUTTON_WIDTH, UI.BUTTON_HEIGHT + 8.0)
-
-                                renderButton(
-                                    width = UI.BUTTON_WIDTH,
-                                    textProvider = { Strings.settingsChangeWorldField },
-                                    alphaVal = if (currentColorMode == ColorMode.DARK) 1.0 else UI.BUTTON_ALPHA,
-                                    interactable = false
-                                )
-
-                                val changeWorldFieldAction = {
+                            settingsActionButton(
+                                x = contentWidth - UI.BUTTON_WIDTH,
+                                y = UI.BUTTON_HEIGHT + 8.0,
+                                width = UI.BUTTON_WIDTH,
+                                textProvider = { Strings.settingsChangeWorldField },
+                                onClick = {
                                     launch {
                                         sceneContainer.changeTo {
                                             JoinWorldFieldSelectionScene(
@@ -700,19 +309,7 @@ class SettingsScene(
                                         }
                                     }
                                 }
-
-                                uiButton {
-                                    size = parent!!.size
-                                    if (UI.HIDE_BUTTONS) {
-                                        this.alpha = 0.0
-                                    }
-                                }.clickedByMouseOrProjection(changeWorldFieldAction)
-                            }
-
-                            // Divider line
-                            roundRect(Size(contentWidth, Constants.SETTINGS_LINE_HEIGHT - 1), RectCorners(2), Colorization.menuBorder) {
-                                position(0, sectionHeight - Constants.SETTINGS_LINE_HEIGHT / 2)
-                            }
+                            )
                         }
                     }
                 }
@@ -722,92 +319,45 @@ class SettingsScene(
             uiContainer {
                 this.scale = UI.SCALE
 
-                // Previous page button
-                uiContainer {
-                    size = Size2D(SETTINGS_MENU_BUTTON_WIDTH, UI.BUTTON_HEIGHT)
-                    x = (UI.WINDOW_WIDTH - Constants.SETTINGS_BOX_WIDTH) / 2
-                    y = UI.Y_POS
-
-                    // Button visual
-                    renderButton(
-                        width = SETTINGS_MENU_BUTTON_WIDTH,
-                        textProvider = { Strings.previousPage },
-                        alphaVal = if(currentColorMode == ColorMode.DARK) 1.0 else UI.BUTTON_ALPHA,
-                        interactable = false
-                    )
-
-                    // Button logic
-                    val previousSettingsPageAction = {
+                settingsActionButton(
+                    x = (UI.WINDOW_WIDTH - Constants.SETTINGS_BOX_WIDTH) / 2,
+                    y = UI.Y_POS,
+                    width = SETTINGS_MENU_BUTTON_WIDTH,
+                    textProvider = { Strings.previousPage },
+                    onClick = {
                         launch {
                             sceneContainer.changeTo {
                                 SettingsScene(roadGraph, roadLevel, maxOf(0, currentPage - 1))
                             }
                         }
                     }
+                )
 
-                    uiButton {
-                        size = parent?.size!!
-                        if (UI.HIDE_BUTTONS) { this.alpha = 0.0 }
-                    }.clickedByMouseOrProjection(previousSettingsPageAction)
-                }
-
-                // Next page button
-                uiContainer {
-                    size = Size2D(SETTINGS_MENU_BUTTON_WIDTH, UI.BUTTON_HEIGHT)
-                    x = (UI.WINDOW_WIDTH - Constants.SETTINGS_BOX_WIDTH) / 2 + (Constants.SETTINGS_BOX_WIDTH - SETTINGS_MENU_BUTTON_WIDTH)
-                    y = UI.Y_POS
-
-                    // Button visual
-                    renderButton(
-                        width = SETTINGS_MENU_BUTTON_WIDTH,
-                        textProvider = { Strings.nextPage },
-                        alphaVal = if(currentColorMode == ColorMode.DARK) 1.0 else UI.BUTTON_ALPHA,
-                        interactable = false
-                    )
-
-                    // Button logic
-                    val nextSettingsPageAction = {
+                settingsActionButton(
+                    x = (UI.WINDOW_WIDTH - Constants.SETTINGS_BOX_WIDTH) / 2 + (Constants.SETTINGS_BOX_WIDTH - SETTINGS_MENU_BUTTON_WIDTH),
+                    y = UI.Y_POS,
+                    width = SETTINGS_MENU_BUTTON_WIDTH,
+                    textProvider = { Strings.nextPage },
+                    onClick = {
                         launch {
                             sceneContainer.changeTo {
                                 SettingsScene(roadGraph, roadLevel, minOf(maxSettingsPage, currentPage + 1))
                             }
                         }
                     }
+                )
 
-                    uiButton {
-                        size = parent?.size!!
-                        if (UI.HIDE_BUTTONS) { this.alpha = 0.0 }
-                    }.clickedByMouseOrProjection(nextSettingsPageAction)
-                }
-
-                // Button to return to the saved levels view
-                uiContainer {
-                    size = Size2D(SETTINGS_MENU_BUTTON_WIDTH, UI.BUTTON_HEIGHT)
-                    centerXOnStage()
-                    y = UI.Y_POS
-
-                    // Button visual
-                    renderButton(
-                        width = SETTINGS_MENU_BUTTON_WIDTH,
-                        textProvider = { Strings.backToLevel },
-                        alphaVal = if(currentColorMode == ColorMode.DARK) 1.0 else UI.BUTTON_ALPHA,
-                        interactable = false
-                    )
-
-                    // Button logic
-                    val backToLevelAction = {
+                settingsActionButton(
+                    x = (UI.WINDOW_WIDTH - SETTINGS_MENU_BUTTON_WIDTH) / 2,
+                    y = UI.Y_POS,
+                    width = SETTINGS_MENU_BUTTON_WIDTH,
+                    textProvider = { Strings.backToLevel },
+                    onClick = {
                         launch {
                             sceneContainer.changeTo { RoadViewScene(roadGraph, roadLevel) }
                         }
                     }
-
-                    uiButton {
-                        size = parent?.size!!
-                        if (UI.HIDE_BUTTONS) {
-                            this.alpha = 0.0
-                        }
-                    }.clickedByMouseOrProjection(backToLevelAction)
-                }
+                )
             }
 
             if (occupiedTableErrorVisible) {
@@ -896,6 +446,108 @@ class SettingsScene(
                 }
             }
         }
+    }
+
+    private fun Container.settingsSection(
+        y: Double,
+        height: Double = UI.BUTTON_HEIGHT,
+        labelProvider: () -> String,
+        divider: Boolean = true,
+        dividerY: Double = UI.BUTTON_HEIGHT + Constants.SETTINGS_PADDING_Y - Constants.SETTINGS_LINE_HEIGHT / 2,
+        content: Container.() -> Unit
+    ) {
+        val contentWidth = Constants.SETTINGS_BOX_WIDTH - 2 * Constants.SETTINGS_PADDING_X
+
+        uiContainer {
+            size = Size(contentWidth, height)
+            position(Constants.SETTINGS_PADDING_X, y)
+
+            localizedText(
+                labelProvider,
+                Constants.SETTINGS_TEXT_SIZE,
+                Colorization.text,
+                alignment = TextAlignment.MIDDLE_LEFT
+            ) {
+                position(0, UI.BUTTON_HEIGHT / 2 + 6)
+            }
+
+            if (divider) {
+                roundRect(
+                    Size(contentWidth, Constants.SETTINGS_LINE_HEIGHT - 1),
+                    RectCorners(2),
+                    Colorization.menuBorder
+                ) {
+                    position(0, dividerY)
+                }
+            }
+            content()
+        }
+    }
+
+    private fun Container.settingsActionButton(
+        x: Double,
+        y: Double = 0.0,
+        width: Double = Constants.SETTINGS_BUTTON_WIDTH,
+        height: Double = UI.BUTTON_HEIGHT,
+        textProvider: () -> String,
+        onClick: () -> Unit,
+        alphaVal: Double = if (currentColorMode == ColorMode.DARK) 1.0 else UI.BUTTON_ALPHA
+    ): Container {
+        lateinit var buttonVisual: Container
+
+        uiContainer {
+            size = Size(width, height)
+            position(x, y)
+
+            buttonVisual = renderButton(
+                width,
+                textProvider = textProvider,
+                alphaVal = alphaVal,
+                interactable = false
+            )
+
+            uiButton {
+                size = parent!!.size
+                if (UI.HIDE_BUTTONS) {
+                    this.alpha = 0.0
+                }
+            }.clickedByMouseOrProjection(onClick)
+        }
+
+        return buttonVisual
+    }
+
+    private fun Container.settingsStepperControl(
+        controlX: Double,
+        valueTextProvider: () -> String,
+        onDecrease: () -> Unit,
+        onIncrease: () -> Unit
+    ) {
+        val controlWidth = Constants.SETTINGS_BUTTON_WIDTH
+        val adjustmentButtonWidth = Constants.ADJUSTMENT_BUTTON_WIDTH
+        val speedButtonSpacing = Constants.ADJUSTMENT_BUTTON_SPACING
+        val valueWidth = controlWidth - 2 * adjustmentButtonWidth - 2 * speedButtonSpacing
+
+        settingsActionButton(
+            x = controlX,
+            width = adjustmentButtonWidth,
+            textProvider = { "-" },
+            onClick = onDecrease
+        )
+
+        renderButton(
+            valueWidth,
+            textProvider = valueTextProvider,
+            alphaVal = if (currentColorMode == ColorMode.DARK) 1.0 else UI.BUTTON_ALPHA,
+            interactable = false
+        ).position(controlX + adjustmentButtonWidth + speedButtonSpacing, 0)
+
+        settingsActionButton(
+            x = controlX + controlWidth - adjustmentButtonWidth,
+            width = adjustmentButtonWidth,
+            textProvider = { "+" },
+            onClick = onIncrease
+        )
     }
 
     private companion object {
