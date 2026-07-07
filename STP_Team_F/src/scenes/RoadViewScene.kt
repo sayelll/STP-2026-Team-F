@@ -404,11 +404,21 @@ class RoadViewScene(
                         )
                     }
 
-                    warningLayer.refreshConnectionWarnings(graphSources, sink, activeGraph, transform)
+                    warningLayer.refreshConnectionWarnings(
+                        graphSources = graphSources,
+                        graphSinks = sink,
+                        transitions = level.getTransitions(),
+                        graph = activeGraph,
+                        transform = transform
+                    )
 
                     /* Error warning: unconnected source / sink */
 
-                    val (unconnectedSources, unreachableSinks) = activeGraph.getUnconnectedEndpoints(graphSources, sink)
+                    val (unconnectedSources, unreachableSinks) = activeGraph.getUnconnectedEndpoints(
+                        sources = graphSources,
+                        sinks = sink,
+                        transitions = level.getTransitions()
+                    )
                     unconnectedSources.forEach { _ ->
                         errors.add(RoadViewWarning.UNCONNECTED_SOURCE)
                     }

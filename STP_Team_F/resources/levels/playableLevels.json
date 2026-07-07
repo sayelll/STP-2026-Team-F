@@ -1165,12 +1165,6 @@
     "id": 1,
     "description": "Hier geht`s richtig los! Mehr Autos, mehr Arbeit für dich!",
     "sinks": [
-      {
-        "x": 1080.0,
-        "y": 305.0,
-        "color": "red",
-        "receivedCount": 5
-      }
     ],
     "sources": [
       {
