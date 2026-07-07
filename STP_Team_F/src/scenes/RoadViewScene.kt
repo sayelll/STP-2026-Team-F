@@ -77,6 +77,25 @@ class RoadViewScene(
         roadDetectionController.stop()
     }
 
+    private fun showSimulationResult(
+        result: SimpleSimulationResult,
+        roadGraph: Graph
+    ) {
+        launch {
+            runCatching {
+                sceneContainer.changeTo {
+                    ResultScene(
+                        result = result,
+                        roadGraph = roadGraph,
+                        roadLevel = this@RoadViewScene.level
+                    )
+                }
+            }.onFailure { cause ->
+                println("Failed to show simulation result screen: ${cause.stackTraceToString()}")
+            }
+        }
+    }
+
     /**
      * Builds the complete UI, the road view, and the control elements of the scene.
      */
@@ -522,16 +541,7 @@ class RoadViewScene(
 
                                     onSimulationFinished = { result ->
                                         simulationRunning = false
-
-                                        this@RoadViewScene.launch {
-                                            sceneContainer.changeTo {
-                                                ResultScene(
-                                                    result = result,
-                                                    roadGraph = activeGraph,
-                                                    roadLevel = this@RoadViewScene.level
-                                                )
-                                            }
-                                        }
+                                        this@RoadViewScene.showSimulationResult(result, activeGraph)
                                     }
                                 )
                                 simulationController.startSimulation()

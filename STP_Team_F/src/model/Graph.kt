@@ -1,6 +1,7 @@
 package model
 
 import java.util.PriorityQueue
+import java.util.Comparator
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.atan2
@@ -333,7 +334,9 @@ class Graph(
     private fun calculateUndirectedDistances(startPoints: List<Point>): Map<Point, Double> {
         val dist = mutableMapOf<Point, Double>()
         val visited = mutableSetOf<Point>()
-        val queue = PriorityQueue<Pair<Double, Point>>(compareBy { it.first })
+        val queue = PriorityQueue<Pair<Double, Point>>(
+            Comparator { left, right -> left.first.compareTo(right.first) }
+        )
 
         points.forEach { dist[it] = Double.MAX_VALUE }
         startPoints.forEach { startPoint ->
@@ -719,7 +722,9 @@ class Graph(
         val dist = mutableMapOf<Point, Double>()
         val prev = mutableMapOf<Point, Point?>()
         val visited = mutableSetOf<Point>()
-        val queue = PriorityQueue<Pair<Double, Point>>(compareBy { it.first })
+        val queue = PriorityQueue<Pair<Double, Point>>(
+            Comparator { left, right -> left.first.compareTo(right.first) }
+        )
 
         points.forEach { dist[it] = Double.MAX_VALUE }
         dist[source] = 0.0

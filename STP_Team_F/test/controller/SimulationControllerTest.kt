@@ -282,6 +282,56 @@ class SimulationControllerTest : ViewsForTesting() {
     }
 
     @Test
+    fun testVehicleTypeColorQueuesUseIndependentSpawnTimersPerSource() = viewsTest {
+        val levelGraph = Graph()
+        val slowRedCar = testType("red", timeDiff = 10.0)
+        val blueTruck = testType("blue", name = "Truck", timeDiff = 10.0)
+        val source = Source(
+            0.0,
+            0.0,
+            0,
+            levelGraph,
+            0.0,
+            0,
+            mutableListOf(slowRedCar, slowRedCar, blueTruck),
+            0.0
+        )
+        val redSink = Sink(100.0, 0.0, 0, "red", 0, levelGraph)
+        val blueSink = Sink(100.0, 20.0, 0, "blue", 0, levelGraph)
+        val level = Level(1, "Independent Queue Test Level", listOf(redSink, blueSink), source)
+
+        val visualGraph = Graph()
+        val redStart = Point(0.0, 0.0, 0, visualGraph)
+        val redTarget = Point(100.0, 0.0, 0, visualGraph)
+        val blueStart = Point(0.0, 20.0, 0, visualGraph)
+        val blueTarget = Point(100.0, 20.0, 0, visualGraph)
+        listOf(redStart, redTarget, blueStart, blueTarget).forEach { visualGraph.addPoint(it) }
+
+        val controller = SimulationController(
+            level = level,
+            simulationLayer = sceneContainer().container(),
+            transform = createGraphScreenTransform(visualGraph, 800, 600),
+            visualGraph = visualGraph,
+            sourcePathsByColor = mapOf(
+                source to mapOf(
+                    "red" to listOf(redStart, redTarget),
+                    "blue" to listOf(blueStart, blueTarget)
+                )
+            ),
+            pixelsPerMeter = 4.8
+        )
+
+        controller.startSimulation()
+        delay(1200.milliseconds)
+
+        val activeVehicles = controller.getActiveVehicles()
+        assertEquals(2, activeVehicles.size)
+        assertEquals(1, activeVehicles.count { it.getType().getName() == "Car" && it.getColor() == "red" })
+        assertEquals(1, activeVehicles.count { it.getType().getName() == "Truck" && it.getColor() == "blue" })
+        assertEquals(2, source.getSpawnCount())
+    }
+
+    @Test
     fun testCollisionAvoidancePreventsOverlap() = viewsTest {
         val levelGraph = Graph()
         val queue = mutableListOf(testType("red"), testType("red"), testType("red"))
@@ -877,15 +927,19 @@ class SimulationControllerTest : ViewsForTesting() {
         )
     }
 }
-private fun testType(color: String): VehicleType{
+private fun testType(
+    color: String,
+    name: String = "Car",
+    timeDiff: Double = 0.5
+): VehicleType{
     return VehicleType(
-        "Car",
+        name,
         4.0,
         color,
         150.0,
         30.0,
         30.0,
-        0.5
+        timeDiff
     )
 }
 
