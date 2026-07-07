@@ -3,17 +3,25 @@ package controller
 import korlibs.korge.scene.sceneContainer
 import korlibs.korge.tests.ViewsForTesting
 import korlibs.korge.time.delay
+import korlibs.korge.view.Container
 import korlibs.korge.view.container
 import korlibs.time.milliseconds
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
 import model.Graph
+import model.Edge
 import model.Level
 import model.Point
 import model.Sink
 import model.Source
+import model.Transition
 import model.VehicleType
-import scenes.SimpleSimulationResult
+import model.SimpleSimulationResult
 import service.SimulationController
 import service.renderer.createGraphScreenTransform
+import service.server.WebSocketMessage
+import utils.Constants
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -573,6 +581,163 @@ class SimulationControllerTest : ViewsForTesting() {
         assertEquals(1, spawnedBlueVehicle.getPath().size)
         assertSame(blueTarget, spawnedBlueVehicle.getPath().first())
     }
+
+    @Test
+    fun vehicleArrivalCreatesLocalVehiclesWithTransferredTypeColorSpeedAndRecalculatedPath() = viewsTest {
+        val graph = Graph()
+        val localSource = Source(0.0, 100.0, 0, graph, 0.0, 0, mutableListOf(), 0.0)
+        val transition = Transition(
+            x = 0.0,
+            y = 0.0,
+            elevation = 0,
+            graph = graph,
+            isSending = false,
+            fromField = "field-left",
+            toField = "field-right",
+            nodeId = "transition-arrival"
+        )
+        val entryRoad = Point(0.0, 0.0, 0, graph)
+        val redRoad = Point(100.0, 0.0, 0, graph)
+        val blueRoad = Point(100.0, 20.0, 0, graph)
+        val greenRoad = Point(100.0, 40.0, 0, graph)
+        val redSink = Sink(100.0, 0.0, 0, "red", 0, graph)
+        val blueSink = Sink(100.0, 20.0, 0, "blue", 0, graph)
+        val greenSink = Sink(100.0, 40.0, 0, "green", 0, graph)
+
+        listOf(
+            Edge(entryRoad, redRoad, 10.0, graph),
+            Edge(entryRoad, blueRoad, 10.0, graph),
+            Edge(entryRoad, greenRoad, 10.0, graph)
+        ).forEach { graph.addEdge(it) }
+
+        val level = Level(
+            id = 1,
+            description = "Arrival Handover Test",
+            sinks = listOf(redSink, blueSink, greenSink),
+            sources = listOf(localSource),
+            transitions = mutableListOf(transition)
+        )
+        val controller = SimulationController(
+            level = level,
+            simulationLayer = sceneContainer().container(),
+            transform = createGraphScreenTransform(graph, 800, 600),
+            visualGraph = graph,
+            graphSinks = listOf(redSink, blueSink, greenSink),
+            pixelsPerMeter = 4.8
+        )
+
+        val arrivals = listOf(
+            RemoteArrivalSpec("Car", 255, 0, 0, "Car", "red", 8.25, redRoad),
+            RemoteArrivalSpec("Bike", 0, 0, 255, "Bike", "blue", 9.5, blueRoad),
+            RemoteArrivalSpec("Truck", 0, 255, 0, "Truck", "green", 10.75, greenRoad)
+        )
+
+        arrivals.forEach { spec ->
+            controller.handleRemoteVehicleSpawn(remoteArrivalMessage(spec))
+        }
+
+        assertEquals(arrivals.size, controller.getActiveVehicles().size)
+        arrivals.forEach { spec ->
+            val vehicle = controller.getActiveVehicles().first { vehicle ->
+                vehicle.getType().getName() == spec.expectedTypeName
+            }
+
+            assertEquals(spec.expectedColor, vehicle.getColor())
+            assertEquals(spec.expectedColor, vehicle.getType().getColor())
+            assertEquals(spec.expectedSpeed, vehicle.getCurrentSpeed())
+            assertSame(entryRoad, vehicle.getCurrentPoint())
+            assertEquals(1, vehicle.getPath().size)
+            assertSame(spec.expectedPathTarget, vehicle.getPath().first())
+        }
+    }
+
+    @Test
+    fun vehicleArrivalWithMissingOrNonReceivingTransitionIsIgnored() = viewsTest {
+        val graph = Graph()
+        val source = Source(0.0, 100.0, 0, graph, 0.0, 0, mutableListOf(), 0.0)
+        val sendingOnlyTransition = Transition(
+            x = 0.0,
+            y = 0.0,
+            elevation = 0,
+            graph = graph,
+            isSending = true,
+            fromField = "field-left",
+            toField = "field-right",
+            nodeId = "transition-sending-only"
+        )
+        val sink = Sink(100.0, 0.0, 0, "red", 0, graph)
+        val level = Level(
+            id = 1,
+            description = "Invalid Arrival Test",
+            sinks = listOf(sink),
+            sources = listOf(source),
+            transitions = mutableListOf(sendingOnlyTransition)
+        )
+        val controller = SimulationController(
+            level = level,
+            simulationLayer = sceneContainer().container(),
+            transform = createGraphScreenTransform(graph, 800, 600),
+            visualGraph = graph,
+            graphSinks = listOf(sink),
+            pixelsPerMeter = 4.8
+        )
+
+        controller.handleRemoteVehicleSpawn(
+            remoteArrivalMessage(
+                RemoteArrivalSpec("Car", 255, 0, 0, "Car", "red", 8.25, sink),
+                transitionNodeId = "missing-transition"
+            )
+        )
+        controller.handleRemoteVehicleSpawn(
+            remoteArrivalMessage(
+                RemoteArrivalSpec("Car", 255, 0, 0, "Car", "red", 8.25, sink),
+                transitionNodeId = "transition-sending-only"
+            )
+        )
+
+        assertTrue(controller.getActiveVehicles().isEmpty())
+    }
+
+    @Test
+    fun vehicleArrivalWithNoRecalculatedPathIsIgnored() = viewsTest {
+        val graph = Graph()
+        val source = Source(0.0, 100.0, 0, graph, 0.0, 0, mutableListOf(), 0.0)
+        val transition = Transition(
+            x = 0.0,
+            y = 0.0,
+            elevation = 0,
+            graph = graph,
+            isSending = false,
+            fromField = "field-left",
+            toField = "field-right",
+            nodeId = "transition-arrival"
+        )
+        val unreachableSink = Sink(100.0, 0.0, 0, "red", 0, graph)
+        val level = Level(
+            id = 1,
+            description = "Unreachable Arrival Test",
+            sinks = listOf(unreachableSink),
+            sources = listOf(source),
+            transitions = mutableListOf(transition)
+        )
+        val controller = SimulationController(
+            level = level,
+            simulationLayer = sceneContainer().container(),
+            transform = createGraphScreenTransform(graph, 800, 600),
+            visualGraph = graph,
+            graphSinks = listOf(unreachableSink),
+            pixelsPerMeter = 4.8
+        )
+
+        controller.handleRemoteVehicleSpawn(
+            remoteArrivalMessage(
+                RemoteArrivalSpec("Car", 255, 0, 0, "Car", "red", 8.25, unreachableSink)
+            )
+        )
+
+        assertTrue(controller.getActiveVehicles().isEmpty())
+    }
+
     @Test
     fun testTotalVehiclesArrivedCountedInResult() = viewsTest {
         // verifies that vehicles reaching their destination are counted in totalVehiclesArrived
@@ -680,6 +845,37 @@ class SimulationControllerTest : ViewsForTesting() {
         assertTrue(result.averageSpeedKmh > 0.0)
         assertTrue(result.averageSpeedKmh <= 150.0)
     }
+
+    @Test
+    fun congestionWarningVolumeUsesDeadlockThresholdThirds() = viewsTest {
+        val controller = createMinimalController(sceneContainer().container())
+
+        assertEquals(0.25, controller.congestionWarningVolumeForTimer(0.0))
+        assertEquals(0.25, controller.congestionWarningVolumeForTimer(Constants.DEADLOCK_THRESHOLD_SECONDS / 3.0 - 0.01))
+        assertEquals(0.5, controller.congestionWarningVolumeForTimer(Constants.DEADLOCK_THRESHOLD_SECONDS / 3.0))
+        assertEquals(0.8, controller.congestionWarningVolumeForTimer(Constants.DEADLOCK_THRESHOLD_SECONDS * 2.0 / 3.0))
+    }
+
+    private fun createMinimalController(simulationLayer: Container): SimulationController {
+        val levelGraph = Graph()
+        val source = Source(0.0, 0.0, 0, levelGraph, 0.0, 0, mutableListOf(testType("red")), 0.0)
+        val sink = Sink(1.0, 0.0, 0, "red", 0, levelGraph)
+        val level = Level(1, "Test Level", listOf(sink), source)
+
+        val visualGraph = Graph()
+        val startPoint = Point(0.0, 0.0, 0, visualGraph)
+        visualGraph.addPoint(startPoint)
+        visualGraph.addPoint(sink)
+
+        return SimulationController(
+            level = level,
+            simulationLayer = simulationLayer,
+            transform = createGraphScreenTransform(visualGraph, 800, 600),
+            visualGraph = visualGraph,
+            pathPoints = listOf(startPoint, sink),
+            pixelsPerMeter = 4.8
+        )
+    }
 }
 private fun testType(color: String): VehicleType{
     return VehicleType(
@@ -691,4 +887,45 @@ private fun testType(color: String): VehicleType{
         30.0,
         0.5
     )
+}
+
+private data class RemoteArrivalSpec(
+    val typeName: String,
+    val red: Int,
+    val green: Int,
+    val blue: Int,
+    val expectedTypeName: String,
+    val expectedColor: String,
+    val expectedSpeed: Double,
+    val expectedPathTarget: Point
+)
+
+private fun remoteArrivalMessage(
+    spec: RemoteArrivalSpec,
+    transitionNodeId: String = "transition-arrival"
+): WebSocketMessage {
+    return WebSocketMessage(
+        type = "VEHICLE_ARRIVAL",
+        transitionNodeId = transitionNodeId,
+        fromFieldId = "field-left",
+        toFieldId = "field-right",
+        level = 0,
+        vehicleProperties = remoteVehicleProperties(spec)
+    )
+}
+
+private fun remoteVehicleProperties(spec: RemoteArrivalSpec): JsonObject {
+    return buildJsonObject {
+        put("type", spec.typeName)
+        put(
+            "color",
+            buildJsonObject {
+                put("r", spec.red)
+                put("g", spec.green)
+                put("b", spec.blue)
+                put("a", 255)
+            }
+        )
+        put("currentSpeed", spec.expectedSpeed)
+    }
 }

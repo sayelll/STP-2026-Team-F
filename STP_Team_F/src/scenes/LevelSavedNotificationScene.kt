@@ -85,6 +85,12 @@ class LevelSavedNotificationScene : Scene() {
                 }.clickedByMouseOrProjection(backToSavedLevelsAction)
             }
         }
+        installConnectionLossOverlay(
+            launchAction = { action -> launch { action() } },
+            onNewConnectionReady = {
+                sceneContainer.changeTo { LevelOverviewScene(Constants.playableLevels.loadLevels(), true) }
+            }
+        )
     }
 
 }

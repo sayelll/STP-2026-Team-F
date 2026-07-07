@@ -17,6 +17,42 @@ object Strings {
         val establishConnection: String,
         val connect: String,
         val playOffline: String,
+        val serverConnectionLostTitle: String,
+        val serverConnectionLostMessage: String,
+        val serverConnectionReconnect: String,
+        val serverConnectionNewConnection: String,
+        val serverConnectionContinueOffline: String,
+        val serverConnectionReconnectFailed: String,
+        val serverConnectionNewConnectionFailed: String,
+        val serverConnectionTimeoutTitle: String,
+        val serverConnectionTimeoutMessage: String,
+
+        // Online Connection
+        val onlineSelectionTitle: String,
+        val onlineJoin: String,
+        val onlineCreate: String,
+        val onlineColumns: String,
+        val onlineRows: String,
+        val onlineInvalidWorldSizeTitle: String,
+        val onlineInvalidWorldSizeMessage: String,
+        val onlineCreateFailedTitle: String,
+        val onlineCreateFailedMessage: String,
+        val onlineCreatedWorldPrefix: String,
+        val onlineWorldsLoadFailedTitle: String,
+        val onlineServerErrorFallback: String,
+        val onlineWorldLabel: String,
+        val onlineNoWorld: String,
+        val onlineNoWorldsAvailable: String,
+        val onlineFieldsLoadFailed: String,
+        val onlineContinue: String,
+        val onlineNoFreeField: String,
+        val onlineFieldsRefreshFailedTitle: String,
+        val onlineFieldOccupiedInline: String,
+        val onlineWebSocketFailedTitle: String,
+        val onlineFieldConnectFailedMessage: String,
+        val onlineCancel: String,
+        val onlineFieldSwitchFailedTitle: String,
+        val ok: String,
 
         // Settings
         val colorBlindMode: String,
@@ -31,8 +67,16 @@ object Strings {
         val darkMode: String,
         val cameraDetectionSpeed: String,
         val charucoCalibration: String,
+        val connectionSetup: String,
+        val settingsCurrentWorld: String,
+        val settingsNoCurrentWorld: String,
+        val settingsChangeWorldField: String,
+        val tableOccupiedError: String,
+        val close: String,
         val openCharucoCalibration: String,
         val runCharucoCalibration: String,
+        val charucoCalibrationContinue: String,
+        val charucoCalibrationBack: String,
         val charucoCalibrationReady: String,
         val charucoCalibrationFailed: String,
         val enable: String,
@@ -63,6 +107,7 @@ object Strings {
         val averageSpeed: String,
         val simulationDuration: String,
         val seconds: String,
+        val run: String,
         val congestion: String,
         val deadlock: String,
         val yes: String,
@@ -87,6 +132,7 @@ object Strings {
         val roadViewOpenRoad: String,
         val roadViewInvalidSourcePosition: String,
         val roadViewInvalidSinkPosition: String,
+        val roadViewInvalidTransitionPosition: String,
 
         // SourceConfig
         val sourceConfigAcceleration: String,
@@ -105,6 +151,42 @@ object Strings {
         establishConnection = "Verbindung zum Server aufbauen?",
         connect = "Verbinden",
         playOffline = "Offline spielen",
+        serverConnectionLostTitle = "Verbindung verloren",
+        serverConnectionLostMessage = "Die Verbindung zum Server wurde unterbrochen.",
+        serverConnectionReconnect = "Erneut verbinden",
+        serverConnectionNewConnection = "Neue Verbindung",
+        serverConnectionContinueOffline = "Offline fortfahren",
+        serverConnectionReconnectFailed = "Erneutes Verbinden fehlgeschlagen.",
+        serverConnectionNewConnectionFailed = "Neue Verbindung fehlgeschlagen.",
+        serverConnectionTimeoutTitle = "Verbindung abgelaufen",
+        serverConnectionTimeoutMessage = "Der Server hat die Verbindung nicht rechtzeitig bestaetigt.",
+
+        // Online Connection
+        onlineSelectionTitle = "Online-Auswahl",
+        onlineJoin = "Beitreten",
+        onlineCreate = "Erstellen",
+        onlineColumns = "Spalten",
+        onlineRows = "Zeilen",
+        onlineInvalidWorldSizeTitle = "Ungueltige Weltgroesse",
+        onlineInvalidWorldSizeMessage = "columns und rows muessen zwischen 2 und 10 liegen.",
+        onlineCreateFailedTitle = "Erstellen fehlgeschlagen",
+        onlineCreateFailedMessage = "Welt konnte nicht erstellt werden.",
+        onlineCreatedWorldPrefix = "Neue Welt: ",
+        onlineWorldsLoadFailedTitle = "Welten konnten nicht geladen werden",
+        onlineServerErrorFallback = "Serverfehler",
+        onlineWorldLabel = "Welt",
+        onlineNoWorld = "Keine Welt",
+        onlineNoWorldsAvailable = "Keine Welten verfuegbar",
+        onlineFieldsLoadFailed = "Felder konnten nicht geladen werden",
+        onlineContinue = "Weiter",
+        onlineNoFreeField = "Kein freies Feld verfuegbar",
+        onlineFieldsRefreshFailedTitle = "Felder konnten nicht aktualisiert werden",
+        onlineFieldOccupiedInline = "Feld ist inzwischen belegt",
+        onlineWebSocketFailedTitle = "WebSocket-Verbindung fehlgeschlagen",
+        onlineFieldConnectFailedMessage = "FIELD_CONNECT fehlgeschlagen",
+        onlineCancel = "Abbrechen",
+        onlineFieldSwitchFailedTitle = "Feldwechsel fehlgeschlagen",
+        ok = "OK",
 
         // Settings
         colorBlindMode = "Farbenblind Modus",
@@ -119,8 +201,16 @@ object Strings {
         darkMode = "Dunkler Modus",
         cameraDetectionSpeed = "Kamera Erfassung",
         charucoCalibration = "ChArUco Kalibrierung",
+        connectionSetup = "Verbindungsaufbau",
+        settingsCurrentWorld = "Aktuelle Welt",
+        settingsNoCurrentWorld = "Keine Welt",
+        settingsChangeWorldField = "Welt / Feld wechseln",
+        tableOccupiedError = "Tisch ist bereits besetzt",
+        close = "Schließen",
         openCharucoCalibration = "Kalibrieren",
         runCharucoCalibration = "Rahmen erfassen",
+        charucoCalibrationContinue = "Weiter",
+        charucoCalibrationBack = "Zurück",
         charucoCalibrationReady = "Kalibrierung gespeichert",
         charucoCalibrationFailed = "Kalibrierung fehlgeschlagen",
         enable = "Anschalten",
@@ -151,6 +241,7 @@ object Strings {
         averageSpeed = "Ø Geschwindigkeit:",
         simulationDuration = "Simulationsdauer:",
         seconds = "Sekunden",
+        run = "Lauf",
         congestion = "Verstopfung:",
         deadlock = "Verklemmung:",
         yes = "Ja",
@@ -175,6 +266,7 @@ object Strings {
         roadViewOpenRoad = "Straße ist offen",
         roadViewInvalidSourcePosition = "Quelle ist falsch positioniert",
         roadViewInvalidSinkPosition = "Senke ist falsch positioniert",
+        roadViewInvalidTransitionPosition = "Ungültige Übergangsverbindung: Zwei eingehende oder zwei ausgehende Übergänge sind verbunden",
 
         // SourceConfig
         sourceConfigAcceleration = "Beschleunigung",
@@ -204,6 +296,42 @@ object Strings {
         establishConnection = "Connect to the Server?",
         connect = "Connect",
         playOffline = "Play offline",
+        serverConnectionLostTitle = "Connection lost",
+        serverConnectionLostMessage = "The connection to the server was interrupted.",
+        serverConnectionReconnect = "Reconnect",
+        serverConnectionNewConnection = "New connection",
+        serverConnectionContinueOffline = "Continue offline",
+        serverConnectionReconnectFailed = "Reconnect failed.",
+        serverConnectionNewConnectionFailed = "New connection failed.",
+        serverConnectionTimeoutTitle = "Connection timed out",
+        serverConnectionTimeoutMessage = "The server did not acknowledge the connection in time.",
+
+        // Online Connection
+        onlineSelectionTitle = "Online selection",
+        onlineJoin = "Join",
+        onlineCreate = "Create",
+        onlineColumns = "Columns",
+        onlineRows = "Rows",
+        onlineInvalidWorldSizeTitle = "Invalid world size",
+        onlineInvalidWorldSizeMessage = "columns and rows must be between 2 and 10.",
+        onlineCreateFailedTitle = "Create failed",
+        onlineCreateFailedMessage = "World could not be created.",
+        onlineCreatedWorldPrefix = "New world: ",
+        onlineWorldsLoadFailedTitle = "Worlds could not be loaded",
+        onlineServerErrorFallback = "Server error",
+        onlineWorldLabel = "World",
+        onlineNoWorld = "No world",
+        onlineNoWorldsAvailable = "No worlds available",
+        onlineFieldsLoadFailed = "Fields could not be loaded",
+        onlineContinue = "Continue",
+        onlineNoFreeField = "No free field available",
+        onlineFieldsRefreshFailedTitle = "Fields could not be refreshed",
+        onlineFieldOccupiedInline = "Field has been occupied",
+        onlineWebSocketFailedTitle = "WebSocket connection failed",
+        onlineFieldConnectFailedMessage = "FIELD_CONNECT failed",
+        onlineCancel = "Cancel",
+        onlineFieldSwitchFailedTitle = "Field switch failed",
+        ok = "OK",
 
         // Settings
         colorBlindMode = "Colorblind mode",
@@ -218,8 +346,16 @@ object Strings {
         darkMode = "Dark Mode",
         cameraDetectionSpeed = "Camera-Detection",
         charucoCalibration = "ChArUco calibration",
+        connectionSetup = "Connection setup",
+        settingsCurrentWorld = "Current world",
+        settingsNoCurrentWorld = "No world",
+        settingsChangeWorldField = "Change world / field",
+        tableOccupiedError = "Table is already occupied",
+        close = "Close",
         openCharucoCalibration = "Calibrate",
         runCharucoCalibration = "Capture frame",
+        charucoCalibrationContinue = "Continue",
+        charucoCalibrationBack = "Back",
         charucoCalibrationReady = "Calibration saved",
         charucoCalibrationFailed = "Calibration failed",
         enable = "Enable",
@@ -250,6 +386,7 @@ object Strings {
         averageSpeed = "Avg. speed:",
         simulationDuration = "Simulation duration:",
         seconds = "seconds",
+        run = "Run",
         congestion = "Congestion:",
         deadlock = "Deadlock:",
         yes = "Yes",
@@ -274,6 +411,7 @@ object Strings {
         roadViewOpenRoad = "Road is open",
         roadViewInvalidSourcePosition = "Source is positioned incorrectly",
         roadViewInvalidSinkPosition = "Sink is positioned incorrectly",
+        roadViewInvalidTransitionPosition = "Invalid transition connection: Two incoming or two outgoing transitions are connected",
 
         // SourceConfig
         sourceConfigAcceleration = "Acceleration",
@@ -314,6 +452,41 @@ object Strings {
     val establishConnection: String get() = current.establishConnection
     val connect: String get() = current.connect
     val playOffline: String get() = current.playOffline
+    val serverConnectionLostTitle: String get() = current.serverConnectionLostTitle
+    val serverConnectionLostMessage: String get() = current.serverConnectionLostMessage
+    val serverConnectionReconnect: String get() = current.serverConnectionReconnect
+    val serverConnectionNewConnection: String get() = current.serverConnectionNewConnection
+    val serverConnectionContinueOffline: String get() = current.serverConnectionContinueOffline
+    val serverConnectionReconnectFailed: String get() = current.serverConnectionReconnectFailed
+    val serverConnectionNewConnectionFailed: String get() = current.serverConnectionNewConnectionFailed
+    val serverConnectionTimeoutTitle: String get() = current.serverConnectionTimeoutTitle
+    val serverConnectionTimeoutMessage: String get() = current.serverConnectionTimeoutMessage
+
+    // Online Connection
+    val onlineSelectionTitle: String get() = current.onlineSelectionTitle
+    val onlineJoin: String get() = current.onlineJoin
+    val onlineCreate: String get() = current.onlineCreate
+    val onlineColumns: String get() = current.onlineColumns
+    val onlineRows: String get() = current.onlineRows
+    val onlineInvalidWorldSizeTitle: String get() = current.onlineInvalidWorldSizeTitle
+    val onlineInvalidWorldSizeMessage: String get() = current.onlineInvalidWorldSizeMessage
+    val onlineCreateFailedTitle: String get() = current.onlineCreateFailedTitle
+    val onlineCreateFailedMessage: String get() = current.onlineCreateFailedMessage
+    val onlineWorldsLoadFailedTitle: String get() = current.onlineWorldsLoadFailedTitle
+    val onlineServerErrorFallback: String get() = current.onlineServerErrorFallback
+    val onlineWorldLabel: String get() = current.onlineWorldLabel
+    val onlineNoWorld: String get() = current.onlineNoWorld
+    val onlineNoWorldsAvailable: String get() = current.onlineNoWorldsAvailable
+    val onlineFieldsLoadFailed: String get() = current.onlineFieldsLoadFailed
+    val onlineContinue: String get() = current.onlineContinue
+    val onlineNoFreeField: String get() = current.onlineNoFreeField
+    val onlineFieldsRefreshFailedTitle: String get() = current.onlineFieldsRefreshFailedTitle
+    val onlineFieldOccupiedInline: String get() = current.onlineFieldOccupiedInline
+    val onlineWebSocketFailedTitle: String get() = current.onlineWebSocketFailedTitle
+    val onlineFieldConnectFailedMessage: String get() = current.onlineFieldConnectFailedMessage
+    val onlineCancel: String get() = current.onlineCancel
+    val onlineFieldSwitchFailedTitle: String get() = current.onlineFieldSwitchFailedTitle
+    val ok: String get() = current.ok
 
     // Settings
     val colorBlindMode: String get() = current.colorBlindMode
@@ -328,8 +501,16 @@ object Strings {
     val darkMode: String get() = current.darkMode
     val cameraDetectionSpeed: String get() = current.cameraDetectionSpeed
     val charucoCalibration: String get() = current.charucoCalibration
+    val connectionSetup: String get() = current.connectionSetup
+    val settingsCurrentWorld: String get() = current.settingsCurrentWorld
+    val settingsNoCurrentWorld: String get() = current.settingsNoCurrentWorld
+    val settingsChangeWorldField: String get() = current.settingsChangeWorldField
+    val tableOccupiedError: String get() = current.tableOccupiedError
+    val close: String get() = current.close
     val openCharucoCalibration: String get() = current.openCharucoCalibration
     val runCharucoCalibration: String get() = current.runCharucoCalibration
+    val charucoCalibrationContinue: String get() = current.charucoCalibrationContinue
+    val charucoCalibrationBack: String get() = current.charucoCalibrationBack
     val charucoCalibrationReady: String get() = current.charucoCalibrationReady
     val charucoCalibrationFailed: String get() = current.charucoCalibrationFailed
     val enable: String get() = current.enable
@@ -359,6 +540,7 @@ object Strings {
     val averageSpeed: String get() = current.averageSpeed
     val simulationDuration: String get() = current.simulationDuration
     val seconds: String get() = current.seconds
+    val run: String get() = current.run
     val congestion: String get() = current.congestion
     val deadlock: String get() = current.deadlock
     val yes: String get() = current.yes
@@ -382,6 +564,7 @@ object Strings {
     val roadViewOpenRoad: String get() = current.roadViewOpenRoad
     val roadViewInvalidSourcePosition: String get() = current.roadViewInvalidSourcePosition
     val roadViewInvalidSinkPosition: String get() = current.roadViewInvalidSinkPosition
+    val roadViewInvalidTransitionConnection: String get() = current.roadViewInvalidTransitionPosition
 
     // SourceConfig
     val sourceConfigAcceleration: String get() = current.sourceConfigAcceleration
@@ -389,6 +572,10 @@ object Strings {
     val sourceConfigStartSpeed: String get() = current.sourceConfigStartSpeed
     val sourceConfigSpawnInterval: String get() = current.sourceConfigSpawnInterval
     val sourceConfigSecondsUnit: String get() = current.sourceConfigSecondsUnit
+
+    fun onlineCreatedWorldTitle(worldId: String): String {
+        return "${current.onlineCreatedWorldPrefix}$worldId"
+    }
 
     fun levelLabel(levelId: Int): String {
         return "${current.levelPrefix}${levelId + 1}"

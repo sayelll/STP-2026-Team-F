@@ -23,11 +23,15 @@ import utils.UI
 import utils.clickedByMouseOrProjection
 import utils.localizedText
 import utils.renderButton
+import utils.renderPopup
 
-class ServerConnectScreen: Scene() {
+class ServerConnectScreen(
+    private val serverClientFactory: () -> ServerConnectionClient = { ServerConnectionClient() }
+) : Scene() {
     override suspend fun SContainer.sceneMain() {
         uiContainer {
             this.scale = UI.SCALE
+            val root = this
 
             uiContainer {
                 val width = 700.0
@@ -63,17 +67,20 @@ class ServerConnectScreen: Scene() {
                     // Button logic
                     val onlinePlayAction = {
                         launch {
-                            val serverConnectionClient = ServerConnectionClient()
+                            val serverConnectionClient = serverClientFactory()
                             ServerConnectionService.client = serverConnectionClient
 
                             try {
-                                serverConnectionClient.connect()
-                                //TODO: await acknowledgment
-                                onlinePlay = true
-                                sceneContainer.changeTo { LevelOverviewScene(Constants.playableLevels.loadLevels(), true) }
+                                serverConnectionClient.checkHttpConnection()
+                                sceneContainer.changeTo { OnlineConnectionModeScene() }
                             } catch (cause: Throwable) {
                                 runCatching { serverConnectionClient.close() }
                                 ServerConnectionService.client = null
+                                root.renderPopup(
+                                    titleProvider = { "Server nicht erreichbar" },
+                                    messageProvider = { cause.message ?: "HTTP-Verbindung fehlgeschlagen" },
+                                    primaryButtonProvider = { "OK" }
+                                )
                                 println("Failed to establish online connection: ${cause.message}")
                             }
                         }
@@ -111,6 +118,12 @@ class ServerConnectScreen: Scene() {
                     }.clickedByMouseOrProjection(offlinePlayAction)
                 }
             }
+            this@sceneMain.installConnectionLossOverlay(
+                launchAction = { action -> launch { action() } },
+                onNewConnectionReady = {
+                    sceneContainer.changeTo { LevelOverviewScene(Constants.playableLevels.loadLevels(), true) }
+                }
+            )
         }
     }
 }

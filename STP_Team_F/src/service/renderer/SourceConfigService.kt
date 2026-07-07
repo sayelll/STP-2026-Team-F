@@ -13,6 +13,7 @@ import korlibs.math.geom.Size
 import korlibs.math.geom.Size2D
 import model.Source
 import model.VehicleType
+import service.SoundEffects
 import service.VehicleBitmaps
 import utils.*
 import utils.Colorization.toLetter
@@ -111,7 +112,10 @@ class SourceConfigService(
                 y = SOURCE_UI_COLOR_BUTTON_PADDING
 
                 circle(SOURCE_UI_COLOR_BUTTON_OUTER_RADIUS, Colorization.buttonBackground) {
-                    onClick { toggleVisibility(service) }
+                    onClick {
+                        SoundEffects.playClick()
+                        toggleVisibility(service)
+                    }
                 }
                 circle(SOURCE_UI_COLOR_BUTTON_INNER_RADIUS) {
                     if(colorBlind) {
@@ -245,6 +249,7 @@ private fun Container.vehicleColorService(
                     }
                     val button = uiButton("", Size2D(width, height))
                         .clicked {
+                            SoundEffects.playClick()
                             val typeName = vehicleType.getName()
                             val carContainer = parameters[0]
                             val bikeContainer = parameters[1]
@@ -329,15 +334,17 @@ private fun Container.createVehicleRow(
             renderCircleButton(radius, "+")
             x = SOURCE_UI_VEHICLE_BUTTON_PLUS_X
         }.onClick {
+            SoundEffects.playClick()
             source.addVehicle(vehicleType)
             updateCount()
         }
 
         // Minus button (remove vehicle)
        uiContainer(Size2D(2 * radius, 2 * radius)) {
-            renderCircleButton(radius, "-")
+           renderCircleButton(radius, "-")
            x = SOURCE_UI_VEHICLE_BUTTON_MINUS_X
        }.onClick {
+           SoundEffects.playClick()
            source.removeVehicle(vehicleType)
            updateCount()
        }
@@ -419,6 +426,7 @@ fun Container.createParameterList(
                     y = index * SOURCE_UI_PARAMETER_Y_DIST
                     renderCircleButton(text = "-")
                     uiButton("", Size2D(SOURCE_UI_COLOR_BUTTON_INNER_RADIUS * 2, SOURCE_UI_COLOR_BUTTON_INNER_RADIUS * 2)).onClick {
+                        SoundEffects.playClick()
                         function()
                     }?.alpha(0.0)
                 }
@@ -441,6 +449,7 @@ fun Container.createParameterList(
                     y = index * SOURCE_UI_PARAMETER_Y_DIST
                     renderCircleButton(text = "+")
                     uiButton("", Size2D(SOURCE_UI_COLOR_BUTTON_INNER_RADIUS * 2, SOURCE_UI_COLOR_BUTTON_INNER_RADIUS * 2)).onClick {
+                        SoundEffects.playClick()
                         function()
                     }?.alpha(0.0)
                 }

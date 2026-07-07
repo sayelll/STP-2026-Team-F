@@ -5,6 +5,13 @@ import korlibs.io.lang.CloseableCancellable
 import korlibs.io.lang.cancel
 import korlibs.korge.view.Container
 import korlibs.korge.view.addUpdater
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.serialization.json.doubleOrNull
+import kotlinx.serialization.json.int
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 import model.Edge
 import model.Graph
 import model.Level
@@ -12,12 +19,17 @@ import model.Point
 import model.Position
 import model.Sink
 import model.Source
+import model.Transition
 import model.Vehicle
 import model.VehicleType
 import model.toPosition
-import scenes.SimpleSimulationResult
+import model.SimpleSimulationResult
+import service.SoundEffects
 import service.renderer.GraphScreenTransform
 import service.renderer.VehicleRenderer
+import service.server.ServerConnectionService
+import service.server.WebSocketMessage
+import utils.Constants
 import utils.Constants.CAR_BRAKING_DECELERATION
 import utils.Constants.DEADLOCK_THRESHOLD_SECONDS
 import utils.Constants.DEBUG_SIMULATION
@@ -98,16 +110,16 @@ data class VehicleBitmaps(
 class SimulationController(
     private val level: Level,
     private val simulationLayer: Container,
+    private val transform: GraphScreenTransform,
     private val visualGraph: Graph,
     private val pathPoints: List<Point> = emptyList(),
+    private val pixelsPerMeter: Double = 4.8,
     private val sourcePathsByColor: Map<Source, Map<String, List<Point>>> = emptyMap(),
     private val graphSourcesByLevelSource: Map<Source, Source> = emptyMap(),
     private val graphSinks: List<Sink> = emptyList(),
-    private val onSimulationFinished: (SimpleSimulationResult) -> Unit = {},
-    transform: GraphScreenTransform,
-    pixelsPerMeter: Double = 4.8,
-    vehicleBitmaps: VehicleBitmaps = VehicleBitmaps()
-    ) {
+    private val vehicleBitmaps: VehicleBitmaps = VehicleBitmaps(),
+    private val onSimulationFinished: (SimpleSimulationResult) -> Unit = {}
+) {
 
     private data class SourceSimulationState(
         val source: Source,
@@ -177,12 +189,16 @@ class SimulationController(
     private var arrivedVehiclesCount = 0
     private var totalSpeedAccumulatorKmh = 0.0
     private var speedSampleCount = 0.0
+    private var intersectionQueueJoinDistancesByType: Map<VehicleType, Double> = emptyMap()
 
     companion object {
         private const val INTERSECTION_QUEUE_JOIN_LOOKAHEAD_SECONDS = 1.0
         private const val FREE_INTERSECTION_BRAKING_FACTOR = 1.1
         private const val CURVE_LOOKAHEAD_BUFFER_IN_METERS = 20.0
         private const val CURVE_AREA_EPSILON = 0.00001
+        private const val CONGESTION_WARNING_VOLUME_LOW = 0.1
+        private const val CONGESTION_WARNING_VOLUME_MEDIUM = 0.5
+        private const val CONGESTION_WARNING_VOLUME_HIGH = 1.0
     }
 
     private val vehicleLastPositions = mutableMapOf<Int, Position>()
@@ -198,12 +214,19 @@ class SimulationController(
      */
     fun startSimulation() {
         // end the current simulation
-        stopSimulation()
+        stopSimulation(showResultScreen = false)
         require(SIMULATION_SPEED > 0) {
             "Simulation speed must be greater than zero."
         }
-        require(SIMULATION_STEP_SECONDS.isFinite()) {
+        require(SIMULATION_STEP_SECONDS.isFinite() && SIMULATION_STEP_SECONDS > 0.0) {
             "Simulation step must be finite and greater than zero."
+        }
+
+        // Registers a callback for remote vehicle arrival events and dispatches handling on the main thread
+        ServerConnectionService.client?.onVehicleSource = { msg ->
+            CoroutineScope(Dispatchers.Main).launch {
+                handleRemoteVehicleSpawn(msg)
+            }
         }
 
         val roadNetwork = level.getRoadNetwork()
@@ -262,14 +285,14 @@ class SimulationController(
                 simulationAccumulator >= SIMULATION_STEP_SECONDS
             ) {
                 simulationAccumulator -= SIMULATION_STEP_SECONDS
-                updateSimulation()
+                updateSimulation(SIMULATION_STEP_SECONDS)
             }
         }
     }
 
-    private fun updateSimulation() {
+    private fun updateSimulation(dtSec: Double) {
         simulationStepCount++
-        inGameElapsedSeconds = simulationStepCount * SIMULATION_STEP_SECONDS
+        inGameElapsedSeconds = simulationStepCount * dtSec
 
         // spawn vehicles, if timer is over
         run spawnBlock@{
@@ -286,6 +309,13 @@ class SimulationController(
 
                 val path = findBestPathForSpawn(sourceState, type)
                 if (path.isEmpty()) return@forEach
+                var pathAtTransition: Transition?
+                val last = path.get(path.size - 1)
+                if (last is Transition) {
+                    pathAtTransition = last
+                } else {
+                    pathAtTransition = null
+                }
 
                 val timeOk = inGameElapsedSeconds >= nextAllowedTime
                 val spaceOk = hasMinimumSpawnDistance(type, path)
@@ -303,7 +333,8 @@ class SimulationController(
                         id = nextVehicleId++,
                         roadNetwork = level.getRoadNetwork(),
                         path = path.drop(1).toMutableList(),
-                        initialSpeed = type.getSpawnSpeed() / 3.6
+                        initialSpeed = type.getSpawnSpeed() / 3.6,
+                        pathAtTransition
                     )
 
                     assignCurveKeysToVehicle(vehicle, path)
@@ -317,8 +348,7 @@ class SimulationController(
                     sourceState.vehicleQueue.removeAt(0)
                     sourceState.spawnCount++
                     sourceState.source.setSpawnCount(sourceState.source.getSpawnCount() + 1)
-                    sourceState.nextSpawnTimeByType[type] =
-                        inGameElapsedSeconds + type.getTimeDiff()
+                    sourceState.nextSpawnTimeByType[type] = inGameElapsedSeconds + type.getTimeDiff()
 
                     return@spawnBlock
                 } else {
@@ -345,7 +375,7 @@ class SimulationController(
         }
 
         // check physical rules and street rules
-        val ruleLimits = applyRules(activeVehicles)
+        val ruleLimits = applyRules(activeVehicles, dtSec)
 
         val intersectionStopDistance =
             metersToGraphDistance(INTERSECTION_STOP_DISTANCE_IN_METERS)
@@ -355,7 +385,7 @@ class SimulationController(
 
         activeVehicles.toList().forEach { vehicle ->
             vehicle.update(
-                SIMULATION_STEP_SECONDS,
+                dtSec,
                 ruleLimits.speedLimits[vehicle.getId()],
                 inGameElapsedSeconds,
                 intersectionStopDistance,
@@ -365,12 +395,19 @@ class SimulationController(
                 metersToGraphDistance(1.0)
             )
 
-            totalSpeedAccumulatorKmh += vehicle.getCurrentSpeed() * 3.6 * SIMULATION_STEP_SECONDS
-            speedSampleCount += SIMULATION_STEP_SECONDS
+            totalSpeedAccumulatorKmh += vehicle.getCurrentSpeed() * 3.6 * dtSec
+            speedSampleCount += dtSec
 
             // check, if sink is reached
             if (vehicle.getPath().isEmpty()) {
                 arrivedVehiclesCount++
+
+                // if the vehicles last Point in the Path is a Transition the Vehicle is sent
+                // with the Websocket
+                if (vehicle.getTargetTransition() != null) {
+                    handleDeparture(vehicle, vehicle.getTargetTransition()!!)
+                }
+
                 removeVehicle(vehicle)
             } else {
                 vehicleViews[vehicle]?.let { view ->
@@ -379,10 +416,27 @@ class SimulationController(
             }
         }
 
-        checkDeadlock()
+        checkDeadlock(dtSec)
+        if (updater == null) return
 
         if (isSimulationFinished()) {
             stopSimulation()
+            return
+        }
+
+        updateCongestionWarningSound()
+    }
+
+    /**
+     * This Method is sending the vehicle to the neighbouring table of the Transition.
+     */
+    fun handleDeparture(vehicle: Vehicle, transition: Transition) {
+        val client = ServerConnectionService.client
+        if (client != null) {
+            CoroutineScope(Dispatchers.IO).launch {
+                client.vehicleDeparture(vehicle, transition)
+            }
+
         }
     }
 
@@ -399,10 +453,18 @@ class SimulationController(
             sink.getColor() == nextType.getColor()
         }
 
-        if (matchingSinks.isEmpty()) {
-            return sourceState.pathsByColor[nextType.getColor()].orEmpty()
+        val transitions = level.getTransitions()
+        val hasOutgoingTransition = transitions.any { transition ->
+            transition.isSending
         }
 
+        /*
+         * Use the old fallback only when neither a matching sink nor an outgoing
+         * transition exists.
+         */
+        if (matchingSinks.isEmpty() && !hasOutgoingTransition) {
+            return sourceState.pathsByColor[nextType.getColor()].orEmpty()
+        }
         val occupiedEdges = findOccupiedEdges()
         val oldWeights = occupiedEdges.associateWith { edge -> edge.getWeight() }
 
@@ -413,7 +475,8 @@ class SimulationController(
 
             val dynamicPath = visualGraph.getBestPath(
                 source = sourceState.graphSource,
-                sinks = matchingSinks
+                sinks = matchingSinks,
+                transitions = transitions
             )
 
             if (dynamicPath.isNotEmpty()) {
@@ -464,7 +527,7 @@ class SimulationController(
         printDuplicateUndirectedEdges(edges)
     }
 
-    private fun printDuplicateDirectedEdges(edges: List<Edge>) {
+    private fun printDuplicateDirectedEdges(edges: List<model.Edge>) {
         val duplicates = edges
             .groupBy { DirectedEdgeKey(it.getStartPoint().toPointKey(), it.getEndPoint().toPointKey()) }
             .filterValues { it.size > 1 }
@@ -475,7 +538,7 @@ class SimulationController(
         }
     }
 
-    private fun printDuplicateUndirectedEdges(edges: List<Edge>) {
+    private fun printDuplicateUndirectedEdges(edges: List<model.Edge>) {
         val duplicates = edges
             .groupBy { edge ->
                 val start = edge.getStartPoint().toPointKey()
@@ -528,9 +591,10 @@ class SimulationController(
      */
     private fun applyRules(
         activeVehicles: List<Vehicle>,
+        dtSec: Double
     ): RuleLimits {
         val speedLimits =
-            calculateFollowingSpeedLimits(activeVehicles).toMutableMap()
+            calculateFollowingSpeedLimits(activeVehicles, dtSec).toMutableMap()
 
         val maxTravelDistances =
             calculateFollowingTravelLimits(activeVehicles).toMutableMap()
@@ -755,7 +819,10 @@ class SimulationController(
      */
     private fun calculateFollowingSpeedLimits(
         activeVehicles: List<Vehicle>,
+        dtSec: Double
     ): Map<Int, Double> {
+        if (dtSec <= 0.0) return emptyMap()
+
         val speedLimits = mutableMapOf<Int, Double>()
 
         for (i in activeVehicles.indices) {
@@ -913,12 +980,13 @@ class SimulationController(
             val speedLimit = findUpcomingCurveLimits(vehicle)
                 .asSequence()
                 .filter { it.distanceMeters <= lookaheadDistance }
-                .minOfOrNull { curveLimit ->
+                .map { curveLimit ->
                     sqrt(
                         curveLimit.speedLimitMetersPerSecond.pow(2.0) +
                             2.0 * brakingDeceleration * curveLimit.distanceMeters
                     )
                 }
+                .minOrNull()
                 ?: return@forEach
 
             speedLimits[vehicle.getId()] = speedLimit
@@ -1098,7 +1166,7 @@ class SimulationController(
      * Input: The delta time.
      * Output: No return value.
      */
-    private fun checkDeadlock() {
+    private fun checkDeadlock(dtSec: Double) {
         for (vehicle in activeVehicles) {
             val id = vehicle.getId()
             val pos = vehicle.getCurrentPosition()
@@ -1109,9 +1177,9 @@ class SimulationController(
                 val dy = pos.y - last.y
                 val moved = sqrt(dx * dx + dy * dy)
 
-                if (moved < metersToGraphDistance(MIN_PROGRESS_PER_SECOND) * SIMULATION_STEP_SECONDS) {
+                if (moved < metersToGraphDistance(MIN_PROGRESS_PER_SECOND) * dtSec) {
                     vehicleStuckTimers[id] =
-                        (vehicleStuckTimers[id] ?: 0.0) + SIMULATION_STEP_SECONDS
+                        (vehicleStuckTimers[id] ?: 0.0) + dtSec
                 } else {
                     vehicleStuckTimers[id] = 0.0
                 }
@@ -1157,15 +1225,52 @@ class SimulationController(
             sourceState.vehicleQueue.isEmpty()
         } && activeVehicles.isEmpty()
 
+    private fun updateCongestionWarningSound() {
+        val longestTimer = longestActiveCongestionTimer()
+
+        if (longestTimer == null) {
+            SoundEffects.stopCongestionWarning()
+            return
+        }
+
+        SoundEffects.startCongestionWarning(congestionWarningVolumeForTimer(longestTimer))
+    }
+
+    private fun longestActiveCongestionTimer(): Double? {
+        val sourceBlockedTimers = sourceStates.asSequence()
+            .flatMap { sourceState ->
+                sourceState.blockedSinceByType.values.asSequence()
+                    .map { blockedSince -> inGameElapsedSeconds - blockedSince }
+            }
+            .toList()
+
+        val activeVehicleStuckTimers = vehicleStuckTimers.values.asSequence()
+            .filter { timer -> timer > 0.0 }
+            .toList()
+
+        return (sourceBlockedTimers + activeVehicleStuckTimers).maxOrNull()
+    }
+
+    internal fun congestionWarningVolumeForTimer(timerSeconds: Double): Double {
+        val progress = timerSeconds / DEADLOCK_THRESHOLD_SECONDS
+
+        return when {
+            progress >= 2.0 / 3.0 -> CONGESTION_WARNING_VOLUME_HIGH
+            progress >= 1.0 / 3.0 -> CONGESTION_WARNING_VOLUME_MEDIUM
+            else -> CONGESTION_WARNING_VOLUME_LOW
+        }
+    }
+
     /**
      * Stops the simulation and clears all active vehicles.
      * Input: None.
      * Output: No return value.
      */
-    fun stopSimulation() {
+    fun stopSimulation(showResultScreen: Boolean = true) {
         val wasRunning = updater != null
         val finalInGameSeconds = inGameElapsedSeconds
 
+        SoundEffects.stopCongestionWarning()
         updater?.cancel()
         updater = null
         inGameElapsedSeconds = 0.0
@@ -1186,8 +1291,11 @@ class SimulationController(
 
         vehicleLastPositions.clear()
         vehicleStuckTimers.clear()
+        sourceStates.forEach { sourceState ->
+            sourceState.blockedSinceByType.clear()
+        }
 
-        if (wasRunning) {
+        if (wasRunning && showResultScreen) {
             onSimulationFinished(
                 SimpleSimulationResult(
                     isCongested = congestionOccurred,
@@ -1198,6 +1306,164 @@ class SimulationController(
                     simulationDurationSeconds = finalInGameSeconds
                 )
             )
+        }
+    }
+
+    /**
+     *  Handles incoming remote vehicle spawn messages:
+     *  parses vehicle properties, reconstructs vehicle type,
+     *  computes spawn path from transition, and adds it to the simulation.
+     */
+    internal fun handleRemoteVehicleSpawn(msg: WebSocketMessage) {
+
+        val vehicleJson = msg.vehicleProperties ?: return
+        val vehicleProperties = vehicleJson?.jsonObject ?: return
+
+        val typeName = vehicleProperties["type"]?.jsonPrimitive?.content?: return
+        val speed = vehicleProperties["currentSpeed"]?.jsonPrimitive?.doubleOrNull ?: 0.0
+
+        val colorObj = vehicleProperties["color"]?.jsonObject ?: return
+
+        val r = colorObj["r"]?.jsonPrimitive?.int ?: 0
+        val g = colorObj["g"]?.jsonPrimitive?.int ?: 0
+        val b = colorObj["b"]?.jsonPrimitive?.int ?: 0
+        val a = colorObj["a"]?.jsonPrimitive?.int ?: 255
+
+        val type = when (typeName.lowercase()) {
+            "car" -> VehicleType(
+                "Car",
+                4.0,
+                colorToName(r, g, b),
+                Constants.DEFAULT_CAR_MAX_SPEED,
+                Constants.DEFAULT_CAR_MAX_ACCELERATION,
+                Constants.DEFAULT_CAR_STARTING_SPEED,
+                Constants.DEFAULT_CAR_FREQUENCY
+            )
+
+            "bike","motorcycle" -> VehicleType(
+                "Bike",
+                2.0,
+                colorToName(r, g, b),
+                Constants.DEFAULT_BIKE_MAX_SPEED,
+                Constants.DEFAULT_BIKE_MAX_ACCELERATION,
+                Constants.DEFAULT_BIKE_STARTING_SPEED,
+                Constants.DEFAULT_BIKE_FREQUENCY
+            )
+
+            else ->
+                VehicleType(
+                    "Truck",
+                    8.0,
+                    colorToName(r, g, b),
+                    Constants.DEFAULT_TRUCK_MAX_SPEED,
+                    Constants.DEFAULT_TRUCK_MAX_ACCELERATION,
+                    Constants.DEFAULT_TRUCK_STARTING_SPEED,
+                    Constants.DEFAULT_TRUCK_FREQUENCY
+                )
+        }
+        val spawnTransition = level.getTransitions().find { transition ->
+            transition.isReceiving &&
+                transition.nodeId == msg.transitionNodeId &&
+                transition.fromField == msg.fromFieldId &&
+                transition.toField == msg.toFieldId
+        } ?: return
+        val path = findBestPathFromTransition(spawnTransition, type)
+        if (path.isEmpty()) return
+
+        val vehicle = Vehicle(
+            type = type,
+            currentPoint = path.first(),
+            color = type.getColor(),
+            id = nextVehicleId++,
+            roadNetwork = level.getRoadNetwork(),
+            path = path.drop(1).toMutableList(),
+            initialSpeed = speed,
+            targetTransition = null
+        )
+
+        addRemoteVehicle(vehicle)
+    }
+
+    /**
+     * Registers a remotely received vehicle in the local simulation,
+     * adds it to active state, road network, and creates its visual representation.
+     */
+    private fun addRemoteVehicle(vehicle: Vehicle) {
+
+        activeVehicles.add(vehicle)
+        level.getRoadNetwork().addVehicle(vehicle)
+
+        vehicleViews[vehicle] =
+            renderer.run { simulationLayer.createVehicleView(vehicle) }
+
+        totalVehiclesSpawned++
+    }
+
+    /**
+     * Computes the optimal path from a transition to a matching sink,
+     * temporarily adjusting edge weights to account for congestion,
+     * then restores original weights after path calculation.
+     */
+    private fun findBestPathFromTransition(
+        transition: Transition,
+        nextType: VehicleType
+    ): List<Point> {
+
+        val matchingSinks = graphSinks.filter {
+            it.getColor() == nextType.getColor()
+        }
+
+        val transitions = level.getTransitions()
+        val hasOutgoingTransition = transitions.any { it.isSending }
+
+        if (matchingSinks.isEmpty() && !hasOutgoingTransition) {
+            return emptyList()
+        }
+
+        val occupiedEdges = findOccupiedEdges()
+        val oldWeights = occupiedEdges.associateWith { it.getWeight() }
+
+        try {
+            occupiedEdges.forEach {
+                it.setWeight(OCCUPIED_EDGE_WEIGHT)
+            }
+
+            val dynamicPath = visualGraph.getBestPath(
+                source = transition,
+                sinks = matchingSinks,
+                transitions = transitions
+            )
+
+            if (dynamicPath.isNotEmpty()) {
+                return dynamicPath
+            }
+        } finally {
+            oldWeights.forEach { (edge, weight) ->
+                edge.setWeight(weight)
+            }
+        }
+
+        return emptyList()
+    }
+
+    /**
+     * Converts RGB values into a basic color name
+     */
+    fun colorToName(r: Int, g: Int, b: Int): String {
+
+        return when {
+            r >= 200 && g >= 200 && b < 100 -> "yellow"
+            r >= g && r >= b -> "red"
+            g >= r && g >= b -> "green"
+            b >= r && b >= g -> "blue"
+            else -> {
+                // fallback: stärkster Kanal entscheidet trotzdem
+                when (maxOf(r, g, b)) {
+                    r -> "red"
+                    g -> "green"
+                    else -> "blue"
+                }
+            }
         }
     }
 
@@ -1226,4 +1492,14 @@ class SimulationController(
 
     // Getter & Setter
     fun getActiveVehicles(): List<Vehicle> = activeVehicles
+
+    fun isCongested(): Boolean = congestionOccurred
+
+    fun isDeadlocked(): Boolean = deadlockOccurred
+
+    fun hasCongestionOccurred(): Boolean = congestionOccurred
+
+    fun hasDeadlockOccurred(): Boolean = deadlockOccurred
+
+    fun getTotalVehiclesSpawned(): Int = totalVehiclesSpawned
 }
