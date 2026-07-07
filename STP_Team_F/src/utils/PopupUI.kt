@@ -27,7 +27,7 @@ fun Container.renderPopup(
         uiButton {
             size = parent!!.size
             alpha = 0.0
-        }.clickedByMouseOrProjection { }
+        }.clickedByMouseOrProjection({ }, playSound = false)
 
         val dialogWidth = 440.0
         val dialogHeight = if (secondaryButtonProvider == null) 170.0 else 220.0
@@ -108,4 +108,19 @@ fun Container.renderPopup(
         }
     }
     return overlay
+}
+
+fun Container.renderConnectionTimeoutPopup(
+    launchAction: (suspend () -> Unit) -> Unit,
+    onReconnect: suspend () -> Unit,
+    onOfflinePlay: suspend () -> Unit
+) {
+    renderPopup(
+        titleProvider = { Strings.serverConnectionTimeoutTitle },
+        messageProvider = { Strings.serverConnectionTimeoutMessage },
+        primaryButtonProvider = { Strings.serverConnectionReconnect },
+        secondaryButtonProvider = { Strings.playOffline },
+        onPrimary = { launchAction { onReconnect() } },
+        onSecondary = { launchAction { onOfflinePlay() } }
+    )
 }

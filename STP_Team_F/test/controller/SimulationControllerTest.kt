@@ -3,6 +3,7 @@ package controller
 import korlibs.korge.scene.sceneContainer
 import korlibs.korge.tests.ViewsForTesting
 import korlibs.korge.time.delay
+import korlibs.korge.view.Container
 import korlibs.korge.view.container
 import korlibs.time.milliseconds
 import kotlinx.serialization.json.JsonObject
@@ -20,6 +21,7 @@ import model.SimpleSimulationResult
 import service.SimulationController
 import service.renderer.createGraphScreenTransform
 import service.server.WebSocketMessage
+import utils.Constants
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -842,6 +844,37 @@ class SimulationControllerTest : ViewsForTesting() {
         assertNotNull(result)
         assertTrue(result.averageSpeedKmh > 0.0)
         assertTrue(result.averageSpeedKmh <= 150.0)
+    }
+
+    @Test
+    fun congestionWarningVolumeUsesDeadlockThresholdThirds() = viewsTest {
+        val controller = createMinimalController(sceneContainer().container())
+
+        assertEquals(0.25, controller.congestionWarningVolumeForTimer(0.0))
+        assertEquals(0.25, controller.congestionWarningVolumeForTimer(Constants.DEADLOCK_THRESHOLD_SECONDS / 3.0 - 0.01))
+        assertEquals(0.5, controller.congestionWarningVolumeForTimer(Constants.DEADLOCK_THRESHOLD_SECONDS / 3.0))
+        assertEquals(0.8, controller.congestionWarningVolumeForTimer(Constants.DEADLOCK_THRESHOLD_SECONDS * 2.0 / 3.0))
+    }
+
+    private fun createMinimalController(simulationLayer: Container): SimulationController {
+        val levelGraph = Graph()
+        val source = Source(0.0, 0.0, 0, levelGraph, 0.0, 0, mutableListOf(testType("red")), 0.0)
+        val sink = Sink(1.0, 0.0, 0, "red", 0, levelGraph)
+        val level = Level(1, "Test Level", listOf(sink), source)
+
+        val visualGraph = Graph()
+        val startPoint = Point(0.0, 0.0, 0, visualGraph)
+        visualGraph.addPoint(startPoint)
+        visualGraph.addPoint(sink)
+
+        return SimulationController(
+            level = level,
+            simulationLayer = simulationLayer,
+            transform = createGraphScreenTransform(visualGraph, 800, 600),
+            visualGraph = visualGraph,
+            pathPoints = listOf(startPoint, sink),
+            pixelsPerMeter = 4.8
+        )
     }
 }
 private fun testType(color: String): VehicleType{

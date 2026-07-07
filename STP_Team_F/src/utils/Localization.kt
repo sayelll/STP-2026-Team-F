@@ -24,6 +24,8 @@ object Strings {
         val serverConnectionContinueOffline: String,
         val serverConnectionReconnectFailed: String,
         val serverConnectionNewConnectionFailed: String,
+        val serverConnectionTimeoutTitle: String,
+        val serverConnectionTimeoutMessage: String,
 
         // Online Connection
         val onlineSelectionTitle: String,
@@ -130,6 +132,7 @@ object Strings {
         val roadViewOpenRoad: String,
         val roadViewInvalidSourcePosition: String,
         val roadViewInvalidSinkPosition: String,
+        val roadViewInvalidTransitionPosition: String,
 
         // SourceConfig
         val sourceConfigAcceleration: String,
@@ -155,6 +158,8 @@ object Strings {
         serverConnectionContinueOffline = "Offline fortfahren",
         serverConnectionReconnectFailed = "Erneutes Verbinden fehlgeschlagen.",
         serverConnectionNewConnectionFailed = "Neue Verbindung fehlgeschlagen.",
+        serverConnectionTimeoutTitle = "Verbindung abgelaufen",
+        serverConnectionTimeoutMessage = "Der Server hat die Verbindung nicht rechtzeitig bestaetigt.",
 
         // Online Connection
         onlineSelectionTitle = "Online-Auswahl",
@@ -261,6 +266,7 @@ object Strings {
         roadViewOpenRoad = "Straße ist offen",
         roadViewInvalidSourcePosition = "Quelle ist falsch positioniert",
         roadViewInvalidSinkPosition = "Senke ist falsch positioniert",
+        roadViewInvalidTransitionPosition = "Ungültige Übergangsverbindung: Zwei eingehende oder zwei ausgehende Übergänge sind verbunden",
 
         // SourceConfig
         sourceConfigAcceleration = "Beschleunigung",
@@ -297,6 +303,8 @@ object Strings {
         serverConnectionContinueOffline = "Continue offline",
         serverConnectionReconnectFailed = "Reconnect failed.",
         serverConnectionNewConnectionFailed = "New connection failed.",
+        serverConnectionTimeoutTitle = "Connection timed out",
+        serverConnectionTimeoutMessage = "The server did not acknowledge the connection in time.",
 
         // Online Connection
         onlineSelectionTitle = "Online selection",
@@ -403,6 +411,7 @@ object Strings {
         roadViewOpenRoad = "Road is open",
         roadViewInvalidSourcePosition = "Source is positioned incorrectly",
         roadViewInvalidSinkPosition = "Sink is positioned incorrectly",
+        roadViewInvalidTransitionPosition = "Invalid transition connection: Two incoming or two outgoing transitions are connected",
 
         // SourceConfig
         sourceConfigAcceleration = "Acceleration",
@@ -450,6 +459,8 @@ object Strings {
     val serverConnectionContinueOffline: String get() = current.serverConnectionContinueOffline
     val serverConnectionReconnectFailed: String get() = current.serverConnectionReconnectFailed
     val serverConnectionNewConnectionFailed: String get() = current.serverConnectionNewConnectionFailed
+    val serverConnectionTimeoutTitle: String get() = current.serverConnectionTimeoutTitle
+    val serverConnectionTimeoutMessage: String get() = current.serverConnectionTimeoutMessage
 
     // Online Connection
     val onlineSelectionTitle: String get() = current.onlineSelectionTitle
@@ -553,6 +564,7 @@ object Strings {
     val roadViewOpenRoad: String get() = current.roadViewOpenRoad
     val roadViewInvalidSourcePosition: String get() = current.roadViewInvalidSourcePosition
     val roadViewInvalidSinkPosition: String get() = current.roadViewInvalidSinkPosition
+    val roadViewInvalidTransitionConnection: String get() = current.roadViewInvalidTransitionPosition
 
     // SourceConfig
     val sourceConfigAcceleration: String get() = current.sourceConfigAcceleration

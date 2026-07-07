@@ -3,6 +3,7 @@ import korlibs.korge.scene.sceneContainer
 import korlibs.math.geom.*
 import scenes.CalibrationExitTarget
 import scenes.CharucoCalibrationScene
+import service.SoundEffects
 import service.server.ServerConnectionService
 import utils.Colorization
 import utils.UI
@@ -15,6 +16,7 @@ suspend fun main() {
             backgroundColor = Colorization.applicationBackground,
             title = "Verkehrsinfarkt"
         ) {
+            SoundEffects.load()
             // Create themeChangeListener
             Colorization.setThemeChangeListener {
                 views.clearColor = Colorization.applicationBackground
