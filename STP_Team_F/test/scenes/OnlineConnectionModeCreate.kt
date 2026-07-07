@@ -838,28 +838,33 @@ class OnlineConnectionModeCreate : ViewsForTesting() {
         viewsTest {
             cleanupConnection()
 
-            val server = TrafficServerFixture(
-                webSocketResponse = """
-                {
-                  "type":"ERROR",
-                  "errorCode":"FIELD_OCCUPIED",
-                  "message":"Selected field is occupied"
-                }
-            """.trimIndent()
-            )
+            val server =
+                TrafficServerFixture(
+                    webSocketResponse = """
+                    {
+                      "type":"ERROR",
+                      "errorCode":"FIELD_OCCUPIED",
+                      "message":"Selected field is occupied"
+                    }
+                """.trimIndent()
+                )
 
             server.start()
 
-            val client = ServerConnectionClient(
-                httpBaseUrl = server.baseUrl,
-                trustManagerProvider = null
-            )
+            val client =
+                ServerConnectionClient(
+                    httpBaseUrl =
+                        server.baseUrl,
+                    trustManagerProvider =
+                        null
+                )
 
             val previousOnlinePlay =
                 Constants.onlinePlay
 
             try {
-                Constants.onlinePlay = false
+                Constants.onlinePlay =
+                    false
 
                 client.prepareCreatedWorld(
                     worldId = "world-1",
@@ -869,6 +874,9 @@ class OnlineConnectionModeCreate : ViewsForTesting() {
 
                 ServerConnectionService.client =
                     client
+
+                server.releaseWebSocketResponse
+                    .complete(Unit)
 
                 val container =
                     sceneContainer()
@@ -883,9 +891,6 @@ class OnlineConnectionModeCreate : ViewsForTesting() {
                     container
                 )
 
-                server.releaseWebSocketResponse
-                    .complete(Unit)
-
                 invokeButton(
                     waitForButton(
                         Strings.onlineContinue
@@ -896,18 +901,22 @@ class OnlineConnectionModeCreate : ViewsForTesting() {
                     Strings.onlineWebSocketFailedTitle
                 )
 
-                val connectMessage =
+                waitForButton(
+                    Strings.ok
+                )
+
+                val message =
                     server.receiveJson()
 
                 assertEquals(
                     "\"FIELD_CONNECT\"",
-                    connectMessage["type"]
+                    message["type"]
                         ?.toString()
                 )
 
                 assertEquals(
                     "\"field-0-0\"",
-                    connectMessage["fieldId"]
+                    message["fieldId"]
                         ?.toString()
                 )
 
@@ -922,10 +931,6 @@ class OnlineConnectionModeCreate : ViewsForTesting() {
                 assertTrue(
                     container.currentScene
                         is CreateWorldFieldSelectionScene
-                )
-
-                invokeButton(
-                    waitForButton(Strings.ok)
                 )
             } finally {
                 if (
@@ -943,7 +948,6 @@ class OnlineConnectionModeCreate : ViewsForTesting() {
                 server.stop()
             }
         }
-
     @Test
     fun joinButtonOpensJoinWorldSelectionScene() =
         viewsTest {
@@ -954,10 +958,13 @@ class OnlineConnectionModeCreate : ViewsForTesting() {
 
             server.start()
 
-            val client = ServerConnectionClient(
-                httpBaseUrl = server.baseUrl,
-                trustManagerProvider = null
-            )
+            val client =
+                ServerConnectionClient(
+                    httpBaseUrl =
+                        server.baseUrl,
+                    trustManagerProvider =
+                        null
+                )
 
             ServerConnectionService.client =
                 client
@@ -984,18 +991,448 @@ class OnlineConnectionModeCreate : ViewsForTesting() {
                     container
                 )
 
+                assertTrue(
+                    container.currentScene
+                        is JoinWorldFieldSelectionScene
+                )
+            } finally {
+                cleanupConnection()
+                server.stop()
+            }
+        }
+    @Test
+    fun joinSceneWithoutWorldsShowsEmptyState() =
+        viewsTest {
+            cleanupConnection()
+
+            val server =
+                TrafficServerFixture(
+                    worldsJson = "[]"
+                )
+
+            server.start()
+
+            val client =
+                ServerConnectionClient(
+                    httpBaseUrl = server.baseUrl,
+                    trustManagerProvider = null
+                )
+
+            ServerConnectionService.client =
+                client
+
+            try {
+                val container =
+                    sceneContainer()
+
+                container.changeTo {
+                    JoinWorldFieldSelectionScene()
+                }
+
+                waitForScene<JoinWorldFieldSelectionScene>(
+                    container
+                )
+
                 waitForText(
                     Strings.onlineJoin
                 )
 
-                waitForText("world-1")
-                waitForText("0,0")
-                waitForText("1,0")
-                waitForText("0,1")
-                waitForText("1,1")
+                waitForText(
+                    Strings.onlineNoWorldsAvailable
+                )
+
+                assertTrue(
+                    views.stage
+                        .findButtonsWithText(
+                            Strings.onlineContinue
+                        )
+                        .isEmpty()
+                )
             } finally {
                 cleanupConnection()
                 server.stop()
+            }
+        }
+
+    @Test
+    fun joinSceneSupportsWorldPagination() =
+        viewsTest {
+            cleanupConnection()
+
+            val server =
+                TrafficServerFixture(
+                    worldsJson = worldsJson(6)
+                )
+
+            server.start()
+
+            val client =
+                ServerConnectionClient(
+                    httpBaseUrl = server.baseUrl,
+                    trustManagerProvider = null
+                )
+
+            ServerConnectionService.client =
+                client
+
+            try {
+                val container =
+                    sceneContainer()
+
+                container.changeTo {
+                    JoinWorldFieldSelectionScene()
+                }
+
+                waitForScene<JoinWorldFieldSelectionScene>(
+                    container
+                )
+
+                waitForText("world-1")
+                waitForText("world-5")
+                waitForNoText("world-6")
+
+                waitForButton(
+                    Strings.nextPage
+                ).simulateClick()
+
+                waitForText("world-6")
+                waitForNoText("world-1")
+
+                waitForButton(
+                    Strings.previousPage
+                ).simulateClick()
+
+                waitForText("world-1")
+                waitForText("world-5")
+                waitForNoText("world-6")
+            } finally {
+                cleanupConnection()
+                server.stop()
+            }
+        }
+
+    @Test
+    fun failedFieldLoadingDisplaysInlineError() =
+        viewsTest {
+            cleanupConnection()
+
+            val server =
+                TrafficServerFixture(
+                    worldsJson = worldsJson(2),
+                    fieldResponsesByWorldId = mapOf(
+                        "world-1" to listOf(
+                            TrafficServerFixture
+                                .DEFAULT_FIELDS_JSON
+                        ),
+                        "world-2" to listOf(
+                            "{"
+                        )
+                    )
+                )
+
+            server.start()
+
+            val client =
+                ServerConnectionClient(
+                    httpBaseUrl = server.baseUrl,
+                    trustManagerProvider = null
+                )
+
+            ServerConnectionService.client =
+                client
+
+            try {
+                val container =
+                    sceneContainer()
+
+                container.changeTo {
+                    JoinWorldFieldSelectionScene()
+                }
+
+                waitForScene<JoinWorldFieldSelectionScene>(
+                    container
+                )
+
+                waitForButton(
+                    "world-2"
+                ).simulateClick()
+
+                waitForText(
+                    Strings.onlineFieldsLoadFailed
+                )
+
+                assertTrue(
+                    container.currentScene
+                        is JoinWorldFieldSelectionScene
+                )
+            } finally {
+                cleanupConnection()
+                server.stop()
+            }
+        }
+    @Test
+    fun successfulJoinConnectionOpensOverview() =
+        viewsTest {
+            cleanupConnection()
+
+            val server =
+                TrafficServerFixture()
+
+            server.start()
+
+            val client =
+                ServerConnectionClient(
+                    httpBaseUrl = server.baseUrl,
+                    trustManagerProvider = null
+                )
+
+            val previousOnlinePlay =
+                Constants.onlinePlay
+
+            ServerConnectionService.client =
+                client
+
+            try {
+                Constants.onlinePlay = false
+
+                val container =
+                    sceneContainer()
+
+                container.changeTo {
+                    JoinWorldFieldSelectionScene()
+                }
+
+                waitForScene<JoinWorldFieldSelectionScene>(
+                    container
+                )
+
+                waitForButton(
+                    Strings.onlineContinue
+                ).simulateClick()
+
+                val connectMessage =
+                    server.receiveJson()
+
+                assertEquals(
+                    "\"FIELD_CONNECT\"",
+                    connectMessage["type"]
+                        ?.toString()
+                )
+
+                assertEquals(
+                    "\"field-0-0\"",
+                    connectMessage["fieldId"]
+                        ?.toString()
+                )
+
+                server.releaseWebSocketResponse
+                    .complete(Unit)
+
+                waitForScene<LevelOverviewScene>(
+                    container,
+                    frames = 1200
+                )
+
+                assertTrue(
+                    Constants.onlinePlay
+                )
+
+                assertEquals(
+                    "world-1",
+                    client.getCurrentWorldId()
+                )
+
+                assertEquals(
+                    "field-0-0",
+                    client.getConnectedFieldId()
+                )
+            } finally {
+                if (
+                    !server.releaseWebSocketResponse
+                        .isCompleted
+                ) {
+                    server.releaseWebSocketResponse
+                        .complete(Unit)
+                }
+
+                Constants.onlinePlay =
+                    previousOnlinePlay
+
+                cleanupConnection()
+                server.stop()
+            }
+        }
+
+    @Test
+    fun onlineModeSceneShowsJoinAndCreateButtons() =
+        viewsTest {
+            cleanupConnection()
+
+            val client =
+                ServerConnectionClient(
+                    trustManagerProvider = null
+                )
+
+            ServerConnectionService.client =
+                client
+
+            try {
+                val container =
+                    sceneContainer()
+
+                container.changeTo {
+                    OnlineConnectionModeScene()
+                }
+
+                waitForScene<OnlineConnectionModeScene>(
+                    container
+                )
+
+                waitForText(
+                    Strings.onlineSelectionTitle
+                )
+
+                waitForButton(
+                    Strings.onlineJoin
+                )
+
+                waitForButton(
+                    Strings.onlineCreate
+                )
+
+                assertTrue(
+                    container.currentScene
+                        is OnlineConnectionModeScene
+                )
+            } finally {
+                cleanupConnection()
+            }
+        }
+    @Test
+    fun onlineModeSceneShowsBothDimensionControls() =
+        viewsTest {
+            cleanupConnection()
+
+            val client =
+                ServerConnectionClient(
+                    trustManagerProvider = null
+                )
+
+            ServerConnectionService.client =
+                client
+
+            try {
+                val container =
+                    sceneContainer()
+
+                container.changeTo {
+                    OnlineConnectionModeScene()
+                }
+
+                waitForScene<OnlineConnectionModeScene>(
+                    container
+                )
+
+                waitForText(
+                    Strings.onlineColumns
+                )
+
+                waitForText(
+                    Strings.onlineRows
+                )
+
+                val minusButtons =
+                    waitForButtons(
+                        "-",
+                        2
+                    )
+
+                val plusButtons =
+                    waitForButtons(
+                        "+",
+                        2
+                    )
+
+                assertTrue(
+                    minusButtons.size >= 2
+                )
+
+                assertTrue(
+                    plusButtons.size >= 2
+                )
+
+                assertTrue(
+                    currentTexts().count {
+                        it == "2"
+                    } >= 2
+                )
+            } finally {
+                cleanupConnection()
+            }
+        }
+
+    @Test
+    fun dimensionStepperChangesValueAndRespectsLowerLimit() =
+        viewsTest {
+            cleanupConnection()
+
+            val client =
+                ServerConnectionClient(
+                    trustManagerProvider = null
+                )
+
+            ServerConnectionService.client =
+                client
+
+            try {
+                val container =
+                    sceneContainer()
+
+                container.changeTo {
+                    OnlineConnectionModeScene()
+                }
+
+                waitForScene<OnlineConnectionModeScene>(
+                    container
+                )
+
+                waitForButtons(
+                    "-",
+                    2
+                ).first().simulateClick()
+
+                views.stage.delay(
+                    32.milliseconds
+                )
+
+                assertFalse(
+                    "1" in currentTexts()
+                )
+
+                waitForButtons(
+                    "+",
+                    2
+                ).first().simulateClick()
+
+                waitForText(
+                    "3"
+                )
+
+                waitForButtons(
+                    "-",
+                    2
+                ).first().simulateClick()
+
+                waitForText(
+                    "2"
+                )
+
+                assertTrue(
+                    container.currentScene
+                        is OnlineConnectionModeScene
+                )
+            } finally {
+                cleanupConnection()
             }
         }
 }
