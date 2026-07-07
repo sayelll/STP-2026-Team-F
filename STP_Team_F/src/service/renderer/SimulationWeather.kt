@@ -5,7 +5,6 @@ import korlibs.io.lang.CloseableCancellable
 import korlibs.io.lang.cancel
 import korlibs.korge.view.Container
 import korlibs.korge.view.addUpdater
-import korlibs.korge.view.circle
 import korlibs.korge.view.graphics
 import korlibs.korge.view.position
 import korlibs.math.geom.vector.StrokeInfo
@@ -14,11 +13,18 @@ import utils.UI
 import kotlin.random.Random
 import kotlin.time.DurationUnit
 
+private const val RAIN_DROP_COUNT = 60
+private const val SNOW_FLAKE_COUNT = 55
+
 class SimulationWeather(
     private val weatherLayer: Container
 ) {
     private var rainUpdater: CloseableCancellable? = null
     private var snowUpdater: CloseableCancellable? = null
+
+    init {
+        weatherLayer.mouseEnabled = false
+    }
 
     fun applyCurrentWeather() {
         when (Constants.mu) {
@@ -36,7 +42,7 @@ class SimulationWeather(
         clearWeather()
 
         val random = Random(17)
-        val drops = List(70) {
+        val drops = List(RAIN_DROP_COUNT) {
             weatherLayer.graphics {
                 stroke(Colors["#7db7ff"].withAd(0.55), StrokeInfo(thickness = 2.0)) {
                     moveTo(0.0, 0.0)
@@ -45,7 +51,7 @@ class SimulationWeather(
             }.position(
                 random.nextDouble(0.0, UI.WINDOW_WIDTH.toDouble()),
                 random.nextDouble(-UI.WINDOW_HEIGHT.toDouble(), UI.WINDOW_HEIGHT.toDouble())
-            )
+            ).also { it.mouseEnabled = false }
         }
 
         rainUpdater = weatherLayer.addUpdater { dt ->
@@ -69,28 +75,29 @@ class SimulationWeather(
         clearWeather()
 
         val random = Random(29)
-        val flakes = List(85) {
-            weatherLayer.circle(random.nextDouble(1.5, 3.8), Colors.WHITE.withAd(random.nextDouble(0.65, 0.95))) {
-                position(
-                    random.nextDouble(0.0, UI.WINDOW_WIDTH.toDouble()),
-                    random.nextDouble(-UI.WINDOW_HEIGHT.toDouble(), UI.WINDOW_HEIGHT.toDouble())
-                )
-            }
+        val flakes = List(SNOW_FLAKE_COUNT) {
+            weatherLayer.graphics {
+                stroke(Colors.WHITE.withAd(0.75), StrokeInfo(thickness = 2.0)) {
+                    moveTo(0.0, 0.0)
+                    lineTo(2.0, 2.0)
+                }
+            }.position(
+                random.nextDouble(0.0, UI.WINDOW_WIDTH.toDouble()),
+                random.nextDouble(-UI.WINDOW_HEIGHT.toDouble(), UI.WINDOW_HEIGHT.toDouble())
+            ).also { it.mouseEnabled = false }
         }
 
         snowUpdater = weatherLayer.addUpdater { dt ->
-            val seconds = dt.toDouble(DurationUnit.SECONDS)
+            val fallDistance = dt.toDouble(DurationUnit.SECONDS) * 95.0
             flakes.forEachIndexed { index, flake ->
-                flake.y += seconds * random.nextDouble(55.0, 120.0)
-                flake.x += seconds * random.nextDouble(-18.0, 18.0)
+                flake.y += fallDistance
+                flake.x += fallDistance * 0.12
 
                 if (flake.y > UI.WINDOW_HEIGHT + 20.0) {
                     flake.y = -20.0 - random.nextDouble(0.0, 80.0)
                     flake.x = (index * 41.0 + random.nextDouble(0.0, 100.0)) % UI.WINDOW_WIDTH
                 }
-                if (flake.x < -20.0) {
-                    flake.x += UI.WINDOW_WIDTH + 40.0
-                } else if (flake.x > UI.WINDOW_WIDTH + 20.0) {
+                if (flake.x > UI.WINDOW_WIDTH + 20.0) {
                     flake.x -= UI.WINDOW_WIDTH + 40.0
                 }
             }
@@ -98,10 +105,14 @@ class SimulationWeather(
     }
 
     private fun clearWeather() {
+        cancelWeatherUpdaters()
+        weatherLayer.removeChildren()
+    }
+
+    private fun cancelWeatherUpdaters() {
         rainUpdater?.cancel()
         rainUpdater = null
         snowUpdater?.cancel()
         snowUpdater = null
-        weatherLayer.removeChildren()
     }
 }
