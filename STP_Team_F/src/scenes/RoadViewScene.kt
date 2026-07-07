@@ -167,7 +167,6 @@ class RoadViewScene(
             }
 
             Colorization.simulationRoadColorsActive = false
-            val graphToDisplay = detectedGraph
             transform = createTableScreenTransform(UI.WINDOW_WIDTH, UI.WINDOW_HEIGHT)
 
             /*
@@ -177,7 +176,7 @@ class RoadViewScene(
                 transitions = level.getTransitions(),
                 transform = transform
             )
-            extendRoadDeadEndsToLevelEndpoints(level, graphToDisplay, transform)
+            extendRoadDeadEndsToLevelEndpoints(level, detectedGraph, transform)
             graphSources = level.getSources().map { source ->
                 Source(
                     x = transform.graphX(source.getScreenX()),
@@ -204,32 +203,33 @@ class RoadViewScene(
                 )
             }
 
-            if (graphToDisplay.getEdges().isNotEmpty()) {
-                graphToDisplay.orientEdgesFromSources(
+            if (detectedGraph.getEdges().isNotEmpty()) {
+                detectedGraph.orientEdgesFromSources(
                     graphSources,
                     sink,
-                    level.getTransitions())
+                    level.getTransitions()
+                )
             }
 
             roadNetworkLayer.removeChildren()
-            roadNetworkLayer.image(drawGraphToBitmap(graphToDisplay, UI.WINDOW_WIDTH, UI.WINDOW_HEIGHT, transform))
+            roadNetworkLayer.image(drawGraphToBitmap(detectedGraph, UI.WINDOW_WIDTH, UI.WINDOW_HEIGHT, transform))
 
             // Only replace the Level state after the redraw above has completed successfully.
-            level.attachGraph(graphToDisplay)
-            activeGraph = graphToDisplay
-            this@RoadViewScene.graph = graphToDisplay
+            level.attachGraph(detectedGraph)
+            activeGraph = detectedGraph
+            this@RoadViewScene.graph = detectedGraph
             serverTransitionCoordinator?.let { coordinator ->
                 launch {
                     runCatching {
                         coordinator.synchronizeNewTransitions(
-                            graph = graphToDisplay,
+                            graph = detectedGraph,
                             sources = graphSources,
                             sinks = sink
                         )
                     }.onSuccess {
                         val transitions = level.getTransitions()
 
-                        graphToDisplay.orientEdgesFromSources(
+                        detectedGraph.orientEdgesFromSources(
                             graphSources,
                             sink,
                             transitions

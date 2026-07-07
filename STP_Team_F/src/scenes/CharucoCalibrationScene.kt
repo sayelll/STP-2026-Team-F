@@ -33,6 +33,7 @@ import utils.Strings
 import utils.UI
 import utils.clickedByMouseOrProjection
 import utils.renderButton
+import kotlin.time.Duration.Companion.milliseconds
 
 enum class CalibrationExitTarget {
     SETTINGS,
@@ -151,7 +152,7 @@ class CharucoCalibrationScene(
             try {
                 statusText.visible = false
                 controls.visible = false
-                delay(500)
+                delay(500.milliseconds)
 
                 val result = runCatching {
                     cameraRoadDetectionService.createCalibrationFromCameraSnapshot()

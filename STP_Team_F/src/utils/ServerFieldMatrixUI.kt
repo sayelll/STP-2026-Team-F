@@ -32,11 +32,8 @@ fun Container.renderServerFieldMatrix(
     height: Double,
     onFieldSelected: (String) -> Unit
 ): Container {
-    val dimensions = serverClient.getConnectedWorldDimensions()
-    if (dimensions == null) {
-        return uiContainer {
-            size = Size(width, height)
-        }
+    val dimensions = serverClient.getConnectedWorldDimensions() ?: return uiContainer {
+        size = Size(width, height)
     }
 
     return renderServerFieldMatrix(

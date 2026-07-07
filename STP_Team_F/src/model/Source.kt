@@ -109,16 +109,8 @@ class Source(
     }
 
     fun getVehicleSpawnQueue(): MutableList<VehicleType> = vehicleSpawnQueue
-    fun setVehicleSpawnQueue(value: MutableList<VehicleType>) {
-        vehicleSpawnQueue = value
-        normalizeVehicleTypeParameters()
-    }
 
     fun getVehicleTypeParametersList(): MutableList<VehicleType> = vehicleTypeParametersList
-    fun setVehicleTypeParameters(value: MutableList<VehicleType>) {
-        vehicleTypeParametersList = value
-        normalizeVehicleTypeParameters()
-    }
 
     fun getVehicleTypeParameters(name: String, color: String): VehicleType {
         return vehicleTypeParametersList.firstOrNull { it.getName() == name && it.getColor() == color }

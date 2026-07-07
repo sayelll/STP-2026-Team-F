@@ -46,9 +46,9 @@ fun LevelDTO.toDomain(): Level {
     val level = Level(
         id = id,
         description = description,
-        sinks = (if (sinks.isNotEmpty()) sinks else listOfNotNull(sink))
+        sinks = (sinks.ifEmpty { listOfNotNull(sink) })
             .map { sink -> sink.toDomain(Graph()) },
-        sources = (if (sources.isNotEmpty()) sources else listOfNotNull(source))
+        sources = (sources.ifEmpty { listOfNotNull(source) })
             .map { source -> source.toDomain(Graph()) }
     )
 
