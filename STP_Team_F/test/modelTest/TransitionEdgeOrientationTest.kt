@@ -1,5 +1,9 @@
-package model
+package modelTest
 
+import model.Edge
+import model.Graph
+import model.Point
+import model.Transition
 import kotlin.test.Test
 import kotlin.test.assertSame
 import kotlin.test.assertTrue

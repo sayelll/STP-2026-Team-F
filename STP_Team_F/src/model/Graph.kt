@@ -11,8 +11,7 @@ import kotlin.math.atan2
  * Input: Road points and weighted edges.
  * Output: Stores graph data and provides edge orientation and shortest path lookup.
  */
-class Graph(
-) {
+class Graph {
     private var edges = mutableListOf<Edge>()
     private var points = mutableListOf<Point>()
 
@@ -624,7 +623,7 @@ class Graph(
         connections.forEach { connection ->
             val angle = atan2(connection.outsidePoint.getY() - centerY, connection.outsidePoint.getX() - centerX)
             val isKnownDirection = directions.any { knownAngle ->
-                kotlin.math.abs(normalizeAngle(angle - knownAngle)) <= directionTolerance
+                abs(normalizeAngle(angle - knownAngle)) <= directionTolerance
             }
             if (!isKnownDirection) {
                 directions.add(angle)
@@ -965,22 +964,6 @@ class Graph(
      * Output: List of graph points.
      */
     fun getPoints(): List<Point> = points
-
-    /**
-     * Returns all sink instances stored in the graph.
-     *
-     * Input: None.
-     * Output: List of sinks.
-     */
-    fun getSinks(): List<Sink> = points.filterIsInstance<Sink>()
-
-    /**
-     * Returns all source instances stored in the graph.
-     *
-     * Input: None.
-     * Output: List of sources.
-     */
-    fun getSources(): List<Source> = points.filterIsInstance<Source>()
 
     /**
      * Finds sources that cannot reach any sink and sinks that cannot be reached from any source.

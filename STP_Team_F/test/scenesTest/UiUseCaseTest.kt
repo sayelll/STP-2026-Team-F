@@ -56,7 +56,7 @@ class UiUseCaseTest : ViewsForTesting() {
 
     // Checks if a button with a certain text is found in the UI.
     // Has a timeout counter which fails the test after 9,6 seconds. (Acts as an assertion that the button exists)
-    private suspend fun waitForButton(container: SceneContainer, text: String, frames: Int = 600): UIButton {
+    private suspend fun waitForButton(text: String, frames: Int = 600): UIButton {
         repeat(frames) {
             views.stage.findButtonWithText(text)?.let { return it }
             views.stage.delay(16.milliseconds)
@@ -67,19 +67,6 @@ class UiUseCaseTest : ViewsForTesting() {
             .distinct()
             .joinToString(", ")
         fail("Button '$text' was not found. Visible texts: $visibleTexts")
-    }
-
-    private fun Container.findCellButton(coordinate: String): UIButton? {
-        val label = descendantsOfType<Text>().firstOrNull { it.text == coordinate } ?: return null
-        return label.parent?.descendantsOfType<UIButton>()?.firstOrNull()
-    }
-
-    private suspend fun waitForCellButton(coordinate: String, frames: Int = 600): UIButton {
-        repeat(frames) {
-            views.stage.findCellButton(coordinate)?.let { return it }
-            views.stage.delay(16.milliseconds)
-        }
-        fail("Selectable matrix cell '$coordinate' was not found")
     }
 
     private suspend fun waitForText(text: String, frames: Int = 600) {
@@ -125,12 +112,12 @@ class UiUseCaseTest : ViewsForTesting() {
         }
         waitForScene<CharucoCalibrationScene>(container)
 
-        waitForButton(container, Strings.runCharucoCalibration)
-        waitForButton(container, Strings.charucoCalibrationContinue).simulateClick()
+        waitForButton(Strings.runCharucoCalibration)
+        waitForButton(Strings.charucoCalibrationContinue).simulateClick()
 
         waitForScene<ServerConnectScreen>(container)
-        waitForButton(container, Strings.connect)
-        waitForButton(container, Strings.playOffline)
+        waitForButton(Strings.connect)
+        waitForButton(Strings.playOffline)
     }
 
     @Test
@@ -155,10 +142,10 @@ class UiUseCaseTest : ViewsForTesting() {
         container.changeTo { SettingsScene(graph, level, 2) }
         waitForScene<SettingsScene>(container)
 
-        waitForButton(container, Strings.openCharucoCalibration).simulateClick()
+        waitForButton(Strings.openCharucoCalibration).simulateClick()
         waitForScene<CharucoCalibrationScene>(container)
 
-        waitForButton(container, Strings.charucoCalibrationBack).simulateClick()
+        waitForButton(Strings.charucoCalibrationBack).simulateClick()
         waitForScene<SettingsScene>(container) { scene -> scene.currentPage == 2 }
     }
 
@@ -186,10 +173,10 @@ class UiUseCaseTest : ViewsForTesting() {
             container.changeTo { SettingsScene(graph, level, 1) }
             waitForScene<SettingsScene>(container)
 
-            waitForButton(container, "-").simulateClick()
+            waitForButton("-").simulateClick()
             assertEquals(4, Constants.detectionInterval)
 
-            waitForButton(container, "+").simulateClick()
+            waitForButton("+").simulateClick()
             assertEquals(5, Constants.detectionInterval)
         } finally {
             Constants.SIMULATION_SPEED = originalSpeed
@@ -214,9 +201,9 @@ class UiUseCaseTest : ViewsForTesting() {
 
             waitForText(Strings.serverConnectionLostTitle)
             waitForText(Strings.serverConnectionLostMessage)
-            waitForButton(container, Strings.serverConnectionReconnect)
-            waitForButton(container, Strings.serverConnectionNewConnection)
-            waitForButton(container, Strings.serverConnectionContinueOffline)
+            waitForButton(Strings.serverConnectionReconnect)
+            waitForButton(Strings.serverConnectionNewConnection)
+            waitForButton(Strings.serverConnectionContinueOffline)
         } finally {
             onlinePlay = previousOnlinePlay
             ServerConnectionService.client = null
@@ -234,7 +221,7 @@ class UiUseCaseTest : ViewsForTesting() {
             container.changeTo { ServerConnectScreen() }
             waitForScene<ServerConnectScreen>(container)
 
-            waitForButton(container, Strings.playOffline).simulateClick()
+            waitForButton(Strings.playOffline).simulateClick()
             waitForScene<LevelOverviewScene>(container)
 
             assertTrue(!onlinePlay)
@@ -258,12 +245,12 @@ class UiUseCaseTest : ViewsForTesting() {
                 }
             }
             waitForScene<ServerConnectScreen>(container)
-            waitForButton(container, Strings.connect).simulateClick()
+            waitForButton(Strings.connect).simulateClick()
 
             waitForScene<OnlineConnectionModeScene>(container)
-            waitForButton(container, Strings.onlineJoin)
-            waitForButton(container, Strings.onlineCreate)
-            assertTrue(ServerConnectionService.client?.checkConnectionStatus() == false)
+            waitForButton(Strings.onlineJoin)
+            waitForButton(Strings.onlineCreate)
+            assertEquals(ServerConnectionService.client?.checkConnectionStatus(), false)
             assertNull(server.lastWorldCreationRequest)
         } finally {
             ServerConnectionService.client?.close()
@@ -284,7 +271,7 @@ class UiUseCaseTest : ViewsForTesting() {
             container.changeTo { OnlineConnectionModeScene() }
             waitForScene<OnlineConnectionModeScene>(container)
 
-            waitForButton(container, Strings.onlineCreate).simulateClick()
+            waitForButton(Strings.onlineCreate).simulateClick()
 
             waitUntil("World creation request was not recorded") {
                 server.lastWorldCreationRequest != null
@@ -336,7 +323,7 @@ class UiUseCaseTest : ViewsForTesting() {
                 }
             }
             waitForScene<ServerConnectScreen>(container)
-            waitForButton(container, Strings.connect).simulateClick()
+            waitForButton(Strings.connect).simulateClick()
 
             waitUntil("Failed server preparation did not finish") {
                 factoryCalled && ServerConnectionService.client == null

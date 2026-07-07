@@ -541,20 +541,21 @@ class DomainModelTest {
             color = "red",
             id = 2,
             roadNetwork = secondLevel.getRoadNetwork(),
-            path = mutableListOf(Point(10.0, 0.0, 0, graph))
+            path = mutableListOf(Point(10.0, 0.0, 0, graph)),
+            initialSpeed = 10.0
         )
 
-        movingVehicle.update(0.5)
+        repeat(15) { movingVehicle.update() }
 
         // Check that update moves the vehicle along its path without reaching the target.
-        assertEquals(2.5, movingVehicle.getCurrentPosition().x)
+        assertEquals(2.5, movingVehicle.getCurrentPosition().x, 0.0001)
         assertEquals(0.0, movingVehicle.getCurrentPosition().y)
         assertEquals(1, movingVehicle.getPath().size)
 
-        movingVehicle.update(1.0)
+        repeat(46) { movingVehicle.update() }
 
         // Check that update reaches the target and consumes the waypoint.
-        assertEquals(10.0, movingVehicle.getCurrentPosition().x)
+        assertEquals(10.0, movingVehicle.getCurrentPosition().x, 0.0001)
         assertEquals(0.0, movingVehicle.getCurrentPosition().y)
         assertEquals(emptyList(), movingVehicle.getPath())
     }

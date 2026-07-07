@@ -16,6 +16,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.milliseconds
 
 class ServerTransitionDetectionCoordinatorTest {
     private data class RoadGraph(
@@ -87,7 +88,7 @@ class ServerTransitionDetectionCoordinatorTest {
             assertEquals("POST", createRequest.method)
             assertEquals("transition-1", first.single().nodeId)
             assertEquals("transition-1", second.single().nodeId)
-            assertNull(withTimeoutOrNull(200) { server.receiveHttpRequest() })
+            assertNull(withTimeoutOrNull(200.milliseconds) { server.receiveHttpRequest() })
 
             val transition = level.getTransitions().single()
             assertTrue(transition.getGraph() === secondRoad.graph)
@@ -135,7 +136,7 @@ class ServerTransitionDetectionCoordinatorTest {
                 .synchronizeNewTransitions(road.graph, listOf(road.source), emptyList())
 
             assertEquals("transition-1", resolved.single().nodeId)
-            assertNull(withTimeoutOrNull(200) { server.receiveHttpRequest() })
+            assertNull(withTimeoutOrNull(200.milliseconds) { server.receiveHttpRequest() })
         } finally {
             client.close()
             server.stop()

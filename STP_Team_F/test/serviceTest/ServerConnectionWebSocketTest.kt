@@ -25,12 +25,13 @@ import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.milliseconds
 
 class ServerConnectionWebSocketTest {
-    private suspend fun waitUntil(description: String, condition: () -> Boolean) {
-        withTimeout(5_000) {
+    private suspend fun waitUntil(condition: () -> Boolean) {
+        withTimeout(5_000.milliseconds) {
             while (!condition()) {
-                delay(20)
+                delay(20.milliseconds)
             }
         }
     }
@@ -90,7 +91,7 @@ class ServerConnectionWebSocketTest {
             assertEquals("field-world-2", fields.single().fieldId)
             assertEquals(3, client.getConnectedWorldDimensions()?.columns)
             assertEquals(2, client.getConnectedWorldDimensions()?.rows)
-            assertEquals("world-2", withTimeout(5_000) { server.requestedFieldWorldIds.receive() })
+            assertEquals("world-2", withTimeout(5_000.milliseconds) { server.requestedFieldWorldIds.receive() })
         } finally {
             client.close()
             server.stop()
@@ -177,7 +178,7 @@ class ServerConnectionWebSocketTest {
 
             server.stop()
 
-            waitUntil("Connection loss was not reported") {
+            waitUntil {
                 !client.checkConnectionStatus() &&
                     ServerConnectionService.connectionLossEvent != null
             }
@@ -388,7 +389,7 @@ class ServerConnectionWebSocketTest {
 
             assertEquals(
                 "transition-1",
-                withTimeout(5_000) { receivedTransition.await() }
+                withTimeout(5_000.milliseconds) { receivedTransition.await() }
             )
         } finally {
             client.close()
@@ -444,7 +445,7 @@ class ServerConnectionWebSocketTest {
 
             assertEquals(
                 "VEHICLE_ARRIVAL|transition-42|field-0-0|field-1-0|Car|11.5",
-                withTimeout(5_000) { receivedArrival.await() }
+                withTimeout(5_000.milliseconds) { receivedArrival.await() }
             )
         } finally {
             client.close()

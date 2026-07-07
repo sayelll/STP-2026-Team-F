@@ -70,7 +70,11 @@ class ResultScene(
 
                 // Background card
                 roundRect(Size(width, height), RectCorners(20), Colorization.menuBorder)
-                roundRect(Size(width - borderThickness, height - borderThickness), RectCorners(18), Colorization.menuButton) {
+                roundRect(
+                    Size(width - borderThickness, height - borderThickness),
+                    RectCorners(18),
+                    Colorization.menuButton
+                ) {
                     position(borderThickness / 2, borderThickness / 2)
                 }
 
@@ -113,8 +117,10 @@ class ResultScene(
                             val runNumber = firstDisplayedRunIndex + columnIndex + 1
                             val columnX = 370.0 + columnIndex * 145.0
 
-                            localizedText({ "${Strings.run} $runNumber" }, 20.0, Colorization.text,
-                                alignment = TextAlignment.MIDDLE_LEFT) {
+                            localizedText(
+                                { "${Strings.run} $runNumber" }, 20.0, Colorization.text,
+                                alignment = TextAlignment.MIDDLE_LEFT
+                            ) {
                                 position(columnX, 95.0)
                             }
 
@@ -168,32 +174,45 @@ class ResultScene(
                     }
                 }
 
+                var currentY = 398.0
+
                 // Dynamic Fault Indication
-                if(hasFailed){
+                if (hasFailed) {
                     localizedText({ Strings.error }, 20.0, Colorization.text, alignment = TextAlignment.MIDDLE_LEFT) {
                         position(paddingX, 370.0)
                     }
 
-                    var currentY = 398.0
-
                     if (result.isCongested) {
-                        localizedText({ Strings.sourceBlocked }, 16.0, Colorization.text, alignment = TextAlignment.MIDDLE_LEFT) {
+                        localizedText(
+                            { Strings.sourceBlocked },
+                            16.0,
+                            Colorization.text,
+                            alignment = TextAlignment.MIDDLE_LEFT
+                        ) {
                             position(paddingX, currentY)
                         }
                         currentY += 24.0
                     }
 
                     if (result.isDeadlocked) {
-                        localizedText({ Strings.deadlockExplanation }, 16.0, Colorization.text, alignment = TextAlignment.MIDDLE_LEFT) {
+                        localizedText(
+                            { Strings.deadlockExplanation },
+                            16.0,
+                            Colorization.text,
+                            alignment = TextAlignment.MIDDLE_LEFT
+                        ) {
                             position(paddingX, currentY)
                         }
                         currentY += 24.0
                     }
-
-                    if (!result.isCongested && !result.isDeadlocked) {
-                        localizedText({ Strings.unknownError }, 16.0, Colorization.text, alignment = TextAlignment.MIDDLE_LEFT) {
-                            position(paddingX, currentY)
-                        }
+                } else {
+                    localizedText(
+                        { Strings.unknownError },
+                        16.0,
+                        Colorization.text,
+                        alignment = TextAlignment.MIDDLE_LEFT
+                    ) {
+                        position(paddingX, currentY)
                     }
                 }
             }
