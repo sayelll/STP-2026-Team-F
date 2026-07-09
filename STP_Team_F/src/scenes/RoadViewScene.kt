@@ -471,7 +471,10 @@ class RoadViewScene(
                             }
                         val lineHeight = 22.0
                         val padding = 10.0
-                        warningBgRect!!.height = deduplicatedErrors.size * lineHeight + padding * 2
+                        val totalLines = deduplicatedErrors.sumOf { (warning, _) ->
+                            warning.localizedLabel().count { it == '\n' } + 1
+                        }
+                        warningBgRect!!.height = totalLines * lineHeight + padding * 2
                         warningEntries = deduplicatedErrors
                         warningErrorText!!.text = formatWarningText(deduplicatedErrors)
                         warningOverlay!!.visible = true
@@ -789,7 +792,7 @@ class RoadViewScene(
 
             val padding = 10.0
 
-            warningBgRect = roundRect(Size(300.0, 100.0), RectCorners(10), Colorization.popUpBackground) {
+            warningBgRect = roundRect(Size(440.0, 100.0), RectCorners(10), Colorization.popUpBackground) {
                 position(padding, padding)
                 alpha = Colorization.popUpBackgroundAlpha
             }

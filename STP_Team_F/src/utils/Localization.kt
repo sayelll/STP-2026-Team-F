@@ -274,7 +274,7 @@ object Strings {
         roadViewOpenRoad = "Straße ist offen",
         roadViewInvalidSourcePosition = "Quelle ist falsch positioniert",
         roadViewInvalidSinkPosition = "Senke ist falsch positioniert",
-        roadViewInvalidTransitionPosition = "Ungültige Übergangsverbindung: Zwei eingehende oder zwei ausgehende Übergänge sind verbunden",
+        roadViewInvalidTransitionPosition = "Ungültige Übergangsverbindung:\nZwei gleichgerichtete Übergänge sind verbunden",
 
         // SourceConfig
         sourceConfigAcceleration = "Beschleunigung",
@@ -423,7 +423,7 @@ object Strings {
         roadViewOpenRoad = "Road is open",
         roadViewInvalidSourcePosition = "Source is positioned incorrectly",
         roadViewInvalidSinkPosition = "Sink is positioned incorrectly",
-        roadViewInvalidTransitionPosition = "Invalid transition connection: Two incoming or two outgoing transitions are connected",
+        roadViewInvalidTransitionPosition = "Invalid transition connection:\nTwo same-direction transitions are connected",
 
         // SourceConfig
         sourceConfigAcceleration = "Acceleration",
