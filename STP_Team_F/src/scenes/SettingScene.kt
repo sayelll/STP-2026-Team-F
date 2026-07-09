@@ -15,6 +15,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import model.Graph
 import model.Level
+import service.SoundEffects
 import service.camera.ProjectionButtonRegistry
 import service.camera.ProjectionInputController
 import service.server.ServerConnectionClient
@@ -194,13 +195,15 @@ class SettingsScene(
                                     if (currentColorMode == ColorMode.DARK) Strings.disable else Strings.enable
                                 },
                                 onClick = {
+                                    SoundEffects.playClick()
                                     currentColorMode = if (currentColorMode == ColorMode.DARK) {
                                         ColorMode.LIGHT
                                     } else {
                                         ColorMode.DARK
                                     }
                                     refreshSettingsScene()
-                                }
+                                },
+                                playSound = false
                             )
                         }
 
@@ -557,7 +560,8 @@ class SettingsScene(
         height: Double = UI.BUTTON_HEIGHT,
         textProvider: () -> String,
         onClick: () -> Unit,
-        alphaVal: Double = if (currentColorMode == ColorMode.DARK) 1.0 else UI.BUTTON_ALPHA
+        alphaVal: Double = if (currentColorMode == ColorMode.DARK) 1.0 else UI.BUTTON_ALPHA,
+        playSound: Boolean = true
     ): Container {
         lateinit var buttonVisual: Container
 
@@ -577,7 +581,7 @@ class SettingsScene(
                 if (UI.HIDE_BUTTONS) {
                     this.alpha = 0.0
                 }
-            }.clickedByMouseOrProjection(onClick)
+            }.clickedByMouseOrProjection(onClick, playSound = playSound)
         }
 
         return buttonVisual
