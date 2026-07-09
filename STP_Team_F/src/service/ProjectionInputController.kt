@@ -12,10 +12,12 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import utils.Constants
 import utils.ProjectionInputMode
+import kotlin.math.hypot
 
 object ProjectionInputController {
     private val scope = CoroutineScope(Dispatchers.Default + SupervisorJob())
     private val cameraService = SharedCameraService.cameraRoadDetectionService
+    private val recentTouchPositions = ArrayDeque<ProjectionInputPosition>()
 
     private var updater: CloseableCancellable? = null
     private var elapsedSinceDetection = 0.0
@@ -33,6 +35,7 @@ object ProjectionInputController {
         holdSeconds = 0.0
         latestInputPosition = null
         latestInputAgeSeconds = Double.POSITIVE_INFINITY
+        recentTouchPositions.clear()
         if (Constants.PROJECTION_INPUT_MODE == ProjectionInputMode.FINGER_TOUCH) {
             ProjectionTouchDetectionService.startRun()
         }
@@ -56,6 +59,7 @@ object ProjectionInputController {
         updater?.close()
         updater = null
         isProcessing = false
+        recentTouchPositions.clear()
         scope.coroutineContext.cancelChildren()
     }
 
@@ -77,8 +81,37 @@ object ProjectionInputController {
     private fun detectInputPosition(cameraFrame: org.bytedeco.opencv.opencv_core.Mat): ProjectionInputPosition? {
         return when (Constants.PROJECTION_INPUT_MODE) {
             ProjectionInputMode.ARUCO -> ProjectionMarkerDetectionService.detectInputPosition(cameraFrame)
-            ProjectionInputMode.FINGER_TOUCH -> ProjectionTouchDetectionService.detectInputPosition(cameraFrame)
+            ProjectionInputMode.FINGER_TOUCH -> stabilizeTouchPosition(
+                ProjectionTouchDetectionService.detectInputPosition(cameraFrame)
+            )
         }
+    }
+
+    private fun stabilizeTouchPosition(rawPosition: ProjectionInputPosition?): ProjectionInputPosition? {
+        if (rawPosition == null) {
+            recentTouchPositions.clear()
+            return null
+        }
+
+        recentTouchPositions.lastOrNull()?.let { previous ->
+            val jump = hypot(rawPosition.x - previous.x, rawPosition.y - previous.y)
+            if (jump > Constants.PROJECTION_TOUCH_MAX_FRAME_JUMP_PX) {
+                recentTouchPositions.clear()
+                return null
+            }
+        }
+
+        recentTouchPositions.addLast(rawPosition)
+        while (recentTouchPositions.size > Constants.PROJECTION_TOUCH_SMOOTHING_FRAMES.coerceAtLeast(1)) {
+            recentTouchPositions.removeFirst()
+        }
+
+        val count = recentTouchPositions.size.toDouble()
+        return ProjectionInputPosition(
+            x = recentTouchPositions.sumOf { it.x } / count,
+            y = recentTouchPositions.sumOf { it.y } / count,
+            confidence = recentTouchPositions.sumOf { it.confidence } / count
+        )
     }
 
     private fun updateHeldButton(deltaSeconds: Double) {

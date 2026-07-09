@@ -179,23 +179,25 @@ object ProjectionTouchDetectionService {
         val best = candidates.maxBy { it.confidence }
         val gestureValid = isIndexFingerGesture(best.landmarks)
         val indexTip = best.landmarks.getOrNull(INDEX_TIP)
-        val inputPosition = if (gestureValid && indexTip != null) {
+        val inputPosition = indexTip?.let { tip ->
             runCatching {
-                val screenPoint = CharucoCalibrationService.transformCameraPointToScreen(indexTip.imageX, indexTip.imageY)
+                val screenPoint = CharucoCalibrationService.transformCameraPointToScreen(tip.imageX, tip.imageY)
+                if (!isWithinTouchScreenBounds(screenPoint.first, screenPoint.second)) {
+                    error("Finger tip is outside the calibrated projection surface.")
+                }
                 ProjectionInputPosition(
                     x = screenPoint.first,
                     y = screenPoint.second,
                     confidence = best.confidence
                 )
             }.getOrNull()
-        } else {
-            null
         }
 
         val reason = when {
-            !gestureValid -> "Hand detected, but index-finger gesture is not valid."
-            inputPosition == null -> "Gesture valid, but ChArUco screen transform is unavailable or outside calibration."
-            else -> "Finger touch candidate detected."
+            indexTip == null -> "Hand detected, but index-finger tip landmark is unavailable."
+            inputPosition == null -> "Index-finger tip detected, but ChArUco screen transform is unavailable or outside calibration."
+            gestureValid -> "Finger touch candidate detected with valid index-finger gesture."
+            else -> "Finger touch candidate detected from index-finger tip; gesture validity ignored."
         }
 
         return ProjectionTouchDetectionResult(
@@ -638,6 +640,14 @@ object ProjectionTouchDetectionService {
 
     private fun screenToRealY(screenY: Double): Double {
         return screenY / UI.WINDOW_HEIGHT * Constants.PROJECTION_TOUCH_SURFACE_HEIGHT_CM
+    }
+
+    private fun isWithinTouchScreenBounds(screenX: Double, screenY: Double): Boolean {
+        val margin = Constants.PROJECTION_TOUCH_SCREEN_MARGIN_PX
+        return screenX >= -margin &&
+            screenX <= UI.WINDOW_WIDTH + margin &&
+            screenY >= -margin &&
+            screenY <= UI.WINDOW_HEIGHT + margin
     }
 
     private fun normalizeRadians(angle: Double): Double {

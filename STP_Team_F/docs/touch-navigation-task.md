@@ -79,11 +79,15 @@ const val PROJECTION_TOUCH_PROTOTYPE_MAX_FRAMES = 100
 const val PROJECTION_TOUCH_MIN_CONFIDENCE = 0.65
 const val PROJECTION_TOUCH_SMOOTHING_FRAMES = 4
 const val PROJECTION_TOUCH_MAX_FRAME_JUMP_PX = 80.0
+const val PROJECTION_TOUCH_BUTTON_HIT_BUFFER_PX = 48.0
+const val PROJECTION_TOUCH_SCREEN_MARGIN_PX = 80.0
 const val PROJECTION_TOUCH_SURFACE_WIDTH_CM = 90.0
 const val PROJECTION_TOUCH_SURFACE_HEIGHT_CM = 50.0
 ```
 
-Wichtig: `PROJECTION_TOUCH_SMOOTHING_FRAMES` und `PROJECTION_TOUCH_MAX_FRAME_JUMP_PX` sind aktuell definiert, aber in der produktiven Finger-Touch-Pipeline noch nicht angewendet. Die aktuelle Pipeline akzeptiert oder verwirft jeweils das aktuelle Frame.
+Wichtig: Die Gestenvalidierung wird aktuell nur als Diagnoseinformation berechnet. Fuer die Bedienung wird Landmark `8` (`INDEX_TIP`) verwendet, sobald eine Hand mit ausreichend sicheren Landmarks erkannt wurde. Das ist bewusst so eingestellt, weil die Handerkennung stabil laeuft, die Gestenklassifikation aber gelegentlich false negatives produziert.
+
+`ProjectionInputController` stabilisiert Fingerpositionen produktiv ueber `PROJECTION_TOUCH_SMOOTHING_FRAMES` Frames. Einzelne Spruenge groesser als `PROJECTION_TOUCH_MAX_FRAME_JUMP_PX` werden verworfen und setzen den aktuellen Hold zurueck.
 
 ### Aktuelle Erkennungspipeline
 
@@ -95,8 +99,10 @@ Wichtig: `PROJECTION_TOUCH_SMOOTHING_FRAMES` und `PROJECTION_TOUCH_MAX_FRAME_JUM
 6. Auf jedem Crop wird das Landmark-Modell ausgefuehrt.
 7. Die Landmarken werden aus Crop-Koordinaten zurueck in originale Kamerabildkoordinaten transformiert.
 8. Der beste Landmark-Kandidat wird anhand der kombinierten Confidence gewaehlt: `min(crop.palmScore, handScore)`.
-9. Die Geste wird als ausgestreckter Zeigefinger validiert.
-10. Bei gueltiger Geste wird Landmark `8` (`INDEX_TIP`) mit der ChArUco-Homographie nach Screen-/UI-Koordinaten transformiert.
+9. Die Geste wird als ausgestreckter Zeigefinger validiert, aber nur fuer Diagnose und Debugausgabe verwendet.
+10. Landmark `8` (`INDEX_TIP`) wird unabhaengig von `gestureValid` mit der ChArUco-Homographie nach Screen-/UI-Koordinaten transformiert.
+11. Die transformierte Position wird nur akzeptiert, wenn sie innerhalb oder knapp neben der Projektionsflaeche liegt.
+12. `ProjectionInputController` glaettet akzeptierte Fingerpositionen und verwirft unplausible Frame-Spruenge, bevor die Button-Hitlogik ausgefuehrt wird.
 
 ### Palm Detection und Crop-Erzeugung
 
@@ -199,7 +205,7 @@ Dieser Vorzeichen-Fix ist einer der wichtigsten aktuellen Tuning-Schritte und so
 
 ### Gestenvalidierung
 
-Die aktuelle Gestenlogik akzeptiert nur einen plausibel ausgestreckten Zeigefinger. Verwendete Landmarken:
+Die aktuelle Gestenlogik bewertet, ob die Landmarken einem plausibel ausgestreckten Zeigefinger entsprechen. Sie blockiert die Eingabe derzeit nicht, sondern liefert `gestureValid` fuer Diagnosebilder und Result-Dateien. Verwendete Landmarken:
 
 ```text
 0 = wrist
@@ -231,6 +237,8 @@ CharucoCalibrationService.transformCameraPointToScreen(indexTip.imageX, indexTip
 ```
 
 in UI-/Screenkoordinaten umgerechnet. Die ChArUco-Homographie wird also nur auf den finalen Punkt angewendet, nicht auf das gesamte Kamerabild fuer die Handerkennung.
+
+Die Screenkoordinate wird mit `PROJECTION_TOUCH_SCREEN_MARGIN_PX` toleriert. Punkte deutlich ausserhalb der Projektionsflaeche werden verworfen, damit Haende ausserhalb des Spielfelds keine Buttons ausloesen.
 
 ### Debug- und Diagnoseausgabe
 
@@ -335,7 +343,7 @@ Eine eigene Modellanpassung oder ein Fine-Tuning sollte erst erfolgen, wenn der 
 
 ## Gestenerkennung
 
-Die Eingabe soll nur akzeptiert werden, wenn die Geste plausibel einem ausgestreckten Zeigefinger entspricht.
+Die Eingabe wird aktuell akzeptiert, wenn eine Hand mit ausreichend sicherer Landmark-Erkennung vorliegt und Landmark `8` (`INDEX_TIP`) auf die Projektionsflaeche transformiert werden kann. Die Plausibilitaet einer ausgestreckten Zeigefinger-Geste wird weiterhin berechnet und diagnostiziert, blockiert die Bedienung aber nicht.
 
 Moegliche Kriterien:
 
@@ -345,7 +353,7 @@ Moegliche Kriterien:
 - Modell-Confidence liegt ueber einem konfigurierbaren Schwellwert.
 - Die erkannte Position ist ueber mehrere Frames stabil genug.
 
-Fuer die erste Version reicht eine konservative Gestenerkennung. Falsch-positive Eingaben sind problematischer als gelegentlich nicht erkannte Eingaben.
+Diese Entscheidung ist eine pragmatische Anpassung an den aktuellen Stand: Die Handerkennung und der Index-Finger-Tip laufen stabil, waehrend `gestureValid` gelegentlich false negatives liefert. Sobald die Gestenlogik stabiler ist, kann die harte Filterung wieder aktiviert werden.
 
 Aktuelle konfigurierbare Werte:
 
@@ -353,13 +361,17 @@ Aktuelle konfigurierbare Werte:
 const val PROJECTION_TOUCH_MIN_CONFIDENCE = 0.65
 const val PROJECTION_TOUCH_SMOOTHING_FRAMES = 4
 const val PROJECTION_TOUCH_MAX_FRAME_JUMP_PX = 80.0
+const val PROJECTION_TOUCH_BUTTON_HIT_BUFFER_PX = 48.0
+const val PROJECTION_TOUCH_SCREEN_MARGIN_PX = 80.0
 ```
 
 Begruendung:
 
 - `0.65` liegt bewusst ueber dem haeufigen Default-Wert `0.5`, weil falsche Button-Ausloesungen stoerender sind als ein nicht erkannter Frame.
-- `4` Frames Glaettung sind als Konstante vorgesehen, werden aktuell aber noch nicht angewendet.
-- `80px` maximaler Sprung zwischen akzeptierten Frames ist als Konstante vorgesehen, wird aktuell aber noch nicht angewendet.
+- `4` Frames Glaettung werden im `ProjectionInputController` auf akzeptierte Fingerpositionen angewendet.
+- `80px` maximaler Sprung zwischen akzeptierten Frames wird im `ProjectionInputController` angewendet. Groessere Spruenge verwerfen das Frame und resetten die Glaettung.
+- `48px` Button-Hit-Buffer wird nur im Finger-Modus verwendet. ArUco bleibt bei `PROJECTION_BUTTON_HIT_BUFFER_PX = 24.0`.
+- `80px` Screen-Margin erlaubt leichte Kalibrier-/Erkennungsabweichungen am Rand, verwirft aber deutlich ausserhalb liegende Fingerpunkte.
 
 Diese Werte sind Startwerte und muessen am echten Beamer validiert werden.
 
@@ -371,10 +383,12 @@ Vorgeschlagener Ablauf:
 
 1. Handmodell auf dem vollstaendigen Kamerabild ausfuehren.
 2. Fingerspitze im Kamerabild bestimmen.
-3. Pruefen, ob die Geste gueltig ist.
+3. Geste fuer Diagnose bewerten, aber nicht als harte Bedienbedingung verwenden.
 4. Fingerspitzenpunkt mit der vorhandenen ChArUco-Homographie auf die entzerrte Projektionsflaeche transformieren.
 5. Entzerrte Koordinate auf `UI.WINDOW_WIDTH` und `UI.WINDOW_HEIGHT` skalieren.
-6. Ergebnis an die bestehende Projektionsbutton-Logik uebergeben.
+6. Position verwerfen, wenn sie ausserhalb der erlaubten Projektionsflaechen-Margin liegt.
+7. Position im `ProjectionInputController` glaetten und unplausible Spruenge verwerfen.
+8. Ergebnis an die bestehende Projektionsbutton-Logik uebergeben.
 
 Wichtig: Das Modell sollte nicht nur auf dem bereits ausgeschnittenen/entzerrten Projektionsbild laufen. Die Hand kann am Rand teilweise ausserhalb liegen, waehrend die Fingerspitze noch auf der Projektionsflaeche ist. Deshalb sollte die Handerkennung auf dem originalen Kameraframe laufen; nur der finale Fingerspitzenpunkt wird transformiert.
 
@@ -490,7 +504,8 @@ Erst wenn diese gespeicherten Diagnosebilder zeigen, dass die Fingerspitze stabi
 
 - Gueltige Zeigefinger-Geste aus Landmarken ableiten.
 - Mindest-Confidence und Plausibilitaetsregeln konfigurierbar machen.
-- Frames ohne gueltige Geste als `null` behandeln.
+- Aktueller Stand: `gestureValid` wird berechnet und in Debugdaten ausgegeben, aber nicht als harte Bedingung fuer `inputPosition` verwendet.
+- Frames ohne Landmark `8` (`INDEX_TIP`) oder ohne gueltige ChArUco-Transformation werden als `null` behandelt.
 
 ### 5. Fingerspitze auf UI-Koordinaten abbilden
 
@@ -562,8 +577,10 @@ Ein sichtbarer Cursor im Spiel wird nicht gebaut. Debug-Visualisierung erscheint
 
 - Fingerposition in `ProjectionInputController` verwenden.
 - Bestehende Hold-Zeit und Cooldown weiterverwenden.
-- Hit-Buffer fuer Fingerbedienung neu abstimmen.
-- Verhalten bei verlorener Erkennung testen.
+- Fingerposition ueber `PROJECTION_TOUCH_SMOOTHING_FRAMES` glaetten.
+- Spruenge groesser als `PROJECTION_TOUCH_MAX_FRAME_JUMP_PX` verwerfen.
+- Finger-spezifischen Hit-Buffer ueber `PROJECTION_TOUCH_BUTTON_HIT_BUFFER_PX` verwenden.
+- Verhalten bei verlorener Erkennung: Glaettung und Hold werden zurueckgesetzt; ein verlorenes Frame loest keinen Button aus.
 
 ### 8. Tests und manuelle Validierung
 
@@ -581,7 +598,7 @@ Ein sichtbarer Cursor im Spiel wird nicht gebaut. Debug-Visualisierung erscheint
 - Ein ausgestreckter Zeigefinger auf der Projektionsflaeche wird als Eingabepunkt erkannt.
 - Die erkannte Fingerspitze wird in korrekte UI-Koordinaten transformiert.
 - Bestehende Projektionsbuttons koennen ohne ArUco-Marker ausgeloest werden.
-- Nicht-gueltige Gesten loesen keine Buttons aus.
+- `gestureValid` wird diagnostiziert, blockiert die Bedienung aktuell aber nicht. Entscheidend ist Landmark `8` (`INDEX_TIP`) plus erfolgreiche ChArUco-Transformation.
 - Bei kurzfristigem Erkennungsverlust wird kein falscher Button ausgelost.
 - Die ArUco-basierte Navigation bleibt als Fallback oder Vergleich verwendbar.
 - Bei aktiviertem Debugmodus werden Landmarken, UI-Koordinaten und reale `90 x 50 cm`-Koordinaten im Debugbild angezeigt.
@@ -607,8 +624,11 @@ Ein sichtbarer Cursor im Spiel wird nicht gebaut. Debug-Visualisierung erscheint
 - Pro Prototyp-Durchlauf werden maximal `Constants.PROJECTION_TOUCH_PROTOTYPE_MAX_FRAMES = 100` Frames gespeichert.
 - Per `Constants.PROJECTION_INPUT_MODE` wird zwischen `ARUCO` und `FINGER_TOUCH` umgeschaltet.
 - Mindest-Confidence startet mit `Constants.PROJECTION_TOUCH_MIN_CONFIDENCE = 0.65`.
-- `Constants.PROJECTION_TOUCH_SMOOTHING_FRAMES = 4` ist definiert, wird aktuell aber noch nicht in der produktiven Finger-Touch-Pipeline angewendet.
-- `Constants.PROJECTION_TOUCH_MAX_FRAME_JUMP_PX = 80.0` ist definiert, wird aktuell aber noch nicht in der produktiven Finger-Touch-Pipeline angewendet.
+- `Constants.PROJECTION_TOUCH_SMOOTHING_FRAMES = 4` wird produktiv im `ProjectionInputController` angewendet.
+- `Constants.PROJECTION_TOUCH_MAX_FRAME_JUMP_PX = 80.0` wird produktiv im `ProjectionInputController` angewendet.
+- `Constants.PROJECTION_TOUCH_BUTTON_HIT_BUFFER_PX = 48.0` wird im Finger-Modus fuer Button-Treffer verwendet.
+- `Constants.PROJECTION_TOUCH_SCREEN_MARGIN_PX = 80.0` begrenzt akzeptierte Fingerpunkte auf die Projektionsflaeche plus Randtoleranz.
+- `gestureValid` wird aktuell nicht als harte Eingabebedingung genutzt. Landmark `8` (`INDEX_TIP`) ist die Quelle fuer die Touchposition, sobald Hand-Landmarks erkannt wurden.
 - Der wichtigste aktuelle Fine-Tuning-Fix ist die positive Rueckrotierung in `mapLandmarksToCameraImage`: `Math.toRadians(crop.angleDegrees)`. Das negative Vorzeichen darf nicht wieder eingefuehrt werden.
 - Es wird kein sichtbarer Cursor im normalen Spielbetrieb angezeigt.
 
