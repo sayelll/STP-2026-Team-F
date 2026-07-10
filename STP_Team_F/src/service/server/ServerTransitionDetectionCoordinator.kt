@@ -38,7 +38,14 @@ class ServerTransitionDetectionCoordinator(
 
         val matches = matchOneToOne(required, existingTransitions)
         val reusedNodeIds = matches.values.mapTo(mutableSetOf()) { it.nodeId }
-        val removedTransitions = existingTransitions.filterNot { it.nodeId in reusedNodeIds }
+        val removedTransitions = existingTransitions
+            .filterNot { it.nodeId in reusedNodeIds }
+            .filter { transition ->
+                client.isLocallyCreatedTransition(
+                    nodeId = transition.nodeId,
+                    fieldId = currentFieldId
+                )
+            }
         removedTransitions.forEach { transition ->
             runCatching {
                 client.deleteTransition(transition.nodeId, fieldId = currentFieldId)
@@ -51,7 +58,17 @@ class ServerTransitionDetectionCoordinator(
 
         val addedTransitions = mutableListOf<ServerTransition>()
         required.forEach { candidate ->
-            if (matches[candidate] == null) {
+            val existingMatch = matches[candidate]
+            if (existingMatch != null) {
+                client.connectTransitionToGraph(existingMatch, graph, candidate.roadEnd)
+            } else {
+                val refreshedMatch = refreshActiveTransitions(currentFieldId)
+                    .let { transitions -> candidate.closestMatch(transitions) }
+                if (refreshedMatch != null) {
+                    client.connectTransitionToGraph(refreshedMatch, graph, candidate.roadEnd)
+                    return@forEach
+                }
+
                 runCatching {
                     client.createTransition(
                         fromFieldId = candidate.fromFieldId,
@@ -68,10 +85,7 @@ class ServerTransitionDetectionCoordinator(
                             "${candidate.fromFieldId}->${candidate.toFieldId}: ${cause.message}"
                     }
                     val fallback = runCatching {
-                        client.refreshWorldFields()
-                            .flatMap { it.fieldTransitions }
-                            .distinctBy { it.nodeId }
-                            .filter { it.fromFieldId == currentFieldId || it.toFieldId == currentFieldId }
+                        refreshActiveTransitions(currentFieldId)
                     }.getOrElse { refreshFailure ->
                         client.logDebug {
                             "[ServerTransitionDetection] Could not refresh after create failure: " +
@@ -139,7 +153,10 @@ class ServerTransitionDetectionCoordinator(
                         existingTransition
                     )
                 }
-        }.sortedBy { it.first }
+        }.sortedWith(
+            compareBy<Triple<Double, RequiredTransition, ServerTransition>> { it.first }
+                .thenBy { it.third.nodeId }
+        )
 
         val matchedRequired = mutableSetOf<RequiredTransition>()
         val matchedExistingIds = mutableSetOf<String>()
@@ -158,7 +175,16 @@ class ServerTransitionDetectionCoordinator(
         existingTransitions: List<ServerTransition>
     ): ServerTransition? = existingTransitions
         .filter(::matches)
-        .minByOrNull(::distanceTo)
+        .minWithOrNull(
+            compareBy<ServerTransition> { distanceTo(it) }
+                .thenBy { it.nodeId }
+        )
+
+    private suspend fun refreshActiveTransitions(currentFieldId: String): List<ServerTransition> =
+        client.refreshWorldFields()
+            .flatMap { it.fieldTransitions }
+            .distinctBy { it.nodeId }
+            .filter { it.fromFieldId == currentFieldId || it.toFieldId == currentFieldId }
 
     private fun StringBuilder.appendTransitionSection(
         title: String,

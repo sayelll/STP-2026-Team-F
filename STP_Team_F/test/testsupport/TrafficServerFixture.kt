@@ -20,6 +20,7 @@ import io.ktor.websocket.readText
 import io.ktor.websocket.send
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeout
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonObject
@@ -34,9 +35,11 @@ class TrafficServerFixture(
     private val worldsJson: String = DEFAULT_WORLDS_JSON,
     private val fieldResponsesByWorldId: Map<String, List<String>> = mapOf("world-1" to listOf(fieldsJson)),
     private val transitionJson: String = DEFAULT_TRANSITION_JSON,
-    private val webSocketMessagesAfterConnect: List<String> = emptyList()
+    private val webSocketMessagesAfterConnect: List<String> = emptyList(),
+    private val deleteStatuses: List<HttpStatusCode> = listOf(HttpStatusCode.OK)
 ) {
     val messages = Channel<String>(Channel.UNLIMITED)
+    val webSocketMessages = Channel<String>(Channel.UNLIMITED)
     val requestedFieldWorldIds = Channel<String>(Channel.UNLIMITED)
     val httpRequests = Channel<RecordedHttpRequest>(Channel.UNLIMITED)
     val releaseWebSocketResponse = CompletableDeferred<Unit>()
@@ -44,6 +47,7 @@ class TrafficServerFixture(
         private set
     private val fieldRequestCounts = mutableMapOf<String, Int>()
     private var webSocketConnectionCount = 0
+    private var deleteRequestCount = 0
 
     private val server = embeddedServer(CIO, host = "127.0.0.1", port = 0) {
         install(WebSockets)
@@ -98,10 +102,12 @@ class TrafficServerFixture(
                 httpRequests.send(
                     RecordedHttpRequest("DELETE", call.request.uri, "")
                 )
+                val responseStatus = deleteStatuses.getOrElse(deleteRequestCount) { deleteStatuses.last() }
+                deleteRequestCount += 1
                 call.respondText(
-                    "\"Transition deleted\"",
+                    if (responseStatus == HttpStatusCode.OK) "\"Transition deleted\"" else "\"Transition delete failed\"",
                     ContentType.Application.Json,
-                    HttpStatusCode.OK
+                    responseStatus
                 )
             }
             webSocket("/ws/fields") {
@@ -116,6 +122,11 @@ class TrafficServerFixture(
                         send(Frame.Text(response))
                         webSocketMessagesAfterConnect.forEach { message ->
                             send(Frame.Text(message))
+                        }
+                        launch {
+                            for (message in webSocketMessages) {
+                                send(Frame.Text(message))
+                            }
                         }
                         responseSent = true
                     }
@@ -144,6 +155,7 @@ class TrafficServerFixture(
     fun stop() {
         server.stop(gracePeriodMillis = 0, timeoutMillis = 5_000)
         messages.close()
+        webSocketMessages.close()
         requestedFieldWorldIds.close()
         httpRequests.close()
     }
