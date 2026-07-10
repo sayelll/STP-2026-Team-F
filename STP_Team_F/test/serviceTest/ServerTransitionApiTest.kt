@@ -73,6 +73,54 @@ class ServerTransitionApiTest {
     }
 
     @Test
+    fun deleteTransitionCanUseCurrentFieldPathForOutgoingTransition() = runBlocking {
+        val server = TrafficServerFixture()
+        server.start()
+        val client = ServerConnectionClient(httpBaseUrl = server.baseUrl)
+        try {
+            client.deleteTransition(
+                nodeId = "transition-1",
+                fieldId = "field-0-0",
+                worldId = "world-1"
+            )
+
+            val request = server.receiveHttpRequest()
+            assertEquals("DELETE", request.method)
+            assertEquals(
+                "/worlds/world-1/fields/field-0-0/transitions/transition-1",
+                request.path
+            )
+        } finally {
+            client.close()
+            server.stop()
+        }
+    }
+
+    @Test
+    fun deleteTransitionCanUseCurrentFieldPathForIncomingTransition() = runBlocking {
+        val server = TrafficServerFixture()
+        server.start()
+        val client = ServerConnectionClient(httpBaseUrl = server.baseUrl)
+        try {
+            client.deleteTransition(
+                nodeId = "transition-1",
+                fieldId = "field-1-0",
+                worldId = "world-1"
+            )
+
+            val request = server.receiveHttpRequest()
+            assertEquals("DELETE", request.method)
+            assertEquals(
+                "/worlds/world-1/fields/field-1-0/transitions/transition-1",
+                request.path
+            )
+        } finally {
+            client.close()
+            server.stop()
+        }
+    }
+
+    @Test
     fun creationAndDeletionKeepLevelStateInSync() = runBlocking {
         val server = TrafficServerFixture()
         server.start()

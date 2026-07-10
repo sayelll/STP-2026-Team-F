@@ -16,9 +16,11 @@ import model.Level
 import model.Point
 import model.Sink
 import model.Source
+import model.Transition
 import service.LevelJsonStore
 import service.renderer.VehicleBitmapCache
 import service.server.ConnectionLossEvent
+import service.server.ServerConnectionClient
 import service.server.ServerConnectionService
 import utils.AppLanguage
 import utils.Colorization
@@ -337,6 +339,16 @@ class RoadViewSceneTest : ViewsForTesting() {
             )
     }
 
+    private fun ServerConnectionClient.setPrivateField(
+        name: String,
+        value: Any?
+    ) {
+        javaClass.getDeclaredField(name).apply {
+            isAccessible = true
+            set(this@setPrivateField, value)
+        }
+    }
+
     private suspend fun waitForExtensionToggleButton(
         container: SceneContainer,
         extensionContainer: Container,
@@ -556,6 +568,79 @@ class RoadViewSceneTest : ViewsForTesting() {
             )
         } finally {
             cleanupRoadViewGlobals()
+            Constants.onlinePlay = previousOnlinePlay
+            ServerConnectionService.client = previousClient
+        }
+    }
+
+    @Test
+    fun onlineSceneEntryRemovesTransitionsFromOtherFields() = viewsTest {
+        val previousOnlinePlay = Constants.onlinePlay
+        val previousClient = ServerConnectionService.client
+        var client: ServerConnectionClient? = null
+
+        try {
+            Constants.onlinePlay = true
+            ServerConnectionService.clearConnectionLoss()
+
+            val onlineClient = ServerConnectionClient(httpBaseUrl = "http://127.0.0.1:1")
+            client = onlineClient
+            onlineClient.setPrivateField("currentFieldId", "field-0-0")
+            onlineClient.setPrivateField("connectionOpen", true)
+            ServerConnectionService.client = onlineClient
+
+            val (graph, level) = createRoadViewTestData()
+            val foreignGraph = Graph()
+            val foreignSource = Source(
+                x = 10.0,
+                y = 10.0,
+                elevation = 0,
+                graph = foreignGraph,
+                direction = 0.0,
+                spawnCount = 0,
+                vehicleSpawnQueue = mutableListOf()
+            )
+            val foreignTransition = Transition(
+                x = 90.0,
+                y = 25.0,
+                graph = foreignGraph,
+                isSending = true,
+                fromField = "field-0-1",
+                toField = "field-1-1",
+                nodeId = "transition-foreign",
+                biDirectionalWay = true
+            )
+            foreignGraph.addEdge(
+                Edge(
+                    foreignSource,
+                    foreignTransition,
+                    foreignSource.distanceTo(foreignTransition),
+                    foreignGraph
+                )
+            )
+            level.addTransition(foreignTransition)
+
+            val container = sceneContainer()
+            openRoadView(
+                container = container,
+                graph = graph,
+                level = level
+            )
+
+            waitUntil(
+                "RoadViewScene did not remove transitions from other fields."
+            ) {
+                level.getTransitions().none { it.nodeId == "transition-foreign" }
+            }
+            assertFalse(
+                foreignGraph.getEdges().any {
+                    it.getStartPoint() === foreignTransition ||
+                        it.getEndPoint() === foreignTransition
+                }
+            )
+        } finally {
+            cleanupRoadViewGlobals()
+            client?.close()
             Constants.onlinePlay = previousOnlinePlay
             ServerConnectionService.client = previousClient
         }

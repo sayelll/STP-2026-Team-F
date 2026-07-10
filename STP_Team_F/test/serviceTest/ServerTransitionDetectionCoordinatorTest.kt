@@ -14,6 +14,7 @@ import service.server.ServerTransitionDetectionCoordinator
 import testsupport.TrafficServerFixture
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.milliseconds
@@ -42,12 +43,34 @@ class ServerTransitionDetectionCoordinatorTest {
         return RoadGraph(graph, source, roadEnd)
     }
 
+    private fun transitionJson(
+        nodeId: String,
+        fromFieldId: String = "field-0-0",
+        toFieldId: String = "field-1-0",
+        x: Double = 1.0,
+        y: Double = 0.5,
+        biDirectionalWay: Boolean = true,
+        level: Int = 0
+    ): String = """
+        {
+          "nodeId":"$nodeId",
+          "fromFieldId":"$fromFieldId",
+          "toFieldId":"$toFieldId",
+          "coordinate":{"x":$x,"y":$y},
+          "biDirectionalWay":$biDirectionalWay,
+          "level":$level
+        }
+    """.trimIndent()
+
+    private fun fieldsWithTransitions(vararg transitions: String): String =
+        TrafficServerFixture.DEFAULT_FIELDS_JSON.replaceFirst(
+            "\"fieldTransitions\":[]",
+            "\"fieldTransitions\":[${transitions.joinToString(",")}]"
+        )
+
     @Test
     fun createsUnknownTransitionOnceAndThenReusesServerIdentity() = runBlocking {
-        val fieldsWithTransition = TrafficServerFixture.DEFAULT_FIELDS_JSON.replaceFirst(
-            "\"fieldTransitions\":[]",
-            "\"fieldTransitions\":[${TrafficServerFixture.DEFAULT_TRANSITION_JSON}]"
-        )
+        val fieldsWithTransition = fieldsWithTransitions(TrafficServerFixture.DEFAULT_TRANSITION_JSON)
         val server = TrafficServerFixture(
             fieldResponsesByWorldId = mapOf(
                 "world-1" to listOf(
@@ -113,10 +136,7 @@ class ServerTransitionDetectionCoordinatorTest {
 
     @Test
     fun refreshesServerTransitionsBeforeCreatingDuplicate() = runBlocking {
-        val refreshedFields = TrafficServerFixture.DEFAULT_FIELDS_JSON.replaceFirst(
-            "\"fieldTransitions\":[]",
-            "\"fieldTransitions\":[${TrafficServerFixture.DEFAULT_TRANSITION_JSON}]"
-        )
+        val refreshedFields = fieldsWithTransitions(TrafficServerFixture.DEFAULT_TRANSITION_JSON)
         val server = TrafficServerFixture(
             fieldResponsesByWorldId = mapOf(
                 "world-1" to listOf(TrafficServerFixture.DEFAULT_FIELDS_JSON, refreshedFields)
@@ -145,11 +165,16 @@ class ServerTransitionDetectionCoordinatorTest {
 
     @Test
     fun deletesTransitionMissingFromRedetectedGraphOnServerAndLocally() = runBlocking {
-        val fieldsWithTransition = TrafficServerFixture.DEFAULT_FIELDS_JSON.replaceFirst(
-            "\"fieldTransitions\":[]",
-            "\"fieldTransitions\":[${TrafficServerFixture.DEFAULT_TRANSITION_JSON}]"
+        val fieldsWithTransition = fieldsWithTransitions(TrafficServerFixture.DEFAULT_TRANSITION_JSON)
+        val server = TrafficServerFixture(
+            fieldResponsesByWorldId = mapOf(
+                "world-1" to listOf(
+                    fieldsWithTransition,
+                    fieldsWithTransition,
+                    TrafficServerFixture.DEFAULT_FIELDS_JSON
+                )
+            )
         )
-        val server = TrafficServerFixture(fieldsJson = fieldsWithTransition)
         server.start()
 
         val graph = Graph()
@@ -198,6 +223,174 @@ class ServerTransitionDetectionCoordinatorTest {
             assertTrue(level.getTransitions().isEmpty())
             assertTrue(graph.getEdges().isEmpty())
             assertTrue(transition !in graph.getPoints())
+        } finally {
+            client.close()
+            server.stop()
+        }
+    }
+
+    @Test
+    fun keepsExistingTransitionWhenRoadEndMovedWithinThreshold() = runBlocking {
+        val existingTransition = transitionJson("transition-1", y = 0.54)
+        val fieldsWithTransition = fieldsWithTransitions(existingTransition)
+        val server = TrafficServerFixture(
+            fieldResponsesByWorldId = mapOf(
+                "world-1" to listOf(fieldsWithTransition, fieldsWithTransition, fieldsWithTransition)
+            ),
+            transitionJson = existingTransition
+        )
+        server.start()
+
+        val road = roadGraph()
+        val level = Level(1, "transition graph", emptyList(), road.source)
+        val client = ServerConnectionClient(httpBaseUrl = server.baseUrl)
+        client.setLevel(level)
+
+        try {
+            client.prepareWorld()
+            val connection = async { client.connectToField("field-0-0") }
+            server.receiveJson()
+            server.releaseWebSocketResponse.complete(Unit)
+            connection.await()
+
+            val resolved = ServerTransitionDetectionCoordinator(client)
+                .synchronizeNewTransitions(road.graph, listOf(road.source), emptyList())
+
+            assertEquals("transition-1", resolved.single().nodeId)
+            assertNull(withTimeoutOrNull(200.milliseconds) { server.receiveHttpRequest() })
+
+            val localTransition = level.getTransitions().single()
+            assertEquals("transition-1", localTransition.nodeId)
+            assertEquals(90.0, localTransition.getX())
+            assertEquals(23.0, localTransition.getY())
+            assertTrue(road.graph.getEdges().any {
+                it.getStartPoint() === road.roadEnd && it.getEndPoint() === localTransition
+            })
+            assertTrue(road.graph.getEdges().any {
+                it.getStartPoint() === localTransition && it.getEndPoint() === road.roadEnd
+            })
+        } finally {
+            client.close()
+            server.stop()
+        }
+    }
+
+    @Test
+    fun deletesTransitionWhenRoadEndMovedOutsideThresholdAndCreatesReplacement() = runBlocking {
+        val oldTransition = transitionJson("transition-1", y = 0.1)
+        val newTransition = transitionJson("transition-2", y = 0.5)
+        val oldFields = fieldsWithTransitions(oldTransition)
+        val newFields = fieldsWithTransitions(newTransition)
+        val server = TrafficServerFixture(
+            fieldResponsesByWorldId = mapOf(
+                "world-1" to listOf(oldFields, oldFields, newFields)
+            ),
+            transitionJson = newTransition
+        )
+        server.start()
+
+        val road = roadGraph()
+        val level = Level(1, "transition graph", emptyList(), road.source)
+        val client = ServerConnectionClient(httpBaseUrl = server.baseUrl)
+        client.setLevel(level)
+
+        try {
+            client.prepareWorld()
+            val connection = async { client.connectToField("field-0-0") }
+            server.receiveJson()
+            server.releaseWebSocketResponse.complete(Unit)
+            connection.await()
+
+            val resolved = ServerTransitionDetectionCoordinator(client)
+                .synchronizeNewTransitions(road.graph, listOf(road.source), emptyList())
+            val deleteRequest = server.receiveHttpRequest()
+            val createRequest = server.receiveHttpRequest()
+
+            assertEquals("DELETE", deleteRequest.method)
+            assertEquals(
+                "/worlds/world-1/fields/field-0-0/transitions/transition-1",
+                deleteRequest.path
+            )
+            assertEquals("POST", createRequest.method)
+            assertEquals("transition-2", resolved.single().nodeId)
+            assertEquals(listOf("transition-2"), level.getTransitions().map { it.nodeId })
+            assertFalse(level.getTransitions().any { it.nodeId == "transition-1" })
+        } finally {
+            client.close()
+            server.stop()
+        }
+    }
+
+    @Test
+    fun rebuildsLocalTransitionsFromActiveFieldServerState() = runBlocking {
+        val activeTransition = transitionJson("transition-1")
+        val foreignTransition = transitionJson(
+            nodeId = "transition-foreign",
+            fromFieldId = "field-0-1",
+            toFieldId = "field-1-1"
+        )
+        val fields = fieldsWithTransitions(activeTransition, foreignTransition)
+        val server = TrafficServerFixture(
+            fieldResponsesByWorldId = mapOf("world-1" to listOf(fields, fields, fields))
+        )
+        server.start()
+
+        val road = roadGraph()
+        val foreignGraph = Graph()
+        val foreignSource = Source(
+            x = 10.0,
+            y = 10.0,
+            elevation = 0,
+            direction = 0.0,
+            spawnCount = 0,
+            graph = foreignGraph,
+            vehicleSpawnQueue = mutableListOf()
+        )
+        val foreignLocalTransition = Transition(
+            x = 90.0,
+            y = 25.0,
+            graph = foreignGraph,
+            fromField = "field-0-1",
+            toField = "field-1-1",
+            nodeId = "transition-foreign",
+            isSending = true,
+            biDirectionalWay = true
+        )
+        foreignGraph.addEdge(
+            Edge(
+                foreignSource,
+                foreignLocalTransition,
+                foreignSource.distanceTo(foreignLocalTransition),
+                foreignGraph
+            )
+        )
+        val level = Level(
+            1,
+            "transition graph",
+            emptyList(),
+            listOf(road.source),
+            mutableListOf(foreignLocalTransition)
+        )
+        val client = ServerConnectionClient(httpBaseUrl = server.baseUrl)
+        client.setLevel(level)
+
+        try {
+            client.prepareWorld()
+            val connection = async { client.connectToField("field-0-0") }
+            server.receiveJson()
+            server.releaseWebSocketResponse.complete(Unit)
+            connection.await()
+
+            ServerTransitionDetectionCoordinator(client)
+                .synchronizeNewTransitions(road.graph, listOf(road.source), emptyList())
+
+            assertEquals(listOf("transition-1"), level.getTransitions().map { it.nodeId })
+            assertTrue(level.getTransitions().all {
+                it.fromField == "field-0-0" || it.toField == "field-0-0"
+            })
+            assertFalse(foreignGraph.getEdges().any {
+                it.getStartPoint() === foreignLocalTransition || it.getEndPoint() === foreignLocalTransition
+            })
         } finally {
             client.close()
             server.stop()
