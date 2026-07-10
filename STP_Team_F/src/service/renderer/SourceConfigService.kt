@@ -416,9 +416,9 @@ fun Container.createParameterList(
             y = SOURCE_UI_PARAMETER_BUTTON_Y_PADDING
 
             val subtractFunctions = listOf(
-                { vehicleType.setMaxAcceleration((vehicleType.getMaxAcceleration() - 10.0).coerceAtLeast(0.0)) },
-                { vehicleType.setMaxSpeed((vehicleType.getMaxSpeed() - 10.0).coerceAtLeast(0.0)) },
-                { vehicleType.setStartSpeed((vehicleType.getStartSpeed() - 10.0).coerceAtLeast(0.0)) },
+                { vehicleType.setMaxAcceleration((vehicleType.getMaxAcceleration() - 10.0).coerceAtLeast(10.0)) },
+                { vehicleType.setMaxSpeed((vehicleType.getMaxSpeed() - 10.0).coerceAtLeast(10.0)) },
+                { vehicleType.setStartSpeed((vehicleType.getStartSpeed() - 10.0).coerceAtLeast(10.0)) },
                 { vehicleType.setTimeDiff((vehicleType.getTimeDiff() - 0.5).coerceAtLeast(0.5)) }
             )
             for((index, function) in subtractFunctions.withIndex()) {
