@@ -22,8 +22,8 @@ private const val WEATHER_UPDATE_INTERVAL_SECONDS = 1.0 / 30.0
 private const val MAX_WEATHER_STEP_SECONDS = 0.08
 
 private val RAIN_COLOR = Colors["#5fa8ff"].withAd(0.82)
-private val COLOR_BLIND_RAIN_LIGHT_COLOR = Colors["#e8e8e8"].withAd(0.86)
-private val COLOR_BLIND_RAIN_DARK_COLOR = Colors["#8a8a8a"].withAd(0.78)
+private val COLOR_BLIND_RAIN_LIGHT_COLOR = Colors["#4f4f4f"].withAd(0.88)
+private val COLOR_BLIND_RAIN_DARK_COLOR = Colors["#d8d8d8"].withAd(0.9)
 private val SNOW_COLOR = Colors.WHITE.withAd(0.95)
 private val RAIN_STROKE = StrokeInfo(thickness = 3.0)
 private val COLOR_BLIND_RAIN_STROKE = StrokeInfo(thickness = 2.6)
