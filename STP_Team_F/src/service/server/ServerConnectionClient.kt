@@ -120,6 +120,12 @@ private data class WorldFieldSize(
     val height: Int
 )
 
+private data class TransitionOwnershipKey(
+    val worldId: String,
+    val fieldId: String,
+    val nodeId: String
+)
+
 @Serializable
 data class WorldCreationRequest(
     val columns: Int,
@@ -359,6 +365,7 @@ class ServerConnectionClient(
     private var closeRequested = false
     private var closed = false
     private var transitionAddedListener: (suspend (ServerTransition) -> Unit)? = null
+    private val locallyCreatedTransitions = mutableSetOf<TransitionOwnershipKey>()
 
     var onVehicleSource: ((WebSocketMessage) -> Unit)? = null
 
@@ -523,7 +530,14 @@ class ServerConnectionClient(
         }
 
         return parseServerTransition(response.bodyAsText())
-            ?.also { applyServerTransition(it) }
+            ?.also { transition ->
+                markTransitionLocallyCreated(
+                    worldId = worldId,
+                    fieldId = currentFieldId ?: fromFieldId,
+                    nodeId = transition.nodeId
+                )
+                applyServerTransition(transition)
+            }
             ?: error("Server returned an invalid transition payload after creation.")
     }
 
@@ -552,14 +566,50 @@ class ServerConnectionClient(
         currentWorldFields = currentWorldFields.map { field ->
             field.copy(fieldTransitions = field.fieldTransitions.filterNot { it.nodeId == nodeId })
         }
+        forgetTransitionOwnershipByNodeId(nodeId)
     }
 
     internal fun retainLocalTransitionsForServerState(
         activeFieldId: String,
         activeTransitionIds: Set<String>
     ) {
-        level?.removeTransitionsNotBelongingToField(activeFieldId)
-        level?.retainTransitionsByNodeIds(activeTransitionIds)
+        val activeLevel = level ?: return
+        val removedNodeIds = activeLevel.getTransitions()
+            .filterNot { transition ->
+                (transition.fromField == activeFieldId || transition.toField == activeFieldId) &&
+                    transition.nodeId in activeTransitionIds
+            }
+            .map { it.nodeId }
+            .distinct()
+
+        activeLevel.removeTransitionsNotBelongingToField(activeFieldId)
+        activeLevel.retainTransitionsByNodeIds(activeTransitionIds)
+        removedNodeIds.forEach(::forgetTransitionOwnershipByNodeId)
+    }
+
+    internal fun isLocallyCreatedTransition(
+        nodeId: String,
+        fieldId: String? = currentFieldId,
+        worldId: String? = currentWorldId
+    ): Boolean {
+        if (fieldId == null || worldId == null) return false
+        return TransitionOwnershipKey(worldId, fieldId, nodeId) in locallyCreatedTransitions
+    }
+
+    private fun markTransitionLocallyCreated(
+        worldId: String,
+        fieldId: String,
+        nodeId: String
+    ) {
+        locallyCreatedTransitions += TransitionOwnershipKey(worldId, fieldId, nodeId)
+    }
+
+    private fun forgetTransitionOwnershipByNodeId(nodeId: String) {
+        locallyCreatedTransitions.removeAll { it.nodeId == nodeId }
+    }
+
+    private fun clearTransitionOwnership() {
+        locallyCreatedTransitions.clear()
     }
 
     internal fun logDebug(message: () -> String) {
@@ -611,6 +661,7 @@ class ServerConnectionClient(
     ): List<ServerField> {
         check(!closed) { "ServerConnectionClient has already been closed." }
         check(currentFieldId == null) { "Cannot prepare another world while a field is connected." }
+        clearTransitionOwnership()
         currentWorldFieldSize = WorldFieldSize(width = fieldWidth, height = fieldHeight)
 
         val worldId = createWorld(columns, rows, fieldHeight, fieldWidth, deleteToken)
@@ -630,6 +681,7 @@ class ServerConnectionClient(
     ): List<ServerField> {
         check(!closed) { "ServerConnectionClient has already been closed." }
         check(currentFieldId == null) { "Cannot prepare another world while a field is connected." }
+        clearTransitionOwnership()
         currentWorldFieldSize = WorldFieldSize(width = fieldWidth, height = fieldHeight)
 
         val fields = loadWorldFields(worldId)
@@ -642,6 +694,7 @@ class ServerConnectionClient(
     suspend fun prepareExistingWorld(world: WorldProperties): List<ServerField> {
         check(!closed) { "ServerConnectionClient has already been closed." }
         check(currentFieldId == null) { "Cannot prepare another world while a field is connected." }
+        clearTransitionOwnership()
         currentWorldFieldSize = WorldFieldSize(width = world.fieldWidth, height = world.fieldHeight)
 
         val fields = loadWorldFields(world.worldId)
@@ -702,6 +755,7 @@ class ServerConnectionClient(
         check(!targetField.active) { "Field $fieldId is already occupied." }
 
         disconnectCurrentFieldLocked()
+        clearTransitionOwnership()
 
         currentWorldId = world.worldId
         currentWorldDimensions = WorldDimensions(columns = world.columns, rows = world.rows)
@@ -798,6 +852,7 @@ class ServerConnectionClient(
                 } finally {
                     connectionOpen = false
                     currentFieldId = null
+                    clearTransitionOwnership()
                     currentWorldFields = currentWorldFields.map { existing ->
                         if (existing.fieldId == fieldId) existing.copy(active = false) else existing
                     }
@@ -986,6 +1041,7 @@ class ServerConnectionClient(
         closeRequested = true
 
         disconnectCurrentFieldLocked(keepCloseRequested = true)
+        clearTransitionOwnership()
 
         currentWorldId = null
         currentWorldDimensions = null
@@ -1021,6 +1077,7 @@ class ServerConnectionClient(
         incomingJob = null
         websocketSession = null
         currentFieldId = null
+        clearTransitionOwnership()
         if (fieldId != null) {
             currentWorldFields = currentWorldFields.map { existing ->
                 if (existing.fieldId == fieldId) existing.copy(active = false) else existing

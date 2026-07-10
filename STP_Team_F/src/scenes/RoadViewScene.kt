@@ -397,10 +397,11 @@ class RoadViewScene(
 
                     val errors = mutableListOf<RoadViewWarning>()
 
+                    val visibleTransitions = visibleTransitionsForConnectedField()
+
                     if (
-                        activeGraph.hasInvalidTransitionConnection(
-                            level.getTransitions()
-                        )
+                        activeGraph.hasUnattachedTransition(visibleTransitions) ||
+                        activeGraph.hasInvalidTransitionConnection(visibleTransitions)
                     ) {
                         errors.add(
                             RoadViewWarning.INVALID_TRANSITION_CONNECTION
@@ -410,7 +411,7 @@ class RoadViewScene(
                     warningLayer.refreshConnectionWarnings(
                         graphSources = graphSources,
                         graphSinks = sink,
-                        transitions = level.getTransitions(),
+                        transitions = visibleTransitions,
                         graph = activeGraph,
                         transform = transform
                     )
@@ -420,7 +421,7 @@ class RoadViewScene(
                     val (unconnectedSources, unreachableSinks) = activeGraph.getUnconnectedEndpoints(
                         sources = graphSources,
                         sinks = sink,
-                        transitions = level.getTransitions()
+                        transitions = visibleTransitions
                     )
                     unconnectedSources.forEach { _ ->
                         errors.add(RoadViewWarning.UNCONNECTED_SOURCE)
@@ -494,7 +495,7 @@ class RoadViewScene(
                                     activeGraph.getBestPath(
                                         source = graphSource,
                                         sinks = sinksByColor[color].orEmpty(),
-                                        transitions = level.getTransitions()
+                                        transitions = visibleTransitions
                                     )
                                 }
                             levelSource to pathsByColor
@@ -845,6 +846,15 @@ private enum class RoadViewWarning {
     INVALID_SOURCE_POSITION,
     INVALID_SINK_POSITION,
     INVALID_TRANSITION_CONNECTION
+}
+
+private fun Graph.hasUnattachedTransition(transitions: List<Transition>): Boolean {
+    return transitions.any { transition ->
+        transition.getGraph() !== this ||
+            getEdges().none { edge ->
+                edge.getStartPoint() === transition || edge.getEndPoint() === transition
+            }
+    }
 }
 
 private fun RoadViewWarning.localizedLabel(): String {
