@@ -7,7 +7,6 @@ import model.Sink
 import model.Source
 import service.camera.RequiredTransition
 import service.camera.TransitionDetector
-import utils.Constants.DEBUG_SIMULATION
 
 /** Reconciles the transitions required by a detected graph with the server state. */
 class ServerTransitionDetectionCoordinator(
@@ -40,49 +39,84 @@ class ServerTransitionDetectionCoordinator(
         val matches = matchOneToOne(required, existingTransitions)
         val reusedNodeIds = matches.values.mapTo(mutableSetOf()) { it.nodeId }
         val removedTransitions = existingTransitions.filterNot { it.nodeId in reusedNodeIds }
-        existingTransitions
-            .filterNot { it.nodeId in reusedNodeIds }
-            .forEach { client.deleteTransition(it.nodeId, fieldId = currentFieldId) }
+        removedTransitions.forEach { transition ->
+            runCatching {
+                client.deleteTransition(transition.nodeId, fieldId = currentFieldId)
+            }.onFailure { cause ->
+                client.logDebug {
+                    "[ServerTransitionDetection] Could not delete transition ${transition.nodeId}: ${cause.message}"
+                }
+            }
+        }
 
-        val resolved = mutableListOf<ServerTransition>()
         val addedTransitions = mutableListOf<ServerTransition>()
         required.forEach { candidate ->
-            val transition = matches[candidate]
-            if (transition != null) {
-                resolved += transition
-                client.connectTransitionToGraph(transition, graph, candidate.roadEnd)
-            } else {
-                var createdTransition = false
-                val created = try {
-                    val newTransition = client.createTransition(
+            if (matches[candidate] == null) {
+                runCatching {
+                    client.createTransition(
                         fromFieldId = candidate.fromFieldId,
                         toFieldId = candidate.toFieldId,
                         coordinate = candidate.coordinate,
                         level = candidate.level,
                         biDirectionalWay = true
                     )
-                    createdTransition = true
-                    newTransition
-                } catch (creationFailure: Throwable) {
-                    val refreshedTransitions = client.refreshWorldFields()
-                        .flatMap { it.fieldTransitions }
-                        .distinctBy { it.nodeId }
-                    candidate.closestMatch(refreshedTransitions) ?: throw creationFailure
-                }
-                if (createdTransition) {
+                }.onSuccess { created ->
                     addedTransitions += created
+                }.onFailure { cause ->
+                    client.logDebug {
+                        "[ServerTransitionDetection] Could not create transition " +
+                            "${candidate.fromFieldId}->${candidate.toFieldId}: ${cause.message}"
+                    }
+                    val fallback = runCatching {
+                        client.refreshWorldFields()
+                            .flatMap { it.fieldTransitions }
+                            .distinctBy { it.nodeId }
+                            .filter { it.fromFieldId == currentFieldId || it.toFieldId == currentFieldId }
+                    }.getOrElse { refreshFailure ->
+                        client.logDebug {
+                            "[ServerTransitionDetection] Could not refresh after create failure: " +
+                                refreshFailure.message
+                        }
+                        emptyList()
+                    }
+                    candidate.closestMatch(fallback)?.let { transition ->
+                        client.connectTransitionToGraph(transition, graph, candidate.roadEnd)
+                    }
                 }
-                resolved += created
-                client.connectTransitionToGraph(created, graph, candidate.roadEnd)
             }
         }
-        if (DEBUG_SIMULATION) {
-            println(buildString {
+
+        val finalFields = client.refreshWorldFields()
+        val activeServerTransitions = finalFields
+            .flatMap { it.fieldTransitions }
+            .distinctBy { it.nodeId }
+            .filter { it.fromFieldId == currentFieldId || it.toFieldId == currentFieldId }
+
+        client.retainLocalTransitionsForServerState(
+            activeFieldId = currentFieldId,
+            activeTransitionIds = activeServerTransitions.mapTo(mutableSetOf()) { it.nodeId }
+        )
+
+        val finalMatches = matchOneToOne(required, activeServerTransitions)
+        val preferredRoadEndsByNodeId = finalMatches.entries.associate { (candidate, transition) ->
+            transition.nodeId to candidate.roadEnd
+        }
+        activeServerTransitions.forEach { transition ->
+            client.connectTransitionToGraph(
+                serverTransition = transition,
+                graph = graph,
+                preferredRoadEnd = preferredRoadEndsByNodeId[transition.nodeId]
+            )
+        }
+
+        val resolved = activeServerTransitions
+        client.logDebug {
+            buildString {
                 appendLine("Transition redetection for field $currentFieldId")
                 appendTransitionSection("Current transitions", resolved, currentFieldId)
                 appendTransitionSection("Added transitions", addedTransitions, currentFieldId)
                 appendTransitionSection("Removed transitions", removedTransitions, currentFieldId)
-            })
+            }
         }
         resolved
     }

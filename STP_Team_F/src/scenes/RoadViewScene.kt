@@ -140,6 +140,9 @@ class RoadViewScene(
         val serverTransitionCoordinator = ServerConnectionService.activeOnlineClient()?.let { client ->
             client.setLevel(level)
             transitionListenerClient = client
+            client.getConnectedFieldId()
+                ?.takeIf { it.isNotBlank() }
+                ?.let(level::removeTransitionsNotBelongingToField)
             client.setTransitionAddedListener { serverTransition ->
                 val connectedFieldId = client.getConnectedFieldId()
                     ?.takeIf { it.isNotBlank() }

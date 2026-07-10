@@ -514,10 +514,9 @@ class ServerConnectionClient(
         if (!response.status.isSuccess()) {
             val responseBody = runCatching { response.bodyAsText() }
                 .getOrElse { "<failed to read response body: ${it.message}>" }
-            println(
-                "Server rejected transition creation with ${response.status}. " +
-                    "Response body: $responseBody"
-            )
+            debugLog {
+                "Server rejected transition creation with ${response.status}. Response body: $responseBody"
+            }
             throw IllegalStateException(
                 "Server rejected transition creation with ${response.status}: $responseBody"
             )
@@ -545,10 +544,26 @@ class ServerConnectionClient(
                 "Server rejected transition deletion for $nodeId with ${response.status}"
             )
         }
+        removeServerTransitionLocally(nodeId)
+    }
+
+    internal fun removeServerTransitionLocally(nodeId: String) {
         level?.removeTransitionByNodeId(nodeId)
         currentWorldFields = currentWorldFields.map { field ->
             field.copy(fieldTransitions = field.fieldTransitions.filterNot { it.nodeId == nodeId })
         }
+    }
+
+    internal fun retainLocalTransitionsForServerState(
+        activeFieldId: String,
+        activeTransitionIds: Set<String>
+    ) {
+        level?.removeTransitionsNotBelongingToField(activeFieldId)
+        level?.retainTransitionsByNodeIds(activeTransitionIds)
+    }
+
+    internal fun logDebug(message: () -> String) {
+        debugLog(message)
     }
 
     /**

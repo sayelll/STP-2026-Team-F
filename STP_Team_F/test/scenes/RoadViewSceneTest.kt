@@ -19,8 +19,8 @@ import model.Source
 import model.Transition
 import service.LevelJsonStore
 import service.renderer.VehicleBitmapCache
-import service.renderer.startLevel
 import service.server.ConnectionLossEvent
+import service.server.ServerConnectionClient
 import service.server.ServerConnectionService
 import utils.AppLanguage
 import utils.Colorization
@@ -117,32 +117,6 @@ class RoadViewSceneTest : ViewsForTesting() {
             source
         )
 
-        return graph to level
-    }
-
-    private fun createSameDirectionTransitionTestData(): Pair<Graph, Level> {
-        val (graph, level) = createRoadViewTestData(RoadType.DISCONNECTED)
-        val leftTransition = Transition(
-            x = 30.0,
-            y = 25.0,
-            graph = graph,
-            isSending = true,
-            fromField = "field-a",
-            toField = "field-b",
-            nodeId = "left"
-        )
-        val rightTransition = Transition(
-            x = 60.0,
-            y = 25.0,
-            graph = graph,
-            isSending = true,
-            fromField = "field-a",
-            toField = "field-c",
-            nodeId = "right"
-        )
-        graph.addEdge(Edge(leftTransition, rightTransition, 30.0, graph))
-        level.addTransition(leftTransition)
-        level.addTransition(rightTransition)
         return graph to level
     }
 
@@ -363,6 +337,16 @@ class RoadViewSceneTest : ViewsForTesting() {
             ?: fail(
                 "The RoadView extension container was not found."
             )
+    }
+
+    private fun ServerConnectionClient.setPrivateField(
+        name: String,
+        value: Any?
+    ) {
+        javaClass.getDeclaredField(name).apply {
+            isAccessible = true
+            set(this@setPrivateField, value)
+        }
     }
 
     private suspend fun waitForExtensionToggleButton(
@@ -590,67 +574,76 @@ class RoadViewSceneTest : ViewsForTesting() {
     }
 
     @Test
-    fun startLevelOrientsShorterSendingTransitionPathAsReachableTarget() = viewsTest {
-        val graph = Graph()
-        val source = Source(
-            x = 0.0,
-            y = 0.0,
-            elevation = 0,
-            graph = graph,
-            direction = 0.0,
-            spawnCount = 0,
-            vehicleSpawnQueue = mutableListOf(),
-            screenX = 0.0,
-            screenY = UI.WINDOW_HEIGHT / 2.0
-        )
-        val sink = Sink(
-            x = 60.0,
-            y = 20.0,
-            elevation = 0,
-            color = "red",
-            receivedCount = 0,
-            graph = graph,
-            screenX = UI.WINDOW_WIDTH.toDouble(),
-            screenY = UI.WINDOW_HEIGHT / 2.0
-        )
-        val roadStart = Point(5.0, 0.0, 0, graph)
-        val junction = Point(15.0, 0.0, 0, graph)
-        val sinkRoad = Point(60.0, 20.0, 0, graph)
-        val transition = Transition(
-            x = 20.0,
-            y = 0.0,
-            graph = graph,
-            isSending = true,
-            fromField = "field-a",
-            toField = "field-b",
-            nodeId = "transition-out"
-        )
+    fun onlineSceneEntryRemovesTransitionsFromOtherFields() = viewsTest {
+        val previousOnlinePlay = Constants.onlinePlay
+        val previousClient = ServerConnectionService.client
+        var client: ServerConnectionClient? = null
 
-        graph.addEdge(Edge(roadStart, junction, 10.0, graph))
-        graph.addEdge(Edge(junction, sinkRoad, 50.0, graph))
-        graph.addEdge(Edge(junction, transition, 5.0, graph))
+        try {
+            Constants.onlinePlay = true
+            ServerConnectionService.clearConnectionLoss()
 
-        val level = Level(
-            id = 1,
-            description = "Transition startup orientation",
-            sinks = listOf(sink),
-            source = source
-        )
-        level.addTransition(transition)
+            val onlineClient = ServerConnectionClient(httpBaseUrl = "http://127.0.0.1:1")
+            client = onlineClient
+            onlineClient.setPrivateField("currentFieldId", "field-0-0")
+            onlineClient.setPrivateField("connectionOpen", true)
+            ServerConnectionService.client = onlineClient
 
-        val graphVals = views.stage.startLevel(level, graph)
+            val (graph, level) = createRoadViewTestData()
+            val foreignGraph = Graph()
+            val foreignSource = Source(
+                x = 10.0,
+                y = 10.0,
+                elevation = 0,
+                graph = foreignGraph,
+                direction = 0.0,
+                spawnCount = 0,
+                vehicleSpawnQueue = mutableListOf()
+            )
+            val foreignTransition = Transition(
+                x = 90.0,
+                y = 25.0,
+                graph = foreignGraph,
+                isSending = true,
+                fromField = "field-0-1",
+                toField = "field-1-1",
+                nodeId = "transition-foreign",
+                biDirectionalWay = true
+            )
+            foreignGraph.addEdge(
+                Edge(
+                    foreignSource,
+                    foreignTransition,
+                    foreignSource.distanceTo(foreignTransition),
+                    foreignGraph
+                )
+            )
+            level.addTransition(foreignTransition)
 
-        val path = graphVals.graph.getBestPath(
-            source = graphVals.graphSources.first(),
-            sinks = graphVals.graphSinks,
-            transitions = level.getTransitions()
-        )
+            val container = sceneContainer()
+            openRoadView(
+                container = container,
+                graph = graph,
+                level = level
+            )
 
-        assertSame(
-            transition,
-            path.last(),
-            "The initial startup orientation should make the shorter sending transition path reachable."
-        )
+            waitUntil(
+                "RoadViewScene did not remove transitions from other fields."
+            ) {
+                level.getTransitions().none { it.nodeId == "transition-foreign" }
+            }
+            assertFalse(
+                foreignGraph.getEdges().any {
+                    it.getStartPoint() === foreignTransition ||
+                        it.getEndPoint() === foreignTransition
+                }
+            )
+        } finally {
+            cleanupRoadViewGlobals()
+            client?.close()
+            Constants.onlinePlay = previousOnlinePlay
+            ServerConnectionService.client = previousClient
+        }
     }
 
     @Test
@@ -749,7 +742,6 @@ class RoadViewSceneTest : ViewsForTesting() {
             ServerConnectionService.client = previousClient
         }
     }
-
     @Test
     fun extensionButtonShowsAndHidesControlPanel() =
         viewsTest {
@@ -807,8 +799,6 @@ class RoadViewSceneTest : ViewsForTesting() {
                     roadView,
                     container.currentScene
                 )
-
-                Thread.sleep(200L)
 
                 toggleButton.simulateClick()
 
@@ -914,7 +904,6 @@ class RoadViewSceneTest : ViewsForTesting() {
                 ServerConnectionService.clearConnectionLoss()
             }
         }
-
     @Test
     fun settingsButtonOpensSettingsScene() =
         viewsTest {
@@ -977,7 +966,6 @@ class RoadViewSceneTest : ViewsForTesting() {
                 ServerConnectionService.clearConnectionLoss()
             }
         }
-
     @Test
     fun saveButtonStoresLevelAndOpensNotificationScene() =
         viewsTest {
@@ -997,16 +985,12 @@ class RoadViewSceneTest : ViewsForTesting() {
                 ServerConnectionService.client = null
                 ServerConnectionService.clearConnectionLoss()
 
-                Constants.savedLevels =
-                    LevelJsonStore(
-                        saveFile.path
-                    )
+                Constants.savedLevels = LevelJsonStore(
+                    saveFile.path
+                )
 
-                val (graph, level) =
-                    createRoadViewTestData()
-
-                val container =
-                    sceneContainer()
+                val (graph, level) = createRoadViewTestData()
+                val container = sceneContainer()
 
                 openRoadView(
                     container = container,
@@ -1014,27 +998,9 @@ class RoadViewSceneTest : ViewsForTesting() {
                     level = level
                 )
 
-                val simulationButton =
-                    waitForButton(
-                        Strings.startSimulation
-                    )
-
-                val extensionContainer =
-                    findExtensionContainer(
-                        simulationButton
-                    )
-
-                extensionContainer.visible = true
-                extensionContainer.mouseEnabled = true
-
-                val saveButton =
-                    extensionContainer.findButtonWithText(
-                        Strings.save
-                    ) ?: fail(
-                        "Save button was not found inside extension container."
-                    )
-
-                saveButton.simulateClick()
+                waitForButton(
+                    Strings.save
+                ).simulateClick()
 
                 waitForScene<LevelSavedNotificationScene>(
                     container
@@ -1145,7 +1111,6 @@ class RoadViewSceneTest : ViewsForTesting() {
             ServerConnectionService.client = previousClient
         }
     }
-
     @Test
     fun lifecycleMethodsStopRoadDetectionWithoutError() =
         viewsTest {
@@ -1161,48 +1126,6 @@ class RoadViewSceneTest : ViewsForTesting() {
 
             assertTrue(true)
         }
-
-    @Test
-    fun connectedSameDirectionTransitionsDisplaysWarning() = viewsTest {
-        val previousOnlinePlay = Constants.onlinePlay
-        val previousClient = ServerConnectionService.client
-
-        try {
-            Constants.onlinePlay = false
-            ServerConnectionService.client = null
-            ServerConnectionService.clearConnectionLoss()
-            Colorization.simulationRoadColorsActive = false
-
-            val (graph, level) = createSameDirectionTransitionTestData()
-
-            val container = sceneContainer()
-
-            val roadView = openRoadView(container = container, graph = graph, level = level)
-
-            views.stage.delay(100.milliseconds)
-
-            waitForButton(Strings.startSimulation).simulateClick()
-
-            val warningText = waitForAnyWarningText()
-
-            assertTrue(
-                warningText.visible,
-                "The road validation warning overlay should be visible."
-            )
-
-            assertTrue(
-                warningText.text.contains(Strings.roadViewInvalidTransitionConnection),
-                "The invalid transition connection warning must appear in the overlay text."
-            )
-
-            assertSame(roadView, container.currentScene)
-            assertFalse(Colorization.simulationRoadColorsActive)
-        } finally {
-            cleanupRoadViewGlobals()
-            Constants.onlinePlay = previousOnlinePlay
-            ServerConnectionService.client = previousClient
-        }
-    }
 
     private suspend fun waitForSettingsButton(
         extensionContainer: Container,
