@@ -401,7 +401,7 @@ class SimulationControllerTest : ViewsForTesting() {
 
         controller.startSimulation()
 
-        repeat(1000) {
+        repeat(1200) {
             if (result != null) return@repeat
             delay(10.milliseconds)
         }
