@@ -82,7 +82,7 @@ class CharucoCalibrationScene(
 
         val statusText = text("", textSize = 22.0, color = Colors.WHITE, alignment = TextAlignment.MIDDLE_CENTER) {
             centerXOnStage()
-            y = 500.0
+            y = 40.0
             visible = false
         }
 
