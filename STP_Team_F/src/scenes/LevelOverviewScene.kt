@@ -20,6 +20,7 @@ import utils.Strings
 import utils.UI
 import utils.localizedText
 import utils.renderButton
+import utils.shouldRenderProjectionInteractSquare
 import service.renderer.VehicleBitmapCache
 import service.camera.ProjectionButtonRegistry
 import service.camera.ProjectionInputController
@@ -92,25 +93,27 @@ class LevelOverviewScene (val levelList : List<Level>, val isLevelView : Boolean
                         }, 18, Colorization.text, alignment = TextAlignment.MIDDLE_LEFT) {
                             position(150, selectorHeight / 2)
                         }
-                        // Interact Square
-                        uiContainer {
-                            val offset = SQUARE_OFFSET * 4
-                            x = selectorWidth - selectorHeight + 10
-                            y = offset / 2.0
+                        if (shouldRenderProjectionInteractSquare()) {
+                            // Interact Square
+                            uiContainer {
+                                val offset = SQUARE_OFFSET * 4
+                                x = selectorWidth - selectorHeight + 10
+                                y = offset / 2.0
 
-                            roundRect(
-                                Size(selectorHeight - offset, selectorHeight - offset),
-                                RectCorners(8),
-                                Colorization.buttonSquareOuter
-                            )
-                            roundRect(
-                                Size(selectorHeight - offset - DARK_MODE_BUTTON_BORDER,
-                                    selectorHeight - offset - DARK_MODE_BUTTON_BORDER),
+                                roundRect(
+                                    Size(selectorHeight - offset, selectorHeight - offset),
+                                    RectCorners(8),
+                                    Colorization.buttonSquareOuter
+                                )
+                                roundRect(
+                                    Size(selectorHeight - offset - DARK_MODE_BUTTON_BORDER,
+                                        selectorHeight - offset - DARK_MODE_BUTTON_BORDER),
                                     RectCorners(6),
                                     Colorization.buttonSquareInner)
-                            {
-                                x = DARK_MODE_BUTTON_BORDER / 2.0
-                                y = DARK_MODE_BUTTON_BORDER / 2.0
+                                {
+                                    x = DARK_MODE_BUTTON_BORDER / 2.0
+                                    y = DARK_MODE_BUTTON_BORDER / 2.0
+                                }
                             }
                         }
 

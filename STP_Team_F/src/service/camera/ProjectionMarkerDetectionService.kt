@@ -8,6 +8,7 @@ import org.bytedeco.opencv.opencv_core.MatVector
 import org.bytedeco.opencv.opencv_objdetect.ArucoDetector
 import org.bytedeco.opencv.opencv_objdetect.DetectorParameters
 import org.bytedeco.opencv.opencv_objdetect.RefineParameters
+import service.ProjectionInputPosition
 import utils.Constants
 import utils.UI
 import java.lang.Float

@@ -40,6 +40,10 @@ object UI {
     const val Y_POS = 530.0                                         // Position of all buttons on the y-Axis
 }
 
+fun shouldRenderProjectionInteractSquare(): Boolean {
+    return Constants.PROJECTION_INPUT_MODE == ProjectionInputMode.ARUCO
+}
+
 /**
  * Renders a button overlay, to replace uiButton appearance
  *
@@ -87,7 +91,7 @@ fun Container.renderButton(
             y = height / 2.0 + 2
         }
 
-        if(interactable){
+        if(interactable && shouldRenderProjectionInteractSquare()){
             // Interact square
             uiContainer {
                 x = width - (height + SQUARE_OFFSET)

@@ -28,6 +28,7 @@ import utils.UI
 import utils.Strings
 import utils.localizedText
 import utils.renderButton
+import utils.shouldRenderProjectionInteractSquare
 import model.*
 import model.Point
 import service.camera.SharedCameraService
@@ -715,25 +716,27 @@ class RoadViewScene(
                 interactable = false
             )
 
-            // Interact Square
-            uiContainer {
-                val squareLen = UI.BUTTON_HEIGHT - SQUARE_OFFSET
-                x = extenderWidth / 2 - squareLen / 2
-                y = SQUARE_OFFSET / 2.0
+            if (shouldRenderProjectionInteractSquare()) {
+                // Interact Square
+                uiContainer {
+                    val squareLen = UI.BUTTON_HEIGHT - SQUARE_OFFSET
+                    x = extenderWidth / 2 - squareLen / 2
+                    y = SQUARE_OFFSET / 2.0
 
-                roundRect(
-                    Size(squareLen, squareLen),
-                    RectCorners(8),
-                    Colorization.buttonSquareOuter
-                )
-                roundRect(
-                    Size(squareLen - DARK_MODE_BUTTON_BORDER, squareLen - DARK_MODE_BUTTON_BORDER),
-                    RectCorners(6),
-                    Colorization.buttonSquareInner
-                )
-                {
-                    x = DARK_MODE_BUTTON_BORDER / 2.0
-                    y = DARK_MODE_BUTTON_BORDER / 2.0
+                    roundRect(
+                        Size(squareLen, squareLen),
+                        RectCorners(8),
+                        Colorization.buttonSquareOuter
+                    )
+                    roundRect(
+                        Size(squareLen - DARK_MODE_BUTTON_BORDER, squareLen - DARK_MODE_BUTTON_BORDER),
+                        RectCorners(6),
+                        Colorization.buttonSquareInner
+                    )
+                    {
+                        x = DARK_MODE_BUTTON_BORDER / 2.0
+                        y = DARK_MODE_BUTTON_BORDER / 2.0
+                    }
                 }
             }
 

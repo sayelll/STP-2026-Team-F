@@ -24,7 +24,6 @@ import model.Graph
 import model.Level
 import service.camera.CharucoCalibrationService
 import service.camera.ProjectionButtonRegistry
-import service.camera.ProjectionInputController
 import service.camera.SharedCameraService
 import utils.ColorMode
 import utils.Colorization.currentColorMode
@@ -61,7 +60,6 @@ class CharucoCalibrationScene(
 
     override suspend fun SContainer.sceneMain() {
         ProjectionButtonRegistry.clear()
-        ProjectionInputController.start(this)
 
         val boardLayer = container()
         boardRenderJob = launch {
