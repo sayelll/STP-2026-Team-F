@@ -115,7 +115,7 @@ object Constants {
     // Projection control with finger touch detection.
     const val PROJECTION_TOUCH_PALM_MODEL_PATH = "resources/models/hand/palm_detection_full_inf_post_192x192.onnx"
     const val PROJECTION_TOUCH_LANDMARK_MODEL_PATH = "resources/models/hand/hand_landmark_sparse_Nx3x224x224.onnx"
-    const val PROJECTION_TOUCH_DEBUG_ENABLED = true
+    const val PROJECTION_TOUCH_DEBUG_ENABLED = false
     const val PROJECTION_TOUCH_DEBUG_MAX_FRAMES = 100
     const val PROJECTION_TOUCH_PROTOTYPE_MAX_FRAMES = 100
     const val PROJECTION_TOUCH_MIN_CONFIDENCE = 0.65

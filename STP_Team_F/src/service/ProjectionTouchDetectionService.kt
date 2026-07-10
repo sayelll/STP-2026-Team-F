@@ -169,9 +169,12 @@ object ProjectionTouchDetectionService {
         val frameHeight = cameraImage.rows()
         val handRects = palms.map { palm -> palm.toHandRect(frameWidth, frameHeight) }
         val crops = handRects.map { rect -> createRotatedHandCrop(cameraImage, rect) }
-
-        val candidates = crops.mapNotNull { crop ->
-            detectLandmarks(crop)
+        val candidates = try {
+            crops.mapNotNull { crop ->
+                detectLandmarks(crop)
+            }
+        } finally {
+            crops.forEach { it.image.release() }
         }
         if (candidates.isEmpty()) {
             return result(start, reason = "No hand landmarks passed confidence threshold.")
@@ -302,25 +305,37 @@ object ProjectionTouchDetectionService {
         val paddedCenterY = rect.centerY + padY
         val rotationMatrix = getRotationMatrix2D(Point2f(paddedCenterX.toFloat(), paddedCenterY.toFloat()), rect.angleDegrees, 1.0)
         val rotated = Mat()
-        warpAffine(padded, rotated, rotationMatrix, Size(diagonalSize, diagonalSize))
+        try {
+            warpAffine(padded, rotated, rotationMatrix, Size(diagonalSize, diagonalSize))
 
-        val cropWidth = max(1, rect.width.roundToInt())
-        val cropHeight = max(1, rect.height.roundToInt())
-        val cropX = (paddedCenterX - cropWidth / 2.0).roundToInt().coerceIn(0, diagonalSize - cropWidth)
-        val cropY = (paddedCenterY - cropHeight / 2.0).roundToInt().coerceIn(0, diagonalSize - cropHeight)
-        val crop = Mat(rotated, Rect(cropX, cropY, cropWidth, cropHeight)).clone()
+            val cropWidth = max(1, rect.width.roundToInt())
+            val cropHeight = max(1, rect.height.roundToInt())
+            val cropX = (paddedCenterX - cropWidth / 2.0).roundToInt().coerceIn(0, diagonalSize - cropWidth)
+            val cropY = (paddedCenterY - cropHeight / 2.0).roundToInt().coerceIn(0, diagonalSize - cropHeight)
+            val cropRoi = Mat(rotated, Rect(cropX, cropY, cropWidth, cropHeight))
+            val crop = try {
+                cropRoi.clone()
+            } finally {
+                cropRoi.release()
+            }
 
-        return HandCrop(
-            image = crop,
-            cropX = cropX,
-            cropY = cropY,
-            paddedCenterX = paddedCenterX,
-            paddedCenterY = paddedCenterY,
-            padX = padX,
-            padY = padY,
-            angleDegrees = rect.angleDegrees,
-            palmScore = rect.palmScore
-        )
+            return HandCrop(
+                image = crop,
+                cropX = cropX,
+                cropY = cropY,
+                paddedCenterX = paddedCenterX,
+                paddedCenterY = paddedCenterY,
+                padX = padX,
+                padY = padY,
+                angleDegrees = rect.angleDegrees,
+                palmScore = rect.palmScore
+            )
+        } finally {
+            rotated.release()
+            rotationMatrix.release()
+            sourceRoi.release()
+            padded.release()
+        }
     }
 
     private fun detectLandmarks(crop: HandCrop): LandmarkCandidate? {
@@ -393,23 +408,32 @@ object ProjectionTouchDetectionService {
         val resizedWidth = max(1, (imageWidth * scale).roundToInt())
         val resizedHeight = max(1, (imageHeight * scale).roundToInt())
         val resized = Mat()
-        resize(image, resized, Size(resizedWidth, resizedHeight), 0.0, 0.0, INTER_LINEAR)
-
         val padded = Mat(Size(inputWidth, inputHeight), CV_8UC3, Scalar(0.0, 0.0, 0.0, 0.0))
-        val padX = (inputWidth - resizedWidth) / 2
-        val padY = (inputHeight - resizedHeight) / 2
-        val roi = Mat(padded, Rect(padX, padY, resizedWidth, resizedHeight))
-        resized.copyTo(roi)
+        try {
+            resize(image, resized, Size(resizedWidth, resizedHeight), 0.0, 0.0, INTER_LINEAR)
 
-        return PreprocessedImage(
-            data = matToNormalizedRgbChw(padded),
-            resizedWidth = resizedWidth,
-            resizedHeight = resizedHeight,
-            padX = padX,
-            padY = padY,
-            inputWidth = inputWidth,
-            inputHeight = inputHeight
-        )
+            val padX = (inputWidth - resizedWidth) / 2
+            val padY = (inputHeight - resizedHeight) / 2
+            val roi = Mat(padded, Rect(padX, padY, resizedWidth, resizedHeight))
+            try {
+                resized.copyTo(roi)
+            } finally {
+                roi.release()
+            }
+
+            return PreprocessedImage(
+                data = matToNormalizedRgbChw(padded),
+                resizedWidth = resizedWidth,
+                resizedHeight = resizedHeight,
+                padX = padX,
+                padY = padY,
+                inputWidth = inputWidth,
+                inputHeight = inputHeight
+            )
+        } finally {
+            padded.release()
+            resized.release()
+        }
     }
 
     private fun matToNormalizedRgbChw(image: Mat): FloatArray {
@@ -481,7 +505,12 @@ object ProjectionTouchDetectionService {
         val prefix = frameId.toString().padStart(3, '0')
 
         imwrite(diagnosticsDir.resolve("$prefix-original.png").toString(), cameraImage)
-        imwrite(diagnosticsDir.resolve("$prefix-landmarks.png").toString(), createDebugImage(cameraImage, result))
+        val debugImage = createDebugImage(cameraImage, result)
+        try {
+            imwrite(diagnosticsDir.resolve("$prefix-landmarks.png").toString(), debugImage)
+        } finally {
+            debugImage.release()
+        }
         Files.writeString(diagnosticsDir.resolve("$prefix-result.txt"), createResultText(result))
 
         savedDebugFrames++

@@ -70,7 +70,12 @@ object ProjectionInputController {
         scope.launch {
             val position = runCatching {
                 withContext(Dispatchers.IO) {
-                    detectInputPosition(cameraService.captureCameraFrame())
+                    val cameraFrame = cameraService.captureCameraFrame()
+                    try {
+                        detectInputPosition(cameraFrame)
+                    } finally {
+                        cameraFrame.release()
+                    }
                 }
             }.getOrNull()
 
