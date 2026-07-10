@@ -125,9 +125,9 @@ class SimulationController(
         val graphSource: Source,
         val pathsByColor: Map<String, List<Point>>,
         var spawnCount: Int,
-        val vehicleQueueByTypeName: MutableMap<String, MutableList<VehicleType>>,
-        val nextSpawnTimeByTypeName: MutableMap<String, Double>,
-        val blockedSinceByTypeName: MutableMap<String, Double> = mutableMapOf()
+        val vehicleQueueByColor: MutableMap<String, MutableList<VehicleType>>,
+        val nextSpawnTimeByColor: MutableMap<String, Double>,
+        val blockedSinceByColor: MutableMap<String, Double> = mutableMapOf()
     )
 
     private data class PointKey(
@@ -257,8 +257,8 @@ class SimulationController(
                 else -> emptyMap()
             }
 
-            val queueByTypeName = source.getVehicleSpawnQueue()
-                .groupBy { "${it.getName()}:${it.getColor()}" }
+            val queueByColor = source.getVehicleSpawnQueue()
+                .groupBy { it.getColor() }
                 .mapValues { (_, list) -> list.toMutableList() }
                 .toMutableMap()
 
@@ -268,11 +268,11 @@ class SimulationController(
                     graphSource = graphSource,
                     pathsByColor = pathsForSource,
                     spawnCount = 0,
-                    vehicleQueueByTypeName = queueByTypeName,
-                    nextSpawnTimeByTypeName = queueByTypeName.keys
+                    vehicleQueueByColor = queueByColor,
+                    nextSpawnTimeByColor = queueByColor.keys
                         .associateWith { 1.0 }
                         .toMutableMap(),
-                    blockedSinceByTypeName = mutableMapOf()
+                    blockedSinceByColor = mutableMapOf()
                 )
             )
         }
@@ -299,10 +299,10 @@ class SimulationController(
         // spawn vehicles, if timer is over — one spawn per tick across all sources and types
         run spawnBlock@{
             sourceStates.forEach { sourceState ->
-                sourceState.vehicleQueueByTypeName.forEach { (typeName, queue) ->
+                sourceState.vehicleQueueByColor.forEach { (color, queue) ->
                     if (queue.isEmpty()) return@forEach
 
-                    val nextAllowedTime = sourceState.nextSpawnTimeByTypeName[typeName] ?: 0.0
+                    val nextAllowedTime = sourceState.nextSpawnTimeByColor[color] ?: 0.0
                     if (inGameElapsedSeconds < nextAllowedTime) return@forEach
 
                     val type = queue.first()
@@ -315,7 +315,7 @@ class SimulationController(
                     val spaceOk = hasMinimumSpawnDistance(type, path)
 
                     if (spaceOk) {
-                        sourceState.blockedSinceByTypeName.remove(typeName)
+                        sourceState.blockedSinceByColor.remove(color)
 
                         val vehicle = Vehicle(
                             type = type,
@@ -339,16 +339,16 @@ class SimulationController(
                         queue.removeAt(0)
                         sourceState.spawnCount++
                         sourceState.source.setSpawnCount(sourceState.source.getSpawnCount() + 1)
-                        sourceState.nextSpawnTimeByTypeName[typeName] =
+                        sourceState.nextSpawnTimeByColor[color] =
                             inGameElapsedSeconds + type.getTimeDiff()
 
                         return@spawnBlock
                     } else {
-                        val lastBlockedTime = sourceState.blockedSinceByTypeName[typeName]
+                        val lastBlockedTime = sourceState.blockedSinceByColor[color]
                         val startTime = lastBlockedTime ?: inGameElapsedSeconds
 
                         if (lastBlockedTime == null) {
-                            sourceState.blockedSinceByTypeName[typeName] = inGameElapsedSeconds
+                            sourceState.blockedSinceByColor[color] = inGameElapsedSeconds
                         }
 
                         val blockedDuration = inGameElapsedSeconds - startTime
@@ -1204,7 +1204,7 @@ class SimulationController(
 
     private fun isSimulationFinished() =
         sourceStates.all { sourceState ->
-            sourceState.vehicleQueueByTypeName.values.all { it.isEmpty() }
+            sourceState.vehicleQueueByColor.values.all { it.isEmpty() }
         } && activeVehicles.isEmpty()
 
     private fun updateCongestionWarningSound() {
@@ -1221,7 +1221,7 @@ class SimulationController(
     private fun longestActiveCongestionTimer(): Double? {
         val sourceBlockedTimers = sourceStates.asSequence()
             .flatMap { sourceState ->
-                sourceState.blockedSinceByTypeName.values.asSequence()
+                sourceState.blockedSinceByColor.values.asSequence()
                     .map { blockedSince -> inGameElapsedSeconds - blockedSince }
             }
             .toList()
@@ -1274,7 +1274,7 @@ class SimulationController(
         vehicleLastPositions.clear()
         vehicleStuckTimers.clear()
         sourceStates.forEach { sourceState ->
-            sourceState.blockedSinceByTypeName.clear()
+            sourceState.blockedSinceByColor.clear()
         }
 
         if (wasRunning && showResultScreen) {
