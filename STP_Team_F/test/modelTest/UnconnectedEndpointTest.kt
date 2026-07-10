@@ -5,11 +5,9 @@ import model.Graph
 import model.Point
 import model.Sink
 import model.Source
+import model.Transition
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertFalse
-import kotlin.test.assertNull
-import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
 
@@ -87,6 +85,38 @@ class UnconnectedEndpointTest {
         assertTrue(unconnectedSources.isEmpty())
         assertEquals(listOf(unreachableSink), unreachableSinks)
         assertTrue { unreachableSinks.size == 1 }
+    }
+
+    @Test
+    fun getUnconnectedEndpointsTreatsTransitionsAsValidTargetsForSources() {
+        val graph = Graph()
+        val source = Source(
+            x = 0.0, y = 0.0, elevation = 0, direction = 0.0,
+            spawnCount = 0, graph = graph,
+            vehicleSpawnQueue = mutableListOf()
+        )
+        val roadA = Point(1.0, 0.0, 0, graph)
+        val roadB = Point(5.0, 0.0, 0, graph)
+        val transition = Transition(
+            x = 9.0,
+            y = 0.0,
+            graph = graph,
+            isSending = true,
+            fromField = "field-a",
+            toField = "field-b",
+            nodeId = "transition-1"
+        )
+        graph.addEdge(Edge(roadA, roadB, 4.0, graph))
+        graph.addEdge(Edge(roadB, transition, 4.0, graph))
+
+        val (unconnectedSources, unreachableSinks) = graph.getUnconnectedEndpoints(
+            listOf(source),
+            emptyList(),
+            listOf(transition)
+        )
+
+        assertTrue(unconnectedSources.isEmpty())
+        assertTrue(unreachableSinks.isEmpty())
     }
 
 }

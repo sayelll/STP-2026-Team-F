@@ -9,39 +9,53 @@ import korlibs.korge.ui.uiButton
 import korlibs.korge.ui.uiContainer
 import korlibs.korge.view.Container
 import korlibs.korge.view.SContainer
+import korlibs.korge.view.Text
 import korlibs.korge.view.align.centerXOnStage
+import korlibs.korge.view.container
 import korlibs.korge.view.image
-import korlibs.korge.view.position
 import korlibs.korge.view.text
 import korlibs.math.geom.Size2D
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import model.Graph
 import model.Level
-import service.CharucoCalibrationService
-import service.ProjectionButtonRegistry
-import service.ProjectionInputController
-import service.SharedCameraService
+import service.camera.CharucoCalibrationService
+import service.camera.ProjectionButtonRegistry
+import service.camera.ProjectionInputController
+import service.camera.SharedCameraService
 import utils.ColorMode
-import utils.Colorization
 import utils.Colorization.currentColorMode
 import utils.Constants
 import utils.Strings
 import utils.UI
 import utils.clickedByMouseOrProjection
 import utils.renderButton
+import kotlin.time.Duration.Companion.milliseconds
+
+enum class CalibrationExitTarget {
+    SETTINGS,
+    SERVER_CONNECT
+}
 
 class CharucoCalibrationScene(
-    private val roadGraph: Graph,
-    private val roadLevel: Level
+    private val roadGraph: Graph? = null,
+    private val roadLevel: Level? = null,
+    private val exitTarget: CalibrationExitTarget = CalibrationExitTarget.SETTINGS
 ) : Scene() {
     private val cameraRoadDetectionService = SharedCameraService.cameraRoadDetectionService
+    private var calibrationRunning = false
+    private var boardRenderJob: Job? = null
 
     override suspend fun sceneAfterDestroy() {
+        boardRenderJob?.cancel()
         cameraRoadDetectionService.close()
     }
 
     override suspend fun sceneBeforeLeaving() {
+        boardRenderJob?.cancel()
         cameraRoadDetectionService.close()
     }
 
@@ -49,12 +63,21 @@ class CharucoCalibrationScene(
         ProjectionButtonRegistry.clear()
         ProjectionInputController.start(this)
 
-        val boardPath = CharucoCalibrationService.writeProjectionBoard()
-        val boardBitmap = localVfs(boardPath.toString()).readBitmap()
+        val boardLayer = container()
+        boardRenderJob = launch {
+            runCatching {
+                val boardPath = CharucoCalibrationService.writeProjectionBoard()
+                val boardBitmap = localVfs(boardPath.toString()).readBitmap()
+                if (!isActive || boardLayer.parent == null) return@launch
 
-        image(boardBitmap) {
-            scaleX = UI.WINDOW_WIDTH.toDouble() / boardBitmap.width
-            scaleY = UI.WINDOW_HEIGHT.toDouble() / boardBitmap.height
+                boardLayer.image(boardBitmap) {
+                    scaleX = UI.WINDOW_WIDTH.toDouble() / boardBitmap.width
+                    scaleY = UI.WINDOW_HEIGHT.toDouble() / boardBitmap.height
+                }
+            }.onFailure { cause ->
+                if (cause is CancellationException) throw cause
+                println("Failed to render ChArUco calibration board: ${cause.message}")
+            }
         }
 
         val statusText = text("", textSize = 22.0, color = Colors.WHITE, alignment = TextAlignment.MIDDLE_CENTER) {
@@ -79,29 +102,7 @@ class CharucoCalibrationScene(
                 )
 
                 val runCalibrationAction = {
-                    launch {
-                        statusText.visible = false
-                        controls.visible = false
-                        delay(500)
-
-                        val result = runCatching {
-                            cameraRoadDetectionService.createCalibrationFromCameraSnapshot()
-                        }
-
-                        controls.visible = true
-                        statusText.visible = true
-                        statusText.color = if (result.getOrNull()?.success == true) Colors.LIGHTGREEN else Colors.RED
-                        statusText.text = if (result.getOrNull()?.success == true) {
-                            Strings.charucoCalibrationReady
-                        } else {
-                            val missingIds = result.getOrNull()?.missingCornerIds?.joinToString(", ")
-                            if (missingIds.isNullOrBlank()) {
-                                Strings.charucoCalibrationFailed
-                            } else {
-                                "${Strings.charucoCalibrationFailed}: $missingIds"
-                            }
-                        }
-                    }
+                    startCalibrationCapture(statusText, controls)
                 }
 
                 uiButton {
@@ -117,20 +118,82 @@ class CharucoCalibrationScene(
 
                 renderButton(
                     width = Constants.SETTINGS_MENU_BUTTON_WIDTH,
-                    textProvider = { Strings.backToLevel },
+                    textProvider = {
+                        when (exitTarget) {
+                            CalibrationExitTarget.SETTINGS -> Strings.charucoCalibrationBack
+                            CalibrationExitTarget.SERVER_CONNECT -> Strings.charucoCalibrationContinue
+                        }
+                    },
                     alphaVal = if(currentColorMode == ColorMode.DARK) 1.0 else UI.BUTTON_ALPHA
                 )
-
-                val backToSettingsAction = {
-                    launch {
-                        sceneContainer.changeTo { SettingsScene(roadGraph, roadLevel, 2) }
-                    }
-                }
 
                 uiButton {
                     size = parent?.size!!
                     if (UI.HIDE_BUTTONS) this.alpha = 0.0
-                }.clickedByMouseOrProjection(backToSettingsAction)
+                }.clickedByMouseOrProjection(::navigateFromCalibration)
+            }
+        }
+        installConnectionLossOverlay(
+            launchAction = { action -> launch { action() } },
+            onConnectionLossVisible = {
+                cameraRoadDetectionService.close()
+            },
+            onNewConnectionReady = {
+                sceneContainer.changeTo { LevelOverviewScene(Constants.playableLevels.loadLevels(), true) }
+            }
+        )
+    }
+
+    private fun startCalibrationCapture(statusText: Text, controls: Container) {
+        if (calibrationRunning) return
+
+        launch {
+            calibrationRunning = true
+            try {
+                statusText.visible = false
+                controls.visible = false
+                delay(500.milliseconds)
+
+                val result = runCatching {
+                    cameraRoadDetectionService.createCalibrationFromCameraSnapshot()
+                }
+
+                statusText.visible = true
+                statusText.color = if (result.getOrNull()?.success == true) Colors.LIGHTGREEN else Colors.RED
+                statusText.text = if (result.getOrNull()?.success == true) {
+                    Strings.charucoCalibrationReady
+                } else {
+                    val missingIds = result.getOrNull()?.missingCornerIds?.joinToString(", ")
+                    if (missingIds.isNullOrBlank()) {
+                        Strings.charucoCalibrationFailed
+                    } else {
+                        "${Strings.charucoCalibrationFailed}: $missingIds"
+                    }
+                }
+            } finally {
+                calibrationRunning = false
+                controls.visible = true
+            }
+        }
+    }
+
+    private fun navigateFromCalibration() {
+        if (calibrationRunning) return
+
+        launch {
+            when (exitTarget) {
+                CalibrationExitTarget.SETTINGS -> {
+                    val graph = requireNotNull(roadGraph) {
+                        "Calibration settings exit requires a road graph."
+                    }
+                    val level = requireNotNull(roadLevel) {
+                        "Calibration settings exit requires a road level."
+                    }
+                    sceneContainer.changeTo { SettingsScene(graph, level, 2) }
+                }
+                CalibrationExitTarget.SERVER_CONNECT -> {
+                    sceneContainer.changeTo { ServerConnectScreen() }
+                }
             }
         }
     }
