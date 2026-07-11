@@ -156,6 +156,8 @@ class SimulationController(
 
     internal data class CurveKey(val previous: Point, val current: Point, val next: Point)
 
+    private enum class SpawnOutcome { SKIP, SPAWNED, CONGESTION }
+
     private data class CurveLimit(
         val point: Point,
         val distanceMeters: Double,
@@ -305,72 +307,7 @@ class SimulationController(
         simulationStepCount++
         inGameElapsedSeconds = simulationStepCount * SIMULATION_STEP_SECONDS
 
-        // spawn vehicles, if timer is over — one spawn per tick across all sources and types
-        run spawnBlock@{
-            sourceStates.forEach { sourceState ->
-                sourceState.vehicleCountByKey.forEach { (key, count) ->
-                    if (count <= 0) return@forEach
-
-                    val (color, type) = key
-                    val nextAllowedTime = sourceState.nextSpawnTimeByKey[key] ?: 0.0
-                    if (inGameElapsedSeconds < nextAllowedTime) return@forEach
-
-                    val path = findBestPathForSpawn(sourceState, type)
-                    if (path.isEmpty()) return@forEach
-                    var pathAtTransition: Transition?
-                    val last = path[path.size - 1]
-                    pathAtTransition = last as? Transition
-
-                    val spaceOk = hasMinimumSpawnDistance(type, path)
-
-                    if (spaceOk) {
-                        sourceState.blockedSinceByKey.remove(key)
-
-                        val vehicle = Vehicle(
-                            type = type,
-                            currentPoint = path.first(),
-                            color = color,
-                            id = nextVehicleId++,
-                            roadNetwork = level.getRoadNetwork(),
-                            path = path.drop(1).toMutableList(),
-                            initialSpeed = type.getSpawnSpeed() / 3.6,
-                            pathAtTransition
-                        )
-
-                        assignCurveKeysToVehicle(vehicle, path)
-                        activeVehicles.add(vehicle)
-                        level.getRoadNetwork().addVehicle(vehicle)
-                        totalVehiclesSpawned++
-
-                        vehicleViews[vehicle] =
-                            renderer.run { simulationLayer.createVehicleView(vehicle) }
-
-                        sourceState.vehicleCountByKey[key] = count - 1
-                        sourceState.spawnCount++
-                        sourceState.source.setSpawnCount(sourceState.source.getSpawnCount() + 1)
-                        sourceState.nextSpawnTimeByKey[key] =
-                            inGameElapsedSeconds + type.getTimeDiff()
-
-                        return@spawnBlock
-                    } else {
-                        val lastBlockedTime = sourceState.blockedSinceByKey[key]
-                        val startTime = lastBlockedTime ?: inGameElapsedSeconds
-
-                        if (lastBlockedTime == null) {
-                            sourceState.blockedSinceByKey[key] = inGameElapsedSeconds
-                        }
-
-                        val blockedDuration = inGameElapsedSeconds - startTime
-
-                        if (blockedDuration >= DEADLOCK_THRESHOLD_SECONDS) {
-                            congestionOccurred = true
-                            stopSimulation()
-                            return
-                        }
-                    }
-                }
-            }
-        }
+        if (trySpawnVehicles()) return
 
         // check physical rules and street rules
         val ruleLimits = applyRules(activeVehicles)
@@ -422,6 +359,73 @@ class SimulationController(
         }
 
         updateCongestionWarningSound()
+    }
+
+    private fun trySpawnVehicles(): Boolean {
+        outer@ for (sourceState in sourceStates) {
+            for ((key, count) in sourceState.vehicleCountByKey) {
+                when (trySpawnVehicleForKey(sourceState, key, count)) {
+                    SpawnOutcome.SPAWNED -> break@outer
+                    SpawnOutcome.CONGESTION -> return true
+                    SpawnOutcome.SKIP -> { }
+                }
+            }
+        }
+        return false
+    }
+
+    private fun trySpawnVehicleForKey(
+        sourceState: SourceSimulationState,
+        key: Pair<String, VehicleType>,
+        count: Int
+    ): SpawnOutcome {
+        if (count <= 0) return SpawnOutcome.SKIP
+        val (color, type) = key
+        val nextAllowedTime = sourceState.nextSpawnTimeByKey[key] ?: 0.0
+        if (inGameElapsedSeconds < nextAllowedTime) return SpawnOutcome.SKIP
+        val path = findBestPathForSpawn(sourceState, type)
+        if (path.isEmpty()) return SpawnOutcome.SKIP
+        val pathAtTransition = path.last() as? Transition
+        if (!hasMinimumSpawnDistance(type, path)) return handleBlockedSpawn(sourceState, key)
+        sourceState.blockedSinceByKey.remove(key)
+        val vehicle = Vehicle(
+            type = type,
+            currentPoint = path.first(),
+            color = color,
+            id = nextVehicleId++,
+            roadNetwork = level.getRoadNetwork(),
+            path = path.drop(1).toMutableList(),
+            initialSpeed = type.getSpawnSpeed() / 3.6,
+            pathAtTransition
+        )
+        assignCurveKeysToVehicle(vehicle, path)
+        activeVehicles.add(vehicle)
+        level.getRoadNetwork().addVehicle(vehicle)
+        totalVehiclesSpawned++
+        vehicleViews[vehicle] = renderer.run { simulationLayer.createVehicleView(vehicle) }
+        sourceState.vehicleCountByKey[key] = count - 1
+        sourceState.spawnCount++
+        sourceState.source.setSpawnCount(sourceState.source.getSpawnCount() + 1)
+        sourceState.nextSpawnTimeByKey[key] = inGameElapsedSeconds + type.getTimeDiff()
+        return SpawnOutcome.SPAWNED
+    }
+
+    private fun handleBlockedSpawn(
+        sourceState: SourceSimulationState,
+        key: Pair<String, VehicleType>
+    ): SpawnOutcome {
+        val lastBlockedTime = sourceState.blockedSinceByKey[key]
+        val startTime = lastBlockedTime ?: inGameElapsedSeconds
+        if (lastBlockedTime == null) {
+            sourceState.blockedSinceByKey[key] = inGameElapsedSeconds
+        }
+        val blockedDuration = inGameElapsedSeconds - startTime
+        if (blockedDuration >= DEADLOCK_THRESHOLD_SECONDS) {
+            congestionOccurred = true
+            stopSimulation()
+            return SpawnOutcome.CONGESTION
+        }
+        return SpawnOutcome.SKIP
     }
 
     /**

@@ -120,6 +120,32 @@ class RoadViewSceneTest : ViewsForTesting() {
         return graph to level
     }
 
+    private fun createSameDirectionTransitionTestData(): Pair<Graph, Level> {
+        val (graph, level) = createRoadViewTestData(RoadType.DISCONNECTED)
+        val leftTransition = Transition(
+            x = 30.0,
+            y = 25.0,
+            graph = graph,
+            isSending = true,
+            fromField = "field-a",
+            toField = "field-b",
+            nodeId = "left"
+        )
+        val rightTransition = Transition(
+            x = 60.0,
+            y = 25.0,
+            graph = graph,
+            isSending = true,
+            fromField = "field-a",
+            toField = "field-c",
+            nodeId = "right"
+        )
+        graph.addEdge(Edge(leftTransition, rightTransition, 30.0, graph))
+        level.addTransition(leftTransition)
+        level.addTransition(rightTransition)
+        return graph to level
+    }
+
     /**
      * Finds the clickable UIButton belonging to a rendered button label.
      */
@@ -1147,42 +1173,11 @@ class RoadViewSceneTest : ViewsForTesting() {
             ServerConnectionService.clearConnectionLoss()
             Colorization.simulationRoadColorsActive = false
 
-            // DISCONNECTED gives a stable graph with regular road points and a
-            // known-working scene setup; we add the transitions on top of it.
-            val (graph, level) = createRoadViewTestData(RoadType.DISCONNECTED)
-
-            val leftTransition = Transition(
-                x = 30.0,
-                y = 25.0,
-                graph = graph,
-                isSending = true,
-                fromField = "field-a",
-                toField = "field-b",
-                nodeId = "left"
-            )
-
-            val rightTransition = Transition(
-                x = 60.0,
-                y = 25.0,
-                graph = graph,
-                isSending = true,
-                fromField = "field-a",
-                toField = "field-c",
-                nodeId = "right"
-            )
-
-            // Two outgoing transitions connected directly — invalid configuration
-            graph.addEdge(Edge(leftTransition, rightTransition, 30.0, graph))
-            level.addTransition(leftTransition)
-            level.addTransition(rightTransition)
+            val (graph, level) = createSameDirectionTransitionTestData()
 
             val container = sceneContainer()
 
-            val roadView = openRoadView(
-                container = container,
-                graph = graph,
-                level = level
-            )
+            val roadView = openRoadView(container = container, graph = graph, level = level)
 
             views.stage.delay(100.milliseconds)
 
