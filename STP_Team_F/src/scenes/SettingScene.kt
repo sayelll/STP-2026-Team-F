@@ -12,9 +12,12 @@ import korlibs.korge.view.roundRect
 import korlibs.math.geom.RectCorners
 import korlibs.math.geom.Size
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import model.Graph
 import model.Level
+import service.LevelLoading
 import service.SoundEffects
 import service.camera.ProjectionButtonRegistry
 import service.camera.ProjectionInputController
@@ -27,6 +30,7 @@ import utils.Colorization.colorBlind
 import utils.Colorization.currentColorMode
 import utils.Constants
 import utils.Constants.SETTINGS_MENU_BUTTON_WIDTH
+import utils.PerformanceLog
 import utils.Strings
 import utils.UI
 import utils.localizedText
@@ -43,18 +47,37 @@ class SettingsScene(
     private val serverClientFactory: () -> ServerConnectionClient = { ServerConnectionClient() }
 ) : Scene() {
     override suspend fun SContainer.sceneInit() {
+        val sceneStart = System.nanoTime()
         ProjectionButtonRegistry.clear()
         ProjectionInputController.start(this)
+        var sceneNavigationInProgress = false
+
+        fun navigateOnce(action: suspend () -> Unit) {
+            if (sceneNavigationInProgress) return
+            sceneNavigationInProgress = true
+            launch {
+                try {
+                    action()
+                } finally {
+                    sceneNavigationInProgress = false
+                }
+            }
+        }
+
         if (currentPage == 2) {
-            runCatching {
-                ServerConnectionService.activeOnlineClient()?.refreshWorldFields()
-            }.onFailure { cause ->
-                println("[ServerConnection] Could not refresh matrix: ${cause.message}")
+            launch {
+                runCatching {
+                    PerformanceLog.measureSuspend("SettingsScene.refreshWorldFields") {
+                    ServerConnectionService.activeOnlineClient()?.refreshWorldFields()
+                    }
+                }.onFailure { cause ->
+                    println("[ServerConnection] Could not refresh matrix: ${cause.message}")
+                }
             }
         }
 
         fun refreshSettingsScene() {
-            launch {
+            navigateOnce {
                 sceneContainer.changeTo { SettingsScene(roadGraph, roadLevel, currentPage) }
             }
         }
@@ -262,7 +285,7 @@ class SettingsScene(
                                 x = Constants.SETTINGS_BOX_WIDTH - 2 * Constants.SETTINGS_PADDING_X - Constants.SETTINGS_BUTTON_WIDTH,
                                 textProvider = { Strings.openCharucoCalibration },
                                 onClick = {
-                                    launch {
+                                    navigateOnce {
                                         sceneContainer.changeTo { CharucoCalibrationScene(roadGraph, roadLevel) }
                                     }
                                 }
@@ -311,7 +334,7 @@ class SettingsScene(
                                     }
                                 },
                                 onClick = {
-                                    launch {
+                                    navigateOnce {
                                         if (Constants.onlinePlay) {
                                             sceneContainer.changeTo {
                                                 JoinWorldFieldSelectionScene(
@@ -343,7 +366,7 @@ class SettingsScene(
                     width = SETTINGS_MENU_BUTTON_WIDTH,
                     textProvider = { Strings.previousPage },
                     onClick = {
-                        launch {
+                        navigateOnce {
                             sceneContainer.changeTo {
                                 SettingsScene(roadGraph, roadLevel, maxOf(0, currentPage - 1))
                             }
@@ -357,7 +380,7 @@ class SettingsScene(
                     width = SETTINGS_MENU_BUTTON_WIDTH,
                     textProvider = { Strings.nextPage },
                     onClick = {
-                        launch {
+                        navigateOnce {
                             sceneContainer.changeTo {
                                 SettingsScene(roadGraph, roadLevel, minOf(maxSettingsPage, currentPage + 1))
                             }
@@ -371,7 +394,7 @@ class SettingsScene(
                     width = SETTINGS_MENU_BUTTON_WIDTH,
                     textProvider = { Strings.backToLevel },
                     onClick = {
-                        launch {
+                        navigateOnce {
                             sceneContainer.changeTo { RoadViewScene(roadGraph, roadLevel) }
                         }
                     }
@@ -385,9 +408,11 @@ class SettingsScene(
         installConnectionLossOverlay(
             launchAction = { action -> launch { action() } },
             onNewConnectionReady = {
-                sceneContainer.changeTo { LevelOverviewScene(Constants.playableLevels.loadLevels(), true) }
+                val playableLevels = LevelLoading.playableLevels()
+                sceneContainer.changeTo { LevelOverviewScene(playableLevels, true) }
             }
         )
+        PerformanceLog.logIfSlow("SettingsScene.sceneInit total page=$currentPage", sceneStart)
     }
 
     private suspend fun connectOnlineFromSettings(root: Container) {
@@ -395,11 +420,10 @@ class SettingsScene(
         ServerConnectionService.clearConnectionLoss()
 
         val existingClient = ServerConnectionService.client
-        val client = if (
-            existingClient != null &&
+        val canReuseExistingClient = existingClient != null &&
             existingClient.getConnectedFieldId() == null &&
-            !existingClient.checkConnectionStatus()
-        ) {
+            withContext(Dispatchers.IO) { !existingClient.checkConnectionStatus() }
+        val client = if (canReuseExistingClient) {
             existingClient
         } else {
             runCatching { existingClient?.close() }
@@ -409,7 +433,11 @@ class SettingsScene(
         ServerConnectionService.client = client
 
         try {
-            client.checkHttpConnection()
+            PerformanceLog.measureSuspend("SettingsScene.checkHttpConnection") {
+                withContext(Dispatchers.IO) {
+                    client.checkHttpConnection()
+                }
+            }
             sceneContainer.changeTo {
                 OnlineConnectionModeScene(
                     OnlineConnectionMode.Settings(
