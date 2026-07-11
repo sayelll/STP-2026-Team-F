@@ -156,6 +156,7 @@ object Colorization {
     val sinkBackground: RGBA get() = current.sinkBackground
     val sourceBackground: RGBA get() = current.sourceBackground
     val colorBlindObjective: RGBA get() = current.colorBlindObjective
+    val colorBlindSourceSinkText: RGBA get() = Colors.BLACK
     val warning: RGBA get() = current.warning
     val serverFieldConnected: RGBA
         get() = if (colorBlind) current.colorBlindServerFieldConnected else current.serverFieldConnected
