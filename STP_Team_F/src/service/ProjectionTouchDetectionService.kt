@@ -117,7 +117,15 @@ object ProjectionTouchDetectionService {
     private var runPrepared = false
 
     private val environment: OrtEnvironment by lazy { OrtEnvironment.getEnvironment() }
-    private val sessionOptions: OrtSession.SessionOptions by lazy { OrtSession.SessionOptions() }
+    private val sessionOptions: OrtSession.SessionOptions by lazy {
+        OrtSession.SessionOptions().apply {
+            setIntraOpNumThreads(1)
+            setInterOpNumThreads(1)
+            setOptimizationLevel(OrtSession.SessionOptions.OptLevel.BASIC_OPT)
+            setCPUArenaAllocator(false)
+            setMemoryPatternOptimization(false)
+        }
+    }
     private val palmSession: OrtSession by lazy {
         environment.createSession(Constants.PROJECTION_TOUCH_PALM_MODEL_PATH, sessionOptions)
     }
@@ -273,7 +281,7 @@ object ProjectionTouchDetectionService {
             )
         }
 
-        return results.sortedByDescending { it.score }.take(2)
+        return results.sortedByDescending { it.score }.take(Constants.PROJECTION_TOUCH_MAX_PALM_CANDIDATES)
     }
 
     private fun PalmCandidate.toHandRect(frameWidth: Int, frameHeight: Int): HandRect {

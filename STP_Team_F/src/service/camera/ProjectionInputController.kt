@@ -29,9 +29,12 @@ object ProjectionInputController {
     private var cooldownSeconds = 0.0
     private var latestInputPosition: ProjectionInputPosition? = null
     private var latestInputAgeSeconds = Double.POSITIVE_INFINITY
+    private var detectionIntervalSeconds = Constants.PROJECTION_CONTROL_DETECTION_INTERVAL_SECONDS
+    private var usesRoadBuildDetectionInterval = false
 
     fun start(scene: SContainer) {
         updater?.close()
+        useDefaultDetectionInterval()
         elapsedSinceDetection = 0.0
         heldButtonId = null
         holdSeconds = 0.0
@@ -48,7 +51,7 @@ object ProjectionInputController {
             latestInputAgeSeconds += deltaSeconds
             elapsedSinceDetection += deltaSeconds
 
-            if (elapsedSinceDetection >= Constants.PROJECTION_CONTROL_DETECTION_INTERVAL_SECONDS && !isProcessing) {
+            if (elapsedSinceDetection >= detectionIntervalSeconds && !isProcessing) {
                 elapsedSinceDetection = 0.0
                 requestInputPosition()
             }
@@ -63,6 +66,16 @@ object ProjectionInputController {
         isProcessing = false
         recentTouchPositions.clear()
         scope.coroutineContext.cancelChildren()
+    }
+
+    fun useRoadBuildDetectionInterval() {
+        detectionIntervalSeconds = Constants.PROJECTION_CONTROL_ROAD_BUILD_DETECTION_INTERVAL_SECONDS
+        usesRoadBuildDetectionInterval = true
+    }
+
+    fun useDefaultDetectionInterval() {
+        detectionIntervalSeconds = Constants.PROJECTION_CONTROL_DETECTION_INTERVAL_SECONDS
+        usesRoadBuildDetectionInterval = false
     }
 
     private fun requestInputPosition() {
@@ -122,7 +135,7 @@ object ProjectionInputController {
     }
 
     private fun updateHeldButton(deltaSeconds: Double) {
-        if (cooldownSeconds > 0.0 || latestInputAgeSeconds > Constants.PROJECTION_CONTROL_MARKER_STALE_SECONDS) {
+        if (cooldownSeconds > 0.0 || latestInputAgeSeconds > activeInputStaleSeconds()) {
             resetHold()
             return
         }
@@ -154,5 +167,14 @@ object ProjectionInputController {
     private fun resetHold() {
         heldButtonId = null
         holdSeconds = 0.0
+    }
+
+    private fun activeInputStaleSeconds(): Double {
+        return if (usesRoadBuildDetectionInterval) {
+            Constants.PROJECTION_CONTROL_ROAD_BUILD_DETECTION_INTERVAL_SECONDS +
+                Constants.PROJECTION_CONTROL_HOLD_SECONDS
+        } else {
+            Constants.PROJECTION_CONTROL_MARKER_STALE_SECONDS
+        }
     }
 }

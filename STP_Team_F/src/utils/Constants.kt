@@ -52,6 +52,9 @@ object Constants {
     // debug option
     const val DEBUG_SIMULATION = false
 
+    // Set to false on macOS if the custom undecorated fullscreen window blocks app startup.
+    const val ENABLE_CUSTOM_FULLSCREEN_WINDOW = false
+
     // simulation timing
     const val MIN_SIMULATION_SPEED = 1
     const val MAX_SIMULATION_SPEED = 10
@@ -106,7 +109,8 @@ object Constants {
 
     // -1 accepts any marker from DICT_4X4_50; set a concrete id to restrict input to one marker.
     const val PROJECTION_CONTROL_MARKER_ID = -1
-    const val PROJECTION_CONTROL_DETECTION_INTERVAL_SECONDS = 0.15
+    const val PROJECTION_CONTROL_DETECTION_INTERVAL_SECONDS = 0.3
+    const val PROJECTION_CONTROL_ROAD_BUILD_DETECTION_INTERVAL_SECONDS = 2.0
     const val PROJECTION_CONTROL_MARKER_STALE_SECONDS = 0.5
     const val PROJECTION_CONTROL_HOLD_SECONDS = 0.5
     const val PROJECTION_CONTROL_AFTER_PRESS_COOLDOWN_SECONDS = 2.0
@@ -119,6 +123,7 @@ object Constants {
     const val PROJECTION_TOUCH_DEBUG_MAX_FRAMES = 100
     const val PROJECTION_TOUCH_PROTOTYPE_MAX_FRAMES = 100
     const val PROJECTION_TOUCH_MIN_CONFIDENCE = 0.65
+    const val PROJECTION_TOUCH_MAX_PALM_CANDIDATES = 1
     const val PROJECTION_TOUCH_SMOOTHING_FRAMES = 2
     const val PROJECTION_TOUCH_MAX_FRAME_JUMP_PX = 80.0
     const val PROJECTION_TOUCH_BUTTON_HIT_BUFFER_PX = 48.0

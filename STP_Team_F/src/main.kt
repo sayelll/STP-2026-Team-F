@@ -26,6 +26,7 @@ import scenes.CharucoCalibrationScene
 import service.SoundEffects
 import service.server.ServerConnectionService
 import utils.Colorization
+import utils.Constants
 import utils.UI
 import java.awt.Component as AwtComponent
 import java.awt.Point as AwtPoint
@@ -50,21 +51,25 @@ suspend fun main() {
                 scaleAnchor = Anchor2D.CENTER,
                 clipBorders = true
             ),
-            gameWindow = CreateDefaultGameWindow(
-                GameWindowCreationConfig(decorated = false)
-            )
+            gameWindow = if (Constants.ENABLE_CUSTOM_FULLSCREEN_WINDOW) {
+                CreateDefaultGameWindow(GameWindowCreationConfig(decorated = false))
+            } else {
+                null
+            }
         ) {
             SoundEffects.load()
-            installWindowDrag(views.gameWindow)
-            installWindowChrome(views.gameWindow)
+            if (Constants.ENABLE_CUSTOM_FULLSCREEN_WINDOW) {
+                installWindowDrag(views.gameWindow)
+                installWindowChrome(views.gameWindow)
 
-            keys {
-                justDown(Key.F11) {
-                    views.gameWindow.fullscreen = !views.gameWindow.fullscreen
-                }
-                justDown(Key.ESCAPE) {
-                    if (views.gameWindow.fullscreen) {
-                        views.gameWindow.fullscreen = false
+                keys {
+                    justDown(Key.F11) {
+                        views.gameWindow.fullscreen = !views.gameWindow.fullscreen
+                    }
+                    justDown(Key.ESCAPE) {
+                        if (views.gameWindow.fullscreen) {
+                            views.gameWindow.fullscreen = false
+                        }
                     }
                 }
             }
@@ -76,7 +81,7 @@ suspend fun main() {
 
             val sceneLayer = container {
                 addUpdater {
-                    if (views.gameWindow.fullscreen) {
+                    if (!Constants.ENABLE_CUSTOM_FULLSCREEN_WINDOW || views.gameWindow.fullscreen) {
                         position(0.0, 0.0)
                         scaleX = 1.0
                         scaleY = 1.0

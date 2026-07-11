@@ -30,6 +30,7 @@ class RoadDetectionController(
 
         isRunning = true
         elapsed = 0.0
+        ProjectionInputController.useRoadBuildDetectionInterval()
 
         updater = scene.addUpdater { dt ->
             if (!isRunning) return@addUpdater
@@ -65,6 +66,7 @@ class RoadDetectionController(
         updater = null
 
         elapsed = 0.0
+        ProjectionInputController.useDefaultDetectionInterval()
         service.close()
         scope.coroutineContext.cancelChildren()
     }

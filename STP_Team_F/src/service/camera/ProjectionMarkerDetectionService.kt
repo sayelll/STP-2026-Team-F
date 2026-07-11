@@ -31,7 +31,11 @@ object ProjectionMarkerDetectionService {
 
     fun detectScreenPosition(cameraImage: Mat): ProjectionMarkerPosition? {
         val rectifiedTable = CharucoCalibrationService.rectifyTable(cameraImage)
-        return detectInRectifiedTable(rectifiedTable)
+        try {
+            return detectInRectifiedTable(rectifiedTable)
+        } finally {
+            rectifiedTable.release()
+        }
     }
 
     fun detectInputPosition(cameraImage: Mat): ProjectionInputPosition? {
@@ -46,19 +50,29 @@ object ProjectionMarkerDetectionService {
     private fun detectInRectifiedTable(tableImage: Mat): ProjectionMarkerPosition? {
         val corners = MatVector()
         val ids = Mat()
-        detector.detectMarkers(tableImage, corners, ids)
+        try {
+            detector.detectMarkers(tableImage, corners, ids)
 
-        if (ids.empty() || corners.size() == 0L) return null
+            if (ids.empty() || corners.size() == 0L) return null
 
-        val markerIndex = firstAcceptedMarkerIndex(ids) ?: return null
-        val markerId = ids.ptr(markerIndex).getInt(0)
-        val center = markerCenter(corners.get(markerIndex.toLong()))
+            val markerIndex = firstAcceptedMarkerIndex(ids) ?: return null
+            val markerId = ids.ptr(markerIndex).getInt(0)
+            val markerCorners = corners.get(markerIndex.toLong())
+            val center = try {
+                markerCenter(markerCorners)
+            } finally {
+                markerCorners.release()
+            }
 
-        return ProjectionMarkerPosition(
-            markerId = markerId,
-            x = center.first * UI.WINDOW_WIDTH / Constants.CHARUCO_RECTIFIED_WIDTH_PX,
-            y = center.second * UI.WINDOW_HEIGHT / Constants.CHARUCO_RECTIFIED_HEIGHT_PX
-        )
+            return ProjectionMarkerPosition(
+                markerId = markerId,
+                x = center.first * UI.WINDOW_WIDTH / Constants.CHARUCO_RECTIFIED_WIDTH_PX,
+                y = center.second * UI.WINDOW_HEIGHT / Constants.CHARUCO_RECTIFIED_HEIGHT_PX
+            )
+        } finally {
+            ids.release()
+            corners.close()
+        }
     }
 
     private fun firstAcceptedMarkerIndex(ids: Mat): Int? {
