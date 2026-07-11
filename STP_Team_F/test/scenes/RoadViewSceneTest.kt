@@ -1136,6 +1136,103 @@ class RoadViewSceneTest : ViewsForTesting() {
             assertTrue(true)
         }
 
+    @Test
+    fun connectedSameDirectionTransitionsDisplaysWarning() = viewsTest {
+        val previousOnlinePlay = Constants.onlinePlay
+        val previousClient = ServerConnectionService.client
+
+        try {
+            Constants.onlinePlay = false
+            ServerConnectionService.client = null
+            ServerConnectionService.clearConnectionLoss()
+            Colorization.simulationRoadColorsActive = false
+
+            val graph = Graph()
+            val screenMiddleY = UI.WINDOW_HEIGHT * UI.SCALE / 2.0
+
+            val source = Source(
+                x = 0.0,
+                y = 25.0,
+                elevation = 0,
+                graph = graph,
+                direction = 0.0,
+                spawnCount = 0,
+                vehicleSpawnQueue = mutableListOf(),
+                screenX = 0.0,
+                screenY = screenMiddleY
+            )
+
+            val sink = Sink(
+                x = 90.0,
+                y = 25.0,
+                elevation = 0,
+                color = "red",
+                receivedCount = 0,
+                graph = graph,
+                screenX = UI.WINDOW_WIDTH * UI.SCALE,
+                screenY = screenMiddleY
+            )
+
+            val leftTransition = Transition(
+                x = 30.0,
+                y = 25.0,
+                graph = graph,
+                isSending = true,
+                fromField = "field-a",
+                toField = "field-b",
+                nodeId = "left"
+            )
+
+            val rightTransition = Transition(
+                x = 60.0,
+                y = 25.0,
+                graph = graph,
+                isSending = true,
+                fromField = "field-a",
+                toField = "field-c",
+                nodeId = "right"
+            )
+
+            // Two outgoing transitions connected directly — invalid configuration
+            graph.addEdge(Edge(leftTransition, rightTransition, 30.0, graph))
+
+            val level = Level(1, "Transition Warning Test", listOf(sink), source)
+            level.addTransition(leftTransition)
+            level.addTransition(rightTransition)
+
+            val container = sceneContainer()
+
+            val roadView = openRoadView(
+                container = container,
+                graph = graph,
+                level = level
+            )
+
+            views.stage.delay(100.milliseconds)
+
+            waitForButton(Strings.startSimulation).simulateClick()
+
+            val warningText = waitForAnyWarningText()
+
+            assertTrue(
+                warningText.visible,
+                "The road validation warning overlay should be visible."
+            )
+
+            assertTrue(
+                warningText.text.contains(Strings.roadViewInvalidTransitionConnection),
+                "The invalid transition connection warning must appear in the overlay text."
+            )
+
+            assertSame(roadView, container.currentScene)
+            assertFalse(Colorization.simulationRoadColorsActive)
+        } finally {
+            cleanupRoadViewGlobals()
+            Constants.onlinePlay = previousOnlinePlay
+            ServerConnectionService.client = previousClient
+        }
+    }
+
     private suspend fun waitForSettingsButton(
         extensionContainer: Container,
         frames: Int = 900
