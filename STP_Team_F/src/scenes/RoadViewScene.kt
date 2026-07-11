@@ -380,6 +380,30 @@ class RoadViewScene(
                     alphaVal = if (currentColorMode == ColorMode.DARK) 1.0 else UI.BUTTON_ALPHA
                 )
                 fun startSimulationAction() {
+                    fun validateOnlineSetup(): Boolean {
+                        if (!Constants.onlinePlay) return true
+                        val serverConnection = ServerConnectionService.activeOnlineClient()
+                        if (serverConnection == null) {
+                            println("Server connection has not been initialized or is not active.")
+                            return false
+                        }
+                        val fieldId = serverConnection.getConnectedFieldId()
+                        if (fieldId.isNullOrBlank()) {
+                            println("Server connection does not have an assigned field.")
+                            return false
+                        }
+                        println("Registered server field $fieldId")
+                        return true
+                    }
+
+                    fun pathWeight(path: List<Point>): Double {
+                        return path.zipWithNext().sumOf { (a, b) ->
+                            activeGraph.getEdges()
+                                .first { it.getStartPoint() === a && it.getEndPoint() === b }
+                                .getWeight()
+                        }
+                    }
+
                     if (simulationRunning || simulationStartInProgress) {
                         println(Strings.simulationAlreadyRunning)
                         return
@@ -508,21 +532,7 @@ class RoadViewScene(
                         simulationStartInProgress = true
                         launch {
                             try {
-                                if (Constants.onlinePlay) {
-                                    val serverConnection = ServerConnectionService.activeOnlineClient()
-                                    if (serverConnection == null) {
-                                        println("Server connection has not been initialized or is not active.")
-                                        return@launch
-                                    }
-
-                                    val fieldId = serverConnection.getConnectedFieldId()
-                                    if (fieldId.isNullOrBlank()) {
-                                        println("Server connection does not have an assigned field.")
-                                        return@launch
-                                    }
-
-                                    println("Registered server field $fieldId")
-                                }
+                                if (!validateOnlineSetup()) return@launch
 
                                 // Retracts the extension until the Simulation is finished
                                 extensionContainer?.visible = false
@@ -541,24 +551,12 @@ class RoadViewScene(
                                 )
                                 simulationResultText.visible = false
                                 simulationStartNotice(false)
-                                drawContainers.forEach { drawContainer ->
-                                    drawContainer.configWindows.forEach { configWindow ->
-                                        configWindow.visible = false
-                                    }
-                                }
+                                drawContainers.flatMap { it.configWindows }.forEach { it.visible = false }
 
                                 // simulate vehicle on the simulation layer
-                                fun pathWeight(path: List<Point>): Double {
-                                    return path.zipWithNext().sumOf { (a, b) ->
-                                        activeGraph.getEdges()
-                                            .first { it.getStartPoint() === a && it.getEndPoint() === b }
-                                            .getWeight()
-                                    }
-                                }
-                                sourcePathsByColor.values.flatMap { it.values }.forEach { path ->
-                                    if (Constants.DEBUG_SIMULATION) {
-                                        println("path weight: ${pathWeight(path)}")
-                                    }
+                                if (Constants.DEBUG_SIMULATION) {
+                                    sourcePathsByColor.values.flatMap { it.values }
+                                        .forEach { path -> println("path weight: ${pathWeight(path)}") }
                                 }
 
                                 val graphSourcesByLevelSource = levelSources.zip(graphSources).toMap()
