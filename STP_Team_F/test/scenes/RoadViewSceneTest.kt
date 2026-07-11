@@ -1145,9 +1145,31 @@ class RoadViewSceneTest : ViewsForTesting() {
             ServerConnectionService.clearConnectionLoss()
             Colorization.simulationRoadColorsActive = false
 
-            // DISCONNECTED gives a stable graph with regular road points and a
-            // known-working scene setup; we add the transitions on top of it.
-            val (graph, level) = createRoadViewTestData(RoadType.DISCONNECTED)
+            val graph = Graph()
+            val screenMiddleY = UI.WINDOW_HEIGHT * UI.SCALE / 2.0
+
+            val source = Source(
+                x = 0.0,
+                y = 25.0,
+                elevation = 0,
+                graph = graph,
+                direction = 0.0,
+                spawnCount = 0,
+                vehicleSpawnQueue = mutableListOf(),
+                screenX = 0.0,
+                screenY = screenMiddleY
+            )
+
+            val sink = Sink(
+                x = 90.0,
+                y = 25.0,
+                elevation = 0,
+                color = "red",
+                receivedCount = 0,
+                graph = graph,
+                screenX = UI.WINDOW_WIDTH * UI.SCALE,
+                screenY = screenMiddleY
+            )
 
             val leftTransition = Transition(
                 x = 30.0,
@@ -1171,6 +1193,8 @@ class RoadViewSceneTest : ViewsForTesting() {
 
             // Two outgoing transitions connected directly — invalid configuration
             graph.addEdge(Edge(leftTransition, rightTransition, 30.0, graph))
+
+            val level = Level(1, "Transition Warning Test", listOf(sink), source)
             level.addTransition(leftTransition)
             level.addTransition(rightTransition)
 
