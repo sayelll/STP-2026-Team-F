@@ -1,6 +1,7 @@
 package utils
 
 object PerformanceLog {
+    private const val ENABLED = false
     private const val SLOW_THRESHOLD_MS = 50.0
 
     inline fun <T> measure(label: String, block: () -> T): T {
@@ -22,6 +23,8 @@ object PerformanceLog {
     }
 
     fun logIfSlow(label: String, startNanos: Long) {
+        if (!ENABLED) return
+
         val millis = (System.nanoTime() - startNanos) / 1_000_000.0
         if (millis >= SLOW_THRESHOLD_MS) {
             println("[Performance] $label took ${"%.1f".format(millis)} ms")
