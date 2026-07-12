@@ -151,7 +151,7 @@ fun Container.startLevel(
     }
     val roadNetworkLayer = container()
     if (hasRoads) {
-        graph.orientEdgesFromSources(graphSources, graphSinks)
+        graph.orientEdgesFromSources(graphSources, graphSinks, level.getTransitions())
         roadNetworkLayer.image(drawGraphToBitmap(graph, UI.WINDOW_WIDTH, UI.WINDOW_HEIGHT, transform))
     }
     val weatherLayer = container()
@@ -260,6 +260,11 @@ fun Container.refreshConnectionWarnings(
             maxDistance = maxEndpointDistance,
             maxAngleDifferenceDegrees = maxEndpointAngleDifference
         )) drawWarningSign(graphSink.getScreenX(), graphSink.getScreenY())
+    }
+
+    // Generate warning sign for invalid transition connections
+    graph.getInvalidTransitions(transitions).forEach { transition ->
+        drawWarningSign(transform.screenX(transition.getX()), transform.screenY(transition.getY()))
     }
 }
 

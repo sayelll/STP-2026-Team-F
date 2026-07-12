@@ -443,7 +443,7 @@ class RoadViewScene(
 
                             val preflight = PerformanceLog.measureSuspend("RoadViewScene.startSimulation.preflight") {
                                 withContext(Dispatchers.Default) {
-                                val errors = mutableListOf<RoadViewWarning>()
+                                    val errors = mutableListOf<RoadViewWarning>()
 
                                 if (graphForStart.hasInvalidTransitionConnection(transitionsForStart)) {
                                     errors.add(RoadViewWarning.INVALID_TRANSITION_CONNECTION)
@@ -509,16 +509,16 @@ class RoadViewScene(
                                         levelSource to pathsByColor
                                     }
 
-                                SimulationStartPreflight(
-                                    graph = graphForStart,
-                                    graphSources = graphSourcesForStart,
-                                    graphSinks = graphSinksForStart,
-                                    errors = errors,
-                                    sourcePathsByColor = sourcePathsByColor,
-                                    hasUnreachablePath = sourcePathsByColor.values.any { pathsByColor ->
-                                        pathsByColor.values.any { path -> path.isEmpty() }
-                                    }
-                                )
+                                    SimulationStartPreflight(
+                                        graph = graphForStart,
+                                        graphSources = graphSourcesForStart,
+                                        graphSinks = graphSinksForStart,
+                                        errors = errors,
+                                        sourcePathsByColor = sourcePathsByColor,
+                                        hasUnreachablePath = sourcePathsByColor.values.any { pathsByColor ->
+                                            pathsByColor.values.any { path -> path.isEmpty() }
+                                        }
+                                    )
                                 }
                             }
 
@@ -540,10 +540,13 @@ class RoadViewScene(
                                     .groupBy { it }
                                     .map { (warning, occurrences) ->
                                         warning to occurrences.size
-                                    }
+                                }
                                 val lineHeight = 22.0
                                 val padding = 10.0
-                                warningBgRect!!.height = deduplicatedErrors.size * lineHeight + padding * 2
+                                val totalLines = deduplicatedErrors.sumOf { (warning, _) ->
+                                    warning.localizedLabel().count { it == '\n' } + 1
+                                }
+                                warningBgRect!!.height = totalLines * lineHeight + padding * 2
                                 warningEntries = deduplicatedErrors
                                 warningErrorText!!.text = formatWarningText(deduplicatedErrors)
                                 warningOverlay!!.visible = true
@@ -848,7 +851,7 @@ class RoadViewScene(
 
             val padding = 10.0
 
-            warningBgRect = roundRect(Size(300.0, 100.0), RectCorners(10), Colorization.popUpBackground) {
+            warningBgRect = roundRect(Size(440.0, 100.0), RectCorners(10), Colorization.popUpBackground) {
                 position(padding, padding)
                 alpha = Colorization.popUpBackgroundAlpha
             }
