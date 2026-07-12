@@ -275,7 +275,7 @@ class SimulationController(
                     spawnCount = 0,
                     vehicleCountByKey = countByKey,
                     nextSpawnTimeByKey = countByKey.keys
-                        .associateWith { 1.0 }
+                        .associateWith { (_, type) -> type.getTimeDiff() }
                         .toMutableMap(),
                     blockedSinceByKey = mutableMapOf()
                 )
@@ -363,7 +363,12 @@ class SimulationController(
 
     private fun trySpawnVehicles(): Boolean {
         outer@ for (sourceState in sourceStates) {
-            for ((key, count) in sourceState.vehicleCountByKey) {
+            val sortedKeys = sourceState.vehicleCountByKey.entries
+                .sortedWith(compareBy(
+                    { (key, _) -> sourceState.nextSpawnTimeByKey[key] ?: 0.0 },
+                    { (key, _) -> key.first + key.second.getName() }
+                ))
+            for ((key, count) in sortedKeys) {
                 when (trySpawnVehicleForKey(sourceState, key, count)) {
                     SpawnOutcome.SPAWNED -> break@outer
                     SpawnOutcome.CONGESTION -> return true
