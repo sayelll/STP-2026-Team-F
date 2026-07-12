@@ -46,6 +46,7 @@ import utils.Constants.SIMULATION_SPEED
 import utils.Constants.SIMULATION_GRAPH_UNITS_PER_METER
 import utils.Constants.SIMULATION_STEP_SECONDS
 import utils.Constants.TRUCK_BRAKING_DECELERATION
+import utils.PerformanceLog
 import kotlin.math.abs
 import kotlin.math.min
 import kotlin.math.pow
@@ -211,6 +212,8 @@ class SimulationController(
      * Output: No return value. Starts the continuous simulation updater.
      */
     fun startSimulation() {
+        val start = System.nanoTime()
+        try {
         // end the current simulation
         stopSimulation(showResultScreen = false)
         require(SIMULATION_SPEED > 0) {
@@ -285,6 +288,12 @@ class SimulationController(
                 simulationAccumulator -= SIMULATION_STEP_SECONDS
                 updateSimulation()
             }
+        }
+        } finally {
+            PerformanceLog.logIfSlow(
+                "SimulationController.startSimulation sources=${sourceStates.size}",
+                start
+            )
         }
     }
 

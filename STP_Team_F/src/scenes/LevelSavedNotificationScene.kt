@@ -11,6 +11,7 @@ import korlibs.korge.view.roundRect
 import korlibs.math.geom.RectCorners
 import korlibs.math.geom.Size
 import kotlinx.coroutines.launch
+import service.LevelLoading
 import service.camera.ProjectionButtonRegistry
 import service.camera.ProjectionInputController
 import utils.ColorMode
@@ -75,7 +76,8 @@ class LevelSavedNotificationScene : Scene() {
                 // Button logic
                 val backToSavedLevelsAction = {
                     launch {
-                        sceneContainer.changeTo { LevelOverviewScene(Constants.savedLevels.loadLevels(), false) }
+                        val savedLevels = LevelLoading.savedLevels()
+                        sceneContainer.changeTo { LevelOverviewScene(savedLevels, false) }
                     }
                 }
 
@@ -88,7 +90,8 @@ class LevelSavedNotificationScene : Scene() {
         installConnectionLossOverlay(
             launchAction = { action -> launch { action() } },
             onNewConnectionReady = {
-                sceneContainer.changeTo { LevelOverviewScene(Constants.playableLevels.loadLevels(), true) }
+                val playableLevels = LevelLoading.playableLevels()
+                sceneContainer.changeTo { LevelOverviewScene(playableLevels, true) }
             }
         )
     }
