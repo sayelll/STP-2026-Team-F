@@ -782,6 +782,8 @@ class RoadViewSceneTest : ViewsForTesting() {
                     container.currentScene
                 )
 
+                Thread.sleep(200L)
+
                 toggleButton.simulateClick()
 
                 waitUntil(
