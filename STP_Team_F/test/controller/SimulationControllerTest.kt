@@ -139,7 +139,7 @@ class SimulationControllerTest : ViewsForTesting() {
 
         val visualGraph = Graph()
         visualGraph.addPoint(Point(0.0, 0.0, 0, visualGraph))
-        visualGraph.addPoint(Point(1.0, 0.0, 0, visualGraph))
+        visualGraph.addPoint(Point(10.0, 0.0, 0, visualGraph))
 
         val container = sceneContainer()
         val simulationLayer = container.container()
@@ -175,7 +175,7 @@ class SimulationControllerTest : ViewsForTesting() {
         val levelGraph = Graph()
         val source = Source(0.0, 0.0, 0, levelGraph,0.0,  0,  mutableListOf(testType("blue")), 0.0)
 
-        val sink = Sink(1.0, 0.0, 0, "red", 0, levelGraph)
+        val sink = Sink(10.0, 0.0, 0, "red", 0, levelGraph)
         val level = Level(1, "Test Level", listOf(sink), source)
 
         val visualGraph = Graph()
@@ -531,7 +531,7 @@ class SimulationControllerTest : ViewsForTesting() {
         val levelGraph = Graph()
         val source = Source(
             0.0, 0.0, 0, levelGraph,0.0,
-             0, mutableListOf(testType("red"), testType("blue")),
+             0, mutableListOf(testType("red"), testType("blue", 1.5)),
             0.0
         )
         val redSink = Sink(1200.0, 0.0, 0, "red", 0, levelGraph)
@@ -996,7 +996,7 @@ class SimulationControllerTest : ViewsForTesting() {
     }
 
 }
-private fun testType(color: String): VehicleType{
+private fun testType(color: String, timeDiff: Double = 0.5): VehicleType{
     return VehicleType(
         "Car",
         4.0,
@@ -1004,7 +1004,7 @@ private fun testType(color: String): VehicleType{
         150.0,
         30.0,
         30.0,
-        0.5
+        timeDiff
     )
 }
 
