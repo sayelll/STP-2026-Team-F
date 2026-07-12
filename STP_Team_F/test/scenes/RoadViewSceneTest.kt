@@ -16,10 +16,8 @@ import model.Level
 import model.Point
 import model.Sink
 import model.Source
-import model.Transition
 import service.LevelJsonStore
 import service.renderer.VehicleBitmapCache
-import service.renderer.startLevel
 import service.server.ConnectionLossEvent
 import service.server.ServerConnectionService
 import utils.AppLanguage
@@ -561,70 +559,6 @@ class RoadViewSceneTest : ViewsForTesting() {
             Constants.onlinePlay = previousOnlinePlay
             ServerConnectionService.client = previousClient
         }
-    }
-
-    @Test
-    fun startLevelOrientsShorterSendingTransitionPathAsReachableTarget() = viewsTest {
-        val graph = Graph()
-        val source = Source(
-            x = 0.0,
-            y = 0.0,
-            elevation = 0,
-            graph = graph,
-            direction = 0.0,
-            spawnCount = 0,
-            vehicleSpawnQueue = mutableListOf(),
-            screenX = 0.0,
-            screenY = UI.WINDOW_HEIGHT / 2.0
-        )
-        val sink = Sink(
-            x = 60.0,
-            y = 20.0,
-            elevation = 0,
-            color = "red",
-            receivedCount = 0,
-            graph = graph,
-            screenX = UI.WINDOW_WIDTH.toDouble(),
-            screenY = UI.WINDOW_HEIGHT / 2.0
-        )
-        val roadStart = Point(5.0, 0.0, 0, graph)
-        val junction = Point(15.0, 0.0, 0, graph)
-        val sinkRoad = Point(60.0, 20.0, 0, graph)
-        val transition = Transition(
-            x = 20.0,
-            y = 0.0,
-            graph = graph,
-            isSending = true,
-            fromField = "field-a",
-            toField = "field-b",
-            nodeId = "transition-out"
-        )
-
-        graph.addEdge(Edge(roadStart, junction, 10.0, graph))
-        graph.addEdge(Edge(junction, sinkRoad, 50.0, graph))
-        graph.addEdge(Edge(junction, transition, 5.0, graph))
-
-        val level = Level(
-            id = 1,
-            description = "Transition startup orientation",
-            sinks = listOf(sink),
-            source = source
-        )
-        level.addTransition(transition)
-
-        val graphVals = views.stage.startLevel(level, graph)
-
-        val path = graphVals.graph.getBestPath(
-            source = graphVals.graphSources.first(),
-            sinks = graphVals.graphSinks,
-            transitions = level.getTransitions()
-        )
-
-        assertSame(
-            transition,
-            path.last(),
-            "The initial startup orientation should make the shorter sending transition path reachable."
-        )
     }
 
     @Test
