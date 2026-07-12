@@ -723,6 +723,7 @@ class RoadViewSceneTest : ViewsForTesting() {
             ServerConnectionService.client = previousClient
         }
     }
+
     @Test
     fun extensionButtonShowsAndHidesControlPanel() =
         viewsTest {
@@ -885,6 +886,7 @@ class RoadViewSceneTest : ViewsForTesting() {
                 ServerConnectionService.clearConnectionLoss()
             }
         }
+
     @Test
     fun settingsButtonOpensSettingsScene() =
         viewsTest {
@@ -947,6 +949,7 @@ class RoadViewSceneTest : ViewsForTesting() {
                 ServerConnectionService.clearConnectionLoss()
             }
         }
+
     @Test
     fun saveButtonStoresLevelAndOpensNotificationScene() =
         viewsTest {
@@ -966,12 +969,16 @@ class RoadViewSceneTest : ViewsForTesting() {
                 ServerConnectionService.client = null
                 ServerConnectionService.clearConnectionLoss()
 
-                Constants.savedLevels = LevelJsonStore(
-                    saveFile.path
-                )
+                Constants.savedLevels =
+                    LevelJsonStore(
+                        saveFile.path
+                    )
 
-                val (graph, level) = createRoadViewTestData()
-                val container = sceneContainer()
+                val (graph, level) =
+                    createRoadViewTestData()
+
+                val container =
+                    sceneContainer()
 
                 openRoadView(
                     container = container,
@@ -979,9 +986,27 @@ class RoadViewSceneTest : ViewsForTesting() {
                     level = level
                 )
 
-                waitForButton(
-                    Strings.save
-                ).simulateClick()
+                val simulationButton =
+                    waitForButton(
+                        Strings.startSimulation
+                    )
+
+                val extensionContainer =
+                    findExtensionContainer(
+                        simulationButton
+                    )
+
+                extensionContainer.visible = true
+                extensionContainer.mouseEnabled = true
+
+                val saveButton =
+                    extensionContainer.findButtonWithText(
+                        Strings.save
+                    ) ?: fail(
+                        "Save button was not found inside extension container."
+                    )
+
+                saveButton.simulateClick()
 
                 waitForScene<LevelSavedNotificationScene>(
                     container
@@ -1092,6 +1117,7 @@ class RoadViewSceneTest : ViewsForTesting() {
             ServerConnectionService.client = previousClient
         }
     }
+
     @Test
     fun lifecycleMethodsStopRoadDetectionWithoutError() =
         viewsTest {
