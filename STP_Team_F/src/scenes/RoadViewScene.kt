@@ -41,6 +41,7 @@ import service.renderer.extendRoadDeadEndsToLevelEndpoints
 import utils.Constants
 import service.renderer.startLevel
 import service.renderer.sinkDirectionDegrees
+import service.renderer.SourceConfigService
 import service.renderer.refreshConnectionWarnings
 import service.renderer.refreshTransitionPoints
 import utils.ColorMode
@@ -337,6 +338,7 @@ class RoadViewScene(
                             warningEntries = emptyList()
                             showRoadDetectionStatus("${Strings.startCameraDetection} ...")
                             roadDetectionRunning = true
+                            SourceConfigService.closeAll()
                             this@extensionControls.visible = false
                             this@extensionControls.mouseEnabled = false
 
@@ -526,6 +528,7 @@ class RoadViewScene(
                                 extensionContainer?.mouseEnabled = false
 
                                 simulationRunning = true
+                                SourceConfigService.block()
                                 Colorization.simulationRoadColorsActive = true
                                 roadNetworkLayer.removeChildren()
                                 roadNetworkLayer.image(
@@ -574,6 +577,7 @@ class RoadViewScene(
 
                                     onSimulationFinished = { result ->
                                         simulationRunning = false
+                                        SourceConfigService.unblock()
 
                                         this@RoadViewScene.launch {
                                             sceneContainer.changeTo {
@@ -590,6 +594,7 @@ class RoadViewScene(
                             } catch (cause: Throwable) {
                                 println("Failed to start simulation: ${cause.message}")
                                 simulationRunning = false
+                                SourceConfigService.unblock()
                                 extensionContainer?.visible = true
                                 extensionContainer?.mouseEnabled = true
                                 simulationResultText.visible = false
@@ -815,6 +820,7 @@ class RoadViewScene(
                     simulationController?.stopSimulation(showResultScreen = false)
                     simulationRunning = false
                     simulationStartInProgress = false
+                    SourceConfigService.unblock()
                     Colorization.simulationRoadColorsActive = false
                     roadNetworkLayer.removeChildren()
                     roadNetworkLayer.image(drawGraphToBitmap(activeGraph, UI.WINDOW_WIDTH, UI.WINDOW_HEIGHT, transform))

@@ -49,6 +49,7 @@ class SourceConfigService(
 ) : Container() {
     companion object {
         private var activeInstance: SourceConfigService? = null
+        var isBlocked = false
 
         /**
          * Hides and dereferences all active Source UI windows,
@@ -60,6 +61,15 @@ class SourceConfigService(
             activeInstance?.visible = false
             activeInstance = null
         }
+
+        fun block() {
+            isBlocked = true
+            closeAll()
+        }
+
+        fun unblock() {
+            isBlocked = false
+        }
     }
 
     /**
@@ -69,6 +79,7 @@ class SourceConfigService(
      * No Input or Output
      */
     fun show() {
+        if (isBlocked) return
         closeAll()
         visible = true
         activeInstance = this
