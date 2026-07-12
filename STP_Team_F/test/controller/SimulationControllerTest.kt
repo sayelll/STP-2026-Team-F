@@ -969,33 +969,25 @@ class SimulationControllerTest : ViewsForTesting() {
         val previousSpeed = Constants.SIMULATION_SPEED
         Constants.SIMULATION_SPEED = 10
         try {
-            val levelGraph = Graph()
-            val slowVehicle = VehicleType("Car", 4.0, "red", 0.1, 0.1, 0.1, 0.5)
-            val source = Source(
-                0.0, 0.0, 0, levelGraph, 0.0, 0,
-                mutableListOf(slowVehicle), 0.0
-            )
-            val sink = Sink(1000.0, 0.0, 0, "red", 0, levelGraph)
-            val level = Level(1, "Stuck Vehicle Test", listOf(sink), source)
-            val visualGraph = Graph()
-            val start = Point(0.0, 0.0, 0, visualGraph)
-            val end = Point(1000.0, 0.0, 0, visualGraph)
-            visualGraph.addPoint(start)
-            visualGraph.addPoint(end)
+            val graph = Graph()
+            val start = Point(0.0, 0.0, 0, graph)
+            val end = Point(1000.0, 0.0, 0, graph)
+            graph.addPoint(start)
+            graph.addPoint(end)
+            val source = Source(0.0, 0.0, 0, graph, 0.0, 0,
+                mutableListOf(VehicleType("Car", 4.0, "red", 0.1, 0.1, 0.1, 0.5)), 0.0)
+            val level = Level(1, "Stuck Vehicle Test",
+                listOf(Sink(1000.0, 0.0, 0, "red", 0, graph)), source)
             var result: SimpleSimulationResult? = null
-            val controller = SimulationController(
+            SimulationController(
                 level = level,
                 simulationLayer = sceneContainer().container(),
-                transform = createGraphScreenTransform(visualGraph, 800, 600),
-                visualGraph = visualGraph,
+                transform = createGraphScreenTransform(graph, 800, 600),
+                visualGraph = graph,
                 pathPoints = listOf(start, end),
                 onSimulationFinished = { result = it }
-            )
-            controller.startSimulation()
-            repeat(200) {
-                if (result != null) return@repeat
-                delay(10.milliseconds)
-            }
+            ).startSimulation()
+            delay(2000.milliseconds)
             assertNotNull(result)
             assertTrue(result.isDeadlocked)
         } finally {
