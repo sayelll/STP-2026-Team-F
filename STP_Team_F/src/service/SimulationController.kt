@@ -156,7 +156,7 @@ class SimulationController(
 
     internal data class CurveKey(val previous: Point, val current: Point, val next: Point)
 
-    private enum class SpawnOutcome { SKIP, SPAWNED, CONGESTION }
+    private enum class SpawnOutcome { SKIP, BLOCKED, SPAWNED, CONGESTION }
 
     private data class CurveLimit(
         val point: Point,
@@ -372,6 +372,7 @@ class SimulationController(
                 when (trySpawnVehicleForKey(sourceState, key, count)) {
                     SpawnOutcome.SPAWNED -> break@outer
                     SpawnOutcome.CONGESTION -> return true
+                    SpawnOutcome.BLOCKED -> break
                     SpawnOutcome.SKIP -> { }
                 }
             }
@@ -430,7 +431,7 @@ class SimulationController(
             stopSimulation()
             return SpawnOutcome.CONGESTION
         }
-        return SpawnOutcome.SKIP
+        return SpawnOutcome.BLOCKED
     }
 
     /**
