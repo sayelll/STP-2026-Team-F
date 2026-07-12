@@ -255,6 +255,11 @@ fun Container.refreshConnectionWarnings(
             maxAngleDifferenceDegrees = maxEndpointAngleDifference
         )) drawWarningSign(graphSink.getScreenX(), graphSink.getScreenY())
     }
+
+    // Generate warning sign for invalid transition connections
+    graph.getInvalidTransitions(transitions).forEach { transition ->
+        drawWarningSign(transform.screenX(transition.getX()), transform.screenY(transition.getY()))
+    }
 }
 
 private fun Container.drawWarningSign(posX: Double, posY: Double) {
