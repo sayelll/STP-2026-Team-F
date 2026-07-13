@@ -132,21 +132,8 @@ private fun Container.drawServerFieldMatrixRow(
             }
 
             drawServerFieldMatrixColumn(
-                cellWidth,
-                cellHeight,
-                matrixX,
-                matrixY,
-                column,
-                row,
-                gap,
-                visualRow,
-                cellColor,
-                cellTextColor,
-                isOccupied,
-                textSize,
-                isSelectable,
-                field,
-                onFieldSelected
+                cellWidth, cellHeight, matrixX, matrixY, column, row, gap, visualRow, cellColor,
+                cellTextColor, isOccupied, textSize, isSelectable, field, onFieldSelected
             )
         }
     }
