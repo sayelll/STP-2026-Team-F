@@ -200,9 +200,7 @@ class OnlineConnectionScenesTest : SceneUiTestBase() {
 
         try {
             Constants.onlinePlay = false
-
             client.prepareCreatedWorld(worldId = "world-1", columns = 2, rows = 2)
-
             ServerConnectionService.client = client
             server.releaseWebSocketResponse.complete(Unit)
 
