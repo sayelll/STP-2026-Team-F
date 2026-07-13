@@ -310,6 +310,7 @@ data class WebSocketMessage(
     val errorCode: String? = null,
     val biDirectionalWay: Boolean? = null
 )
+
 class ServerConnectionClient(
     private val httpBaseUrl: String = BASE_URL,
     private val defaultColumns: Int = 2,
@@ -613,25 +614,39 @@ class ServerConnectionClient(
         fieldHeight: Int = defaultFieldHeight,
         fieldWidth: Int = defaultFieldWidth
     ): List<ServerField> {
+        return returnField(
+            worldId,
+            columns,
+            rows,
+            fieldWidth,
+            fieldHeight
+        )
+    }
+
+    suspend fun prepareExistingWorld(world: WorldProperties): List<ServerField> {
+        return returnField(
+            world.worldId,
+            world.columns,
+            world.rows,
+            world.fieldWidth,
+            world.fieldHeight
+        )
+    }
+
+    suspend fun returnField(
+        worldId: String,
+        worldColumns: Int,
+        worldRows: Int,
+        fieldWidth: Int,
+        fieldHeight: Int
+    ): List<ServerField> {
         check(!closed) { "ServerConnectionClient has already been closed." }
         check(currentFieldId == null) { "Cannot prepare another world while a field is connected." }
         currentWorldFieldSize = WorldFieldSize(width = fieldWidth, height = fieldHeight)
 
         val fields = loadWorldFields(worldId)
         currentWorldId = worldId
-        currentWorldDimensions = WorldDimensions(columns = columns, rows = rows)
-        currentWorldFields = fields
-        return fields
-    }
-
-    suspend fun prepareExistingWorld(world: WorldProperties): List<ServerField> {
-        check(!closed) { "ServerConnectionClient has already been closed." }
-        check(currentFieldId == null) { "Cannot prepare another world while a field is connected." }
-        currentWorldFieldSize = WorldFieldSize(width = world.fieldWidth, height = world.fieldHeight)
-
-        val fields = loadWorldFields(world.worldId)
-        currentWorldId = world.worldId
-        currentWorldDimensions = WorldDimensions(columns = world.columns, rows = world.rows)
+        currentWorldDimensions = WorldDimensions(columns = worldColumns, rows = worldRows)
         currentWorldFields = fields
         return fields
     }
@@ -846,12 +861,13 @@ class ServerConnectionClient(
             return
         }
 
-        when(msg.type){
+        when (msg.type) {
             "VEHICLE_ARRIVAL" -> {
                 println("Fahrzeug angekommen")
                 onVehicleSource?.invoke(msg)
             }
-            "TRANSITION_ADDED"->{
+
+            "TRANSITION_ADDED" -> {
                 val worldId = currentWorldId ?: run {
                     debugLog { "[ServerConnection] Ignored TRANSITION_ADDED without current world." }
                     return
@@ -1082,7 +1098,7 @@ class ServerConnectionClient(
         val session = websocketSession
 
         val vehicleJson = buildJsonObject {
-            put("type",vehicle.getType().getName())
+            put("type", vehicle.getType().getName())
             put("color", buildJsonObject {
                 put("r", vehicle.getColor().toRGBA().r)
                 put("g", vehicle.getColor().toRGBA().g)

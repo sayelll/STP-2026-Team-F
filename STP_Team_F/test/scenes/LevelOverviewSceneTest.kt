@@ -136,48 +136,27 @@ class LevelOverviewSceneTest : SceneUiTestBase() {
     @Test
     fun nextAndPreviousPageChangeDisplayedLevels() = viewsTest {
         val previousOnlinePlay = Constants.onlinePlay
-
         try {
             prepareSceneGlobals()
-
             val levels = createOverviewLevels(6)
             val container = sceneContainer()
-
-            container.changeTo {
-                LevelOverviewScene(
-                    levelList = levels,
-                    isLevelView = true
-                )
-            }
+            container.changeTo { LevelOverviewScene(levelList = levels, isLevelView = true) }
 
             waitForScene<LevelOverviewScene>(container)
-
             waitForText(Strings.levelLabel(0))
 
-            assertFalse(
-                Strings.levelLabel(4) in currentTexts()
-            )
+            assertFalse(Strings.levelLabel(4) in currentTexts())
 
-            waitForButton(
-                Strings.nextPage
-            ).simulateClick()
-
+            waitForButton(Strings.nextPage).simulateClick()
             waitForText(Strings.levelLabel(4))
             waitForText(Strings.levelLabel(5))
 
-            assertFalse(
-                Strings.levelLabel(0) in currentTexts()
-            )
+            assertFalse(Strings.levelLabel(0) in currentTexts())
 
-            waitForButton(
-                Strings.previousPage
-            ).simulateClick()
-
+            waitForButton(Strings.previousPage).simulateClick()
             waitForText(Strings.levelLabel(0))
 
-            assertFalse(
-                Strings.levelLabel(4) in currentTexts()
-            )
+            assertFalse(Strings.levelLabel(4) in currentTexts())
         } finally {
             cleanupSceneGlobals()
             Constants.onlinePlay = previousOnlinePlay
@@ -188,69 +167,36 @@ class LevelOverviewSceneTest : SceneUiTestBase() {
     fun pageButtonsRespectFirstAndLastPageBoundaries() =
         viewsTest {
             val previousOnlinePlay = Constants.onlinePlay
-
             try {
                 prepareSceneGlobals()
-
                 val levels = createOverviewLevels(6)
                 val container = sceneContainer()
 
-                container.changeTo {
-                    LevelOverviewScene(
-                        levelList = levels,
-                        isLevelView = true
-                    )
-                }
+                container.changeTo { LevelOverviewScene(levelList = levels, isLevelView = true) }
 
                 waitForScene<LevelOverviewScene>(container)
                 waitForText(Strings.levelLabel(0))
 
-                /*
-                 * On page zero the previous-page action must do nothing.
-                 */
-                waitForButton(
-                    Strings.previousPage
-                ).simulateClick()
+                // On page zero the previous-page action must do nothing.
+                waitForButton(Strings.previousPage).simulateClick()
 
                 views.stage.delay(32.milliseconds)
 
-                assertTrue(
-                    Strings.levelLabel(0) in currentTexts()
-                )
+                assertTrue(Strings.levelLabel(0) in currentTexts())
+                assertFalse(Strings.levelLabel(4) in currentTexts())
 
-                assertFalse(
-                    Strings.levelLabel(4) in currentTexts()
-                )
-
-                /*
-                 * Move to the final page.
-                 */
-                waitForButton(
-                    Strings.nextPage
-                ).simulateClick()
-
+                // Move to the final page.
+                waitForButton(Strings.nextPage).simulateClick()
                 waitForText(Strings.levelLabel(4))
 
-                /*
-                 * On the final page another next click must do nothing.
-                 */
-                waitForButton(
-                    Strings.nextPage
-                ).simulateClick()
+                // On the final page another next click must do nothing.
+                waitForButton(Strings.nextPage).simulateClick()
 
                 views.stage.delay(32.milliseconds)
 
-                assertTrue(
-                    Strings.levelLabel(4) in currentTexts()
-                )
-
-                assertTrue(
-                    Strings.levelLabel(5) in currentTexts()
-                )
-
-                assertFalse(
-                    Strings.levelLabel(0) in currentTexts()
-                )
+                assertTrue(Strings.levelLabel(4) in currentTexts())
+                assertTrue(Strings.levelLabel(5) in currentTexts())
+                assertFalse(Strings.levelLabel(0) in currentTexts())
             } finally {
                 cleanupSceneGlobals()
                 Constants.onlinePlay = previousOnlinePlay
