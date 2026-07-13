@@ -24,7 +24,6 @@ import korlibs.math.geom.*
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import service.LevelLoading
 import utils.UI
 import utils.Strings
 import utils.localizedText
@@ -40,9 +39,9 @@ import service.renderer.drawGraphToBitmap
 import service.renderer.createTableScreenTransform
 import service.renderer.extendRoadDeadEndsToLevelEndpoints
 import utils.Constants
-import utils.PerformanceLog
 import service.renderer.startLevel
 import service.renderer.sinkDirectionDegrees
+import service.renderer.SourceConfigService
 import service.renderer.refreshConnectionWarnings
 import service.renderer.refreshTransitionPoints
 import utils.ColorMode
@@ -89,7 +88,6 @@ class RoadViewScene(
      * Builds the complete UI, the road view, and the control elements of the scene.
      */
     override suspend fun SContainer.sceneMain() {
-        val sceneStart = System.nanoTime()
         ProjectionButtonRegistry.clear()
         ProjectionInputController.start(this)
         Colorization.simulationRoadColorsActive = false
@@ -108,9 +106,7 @@ class RoadViewScene(
             level.attachGraph(initialGraph)
             this@RoadViewScene.graph = initialGraph
         }
-        val graphVals = PerformanceLog.measure("RoadViewScene.startLevel call") {
-            startLevel(level, initialGraph, vehicleBitmaps)
-        }
+        val graphVals = startLevel(level, initialGraph, vehicleBitmaps)
         var transform = graphVals.transform
         var activeGraph = graphVals.graph
         var graphSources = graphVals.graphSources
@@ -174,21 +170,8 @@ class RoadViewScene(
             null   // Initiate but don't yet start the Simulation Controller
         var simulationRunning = false
         var simulationStartInProgress = false
-        var sceneNavigationInProgress = false
         var roadDetectionRunning = false
         val simulationWeather = SimulationWeather(weatherLayer)
-
-        fun navigateOnce(action: suspend () -> Unit) {
-            if (sceneNavigationInProgress) return
-            sceneNavigationInProgress = true
-            launch {
-                try {
-                    action()
-                } finally {
-                    sceneNavigationInProgress = false
-                }
-            }
-        }
 
         //var symbol = text("")
 
@@ -269,48 +252,41 @@ class RoadViewScene(
                 )
             }
 
-            launch {
-                val roadBitmap = withContext(Dispatchers.Default) {
-                    drawGraphToBitmap(detectedGraph, UI.WINDOW_WIDTH, UI.WINDOW_HEIGHT, transform)
-                }
-                if (simulationRunning) return@launch
+            roadNetworkLayer.removeChildren()
+            roadNetworkLayer.image(drawGraphToBitmap(detectedGraph, UI.WINDOW_WIDTH, UI.WINDOW_HEIGHT, transform))
 
-                roadNetworkLayer.removeChildren()
-                roadNetworkLayer.image(roadBitmap)
+            // Only replace the Level state after the redraw above has completed successfully.
+            level.attachGraph(detectedGraph)
+            activeGraph = detectedGraph
+            this@RoadViewScene.graph = detectedGraph
+            serverTransitionCoordinator?.let { coordinator ->
+                launch {
+                    runCatching {
+                        coordinator.synchronizeNewTransitions(
+                            graph = detectedGraph,
+                            sources = graphSources,
+                            sinks = sink
+                        )
+                    }.onSuccess {
+                        val transitions = level.getTransitions()
 
-                // Only replace the Level state after the redraw above has completed successfully.
-                level.attachGraph(detectedGraph)
-                activeGraph = detectedGraph
-                this@RoadViewScene.graph = detectedGraph
-                serverTransitionCoordinator?.let { coordinator ->
-                    launch {
-                        runCatching {
-                            coordinator.synchronizeNewTransitions(
-                                graph = detectedGraph,
-                                sources = graphSources,
-                                sinks = sink
-                            )
-                        }.onSuccess {
-                            val transitions = level.getTransitions()
+                        detectedGraph.orientEdgesFromSources(
+                            graphSources,
+                            sink,
+                            transitions
+                        )
 
-                            detectedGraph.orientEdgesFromSources(
-                                graphSources,
-                                sink,
-                                transitions
-                            )
-
-                            transitionLayer.refreshTransitionPoints(
-                                transitions = visibleTransitionsForConnectedField(),
-                                transform = transform
-                            )
-                        }.onFailure { cause ->
-                            println("Transition synchronization failed: ${cause.message}")
-                        }
+                        transitionLayer.refreshTransitionPoints(
+                            transitions = visibleTransitionsForConnectedField(),
+                            transform = transform
+                        )
+                    }.onFailure { cause ->
+                        println("Transition synchronization failed: ${cause.message}")
                     }
                 }
-                simulationResultText.visible = false
-                roadDetectionStatusText.visible = false
             }
+            simulationResultText.visible = false
+            roadDetectionStatusText.visible = false
         }
 
         refreshWeatherVisualization()
@@ -362,6 +338,7 @@ class RoadViewScene(
                             warningEntries = emptyList()
                             showRoadDetectionStatus("${Strings.startCameraDetection} ...")
                             roadDetectionRunning = true
+                            SourceConfigService.closeAll()
                             this@extensionControls.visible = false
                             this@extensionControls.mouseEnabled = false
 
@@ -404,259 +381,226 @@ class RoadViewScene(
                     textProvider = { Strings.startSimulation },
                     alphaVal = if (currentColorMode == ColorMode.DARK) 1.0 else UI.BUTTON_ALPHA
                 )
-
-                data class SimulationStartPreflight(
-                    val graph: Graph,
-                    val graphSources: List<Source>,
-                    val graphSinks: List<Sink>,
-                    val errors: List<RoadViewWarning>,
-                    val sourcePathsByColor: Map<Source, Map<String, List<Point>>>,
-                    val hasUnreachablePath: Boolean
-                )
-
                 fun startSimulationAction() {
                     if (simulationRunning || simulationStartInProgress) {
                         println(Strings.simulationAlreadyRunning)
                         return
                     }
-                    simulationStartInProgress = true
                     roadDetectionRunning = false
                     roadDetectionController.stop()
                     val extensionContainer = this.parent
                     if (activeGraph.getEdges().isEmpty()) {
                         println(Strings.noRoadNetworkLoaded)
-                        simulationStartInProgress = false
                         return
                     }
 
-                    launch {
-                        try {
-                            val graphForStart = activeGraph
-                            val graphSourcesForStart = graphSources.toList()
-                            val graphSinksForStart = sink.toList()
-                            val transitionsForStart = level.getTransitions()
-                            val maxEndpointDistance = transform.graphDistance(
-                                Constants.ROAD_VIEW_ENDPOINT_ALIGNMENT_SCREEN_DISTANCE
+                    val errors = mutableListOf<RoadViewWarning>()
+
+                    if (
+                        activeGraph.hasInvalidTransitionConnection(
+                            level.getTransitions()
+                        )
+                    ) {
+                        errors.add(
+                            RoadViewWarning.INVALID_TRANSITION_CONNECTION
+                        )
+                    }
+
+                    warningLayer.refreshConnectionWarnings(
+                        graphSources = graphSources,
+                        graphSinks = sink,
+                        transitions = level.getTransitions(),
+                        graph = activeGraph,
+                        transform = transform
+                    )
+
+                    /* Error warning: unconnected source / sink */
+
+                    val (unconnectedSources, unreachableSinks) = activeGraph.getUnconnectedEndpoints(
+                        sources = graphSources,
+                        sinks = sink,
+                        transitions = level.getTransitions()
+                    )
+                    unconnectedSources.forEach { _ ->
+                        errors.add(RoadViewWarning.UNCONNECTED_SOURCE)
+                    }
+                    unreachableSinks.forEach { _ ->
+                        errors.add(RoadViewWarning.UNCONNECTED_SINK)
+                    }
+
+                    /* Error warning: open roads */
+                    val maxEndpointDistance = transform.graphDistance(
+                        Constants.ROAD_VIEW_ENDPOINT_ALIGNMENT_SCREEN_DISTANCE
+                    )
+                    val openRoads = activeGraph.getOpenRoads(graphSources, sink, maxEndpointDistance)
+
+                    openRoads.forEach { _ ->
+                        errors.add(RoadViewWarning.OPEN_ROAD)
+                    }
+
+                    /* Error warning: invalid Source / Sink */
+
+                    val maxEndpointAngleDifference = Constants.ROAD_VIEW_ENDPOINT_ALIGNMENT_MAX_ANGLE_DEGREES
+
+                    graphSources.forEach { source ->
+                        if (!activeGraph.isEndpointCloseToRoadAndAligned(
+                                endpoint = source,
+                                directionDegrees = source.getDirection(),
+                                maxDistance = maxEndpointDistance,
+                                maxAngleDifferenceDegrees = maxEndpointAngleDifference
                             )
-                            val maxEndpointAngleDifference =
-                                Constants.ROAD_VIEW_ENDPOINT_ALIGNMENT_MAX_ANGLE_DEGREES
+                        ) {
+                            errors.add(RoadViewWarning.INVALID_SOURCE_POSITION)
+                        }
+                    }
+                    sink.forEach { graphSink ->
+                        if (!activeGraph.isEndpointCloseToRoadAndAligned(
+                                endpoint = graphSink,
+                                directionDegrees = sinkDirectionDegrees(graphSink),
+                                maxDistance = maxEndpointDistance,
+                                maxAngleDifferenceDegrees = maxEndpointAngleDifference
+                            )
+                        ) {
+                            errors.add(RoadViewWarning.INVALID_SINK_POSITION)
+                        }
+                    }
 
-                            val preflight = PerformanceLog.measureSuspend("RoadViewScene.startSimulation.preflight") {
-                                withContext(Dispatchers.Default) {
-                                    val errors = mutableListOf<RoadViewWarning>()
+                    if (errors.isNotEmpty()) {
+                        val deduplicatedErrors = errors
+                            .groupBy { it }
+                            .map { (warning, occurrences) ->
+                                warning to occurrences.size
+                            }
+                        val lineHeight = 22.0
+                        val padding = 10.0
+                        warningBgRect!!.height = deduplicatedErrors.size * lineHeight + padding * 2
+                        warningEntries = deduplicatedErrors
+                        warningErrorText!!.text = formatWarningText(deduplicatedErrors)
+                        warningOverlay!!.visible = true
+                        return
+                    }
 
-                                if (graphForStart.hasInvalidTransitionConnection(transitionsForStart)) {
-                                    errors.add(RoadViewWarning.INVALID_TRANSITION_CONNECTION)
-                                }
+                    warningOverlay!!.visible = false
 
-                                val (unconnectedSources, unreachableSinks) =
-                                    graphForStart.getUnconnectedEndpoints(
-                                        sources = graphSourcesForStart,
-                                        sinks = graphSinksForStart,
-                                        transitions = transitionsForStart
+                    val sinksByColor = sink.groupBy { it.getColor() }
+                    val sourcePairs = levelSources.zip(graphSources)
+                    val sourcePathsByColor: Map<Source, Map<String, List<Point>>> =
+                        sourcePairs.associate { (levelSource, graphSource) ->
+                            val pathsByColor = levelSource.getVehicleSpawnQueue()
+                                .map { it.getColor() }
+                                .distinct()
+                                .associateWith { color ->
+                                    activeGraph.getBestPath(
+                                        source = graphSource,
+                                        sinks = sinksByColor[color].orEmpty(),
+                                        transitions = level.getTransitions()
                                     )
-                                unconnectedSources.forEach { _ ->
-                                    errors.add(RoadViewWarning.UNCONNECTED_SOURCE)
                                 }
-                                unreachableSinks.forEach { _ ->
-                                    errors.add(RoadViewWarning.UNCONNECTED_SINK)
+                            levelSource to pathsByColor
+                        }
+
+                    // Sink is not reachable though it exists in the graph
+                    if (sourcePathsByColor.values.any { pathsByColor -> pathsByColor.values.any { path -> path.isEmpty() } }) {
+                        simulationStartNotice(true)
+                        // Sink is reachable > start simulation
+                    } else {
+                        simulationStartInProgress = true
+                        launch {
+                            try {
+                                if (Constants.onlinePlay) {
+                                    val serverConnection = ServerConnectionService.activeOnlineClient()
+                                    if (serverConnection == null) {
+                                        println("Server connection has not been initialized or is not active.")
+                                        return@launch
+                                    }
+
+                                    val fieldId = serverConnection.getConnectedFieldId()
+                                    if (fieldId.isNullOrBlank()) {
+                                        println("Server connection does not have an assigned field.")
+                                        return@launch
+                                    }
+
+                                    println("Registered server field $fieldId")
                                 }
 
-                                graphForStart.getOpenRoads(
-                                    graphSourcesForStart,
-                                    graphSinksForStart,
-                                    maxEndpointDistance
-                                ).forEach { _ ->
-                                    errors.add(RoadViewWarning.OPEN_ROAD)
-                                }
+                                // Retracts the extension until the Simulation is finished
+                                extensionContainer?.visible = false
+                                extensionContainer?.mouseEnabled = false
 
-                                graphSourcesForStart.forEach { source ->
-                                    if (!graphForStart.isEndpointCloseToRoadAndAligned(
-                                            endpoint = source,
-                                            directionDegrees = source.getDirection(),
-                                            maxDistance = maxEndpointDistance,
-                                            maxAngleDifferenceDegrees = maxEndpointAngleDifference
-                                        )
-                                    ) {
-                                        errors.add(RoadViewWarning.INVALID_SOURCE_POSITION)
+                                simulationRunning = true
+                                SourceConfigService.block()
+                                Colorization.simulationRoadColorsActive = true
+                                roadNetworkLayer.removeChildren()
+                                roadNetworkLayer.image(
+                                    drawGraphToBitmap(
+                                        activeGraph,
+                                        UI.WINDOW_WIDTH,
+                                        UI.WINDOW_HEIGHT,
+                                        transform
+                                    )
+                                )
+                                simulationResultText.visible = false
+                                simulationStartNotice(false)
+                                drawContainers.forEach { drawContainer ->
+                                    drawContainer.configWindows.forEach { configWindow ->
+                                        configWindow.visible = false
                                     }
                                 }
-                                graphSinksForStart.forEach { graphSink ->
-                                    if (!graphForStart.isEndpointCloseToRoadAndAligned(
-                                            endpoint = graphSink,
-                                            directionDegrees = sinkDirectionDegrees(graphSink),
-                                            maxDistance = maxEndpointDistance,
-                                            maxAngleDifferenceDegrees = maxEndpointAngleDifference
-                                        )
-                                    ) {
-                                        errors.add(RoadViewWarning.INVALID_SINK_POSITION)
+
+                                // simulate vehicle on the simulation layer
+                                fun pathWeight(path: List<Point>): Double {
+                                    return path.zipWithNext().sumOf { (a, b) ->
+                                        activeGraph.getEdges()
+                                            .first { it.getStartPoint() === a && it.getEndPoint() === b }
+                                            .getWeight()
+                                    }
+                                }
+                                sourcePathsByColor.values.flatMap { it.values }.forEach { path ->
+                                    if (Constants.DEBUG_SIMULATION) {
+                                        println("path weight: ${pathWeight(path)}")
                                     }
                                 }
 
-                                val sinksByColor = graphSinksForStart.groupBy { it.getColor() }
-                                val sourcePathsByColor: Map<Source, Map<String, List<Point>>> =
-                                    levelSources.zip(graphSourcesForStart).associate { (levelSource, graphSource) ->
-                                        val pathsByColor = levelSource.getVehicleSpawnQueue()
-                                            .map { it.getColor() }
-                                            .distinct()
-                                            .associateWith { color ->
-                                                graphForStart.getBestPath(
-                                                    source = graphSource,
-                                                    sinks = sinksByColor[color].orEmpty(),
-                                                    transitions = transitionsForStart
+                                val graphSourcesByLevelSource = levelSources.zip(graphSources).toMap()
+
+                                simulationController?.stopSimulation()
+                                simulationController = SimulationController(
+                                    level = level,
+                                    simulationLayer = simulationLayer,
+                                    transform = transform,
+                                    visualGraph = activeGraph,
+                                    sourcePathsByColor = sourcePathsByColor,
+                                    graphSourcesByLevelSource = graphSourcesByLevelSource,
+                                    graphSinks = sink,
+                                    pixelsPerMeter = Constants.ROAD_VIEW_SIMULATION_PIXELS_PER_METER,
+                                    vehicleBitmaps = vehicleBitmaps,
+
+                                    onSimulationFinished = { result ->
+                                        simulationRunning = false
+                                        SourceConfigService.unblock()
+
+                                        this@RoadViewScene.launch {
+                                            sceneContainer.changeTo {
+                                                ResultScene(
+                                                    result = result,
+                                                    roadGraph = activeGraph,
+                                                    roadLevel = this@RoadViewScene.level
                                                 )
                                             }
-                                        levelSource to pathsByColor
-                                    }
-
-                                    SimulationStartPreflight(
-                                        graph = graphForStart,
-                                        graphSources = graphSourcesForStart,
-                                        graphSinks = graphSinksForStart,
-                                        errors = errors,
-                                        sourcePathsByColor = sourcePathsByColor,
-                                        hasUnreachablePath = sourcePathsByColor.values.any { pathsByColor ->
-                                            pathsByColor.values.any { path -> path.isEmpty() }
-                                        }
-                                    )
-                                }
-                            }
-
-                            if (activeGraph !== preflight.graph) {
-                                println("Road network changed while simulation start was preparing.")
-                                return@launch
-                            }
-
-                            warningLayer.refreshConnectionWarnings(
-                                graphSources = preflight.graphSources,
-                                graphSinks = preflight.graphSinks,
-                                transitions = transitionsForStart,
-                                graph = preflight.graph,
-                                transform = transform
-                            )
-
-                            if (preflight.errors.isNotEmpty()) {
-                                val deduplicatedErrors = preflight.errors
-                                    .groupBy { it }
-                                    .map { (warning, occurrences) ->
-                                        warning to occurrences.size
-                                }
-                                val lineHeight = 22.0
-                                val padding = 10.0
-                                val totalLines = deduplicatedErrors.sumOf { (warning, _) ->
-                                    warning.localizedLabel().count { it == '\n' } + 1
-                                }
-                                warningBgRect!!.height = totalLines * lineHeight + padding * 2
-                                warningEntries = deduplicatedErrors
-                                warningErrorText!!.text = formatWarningText(deduplicatedErrors)
-                                warningOverlay!!.visible = true
-                                return@launch
-                            }
-
-                            warningOverlay!!.visible = false
-
-                            if (preflight.hasUnreachablePath) {
-                                simulationStartNotice(true)
-                                return@launch
-                            }
-
-                            if (Constants.onlinePlay) {
-                                val serverConnection = ServerConnectionService.activeOnlineClient()
-                                if (serverConnection == null) {
-                                    println("Server connection has not been initialized or is not active.")
-                                    return@launch
-                                }
-
-                                val fieldId = serverConnection.getConnectedFieldId()
-                                if (fieldId.isNullOrBlank()) {
-                                    println("Server connection does not have an assigned field.")
-                                    return@launch
-                                }
-
-                                println("Registered server field $fieldId")
-                            }
-
-                            // Retracts the extension until the Simulation is finished
-                            extensionContainer?.visible = false
-                            extensionContainer?.mouseEnabled = false
-
-                            val simulationRoadBitmap =
-                                PerformanceLog.measureSuspend("RoadViewScene.startSimulation.drawSimulationRoadBitmap") {
-                                    withContext(Dispatchers.Default) {
-                                        drawGraphToBitmap(
-                                            activeGraph,
-                                            UI.WINDOW_WIDTH,
-                                            UI.WINDOW_HEIGHT,
-                                            transform
-                                        )
-                                    }
-                            }
-
-                            simulationRunning = true
-                            Colorization.simulationRoadColorsActive = true
-                            roadNetworkLayer.removeChildren()
-                            roadNetworkLayer.image(simulationRoadBitmap)
-                            simulationResultText.visible = false
-                            simulationStartNotice(false)
-                            drawContainers.forEach { drawContainer ->
-                                drawContainer.configWindows.forEach { configWindow ->
-                                    configWindow.visible = false
-                                }
-                            }
-
-                            // simulate vehicle on the simulation layer
-                            fun pathWeight(path: List<Point>): Double {
-                                return path.zipWithNext().sumOf { (a, b) ->
-                                    activeGraph.getEdges()
-                                        .first { it.getStartPoint() === a && it.getEndPoint() === b }
-                                        .getWeight()
-                                }
-                            }
-                            preflight.sourcePathsByColor.values.flatMap { it.values }.forEach { path ->
-                                if (Constants.DEBUG_SIMULATION) {
-                                    println("path weight: ${pathWeight(path)}")
-                                }
-                            }
-
-                            val graphSourcesByLevelSource = levelSources.zip(preflight.graphSources).toMap()
-
-                            simulationController?.stopSimulation()
-                            simulationController = SimulationController(
-                                level = level,
-                                simulationLayer = simulationLayer,
-                                transform = transform,
-                                visualGraph = activeGraph,
-                                sourcePathsByColor = preflight.sourcePathsByColor,
-                                graphSourcesByLevelSource = graphSourcesByLevelSource,
-                                graphSinks = preflight.graphSinks,
-                                pixelsPerMeter = Constants.ROAD_VIEW_SIMULATION_PIXELS_PER_METER,
-                                vehicleBitmaps = vehicleBitmaps,
-
-                                onSimulationFinished = { result ->
-                                    simulationRunning = false
-
-                                    this@RoadViewScene.launch {
-                                        sceneContainer.changeTo {
-                                            ResultScene(
-                                                result = result,
-                                                roadGraph = activeGraph,
-                                                roadLevel = this@RoadViewScene.level
-                                            )
                                         }
                                     }
-                                }
-                            )
-                            PerformanceLog.measure("RoadViewScene.SimulationController.startSimulation") {
+                                )
                                 simulationController.startSimulation()
+                            } catch (cause: Throwable) {
+                                println("Failed to start simulation: ${cause.message}")
+                                simulationRunning = false
+                                SourceConfigService.unblock()
+                                extensionContainer?.visible = true
+                                extensionContainer?.mouseEnabled = true
+                                simulationResultText.visible = false
+                            } finally {
+                                simulationStartInProgress = false
                             }
-                        } catch (cause: Throwable) {
-                            println("Failed to start simulation: ${cause.message}")
-                            simulationRunning = false
-                            extensionContainer?.visible = true
-                            extensionContainer?.mouseEnabled = true
-                            simulationResultText.visible = false
-                        } finally {
-                            simulationStartInProgress = false
                         }
                     }
                 }
@@ -683,9 +627,8 @@ class RoadViewScene(
                 )
                 // Button logic
                 val backToOverviewAction = {
-                    navigateOnce {
-                        val playableLevels = LevelLoading.playableLevels()
-                        sceneContainer.changeTo { LevelOverviewScene(playableLevels, true) }
+                    launch {
+                        sceneContainer.changeTo { LevelOverviewScene(Constants.playableLevels.loadLevels(), true) }
                     }
                 }
 
@@ -709,8 +652,8 @@ class RoadViewScene(
                 )
                 // Button logic
                 val saveLevelAction = {
-                    navigateOnce {
-                        LevelLoading.saveLevel(level)
+                    launch {
+                        Constants.savedLevels.saveLevel(level)
                         sceneContainer.changeTo { LevelSavedNotificationScene() }
                     }
                 }
@@ -747,7 +690,7 @@ class RoadViewScene(
 
                 // Button logic
                 val openSettingsAction = {
-                    navigateOnce {
+                    launch {
                         val lvl = level     // Don't ask me why this is necessary. It just is.
                         sceneContainer.changeTo { SettingsScene(activeGraph, lvl) }
                     }
@@ -851,7 +794,7 @@ class RoadViewScene(
 
             val padding = 10.0
 
-            warningBgRect = roundRect(Size(440.0, 100.0), RectCorners(10), Colorization.popUpBackground) {
+            warningBgRect = roundRect(Size(300.0, 100.0), RectCorners(10), Colorization.popUpBackground) {
                 position(padding, padding)
                 alpha = Colorization.popUpBackgroundAlpha
             }
@@ -877,6 +820,7 @@ class RoadViewScene(
                     simulationController?.stopSimulation(showResultScreen = false)
                     simulationRunning = false
                     simulationStartInProgress = false
+                    SourceConfigService.unblock()
                     Colorization.simulationRoadColorsActive = false
                     roadNetworkLayer.removeChildren()
                     roadNetworkLayer.image(drawGraphToBitmap(activeGraph, UI.WINDOW_WIDTH, UI.WINDOW_HEIGHT, transform))
@@ -885,11 +829,9 @@ class RoadViewScene(
                 }
             },
             onNewConnectionReady = {
-                val playableLevels = LevelLoading.playableLevels()
-                sceneContainer.changeTo { LevelOverviewScene(playableLevels, true) }
+                sceneContainer.changeTo { LevelOverviewScene(Constants.playableLevels.loadLevels(), true) }
             }
         )
-        PerformanceLog.logIfSlow("RoadViewScene.sceneMain total", sceneStart)
     }
 
     private fun clearTransitionAddedListener() {
