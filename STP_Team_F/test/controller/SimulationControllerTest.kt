@@ -3,7 +3,6 @@ package controller
 import korlibs.korge.scene.sceneContainer
 import korlibs.korge.tests.ViewsForTesting
 import korlibs.korge.time.delay
-import korlibs.korge.view.Container
 import korlibs.korge.view.container
 import korlibs.time.milliseconds
 import kotlinx.serialization.json.JsonObject
@@ -529,21 +528,27 @@ class SimulationControllerTest : ViewsForTesting() {
     @Test
     fun testColorBasedPathSelectionUsesMatchingPathForSpawnedVehicle() = viewsTest {
         val levelGraph = Graph()
+        val blueBike = VehicleType("Bike", 2.0, "blue", 150.0, 30.0, 30.0, 1.5)
+        val greenTruck = VehicleType("Truck", 8.0, "green", 150.0, 30.0, 30.0, 2.0)
         val source = Source(
             0.0, 0.0, 0, levelGraph,0.0,
-             0, mutableListOf(testType("red"), testType("blue", 1.5)),
+             0, mutableListOf(testType("red"), blueBike, greenTruck),
             0.0
         )
         val redSink = Sink(1200.0, 0.0, 0, "red", 0, levelGraph)
         val blueSink = Sink(1200.0, 10.0, 0, "blue", 0, levelGraph)
-        val level = Level(1, "Color Path Test", listOf(redSink, blueSink), source)
+        val greenSink = Sink(1200.0, 20.0, 0, "green", 0, levelGraph)
+        val level = Level(1, "Color Path Test", listOf(redSink, blueSink, greenSink), source)
 
         val visualGraph = Graph()
         val redStart = Point(0.0, 0.0, 0, visualGraph)
         val redTarget = Sink(1200.0, 0.0, 0, "red", 0, visualGraph)
         val blueStart = Point(0.0, 10.0, 0, visualGraph)
         val blueTarget = Sink(1200.0, 10.0, 0, "blue", 0, visualGraph)
-        listOf(redStart, redTarget, blueStart, blueTarget).forEach { visualGraph.addPoint(it) }
+        val greenStart = Point(0.0, 20.0, 0, visualGraph)
+        val greenTarget = Sink(1200.0, 20.0, 0, "green", 0, visualGraph)
+        listOf(redStart, redTarget, blueStart, blueTarget, greenStart, greenTarget)
+            .forEach { visualGraph.addPoint(it) }
 
         val container = sceneContainer()
         val simulationLayer = container.container()
@@ -557,7 +562,8 @@ class SimulationControllerTest : ViewsForTesting() {
             sourcePathsByColor = mapOf(
                 source to mapOf(
                     "red" to listOf(redStart, redTarget),
-                    "blue" to listOf(blueStart, blueTarget)
+                    "blue" to listOf(blueStart, blueTarget),
+                    "green" to listOf(greenStart, greenTarget)
                 )
             ),
             pixelsPerMeter = 4.8
@@ -587,6 +593,19 @@ class SimulationControllerTest : ViewsForTesting() {
         assertSame(blueStart, spawnedBlueVehicle.getCurrentPoint())
         assertEquals(1, spawnedBlueVehicle.getPath().size)
         assertSame(blueTarget, spawnedBlueVehicle.getPath().first())
+
+        var greenVehicle = controller.getActiveVehicles().firstOrNull { it.getColor() == "green" }
+        repeat(20) {
+            if (greenVehicle != null) return@repeat
+            delay(100.milliseconds)
+            greenVehicle = controller.getActiveVehicles().firstOrNull { it.getColor() == "green" }
+        }
+
+        val spawnedVehicles = controller.getActiveVehicles().sortedBy { it.getId() }
+        assertEquals(
+            listOf("Car" to "red", "Bike" to "blue", "Truck" to "green"),
+            spawnedVehicles.map { it.getType().getName() to it.getColor() }
+        )
     }
 
     @Test

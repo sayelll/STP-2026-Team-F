@@ -121,14 +121,20 @@ class SimulationController(
     vehicleBitmaps: VehicleBitmaps = VehicleBitmaps()
     ) {
 
+    private data class VehicleSpawnKey(
+        val name: String,
+        val color: String
+    )
+
     private data class SourceSimulationState(
         val source: Source,
         val graphSource: Source,
         val pathsByColor: Map<String, List<Point>>,
         var spawnCount: Int,
-        val vehicleCountByKey: MutableMap<Pair<String, VehicleType>, Int>,
-        val nextSpawnTimeByKey: MutableMap<Pair<String, VehicleType>, Double>,
-        val blockedSinceByKey: MutableMap<Pair<String, VehicleType>, Double> = mutableMapOf()
+        val vehicleCountByKey: MutableMap<VehicleSpawnKey, Int>,
+        val vehicleTypeByKey: Map<VehicleSpawnKey, VehicleType>,
+        val nextSpawnTimeByKey: MutableMap<VehicleSpawnKey, Double>,
+        val blockedSinceByKey: MutableMap<VehicleSpawnKey, Double> = mutableMapOf()
     )
 
     private data class PointKey(
@@ -262,10 +268,14 @@ class SimulationController(
                 else -> emptyMap()
             }
 
-            val countByKey = source.getVehicleSpawnQueue()
-                .groupBy { Pair(it.getColor(), it) }
+            val vehiclesByKey = source.getVehicleSpawnQueue()
+                .groupBy { VehicleSpawnKey(it.getName(), it.getColor()) }
+
+            val countByKey = vehiclesByKey
                 .mapValues { (_, list) -> list.size }
                 .toMutableMap()
+
+            val typeByKey = vehiclesByKey.mapValues { (_, list) -> list.first() }
 
             sourceStates.add(
                 SourceSimulationState(
@@ -274,8 +284,9 @@ class SimulationController(
                     pathsByColor = pathsForSource,
                     spawnCount = 0,
                     vehicleCountByKey = countByKey,
+                    vehicleTypeByKey = typeByKey,
                     nextSpawnTimeByKey = countByKey.keys
-                        .associateWith { (_, type) -> type.getTimeDiff() }
+                        .associateWith { key -> typeByKey.getValue(key).getTimeDiff() }
                         .toMutableMap(),
                     blockedSinceByKey = mutableMapOf()
                 )
@@ -366,7 +377,7 @@ class SimulationController(
             val sortedKeys = sourceState.vehicleCountByKey.entries
                 .sortedWith(compareBy(
                     { (key, _) -> sourceState.nextSpawnTimeByKey[key] ?: 0.0 },
-                    { (key, _) -> key.first + key.second.getName() }
+                    { (key, _) -> key.color + key.name }
                 ))
             for ((key, count) in sortedKeys) {
                 when (trySpawnVehicleForKey(sourceState, key, count)) {
@@ -382,11 +393,11 @@ class SimulationController(
 
     private fun trySpawnVehicleForKey(
         sourceState: SourceSimulationState,
-        key: Pair<String, VehicleType>,
+        key: VehicleSpawnKey,
         count: Int
     ): SpawnOutcome {
         if (count <= 0) return SpawnOutcome.SKIP
-        val (color, type) = key
+        val type = sourceState.vehicleTypeByKey[key] ?: return SpawnOutcome.SKIP
         val nextAllowedTime = sourceState.nextSpawnTimeByKey[key] ?: 0.0
         if (inGameElapsedSeconds < nextAllowedTime) return SpawnOutcome.SKIP
         val path = findBestPathForSpawn(sourceState, type)
@@ -397,7 +408,7 @@ class SimulationController(
         val vehicle = Vehicle(
             type = type,
             currentPoint = path.first(),
-            color = color,
+            color = key.color,
             id = nextVehicleId++,
             roadNetwork = level.getRoadNetwork(),
             path = path.drop(1).toMutableList(),
@@ -418,7 +429,7 @@ class SimulationController(
 
     private fun handleBlockedSpawn(
         sourceState: SourceSimulationState,
-        key: Pair<String, VehicleType>
+        key: VehicleSpawnKey
     ): SpawnOutcome {
         val lastBlockedTime = sourceState.blockedSinceByKey[key]
         val startTime = lastBlockedTime ?: inGameElapsedSeconds
