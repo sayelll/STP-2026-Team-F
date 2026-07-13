@@ -70,6 +70,7 @@ Im Online-Modus können mehrere Spielfelder innerhalb einer gemeinsamen Welt ver
 5. Übergänge zu benachbarten Spielfeldern verwenden.
 6. Die Simulation starten.
 
+Im Einstellungsfenster können das Spielfeld der aktuellen Welt sowie die Welt selbst geändert werden.
 ## Das Spielprinzip
 
 Bei "Verkehrsinfarkt" geht es darum, ein funktionierendes und effizientes Straßennetz aufzubauen, um den Verkehr in vorgegebenen Szenarien zu bewältigen. Das Spiel ist in zwei Hauptphasen unterteilt:
@@ -192,6 +193,7 @@ In online mode, multiple game boards can be connected within a shared world.
 5. Use transitions to adjacent game boards.
 6. Start the simulation.
 
+In the settings window, the game field of the current world as well as the world itself can be changed.
 ## The Game Principle
 
 "Verkehrsinfarkt" is about building a functional and efficient road network to manage traffic in predefined scenarios. The game is divided into two main phases:
