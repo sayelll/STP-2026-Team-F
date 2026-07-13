@@ -194,12 +194,10 @@ private fun Container.drawServerFieldMatrixHatch(width: Double, height: Double) 
                 val startY = maxOf(0.0, -offset)
                 val endY = minOf(height, width - offset)
 
-                if (endY < startY) {
-                    offset += spacing
-                    continue
+                if (endY >= startY) {
+                    moveTo(inset + offset + startY, inset + startY)
+                    lineTo(inset + offset + endY, inset + endY)
                 }
-                moveTo(inset + offset + startY, inset + startY)
-                lineTo(inset + offset + endY, inset + endY)
 
                 offset += spacing
             }

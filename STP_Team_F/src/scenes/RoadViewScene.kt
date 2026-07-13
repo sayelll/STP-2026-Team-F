@@ -528,34 +528,22 @@ class RoadViewScene(
                                 simulationRunning = true
                                 Colorization.simulationRoadColorsActive = true
                                 roadNetworkLayer.removeChildren()
-                                roadNetworkLayer.image(
-                                    drawGraphToBitmap(
-                                        activeGraph,
-                                        UI.WINDOW_WIDTH,
-                                        UI.WINDOW_HEIGHT,
-                                        transform
-                                    )
-                                )
+                                roadNetworkLayer.image(drawGraphToBitmap(activeGraph, UI.WINDOW_WIDTH, UI.WINDOW_HEIGHT, transform))
+
                                 simulationResultText.visible = false
                                 simulationStartNotice(false)
                                 drawContainers.forEach { drawContainer ->
-                                    drawContainer.configWindows.forEach { configWindow ->
-                                        configWindow.visible = false
-                                    }
+                                    drawContainer.configWindows.forEach { configWindow -> configWindow.visible = false }
                                 }
 
                                 // simulate vehicle on the simulation layer
                                 fun pathWeight(path: List<Point>): Double {
                                     return path.zipWithNext().sumOf { (a, b) ->
-                                        activeGraph.getEdges()
-                                            .first { it.getStartPoint() === a && it.getEndPoint() === b }
-                                            .getWeight()
+                                        activeGraph.getEdges().first { it.getStartPoint() === a && it.getEndPoint() === b }.getWeight()
                                     }
                                 }
                                 sourcePathsByColor.values.flatMap { it.values }.forEach { path ->
-                                    if (Constants.DEBUG_SIMULATION) {
-                                        println("path weight: ${pathWeight(path)}")
-                                    }
+                                    if (Constants.DEBUG_SIMULATION) { println("path weight: ${pathWeight(path)}") }
                                 }
 
                                 val graphSourcesByLevelSource = levelSources.zip(graphSources).toMap()
@@ -577,11 +565,7 @@ class RoadViewScene(
 
                                         this@RoadViewScene.launch {
                                             sceneContainer.changeTo {
-                                                ResultScene(
-                                                    result = result,
-                                                    roadGraph = activeGraph,
-                                                    roadLevel = this@RoadViewScene.level
-                                                )
+                                                ResultScene(result = result, roadGraph = activeGraph, roadLevel = this@RoadViewScene.level)
                                             }
                                         }
                                     }

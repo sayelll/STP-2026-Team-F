@@ -150,10 +150,7 @@ private fun installWindowDrag(gameWindow: GameWindow) {
 
     fun isTitleDragArea(event: MouseEvent): Boolean {
         val buttonAreaStart = frame.width - (WINDOW_BUTTON_WIDTH * 3).toInt()
-        return !gameWindow.fullscreen &&
-            event.y in 0..TITLE_BAR_HEIGHT.toInt() &&
-            event.x < buttonAreaStart &&
-            (frame.extendedState and JFrame.MAXIMIZED_BOTH) != JFrame.MAXIMIZED_BOTH
+        return !gameWindow.fullscreen && event.y in 0..TITLE_BAR_HEIGHT.toInt() &&event.x < buttonAreaStart && (frame.extendedState and JFrame.MAXIMIZED_BOTH) != JFrame.MAXIMIZED_BOTH
     }
 
     val mouseListener = object : MouseAdapter() {
@@ -173,10 +170,7 @@ private fun installWindowDrag(gameWindow: GameWindow) {
         override fun mouseDragged(event: MouseEvent) {
             val start = dragStart ?: return
             val origin = frameStart ?: return
-            frame.setLocation(
-                origin.x + event.locationOnScreen.x - start.x,
-                origin.y + event.locationOnScreen.y - start.y
-            )
+            frame.setLocation(origin.x + event.locationOnScreen.x - start.x, origin.y + event.locationOnScreen.y - start.y)
         }
     }
 
