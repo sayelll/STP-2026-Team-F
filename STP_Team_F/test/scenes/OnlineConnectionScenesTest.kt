@@ -191,9 +191,7 @@ class OnlineConnectionScenesTest : SceneUiTestBase() {
     fun createWorldFieldSelectionNavigatesToSettingsScene() = viewsTest {
         val previousOnlinePlay = Constants.onlinePlay
         val server = TrafficServerFixture()
-
         server.start()
-
         val client = ServerConnectionClient(httpBaseUrl = server.baseUrl, trustManagerProvider = null)
         val graph = Graph()
         val level = Level(1, "Settings Return Test", emptyList(), Source(0.0, 0.0, 0, graph, 0.0, 0, mutableListOf()))
@@ -205,7 +203,6 @@ class OnlineConnectionScenesTest : SceneUiTestBase() {
             server.releaseWebSocketResponse.complete(Unit)
 
             val container = sceneContainer()
-
             container.changeTo { CreateWorldFieldSelectionScene(worldId = "world-1", mode = OnlineConnectionMode.Settings(roadGraph = graph, roadLevel = level, returnPage = 2)) }
 
             waitForScene<CreateWorldFieldSelectionScene>(container)
