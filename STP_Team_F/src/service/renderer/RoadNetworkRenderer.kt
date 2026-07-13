@@ -27,6 +27,7 @@ import service.VehicleBitmaps
 import utils.Colorization
 import utils.Colorization.roadColorForElevation
 import utils.Constants
+import utils.PerformanceLog
 import utils.UI
 import utils.renderSink
 import utils.renderSource
@@ -109,6 +110,8 @@ fun Container.startLevel(
     graph: Graph? = null,
     vehicleBitmaps: VehicleBitmaps = VehicleBitmaps()
 ): GraphVals {
+    val start = System.nanoTime()
+    try {
     val graph = prepareGraphForLevel(level, graph)
     val hasRoads = graph.getEdges().isNotEmpty() &&
         graph.getPoints().any { it !is Source && it !is Sink }
@@ -148,7 +151,7 @@ fun Container.startLevel(
     }
     val roadNetworkLayer = container()
     if (hasRoads) {
-        graph.orientEdgesFromSources(graphSources, graphSinks)
+        graph.orientEdgesFromSources(graphSources, graphSinks, level.getTransitions())
         roadNetworkLayer.image(drawGraphToBitmap(graph, UI.WINDOW_WIDTH, UI.WINDOW_HEIGHT, transform))
     }
     val weatherLayer = container()
@@ -177,6 +180,9 @@ fun Container.startLevel(
         warningLayer = warningLayer,
         roadNetworkLayer = roadNetworkLayer
     )
+    } finally {
+        PerformanceLog.logIfSlow("RoadNetworkRenderer.startLevel", start)
+    }
 }
 
 private fun Container.drawSource(
@@ -254,6 +260,11 @@ fun Container.refreshConnectionWarnings(
             maxDistance = maxEndpointDistance,
             maxAngleDifferenceDegrees = maxEndpointAngleDifference
         )) drawWarningSign(graphSink.getScreenX(), graphSink.getScreenY())
+    }
+
+    // Generate warning sign for invalid transition connections
+    graph.getInvalidTransitions(transitions).forEach { transition ->
+        drawWarningSign(transform.screenX(transition.getX()), transform.screenY(transition.getY()))
     }
 }
 
@@ -512,6 +523,8 @@ fun drawGraphToBitmap(
     height: Int,
     transform: GraphScreenTransform? = null
 ): Bitmap {
+    val start = System.nanoTime()
+    try {
     // Use NativeImage to store the bitmap in order to increase performance
     val bitmapImg = NativeImage(width, height)
 
@@ -550,6 +563,12 @@ fun drawGraphToBitmap(
         }
     }
     return bitmapImg
+    } finally {
+        PerformanceLog.logIfSlow(
+            "RoadNetworkRenderer.drawGraphToBitmap edges=${graph.getEdges().size}",
+            start
+        )
+    }
 }
 
 private fun prepareGraphForLevel(level: Level, detectedGraph: Graph? = null): Graph {

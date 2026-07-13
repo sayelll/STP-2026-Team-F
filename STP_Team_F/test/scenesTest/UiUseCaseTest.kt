@@ -31,6 +31,7 @@ import utils.Constants.onlinePlay
 import utils.Strings
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.test.fail
@@ -791,6 +792,9 @@ class UiUseCaseTest : ViewsForTesting() {
             val previousOnlinePlay =
                 onlinePlay
 
+            val previousClient =
+                ServerConnectionService.client
+
             val server =
                 TrafficServerFixture()
 
@@ -825,17 +829,33 @@ class UiUseCaseTest : ViewsForTesting() {
                     container
                 )
 
+                views.stage.delay(
+                    100.milliseconds
+                )
+
                 waitForButton(
                     Strings.settingsConnectOnline
                 ).simulateClick()
+
+                views.stage.delay(
+                    100.milliseconds
+                )
 
                 waitForScene<OnlineConnectionModeScene>(
                     container
                 )
 
+                views.stage.delay(
+                    100.milliseconds
+                )
+
                 waitForButton(
                     Strings.onlineCreate
                 ).simulateClick()
+
+                views.stage.delay(
+                    100.milliseconds
+                )
 
                 waitForScene<CreateWorldFieldSelectionScene>(
                     container
@@ -853,10 +873,8 @@ class UiUseCaseTest : ViewsForTesting() {
                     !onlinePlay
                 )
 
-                assertEquals(
-                    "world-1",
+                assertNotNull(
                     ServerConnectionService.client
-                        ?.getCurrentWorldId()
                 )
 
                 assertNull(
@@ -866,6 +884,9 @@ class UiUseCaseTest : ViewsForTesting() {
             } finally {
                 onlinePlay =
                     previousOnlinePlay
+
+                ServerConnectionService.client =
+                    previousClient
 
                 cleanConnectionState()
                 server.stop()

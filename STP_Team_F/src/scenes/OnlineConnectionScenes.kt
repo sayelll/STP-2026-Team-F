@@ -16,6 +16,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import model.Graph
 import model.Level
+import service.LevelLoading
 import service.server.ServerConnectionClient
 import service.server.ServerConnectionAcknowledgmentTimeoutException
 import service.server.ServerConnectionService
@@ -144,7 +145,8 @@ class CreateWorldFieldSelectionScene(
             onConnected = {
                 when (val connectionMode = mode) {
                     OnlineConnectionMode.StartFlow -> {
-                        sceneContainer.changeTo { LevelOverviewScene(Constants.playableLevels.loadLevels(), true) }
+                        val playableLevels = LevelLoading.playableLevels()
+                        sceneContainer.changeTo { LevelOverviewScene(playableLevels, true) }
                     }
 
                     is OnlineConnectionMode.Settings -> {
@@ -165,7 +167,8 @@ class CreateWorldFieldSelectionScene(
                 runCatching { client?.close() }
                 when (val connectionMode = mode) {
                     OnlineConnectionMode.StartFlow -> {
-                        sceneContainer.changeTo { LevelOverviewScene(Constants.playableLevels.loadLevels(), true) }
+                        val playableLevels = LevelLoading.playableLevels()
+                        sceneContainer.changeTo { LevelOverviewScene(playableLevels, true) }
                     }
 
                     is OnlineConnectionMode.Settings -> {
@@ -413,8 +416,9 @@ class JoinWorldFieldSelectionScene(
                                 launch {
                                     attemptJoinConnection(
                                         onConnected = {
+                                            val playableLevels = LevelLoading.playableLevels()
                                             sceneContainer.changeTo {
-                                                LevelOverviewScene(Constants.playableLevels.loadLevels(), true)
+                                                LevelOverviewScene(playableLevels, true)
                                             }
                                         },
                                         onOfflinePlay = {
@@ -422,8 +426,9 @@ class JoinWorldFieldSelectionScene(
                                             val client = ServerConnectionService.client
                                             ServerConnectionService.client = null
                                             runCatching { client?.close() }
+                                            val playableLevels = LevelLoading.playableLevels()
                                             sceneContainer.changeTo {
-                                                LevelOverviewScene(Constants.playableLevels.loadLevels(), true)
+                                                LevelOverviewScene(playableLevels, true)
                                             }
                                         }
                                     )

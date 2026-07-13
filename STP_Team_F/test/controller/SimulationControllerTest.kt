@@ -139,7 +139,7 @@ class SimulationControllerTest : ViewsForTesting() {
 
         val visualGraph = Graph()
         visualGraph.addPoint(Point(0.0, 0.0, 0, visualGraph))
-        visualGraph.addPoint(Point(1.0, 0.0, 0, visualGraph))
+        visualGraph.addPoint(Point(10.0, 0.0, 0, visualGraph))
 
         val container = sceneContainer()
         val simulationLayer = container.container()
@@ -175,7 +175,7 @@ class SimulationControllerTest : ViewsForTesting() {
         val levelGraph = Graph()
         val source = Source(0.0, 0.0, 0, levelGraph,0.0,  0,  mutableListOf(testType("blue")), 0.0)
 
-        val sink = Sink(1.0, 0.0, 0, "red", 0, levelGraph)
+        val sink = Sink(10.0, 0.0, 0, "red", 0, levelGraph)
         val level = Level(1, "Test Level", listOf(sink), source)
 
         val visualGraph = Graph()
@@ -531,7 +531,7 @@ class SimulationControllerTest : ViewsForTesting() {
         val levelGraph = Graph()
         val source = Source(
             0.0, 0.0, 0, levelGraph,0.0,
-             0, mutableListOf(testType("red"), testType("blue")),
+             0, mutableListOf(testType("red"), testType("blue", 1.5)),
             0.0
         )
         val redSink = Sink(1200.0, 0.0, 0, "red", 0, levelGraph)
@@ -937,8 +937,66 @@ class SimulationControllerTest : ViewsForTesting() {
         )
     }
 
+    @Test
+    fun spawnIsSkippedBeforeInitialTimerElapses() = viewsTest {
+        val levelGraph = Graph()
+        val source = Source(
+            0.0, 0.0, 0, levelGraph, 0.0, 0,
+            mutableListOf(testType("blue")), 0.0
+        )
+        val sink = Sink(1.0, 0.0, 0, "red", 0, levelGraph)
+        val level = Level(1, "Timer Gate Test", listOf(sink), source)
+        val visualGraph = Graph()
+        val start = Point(0.0, 0.0, 0, visualGraph)
+        val end = Point(1.0, 0.0, 0, visualGraph)
+        visualGraph.addPoint(start)
+        visualGraph.addPoint(end)
+        val controller = SimulationController(
+            level = level,
+            simulationLayer = sceneContainer().container(),
+            transform = createGraphScreenTransform(visualGraph, 800, 600),
+            visualGraph = visualGraph,
+            pathPoints = listOf(start, end),
+            pixelsPerMeter = 4.8
+        )
+        controller.startSimulation()
+        delay(400.milliseconds)
+        assertTrue(controller.getActiveVehicles().isEmpty())
+    }
+
+    @Test
+    fun vehicleStuckTimerTriggersDeadlock() = viewsTest {
+        val previousSpeed = Constants.SIMULATION_SPEED
+        Constants.SIMULATION_SPEED = 10
+        try {
+            val graph = Graph()
+            val start = Point(0.0, 0.0, 0, graph)
+            val end = Point(1000.0, 0.0, 0, graph)
+            graph.addPoint(start)
+            graph.addPoint(end)
+            val source = Source(0.0, 0.0, 0, graph, 0.0, 0,
+                mutableListOf(VehicleType("Car", 4.0, "red", 0.1, 0.1, 0.1, 0.5)), 0.0)
+            val level = Level(1, "Stuck Vehicle Test",
+                listOf(Sink(1000.0, 0.0, 0, "red", 0, graph)), source)
+            var result: SimpleSimulationResult? = null
+            SimulationController(
+                level = level,
+                simulationLayer = sceneContainer().container(),
+                transform = createGraphScreenTransform(graph, 800, 600),
+                visualGraph = graph,
+                pathPoints = listOf(start, end),
+                onSimulationFinished = { result = it }
+            ).startSimulation()
+            delay(2000.milliseconds)
+            assertNotNull(result)
+            assertTrue(result.isDeadlocked)
+        } finally {
+            Constants.SIMULATION_SPEED = previousSpeed
+        }
+    }
+
 }
-private fun testType(color: String): VehicleType{
+private fun testType(color: String, timeDiff: Double = 0.5): VehicleType{
     return VehicleType(
         "Car",
         4.0,
@@ -946,7 +1004,7 @@ private fun testType(color: String): VehicleType{
         150.0,
         30.0,
         30.0,
-        0.5
+        timeDiff
     )
 }
 

@@ -26,7 +26,7 @@ class RoadDetectionController(
 
     // This function starts the Continuous RoadDetection
     fun start(scene: SContainer, onGraph: (Graph) -> Unit) {
-        stop() // ensures single active updater
+        stop() // ensures single active updater without closing the shared camera
 
         isRunning = true
         elapsed = 0.0
@@ -46,7 +46,9 @@ class RoadDetectionController(
                     val graph = withContext(Dispatchers.IO) {
                         service.createGraphFromCameraSnapshot()
                     }
-                    onGraph(graph)
+                    withContext(Dispatchers.Main) {
+                        onGraph(graph)
+                    }
                 } catch (e: Exception) {
                     println("Detection error: ${e.message}")
                 } finally {
@@ -65,7 +67,6 @@ class RoadDetectionController(
         updater = null
 
         elapsed = 0.0
-        service.close()
         scope.coroutineContext.cancelChildren()
     }
 }

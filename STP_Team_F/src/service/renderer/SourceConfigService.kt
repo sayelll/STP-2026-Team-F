@@ -49,6 +49,7 @@ class SourceConfigService(
 ) : Container() {
     companion object {
         private var activeInstance: SourceConfigService? = null
+        var isBlocked = false
 
         /**
          * Hides and dereferences all active Source UI windows,
@@ -60,6 +61,15 @@ class SourceConfigService(
             activeInstance?.visible = false
             activeInstance = null
         }
+
+        fun block() {
+            isBlocked = true
+            closeAll()
+        }
+
+        fun unblock() {
+            isBlocked = false
+        }
     }
 
     /**
@@ -69,6 +79,7 @@ class SourceConfigService(
      * No Input or Output
      */
     fun show() {
+        if (isBlocked) return
         closeAll()
         visible = true
         activeInstance = this
@@ -111,10 +122,13 @@ class SourceConfigService(
                 x = SOURCE_UI_COLOR_BUTTON_PADDING + index * SOURCE_UI_COLOR_BUTTON_DISTANCE
                 y = SOURCE_UI_COLOR_BUTTON_PADDING
 
+                val toggleColorAction = debouncedAction {
+                    SoundEffects.playClick()
+                    toggleVisibility(service)
+                }
                 circle(SOURCE_UI_COLOR_BUTTON_OUTER_RADIUS, Colorization.buttonBackground) {
                     onClick {
-                        SoundEffects.playClick()
-                        toggleVisibility(service)
+                        toggleColorAction()
                     }
                 }
                 circle(SOURCE_UI_COLOR_BUTTON_INNER_RADIUS) {
@@ -247,8 +261,7 @@ private fun Container.vehicleColorService(
                     roundRect(Size(width, height), RectCorners(15), Colorization.buttonBackground) {
                         alpha = Colorization.popUpButtonAlpha
                     }
-                    val button = uiButton("", Size2D(width, height))
-                        .clicked {
+                    val selectVehicleTypeAction = debouncedAction {
                             SoundEffects.playClick()
                             val typeName = vehicleType.getName()
                             val carContainer = parameters[0]
@@ -274,6 +287,10 @@ private fun Container.vehicleColorService(
                                     truckContainer.visible = true
                                 }
                             }
+                    }
+                    val button = uiButton("", Size2D(width, height))
+                        .clicked {
+                            selectVehicleTypeAction()
                         }
                     button.alpha = 0.0
                 }
@@ -330,23 +347,29 @@ private fun Container.createVehicleRow(
         val radius = 13.0
 
         // Plus button (add vehicle)
-        uiContainer(Size2D(2 * radius, 2 * radius)) {
-            renderCircleButton(radius, "+")
-            x = SOURCE_UI_VEHICLE_BUTTON_PLUS_X
-        }.onClick {
+        val addVehicleAction = debouncedAction {
             SoundEffects.playClick()
             source.addVehicle(vehicleType)
             updateCount()
         }
+        uiContainer(Size2D(2 * radius, 2 * radius)) {
+            renderCircleButton(radius, "+")
+            x = SOURCE_UI_VEHICLE_BUTTON_PLUS_X
+        }.onClick {
+            addVehicleAction()
+        }
 
         // Minus button (remove vehicle)
+       val removeVehicleAction = debouncedAction {
+           SoundEffects.playClick()
+           source.removeVehicle(vehicleType)
+           updateCount()
+       }
        uiContainer(Size2D(2 * radius, 2 * radius)) {
            renderCircleButton(radius, "-")
            x = SOURCE_UI_VEHICLE_BUTTON_MINUS_X
        }.onClick {
-           SoundEffects.playClick()
-           source.removeVehicle(vehicleType)
-           updateCount()
+           removeVehicleAction()
        }
     }
 }
@@ -422,12 +445,15 @@ fun Container.createParameterList(
                 { vehicleType.setTimeDiff((vehicleType.getTimeDiff() - 0.5).coerceAtLeast(0.5)) }
             )
             for((index, function) in subtractFunctions.withIndex()) {
+                val subtractAction = debouncedAction {
+                    SoundEffects.playClick()
+                    function()
+                }
                 uiContainer {
                     y = index * SOURCE_UI_PARAMETER_Y_DIST
                     renderCircleButton(text = "-")
                     uiButton("", Size2D(SOURCE_UI_COLOR_BUTTON_INNER_RADIUS * 2, SOURCE_UI_COLOR_BUTTON_INNER_RADIUS * 2)).onClick {
-                        SoundEffects.playClick()
-                        function()
+                        subtractAction()
                     }?.alpha(0.0)
                 }
             }
@@ -445,12 +471,15 @@ fun Container.createParameterList(
                 { vehicleType.setTimeDiff((vehicleType.getTimeDiff() + 0.5)) }
             )
             for((index, function) in addFunctions.withIndex()) {
+                val addAction = debouncedAction {
+                    SoundEffects.playClick()
+                    function()
+                }
                 uiContainer {
                     y = index * SOURCE_UI_PARAMETER_Y_DIST
                     renderCircleButton(text = "+")
                     uiButton("", Size2D(SOURCE_UI_COLOR_BUTTON_INNER_RADIUS * 2, SOURCE_UI_COLOR_BUTTON_INNER_RADIUS * 2)).onClick {
-                        SoundEffects.playClick()
-                        function()
+                        addAction()
                     }?.alpha(0.0)
                 }
             }

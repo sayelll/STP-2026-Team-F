@@ -14,6 +14,7 @@ import kotlinx.coroutines.launch
 import model.Graph
 import model.Level
 import model.SimpleSimulationResult
+import service.LevelLoading
 import service.SoundEffects
 import service.camera.ProjectionButtonRegistry
 import service.camera.ProjectionInputController
@@ -21,6 +22,7 @@ import utils.ColorMode
 import utils.Colorization
 import utils.Colorization.currentColorMode
 import utils.Constants
+import utils.PerformanceLog
 import utils.Strings
 import utils.UI
 import utils.localizedText
@@ -43,6 +45,7 @@ class ResultScene(
     }
 
     override suspend fun SContainer.sceneMain() {
+        val sceneStart = System.nanoTime()
         ProjectionButtonRegistry.clear()
         ProjectionInputController.start(this)
         SoundEffects.load()
@@ -109,6 +112,7 @@ class ResultScene(
                 val comparisonContainer = uiContainer()
 
                 fun renderComparison() {
+                    val renderStart = System.nanoTime()
                     comparisonContainer.removeChildren()
                     val displayedResults = levelResults.drop(firstDisplayedRunIndex).take(RESULTS_PER_PAGE)
 
@@ -140,6 +144,7 @@ class ResultScene(
                             }
                         }
                     }
+                    PerformanceLog.logIfSlow("ResultScene.renderComparison results=${levelResults.size}", renderStart)
                 }
 
                 renderComparison()
@@ -239,9 +244,11 @@ class ResultScene(
         installConnectionLossOverlay(
             launchAction = { action -> launch { action() } },
             onNewConnectionReady = {
-                sceneContainer.changeTo { LevelOverviewScene(Constants.playableLevels.loadLevels(), true) }
+                val playableLevels = LevelLoading.playableLevels()
+                sceneContainer.changeTo { LevelOverviewScene(playableLevels, true) }
             }
         )
+        PerformanceLog.logIfSlow("ResultScene.sceneMain total results=${levelResults.size}", sceneStart)
     }
 
     private companion object {
