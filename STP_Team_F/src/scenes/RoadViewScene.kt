@@ -347,9 +347,7 @@ class RoadViewScene(
 
                 uiButton {
                     size = parent?.size!!
-                    if (UI.HIDE_BUTTONS) {
-                        this.alpha = 0.0
-                    }
+                    if (UI.HIDE_BUTTONS) this.alpha = 0.0
                 }.clickedByMouseOrProjection(startCameraDetectionAction)
             }
 
