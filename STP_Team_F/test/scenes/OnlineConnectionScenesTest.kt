@@ -191,7 +191,9 @@ class OnlineConnectionScenesTest : SceneUiTestBase() {
     fun createWorldFieldSelectionNavigatesToSettingsScene() = viewsTest {
         val previousOnlinePlay = Constants.onlinePlay
         val server = TrafficServerFixture()
+
         server.start()
+
         val client = ServerConnectionClient(httpBaseUrl = server.baseUrl, trustManagerProvider = null)
         val graph = Graph()
         val level = Level(1, "Settings Return Test", emptyList(), Source(0.0, 0.0, 0, graph, 0.0, 0, mutableListOf()))
@@ -215,8 +217,11 @@ class OnlineConnectionScenesTest : SceneUiTestBase() {
             assertEquals("\"field-0-0\"", message["fieldId"]?.toString())
             assertTrue(Constants.onlinePlay)
             assertEquals("field-0-0", client.getConnectedFieldId())
+
         } finally {
-            if (!server.releaseWebSocketResponse.isCompleted) { server.releaseWebSocketResponse.complete(Unit) }
+            if (!server.releaseWebSocketResponse.isCompleted) {
+                server.releaseWebSocketResponse.complete(Unit)
+            }
 
             Constants.onlinePlay = previousOnlinePlay
             ServerConnectionService.client?.close()
@@ -227,8 +232,7 @@ class OnlineConnectionScenesTest : SceneUiTestBase() {
     }
 
     @Test
-    fun cancellingCreatedWorldSelectionReturnsToSettingsAndClosesTemporaryClient() =
-        viewsTest {
+    fun cancellingCreatedWorldSelectionReturnsToSettingsAndClosesTemporaryClient() = viewsTest {
             val previousOnlinePlay = Constants.onlinePlay
             val server = TrafficServerFixture()
 
@@ -236,8 +240,7 @@ class OnlineConnectionScenesTest : SceneUiTestBase() {
 
             val client = ServerConnectionClient(httpBaseUrl = server.baseUrl, trustManagerProvider = null)
             val graph = Graph()
-            val level =
-                Level(1, "Settings Cancel Test", emptyList(), Source(0.0, 0.0, 0, graph, 0.0, 0, mutableListOf()))
+            val level = Level(1, "Settings Cancel Test", emptyList(), Source(0.0, 0.0, 0, graph, 0.0, 0, mutableListOf()))
 
             try {
                 Constants.onlinePlay = false
@@ -245,31 +248,14 @@ class OnlineConnectionScenesTest : SceneUiTestBase() {
                 ServerConnectionService.client = client
 
                 val container = sceneContainer()
-
-                container.changeTo {
-                    CreateWorldFieldSelectionScene(
-                        worldId = "world-1",
-                        mode = OnlineConnectionMode.Settings(
-                            roadGraph = graph,
-                            roadLevel = level,
-                            returnPage = 2,
-                            ownsTemporaryClient = true
-                        )
-                    )
-                }
+                container.changeTo { CreateWorldFieldSelectionScene(worldId = "world-1", mode = OnlineConnectionMode.Settings(roadGraph = graph, roadLevel = level, returnPage = 2, ownsTemporaryClient = true)) }
 
                 waitForScene<CreateWorldFieldSelectionScene>(container)
-
                 waitForButton(Strings.onlineCancel).simulateClick()
-
-                waitForScene<SettingsScene>(container) {
-                    it.currentPage == 2
-                }
+                waitForScene<SettingsScene>(container) { it.currentPage == 2 }
 
                 waitUntil("Temporary client was not cleared.") { ServerConnectionService.client == null }
-
                 assertFalse(Constants.onlinePlay)
-
                 assertNull(ServerConnectionService.client)
             } finally {
                 Constants.onlinePlay = previousOnlinePlay
