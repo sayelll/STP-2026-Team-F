@@ -11,6 +11,7 @@ import korlibs.image.format.readBitmap
 import korlibs.image.text.TextAlignment
 import korlibs.io.file.std.resourcesVfs
 import korlibs.korge.scene.Scene
+import korlibs.korge.ui.UIButton
 import korlibs.korge.ui.uiButton
 import korlibs.korge.ui.uiContainer
 import korlibs.korge.view.Container
@@ -347,8 +348,9 @@ class RoadViewScene(
 
                 uiButton {
                     size = parent?.size!!
-                    if (UI.HIDE_BUTTONS) this.alpha = 0.0
-                }.clickedByMouseOrProjection(startCameraDetectionAction)
+                }
+                    .applySettings()
+                    .clickedByMouseOrProjection(startCameraDetectionAction)
             }
 
             // Button to start the Simulation
@@ -829,6 +831,10 @@ class RoadViewScene(
     private fun clearTransitionAddedListener() {
         transitionListenerClient?.setTransitionAddedListener(null)
         transitionListenerClient = null
+    }
+
+    private fun UIButton.applySettings() = apply {
+        alpha = if (UI.HIDE_BUTTONS) 0.0 else 1.0
     }
 }
 
