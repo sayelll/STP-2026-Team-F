@@ -27,7 +27,9 @@ class OnlineConnectionScenesTest : SceneUiTestBase() {
     private suspend fun cleanConnectionState() {
         val client = ServerConnectionService.client
 
-        try { client?.close() } catch (_: Throwable) {
+        try {
+            client?.close()
+        } catch (_: Throwable) {
             // The test client may never have completed a connection.
         }
 
@@ -48,7 +50,9 @@ class OnlineConnectionScenesTest : SceneUiTestBase() {
             assertFalse(Strings.onlineSelectionTitle in currentTexts())
             assertFalse(Strings.onlineCreate in currentTexts())
             assertFalse(Strings.onlineJoin in currentTexts())
-        } finally { cleanConnectionState() }
+        } finally {
+            cleanConnectionState()
+        }
     }
 
     @Test
@@ -67,7 +71,9 @@ class OnlineConnectionScenesTest : SceneUiTestBase() {
 
             waitForScene<JoinWorldFieldSelectionScene>(container)
             assertFalse(Strings.onlineWorldLabel in currentTexts())
-        } finally { cleanConnectionState() }
+        } finally {
+            cleanConnectionState()
+        }
     }
 
     @Test
