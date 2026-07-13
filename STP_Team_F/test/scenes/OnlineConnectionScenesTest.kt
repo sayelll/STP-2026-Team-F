@@ -188,61 +188,48 @@ class OnlineConnectionScenesTest : SceneUiTestBase() {
         }
 
     @Test
-    fun createWorldFieldSelectionNavigatesToSettingsScene() =
-        viewsTest {
-            val previousOnlinePlay = Constants.onlinePlay
-            val server = TrafficServerFixture()
+    fun createWorldFieldSelectionNavigatesToSettingsScene() = viewsTest {
+        val previousOnlinePlay = Constants.onlinePlay
+        val server = TrafficServerFixture()
 
-            server.start()
+        server.start()
 
-            val client = ServerConnectionClient(httpBaseUrl = server.baseUrl, trustManagerProvider = null)
+        val client = ServerConnectionClient(httpBaseUrl = server.baseUrl, trustManagerProvider = null)
+        val graph = Graph()
+        val level = Level(1, "Settings Return Test", emptyList(), Source(0.0, 0.0, 0, graph, 0.0, 0, mutableListOf()))
 
-            val graph = Graph()
+        try {
+            Constants.onlinePlay = false
 
-            val level = Level(
-                1, "Settings Return Test", emptyList(),
-                Source(0.0, 0.0, 0, graph, 0.0, 0, mutableListOf())
-            )
+            client.prepareCreatedWorld(worldId = "world-1", columns = 2, rows = 2)
 
-            try {
-                Constants.onlinePlay = false
+            ServerConnectionService.client = client
+            server.releaseWebSocketResponse.complete(Unit)
 
-                client.prepareCreatedWorld(worldId = "world-1", columns = 2, rows = 2)
+            val container = sceneContainer()
 
-                ServerConnectionService.client = client
-                server.releaseWebSocketResponse.complete(Unit)
+            container.changeTo { CreateWorldFieldSelectionScene(worldId = "world-1", mode = OnlineConnectionMode.Settings(roadGraph = graph, roadLevel = level, returnPage = 2)) }
 
-                val container = sceneContainer()
+            waitForScene<CreateWorldFieldSelectionScene>(container)
+            waitForButton(Strings.onlineContinue).simulateClick()
+            waitForScene<SettingsScene>(container) { it.currentPage == 2 }
 
-                container.changeTo {
-                    CreateWorldFieldSelectionScene(
-                        worldId = "world-1",
-                        mode = OnlineConnectionMode.Settings(roadGraph = graph, roadLevel = level, returnPage = 2)
-                    )
-                }
+            val message = server.receiveJson()
 
-                waitForScene<CreateWorldFieldSelectionScene>(container)
-                waitForButton(Strings.onlineContinue).simulateClick()
-                waitForScene<SettingsScene>(container) { it.currentPage == 2 }
+            assertEquals("\"FIELD_CONNECT\"", message["type"]?.toString())
+            assertEquals("\"field-0-0\"", message["fieldId"]?.toString())
+            assertTrue(Constants.onlinePlay)
+            assertEquals("field-0-0", client.getConnectedFieldId())
+        } finally {
+            if (!server.releaseWebSocketResponse.isCompleted) { server.releaseWebSocketResponse.complete(Unit) }
 
-                val message = server.receiveJson()
-
-                assertEquals("\"FIELD_CONNECT\"", message["type"]?.toString())
-                assertEquals("\"field-0-0\"", message["fieldId"]?.toString())
-                assertTrue(Constants.onlinePlay)
-                assertEquals("field-0-0", client.getConnectedFieldId())
-            } finally {
-                if (!server.releaseWebSocketResponse.isCompleted) {
-                    server.releaseWebSocketResponse.complete(Unit)
-                }
-
-                Constants.onlinePlay = previousOnlinePlay
-                ServerConnectionService.client?.close()
-                ServerConnectionService.client = null
-                ServerConnectionService.clearConnectionLoss()
-                server.stop()
-            }
+            Constants.onlinePlay = previousOnlinePlay
+            ServerConnectionService.client?.close()
+            ServerConnectionService.client = null
+            ServerConnectionService.clearConnectionLoss()
+            server.stop()
         }
+    }
 
     @Test
     fun cancellingCreatedWorldSelectionReturnsToSettingsAndClosesTemporaryClient() =
