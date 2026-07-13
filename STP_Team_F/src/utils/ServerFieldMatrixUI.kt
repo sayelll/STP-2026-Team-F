@@ -97,55 +97,9 @@ fun Container.renderServerFieldMatrix(
             connectedFieldId,
             isSelectable,
             onFieldSelected,
-
             fieldsByCoordinate,
-            gap, cellWidth, cellHeight, matrixX, matrixY, textSize)
-        /*
-        for (row in dimensions.rows - 1 downTo 0) {
-            val visualRow = dimensions.rows - 1 - row
-
-            for (column in 0 until dimensions.columns) {
-                val field = fieldsByCoordinate[column to row] ?: continue
-                val isSelected = field.fieldId == selectedFieldId
-                val isConnected = field.fieldId == connectedFieldId
-                val isOccupied = serverFieldMatrixCellIsOccupied(field, selectedFieldId, connectedFieldId)
-                val cellColor = serverFieldMatrixCellColor(field, selectedFieldId, connectedFieldId)
-                val cellTextColor = if ((isSelected || isConnected) && Colorization.currentColorMode == ColorMode.LIGHT) {
-                    Colors.BLACK
-                } else {
-                    Colorization.text
-                }
-
-                uiContainer {
-                    size = Size(cellWidth, cellHeight)
-                    position(
-                        matrixX + column * (cellWidth + gap),
-                        matrixY + visualRow * (cellHeight + gap)
-                    )
-
-                    roundRect(Size(cellWidth, cellHeight), RectCorners(8), Colorization.menuBorder)
-                    roundRect(Size(cellWidth - 4, cellHeight - 4), RectCorners(6), cellColor) {
-                        position(2, 2)
-                    }
-                    if (isOccupied) {
-                        drawServerFieldMatrixHatch(cellWidth - 4, cellHeight - 4)
-                    }
-                    localizedText({ "$column,$row" }, textSize, cellTextColor, alignment = TextAlignment.MIDDLE_CENTER) {
-                        position(cellWidth / 2, cellHeight / 2 + textSize * 0.3)
-                    }
-
-                    if (isSelectable(field)) {
-                        uiButton {
-                            size = parent?.size!!
-                            alpha = 0.0
-                        }.clickedByMouseOrProjection {
-                            onFieldSelected(field.fieldId)
-                        }
-                    }
-                }
-            }
-        }
-        */
+            gap, cellWidth, cellHeight, matrixX, matrixY, textSize
+        )
     }
 }
 private fun Container.drawServerFieldMatrixRow(
