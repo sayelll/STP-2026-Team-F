@@ -54,6 +54,7 @@ import utils.Constants.BASE_URL
 import javax.net.ssl.X509TrustManager
 import model.Vehicle
 import utils.Colorization.toRGBA
+import kotlin.math.abs
 import kotlin.math.roundToInt
 import kotlin.time.Duration.Companion.milliseconds
 
@@ -125,6 +126,13 @@ private data class TransitionOwnershipKey(
     val fieldId: String,
     val nodeId: String
 )
+
+private enum class TransitionEdgeSide {
+    LEFT,
+    RIGHT,
+    TOP,
+    BOTTOM
+}
 
 @Serializable
 data class WorldCreationRequest(
@@ -996,28 +1004,179 @@ class ServerConnectionClient(
             return null
         }.also(activeLevel::replaceTransition)
 
-        val alreadyConnected = graph.getEdges().any { edge ->
-            edge.getStartPoint() === transition || edge.getEndPoint() === transition
-        }
-        if (alreadyConnected) return transition
-
-        val roadEnd = preferredRoadEnd
-            ?.takeIf { it.getGraph() === graph }
-            ?: graph.getPoints()
-                .asSequence()
-                .filter { it !is Source && it !is Sink && it !is Transition }
-                .filter { it.getElevation() == transition.getElevation() }
-                .filter { point -> graph.getEdges().count { edge -> edge.touches(point) } == 1 }
-                .map { it to it.distanceTo(transition) }
-                .filter { (_, distance) -> distance <= Constants.SERVER_TRANSITION_MATCH_DISTANCE_CM }
-                .minByOrNull { (_, distance) -> distance }
-                ?.first
-            ?: return transition
-
-        val weight = roadEnd.distanceTo(transition)
-        graph.addEdge(Edge(roadEnd, transition, weight, graph))
-        graph.addEdge(Edge(transition, roadEnd, weight, graph))
+        reconnectTransitionWithCleanInnerStub(
+            graph = graph,
+            transition = transition,
+            preferredRoadEnd = preferredRoadEnd
+        )
         return transition
+    }
+
+    private fun reconnectTransitionWithCleanInnerStub(
+        graph: Graph,
+        transition: Transition,
+        preferredRoadEnd: Point?
+    ) {
+        val side = transitionEdgeSide(transition) ?: return
+        removeExistingTransitionEdges(graph, transition)
+
+        val stubEnd = createTransitionStubEnd(graph, transition, side)
+        removeOuterTransitionArtifacts(graph, transition, side, stubEnd)
+
+        val innerTarget = preferredRoadEnd
+            ?.takeIf { candidate ->
+                candidate.getGraph() === graph &&
+                    candidate.getElevation() == transition.getElevation() &&
+                    candidate !is Source &&
+                    candidate !is Sink &&
+                    candidate !is Transition &&
+                    isInsideOrAtStub(candidate, side, stubEnd)
+            }
+            ?: findInnerTransitionTarget(graph, transition, side, stubEnd)
+            ?: run {
+                graph.removePoint(stubEnd)
+                return
+            }
+
+        addSingleEdge(graph, transition, stubEnd)
+        addSingleEdge(graph, stubEnd, innerTarget)
+    }
+
+    private fun transitionEdgeSide(transition: Transition): TransitionEdgeSide? {
+        val tableWidth = Constants.ROAD_DETECTION_TABLE_WIDTH_CM
+        val tableHeight = Constants.ROAD_DETECTION_TABLE_HEIGHT_CM
+        val tolerance = Constants.SERVER_TRANSITION_EDGE_TOLERANCE_CM
+
+        return when {
+            transition.getX() <= tolerance -> TransitionEdgeSide.LEFT
+            transition.getX() >= tableWidth - tolerance -> TransitionEdgeSide.RIGHT
+            transition.getY() <= tolerance -> TransitionEdgeSide.TOP
+            transition.getY() >= tableHeight - tolerance -> TransitionEdgeSide.BOTTOM
+            else -> null
+        }
+    }
+
+    private fun createTransitionStubEnd(
+        graph: Graph,
+        transition: Transition,
+        side: TransitionEdgeSide
+    ): Point {
+        val stubLength = Constants.SERVER_TRANSITION_STUB_LENGTH_CM
+        val tableWidth = Constants.ROAD_DETECTION_TABLE_WIDTH_CM
+        val tableHeight = Constants.ROAD_DETECTION_TABLE_HEIGHT_CM
+        val x = transition.getX()
+        val y = transition.getY()
+
+        val stubX = when (side) {
+            TransitionEdgeSide.LEFT -> (x + stubLength).coerceAtMost(tableWidth)
+            TransitionEdgeSide.RIGHT -> (x - stubLength).coerceAtLeast(0.0)
+            TransitionEdgeSide.TOP,
+            TransitionEdgeSide.BOTTOM -> x
+        }
+        val stubY = when (side) {
+            TransitionEdgeSide.TOP -> (y + stubLength).coerceAtMost(tableHeight)
+            TransitionEdgeSide.BOTTOM -> (y - stubLength).coerceAtLeast(0.0)
+            TransitionEdgeSide.LEFT,
+            TransitionEdgeSide.RIGHT -> y
+        }
+
+        return Point(stubX, stubY, transition.getElevation(), graph)
+    }
+
+    private fun removeExistingTransitionEdges(graph: Graph, transition: Transition) {
+        graph.getEdges()
+            .filter { edge -> edge.touches(transition) }
+            .toList()
+            .forEach(graph::removeEdge)
+    }
+
+    private fun removeOuterTransitionArtifacts(
+        graph: Graph,
+        transition: Transition,
+        side: TransitionEdgeSide,
+        stubEnd: Point
+    ) {
+        val pointsToRemove = graph.getPoints()
+            .filter { point ->
+                point !is Source &&
+                    point !is Sink &&
+                    point !is Transition &&
+                    point !== stubEnd &&
+                    point.getElevation() == transition.getElevation() &&
+                    isInTransitionCleanupCorridor(point, transition, side) &&
+                    isOutsideStub(point, side, stubEnd)
+            }
+            .toSet()
+
+        if (pointsToRemove.isEmpty()) return
+
+        graph.getEdges()
+            .filter { edge ->
+                edge.getStartPoint() in pointsToRemove || edge.getEndPoint() in pointsToRemove
+            }
+            .toList()
+            .forEach(graph::removeEdge)
+
+        pointsToRemove.forEach(graph::removePoint)
+    }
+
+    private fun findInnerTransitionTarget(
+        graph: Graph,
+        transition: Transition,
+        side: TransitionEdgeSide,
+        stubEnd: Point
+    ): Point? {
+        return graph.getPoints()
+            .asSequence()
+            .filter { point ->
+                point !is Source &&
+                    point !is Sink &&
+                    point !is Transition &&
+                    point !== stubEnd &&
+                    point.getElevation() == transition.getElevation() &&
+                    isInsideOrAtStub(point, side, stubEnd)
+            }
+            .map { point -> point to point.distanceTo(stubEnd) }
+            .filter { (_, distance) -> distance <= Constants.SERVER_TRANSITION_INNER_CONNECT_MAX_DISTANCE_CM }
+            .minByOrNull { (_, distance) -> distance }
+            ?.first
+    }
+
+    private fun isInTransitionCleanupCorridor(
+        point: Point,
+        transition: Transition,
+        side: TransitionEdgeSide
+    ): Boolean {
+        val halfWidth = Constants.SERVER_TRANSITION_EDGE_CLEANUP_HALF_WIDTH_CM
+        return when (side) {
+            TransitionEdgeSide.LEFT,
+            TransitionEdgeSide.RIGHT -> abs(point.getY() - transition.getY()) <= halfWidth
+            TransitionEdgeSide.TOP,
+            TransitionEdgeSide.BOTTOM -> abs(point.getX() - transition.getX()) <= halfWidth
+        }
+    }
+
+    private fun isOutsideStub(point: Point, side: TransitionEdgeSide, stubEnd: Point): Boolean {
+        return when (side) {
+            TransitionEdgeSide.LEFT -> point.getX() < stubEnd.getX()
+            TransitionEdgeSide.RIGHT -> point.getX() > stubEnd.getX()
+            TransitionEdgeSide.TOP -> point.getY() < stubEnd.getY()
+            TransitionEdgeSide.BOTTOM -> point.getY() > stubEnd.getY()
+        }
+    }
+
+    private fun isInsideOrAtStub(point: Point, side: TransitionEdgeSide, stubEnd: Point): Boolean {
+        return when (side) {
+            TransitionEdgeSide.LEFT -> point.getX() >= stubEnd.getX()
+            TransitionEdgeSide.RIGHT -> point.getX() <= stubEnd.getX()
+            TransitionEdgeSide.TOP -> point.getY() >= stubEnd.getY()
+            TransitionEdgeSide.BOTTOM -> point.getY() <= stubEnd.getY()
+        }
+    }
+
+    private fun addSingleEdge(graph: Graph, first: Point, second: Point) {
+        if (first === second) return
+        graph.addEdge(Edge(first, second, first.distanceTo(second), graph))
     }
 
     private fun Edge.touches(point: Point): Boolean =

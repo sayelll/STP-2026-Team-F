@@ -709,6 +709,116 @@ class Graph {
         )
     }
 
+    fun printRoutingDebug(
+        sources: List<Source>,
+        sinks: List<Sink>,
+        transitions: List<Transition>
+    ) {
+        println("[RoutingDebug] points=${points.size} edges=${edges.size}")
+        println("[RoutingDebug] transitions=${transitions.size}")
+        transitions.forEach { transition ->
+            val graphPoint = if (points.contains(transition)) {
+                transition
+            } else {
+                findNearestGraphPointOrNull(transition)
+            }
+            val degree = graphPoint?.let { point -> incidentEdges(point).size } ?: 0
+            println(
+                "[RoutingDebug] transition node=${transition.nodeId} " +
+                    "sending=${transition.isSending} receiving=${transition.isReceiving} " +
+                    "biDirectional=${transition.biDirectionalWay} " +
+                    "from=${transition.fromField} to=${transition.toField} " +
+                    "pos=${transition.debugPoint()} mapped=${graphPoint?.debugPoint() ?: "null"} degree=$degree"
+            )
+        }
+
+        println("[RoutingDebug] directed edges:")
+        edges.forEachIndexed { index, edge ->
+            println(
+                "[RoutingDebug] edge#$index ${edge.getStartPoint().debugPoint()} -> " +
+                    "${edge.getEndPoint().debugPoint()} weight=${formatDebugDouble(edge.getWeight())}"
+            )
+        }
+
+        sources.forEach { source ->
+            val startPoint = findNearestGraphPointOrNull(source)
+            println(
+                "[RoutingDebug] source pos=${source.debugPoint()} mapped=${startPoint?.debugPoint() ?: "null"}"
+            )
+            if (startPoint != null) {
+                printDijkstraTargetsForSource(startPoint, sinks, transitions)
+            }
+        }
+    }
+
+    private fun printDijkstraTargetsForSource(
+        startPoint: Point,
+        sinks: List<Sink>,
+        transitions: List<Transition>
+    ) {
+        val sinkTargets = sinks.mapNotNull { sink ->
+            findNearestGraphPointOrNull(sink)?.let { target -> sink to target }
+        }
+        val transitionTargets = transitions.map { transition ->
+            val target = if (points.contains(transition)) {
+                transition
+            } else {
+                findNearestGraphPointOrNull(transition)
+            }
+            transition to target
+        }
+
+        val (distances, predecessors) = runDijkstra(startPoint)
+
+        println("[RoutingDebug] dijkstra from=${startPoint.debugPoint()}")
+        sinkTargets.forEach { (sink, target) ->
+            val distance = distances[target] ?: Double.MAX_VALUE
+            val path = if (distance == Double.MAX_VALUE) emptyList() else reconstructPath(predecessors, target)
+            println(
+                "[RoutingDebug] sink color=${sink.getColor()} target=${target.debugPoint()} " +
+                    "distance=${formatDebugDistance(distance)} path=${formatDebugPath(path)}"
+            )
+        }
+        transitionTargets.forEach { (transition, target) ->
+            if (!transition.isSending) {
+                println(
+                    "[RoutingDebug] transition node=${transition.nodeId} ignored: sending=false " +
+                        "receiving=${transition.isReceiving}"
+                )
+                return@forEach
+            }
+
+            if (target == null) {
+                println("[RoutingDebug] transition node=${transition.nodeId} ignored: not mapped to graph")
+                return@forEach
+            }
+
+            val distance = distances[target] ?: Double.MAX_VALUE
+            val path = if (distance == Double.MAX_VALUE) emptyList() else reconstructPath(predecessors, target)
+            println(
+                "[RoutingDebug] transition node=${transition.nodeId} target=${target.debugPoint()} " +
+                    "distance=${formatDebugDistance(distance)} path=${formatDebugPath(path)}"
+            )
+        }
+    }
+
+    private fun Point.debugPoint(): String {
+        return "${this::class.simpleName}(x=${formatDebugDouble(getX())}, y=${formatDebugDouble(getY())}, e=${getElevation()})"
+    }
+
+    private fun formatDebugPath(path: List<Point>): String {
+        if (path.isEmpty()) return "unreachable"
+        return path.joinToString(" -> ") { it.debugPoint() }
+    }
+
+    private fun formatDebugDistance(distance: Double): String {
+        return if (distance == Double.MAX_VALUE) "unreachable" else formatDebugDouble(distance)
+    }
+
+    private fun formatDebugDouble(value: Double): String {
+        return String.format(java.util.Locale.US, "%.2f", value)
+    }
+
     /**
      * Runs Dijkstra's algorithm over the currently directed weighted edges.
      *

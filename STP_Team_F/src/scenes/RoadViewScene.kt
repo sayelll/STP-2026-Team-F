@@ -524,6 +524,19 @@ class RoadViewScene(
 
                     warningOverlay!!.visible = false
 
+                    activeGraph.orientEdgesFromSources(
+                        graphSources,
+                        sink,
+                        visibleTransitions
+                    )
+                    if (Constants.DEBUG_SIMULATION) {
+                        activeGraph.printRoutingDebug(
+                            sources = graphSources,
+                            sinks = sink,
+                            transitions = visibleTransitions
+                        )
+                    }
+
                     val sinksByColor = sink.groupBy { it.getColor() }
                     val sourcePairs = levelSources.zip(graphSources)
                     val sourcePathsByColor: Map<Source, Map<String, List<Point>>> =

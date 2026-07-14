@@ -50,7 +50,7 @@ object Constants {
     const val INTERSECTION_BRAKING_BUFFER_IN_METERS = 20.0
 
     // debug option
-    const val DEBUG_SIMULATION = false
+    const val DEBUG_SIMULATION = true
 
     // Set to false on macOS if the custom undecorated fullscreen window blocks app startup.
     const val ENABLE_CUSTOM_FULLSCREEN_WINDOW = false
@@ -89,7 +89,7 @@ object Constants {
     // This prevents the projector feedback from confusing the next road-detection pass.
     const val ROAD_DETECTION_HIDE_PROJECTED_ROADS_DURING_CAPTURE = true
     const val ROAD_DETECTION_PROJECTED_ROAD_CAPTURE_ALPHA = 0.1
-    const val ROAD_DETECTION_PROJECTED_ROAD_CAPTURE_DELAY_MS = 150L
+    const val ROAD_DETECTION_PROJECTED_ROAD_CAPTURE_DELAY_MS = 200L
 
     // real table size in centimeters; used to convert detected pixels into graph coordinates
     const val ROAD_DETECTION_TABLE_WIDTH_CM = 90.0
@@ -118,7 +118,7 @@ object Constants {
     const val CHARUCO_CALIBRATION_RANSAC_REPROJECTION_THRESHOLD = 5.0
 
     // Projection control with a printed ArUco marker on the table.
-    val PROJECTION_INPUT_MODE = ProjectionInputMode.ARUCO
+    val PROJECTION_INPUT_MODE = ProjectionInputMode.FINGER_TOUCH
 
     // -1 accepts any marker from DICT_4X4_50; set a concrete id to restrict input to one marker.
     const val PROJECTION_CONTROL_MARKER_ID = -1
@@ -199,6 +199,9 @@ object Constants {
     const val SERVER_TRANSITION_EDGE_TOLERANCE_CM = 2.0
     const val SERVER_TRANSITION_ENDPOINT_EXCLUSION_DISTANCE_CM = 3.0
     const val SERVER_TRANSITION_MATCH_DISTANCE_CM = 3.0
+    const val SERVER_TRANSITION_STUB_LENGTH_CM = 4.0
+    const val SERVER_TRANSITION_EDGE_CLEANUP_HALF_WIDTH_CM = 7.0
+    const val SERVER_TRANSITION_INNER_CONNECT_MAX_DISTANCE_CM = 14.0
 
     // current road-detection resolution multiplier
     const val ROAD_DETECTION_RESOLUTION_FACTOR = 1.0
