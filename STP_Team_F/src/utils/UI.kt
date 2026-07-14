@@ -55,6 +55,7 @@ fun Container.renderButton(
     width: Double = UI.BUTTON_WIDTH,
     height: Double = UI.BUTTON_HEIGHT,
     textProvider: () -> String = { "" },
+    textSize: Number = UI.BUTTON_TEXT_SIZE,
     color: RGBA = Colorization.buttonBackground,
     textColor: RGBA = Colorization.buttonText,
     borderColor: RGBA = color,
@@ -82,7 +83,7 @@ fun Container.renderButton(
             }
         }
 
-        localizedText(textProvider, UI.BUTTON_TEXT_SIZE, textColor, alignment = TextAlignment.MIDDLE_LEFT) {
+        localizedText(textProvider, textSize, textColor, alignment = TextAlignment.MIDDLE_LEFT) {
             x = 15.0
             y = height / 2.0 + 2
         }

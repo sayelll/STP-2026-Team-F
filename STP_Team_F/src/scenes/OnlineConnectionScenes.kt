@@ -1,10 +1,13 @@
 package scenes
 
+import korlibs.image.color.Colors
 import korlibs.image.color.RGBA
 import korlibs.image.text.TextAlignment
+import korlibs.korge.annotations.KorgeExperimental
 import korlibs.korge.scene.Scene
 import korlibs.korge.ui.uiButton
 import korlibs.korge.ui.uiContainer
+import korlibs.korge.ui.uiTextInput
 import korlibs.korge.view.Container
 import korlibs.korge.view.SContainer
 import korlibs.korge.view.align.centerXOnStage
@@ -219,7 +222,10 @@ class JoinWorldFieldSelectionScene(
         var selectedWorldDimensions: WorldDimensions? = null
         var selectedFieldId: String? = null
         var inlineError: String? = null
+        var worldSearchQuery = ""
+        var worldSearchError: String? = null
         var worldPage = 0
+        val worldsPerPage = 4
         val launchAction: (suspend () -> Unit) -> Unit = { action -> launch { action() } }
 
         uiContainer {
@@ -236,6 +242,25 @@ class JoinWorldFieldSelectionScene(
                     selectedWorldFields.firstSelectableFieldId()
                 }
                 inlineError = null
+                worldSearchError = null
+            }
+
+            suspend fun searchWorldById(query: String) {
+                val normalizedQuery = query.trim()
+                worldSearchQuery = query
+                if (normalizedQuery.isBlank()) {
+                    worldSearchError = null
+                    return
+                }
+
+                val matchingWorldIndex = worlds.indexOfFirst { world -> world.worldId == normalizedQuery }
+                if (matchingWorldIndex < 0) {
+                    worldSearchError = Strings.onlineWorldNotFound(normalizedQuery)
+                    return
+                }
+
+                worldPage = matchingWorldIndex / worldsPerPage
+                selectWorld(worlds[matchingWorldIndex])
             }
 
             try {
@@ -257,7 +282,6 @@ class JoinWorldFieldSelectionScene(
                 renderPanel(920.0, 470.0)
 
                 val verticalOffset = 24.0
-                val worldsPerPage = 5
                 val maxWorldPage = maxOf(0, (worlds.size - 1) / worldsPerPage)
                 worldPage = worldPage.coerceIn(0, maxWorldPage)
                 val listX = 150.0
@@ -273,8 +297,68 @@ class JoinWorldFieldSelectionScene(
                     y = 85.0 + verticalOffset
                 }
 
+                localizedText({ Strings.onlineWorldSearchLabel }, 18, Colorization.text, alignment = TextAlignment.MIDDLE_LEFT) {
+                    position(listX, 128.0 + verticalOffset)
+                }
+
+                renderWorldSearchInput(
+                    query = worldSearchQuery,
+                    x = listX,
+                    y = 148.0 + verticalOffset,
+                    width = 325.0,
+                    height = listButtonHeight,
+                    onQueryChanged = { query ->
+                        worldSearchQuery = query
+                        worldSearchError = null
+                    },
+                    onSearch = { query ->
+                        launch {
+                            try {
+                                searchWorldById(query)
+                            } catch (cause: Throwable) {
+                                if (cause is CancellationException) throw cause
+                                inlineError = Strings.onlineFieldsLoadFailed
+                                renderPopup(
+                                    titleProvider = { Strings.onlineFieldsLoadFailed },
+                                    messageProvider = { cause.message ?: Strings.onlineServerErrorFallback },
+                                    primaryButtonProvider = { Strings.ok }
+                                )
+                            }
+                            render()
+                        }
+                    }
+                )
+
+                actionButton(
+                    { Strings.onlineWorldSearchButton },
+                    listX + 335.0,
+                    148.0 + verticalOffset,
+                    105.0,
+                    listButtonHeight,
+                    alphaVal = 1.0
+                ) {
+                    launch {
+                        try {
+                            searchWorldById(worldSearchQuery)
+                        } catch (cause: Throwable) {
+                            if (cause is CancellationException) throw cause
+                            inlineError = Strings.onlineFieldsLoadFailed
+                            renderPopup(
+                                titleProvider = { Strings.onlineFieldsLoadFailed },
+                                messageProvider = { cause.message ?: Strings.onlineServerErrorFallback },
+                                primaryButtonProvider = { Strings.ok }
+                            )
+                        }
+                        render()
+                    }
+                }
+
+                localizedText({ worldSearchError ?: "" }, 16, Colorization.warning, alignment = TextAlignment.MIDDLE_CENTER) {
+                    position(listX + listWidth / 2.0, 196.0 + verticalOffset)
+                }
+
                 localizedText({ Strings.onlineWorldLabel }, 20, Colorization.text, alignment = TextAlignment.MIDDLE_LEFT) {
-                    position(listX, 135.0 + verticalOffset)
+                    position(listX, 216.0 + verticalOffset)
                 }
 
                 worlds
@@ -287,14 +371,15 @@ class JoinWorldFieldSelectionScene(
                     actionButton(
                         { world.worldId },
                         listX,
-                        165.0 + verticalOffset + index * 42.0,
+                        256.0 + verticalOffset + index * 42.0,
                         listWidth,
                         listButtonHeight,
                         color = Colorization.buttonBackground,
                         textColor = if (isSelectedWorld) Colorization.configButtonText else Colorization.buttonText,
                         borderColor = if (isSelectedWorld) Colorization.menuButton else Colorization.buttonBackground,
                         darkModeInnerColor = if (isSelectedWorld) Colorization.buttonBackground else Colorization.menuButton,
-                        alphaVal = if (isSelectedWorld || currentColorMode == ColorMode.DARK) 1.0 else UI.BUTTON_ALPHA
+                        alphaVal = 1.0,
+                        textSize = compactButtonTextSize(world.worldId, listWidth - 30.0)
                     ) {
                         launch {
                             try {
@@ -314,11 +399,12 @@ class JoinWorldFieldSelectionScene(
                 }
 
                 if (worlds.size > worldsPerPage) {
+                    val pageButtonY = matrixY + matrixHeight + 60.0
                     // Shows the previous page of available worlds.
                     actionButton(
                         { Strings.previousPage },
                         listX,
-                        392.0 + verticalOffset,
+                        pageButtonY,
                         160.0,
                         40.0,
                         enabled = worldPage > 0
@@ -331,7 +417,7 @@ class JoinWorldFieldSelectionScene(
                     actionButton(
                         { Strings.nextPage },
                         listX + 170.0,
-                        392.0 + verticalOffset,
+                        pageButtonY,
                         160.0,
                         40.0,
                         enabled = worldPage < maxWorldPage
@@ -850,6 +936,7 @@ private fun Container.actionButton(
     borderColor: RGBA = color,
     darkModeInnerColor: RGBA = Colorization.menuButton,
     alphaVal: Double = if (enabled && currentColorMode == ColorMode.DARK) 1.0 else UI.BUTTON_ALPHA,
+    textSize: Number = UI.BUTTON_TEXT_SIZE,
     action: () -> Unit
 ) {
     uiContainer {
@@ -859,6 +946,7 @@ private fun Container.actionButton(
             width = width,
             height = height,
             textProvider = textProvider,
+            textSize = textSize,
             color = color,
             textColor = textColor,
             borderColor = borderColor,
@@ -873,6 +961,47 @@ private fun Container.actionButton(
             }.clickedByMouseOrProjection(action)
         }
     }
+}
+
+@OptIn(KorgeExperimental::class)
+private fun Container.renderWorldSearchInput(
+    query: String,
+    x: Double,
+    y: Double,
+    width: Double,
+    height: Double,
+    onQueryChanged: (String) -> Unit,
+    onSearch: (String) -> Unit
+) {
+    uiTextInput(
+        initialText = query,
+        size = Size(width, height)
+    ) {
+        position(x, y)
+        textSize = compactButtonTextSize(query, width - 20.0)
+        padding = korlibs.math.geom.Margin(8f, 6f, 6f, 6f)
+        controller.textColor = Colors.BLACK
+        controller.acceptTextChange = { _, new -> new.length <= 80 }
+        controller.onTextUpdated.add {
+            textSize = compactButtonTextSize(text, width - 20.0)
+            onQueryChanged(text)
+        }
+        onReturnPressed.add {
+            onSearch(text)
+        }
+    }
+}
+
+private fun compactButtonTextSize(
+    text: String,
+    availableWidth: Double,
+    baseSize: Double = UI.BUTTON_TEXT_SIZE.toDouble(),
+    minimumSize: Double = 10.0
+): Double {
+    val visibleText = text.ifBlank { " " }
+    val estimatedWidth = visibleText.length * baseSize * 0.55
+    if (estimatedWidth <= availableWidth) return baseSize
+    return (availableWidth / (visibleText.length * 0.55)).coerceAtLeast(minimumSize)
 }
 
 private fun Container.dimensionStepper(
