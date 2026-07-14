@@ -274,7 +274,7 @@ object Strings {
         roadViewOpenRoad = "Straße ist offen",
         roadViewInvalidSourcePosition = "Quelle ist falsch positioniert",
         roadViewInvalidSinkPosition = "Senke ist falsch positioniert",
-        roadViewInvalidTransitionPosition = "Ungültige Übergangsverbindung: Zwei eingehende oder zwei ausgehende Übergänge sind verbunden",
+        roadViewInvalidTransitionPosition = "Ungültige Übergangsverbindung:\nZwei gleichgerichtete Übergänge sind verbunden",
 
         // SourceConfig
         sourceConfigAcceleration = "Beschleunigung",
@@ -423,7 +423,7 @@ object Strings {
         roadViewOpenRoad = "Road is open",
         roadViewInvalidSourcePosition = "Source is positioned incorrectly",
         roadViewInvalidSinkPosition = "Sink is positioned incorrectly",
-        roadViewInvalidTransitionPosition = "Invalid transition connection: Two incoming or two outgoing transitions are connected",
+        roadViewInvalidTransitionPosition = "Invalid transition connection:\nTwo same-direction transitions are connected",
 
         // SourceConfig
         sourceConfigAcceleration = "Acceleration",
@@ -452,6 +452,33 @@ object Strings {
         DateTimeFormatter.ISO_LOCAL_DATE_TIME,
         DateTimeFormatter.ofPattern(german.savedAtPattern),
         DateTimeFormatter.ofPattern(english.savedAtPattern)
+    )
+
+    private val playableLevelDescriptions = mapOf(
+        AppLanguage.GERMAN to mapOf(
+            0 to "Eine Quelle, ein Ziel",
+            1 to "Eine Quelle, zwei Ziele",
+            2 to "Zwei Quellen, Kreuzung",
+            3 to "Drei Farben, drei Ziele",
+            4 to "Erste Bruecke",
+            5 to "Vier Farben, Hub",
+            6 to "Drei Quellen, vier Ziele",
+            7 to "Zwei Routen sortieren",
+            8 to "Komplexes Labyrinth",
+            9 to "Finales Farbnetz"
+        ),
+        AppLanguage.ENGLISH to mapOf(
+            0 to "One source, one sink",
+            1 to "One source, two sinks",
+            2 to "Two sources, crossing",
+            3 to "Three colors, sinks",
+            4 to "First bridge",
+            5 to "Four color hub",
+            6 to "Three sources, sinks",
+            7 to "Sort two routes",
+            8 to "Complex maze",
+            9 to "Final color network"
+        )
     )
 
     private val current: Bundle
@@ -598,7 +625,9 @@ object Strings {
     }
 
     fun levelDescription(levelId: Int, fallback: String): String {
-        return current.levelDescriptions[levelId] ?: fallback
+        return playableLevelDescriptions[currentLanguage]?.get(levelId)
+            ?: current.levelDescriptions[levelId]
+            ?: fallback
     }
 
     fun formatSavedAt(rawValue: String?): String {

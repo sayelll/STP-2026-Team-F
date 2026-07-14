@@ -10,6 +10,7 @@ import model.Source
 import model.Vehicle
 import model.VehicleType
 import service.LevelJsonStore
+import utils.AppLanguage
 import utils.Constants.DEFAULT_BIKE_FREQUENCY
 import utils.Constants.DEFAULT_BIKE_LENGTH
 import utils.Constants.DEFAULT_BIKE_MAX_ACCELERATION
@@ -25,9 +26,16 @@ import utils.Constants.DEFAULT_TRUCK_LENGTH
 import utils.Constants.DEFAULT_TRUCK_MAX_ACCELERATION
 import utils.Constants.DEFAULT_TRUCK_MAX_SPEED
 import utils.Constants.DEFAULT_TRUCK_STARTING_SPEED
+import utils.Constants.ROAD_DETECTION_TABLE_HEIGHT_CM
+import utils.Constants.ROAD_DETECTION_TABLE_WIDTH_CM
+import utils.Constants.ROAD_VIEW_ENDPOINT_ALIGNMENT_MAX_ANGLE_DEGREES
+import utils.Constants.ROAD_VIEW_ENDPOINT_ALIGNMENT_SCREEN_DISTANCE
+import utils.Strings
+import utils.UI
 import java.io.File
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
+import kotlin.math.abs
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
@@ -45,6 +53,70 @@ class LevelJsonStoreTest {
         assertTrue(levels.any { it.getId() == 0 })
         assertTrue(levels.all { it.getSimulationResults().isEmpty() })
     }
+
+    @Test
+    fun bundledPlayableLevelsDefineTenProgressiveChallenges() {
+        val levels = LevelJsonStore.bundled("levels/playableLevels.json").loadLevels()
+
+        assertEquals((0..9).toList(), levels.map { it.getId() })
+        assertTrue(levels.all { it.getDescription().isNotBlank() })
+        assertTrue(levels.all { it.getDescription().length <= 24 })
+        assertEquals(levels.size, levels.map { it.getDescription() }.distinct().size)
+
+        levels.forEach { level ->
+            val endpointLocations = (level.getSources().map { it.getScreenX() to it.getScreenY() } +
+                level.getSinks().map { it.getScreenX() to it.getScreenY() })
+            assertEquals(endpointLocations.size, endpointLocations.distinct().size)
+            level.getSources().forEach { source ->
+                assertEquals(source.getScreenX(), source.getX())
+                assertEquals(source.getScreenY(), source.getY())
+                assertTrue(isOnScreenEdge(source.getScreenX(), source.getScreenY()))
+            }
+            level.getSinks().forEach { sink ->
+                assertEquals(sink.getScreenX(), sink.getX())
+                assertEquals(sink.getScreenY(), sink.getY())
+                assertTrue(isOnScreenEdge(sink.getScreenX(), sink.getScreenY()))
+            }
+            assertTrue(level.getSources().all { source -> source.getVehicleSpawnQueue().isNotEmpty() })
+            assertTrue(level.getSinks().map { it.getColor() }.toSet().isNotEmpty())
+            assertNotNull(level.getRoadNetwork().getGraph())
+        }
+
+        val challengeScores = levels.map { level ->
+            val sourceColors = level.getSources()
+                .flatMap { source -> source.getVehicleSpawnQueue().map { it.getColor() } }
+                .toSet()
+            val sinkColors = level.getSinks().map { it.getColor() }.toSet()
+            level.getSources().size +
+                level.getSinks().size +
+                (sourceColors + sinkColors).size
+        }
+
+        assertEquals(challengeScores.sorted(), challengeScores)
+        assertTrue(levels.last().getSources().size > levels.first().getSources().size)
+        assertTrue(levels.last().getSinks().size > levels.first().getSinks().size)
+        assertTrue(challengeScores.last() > challengeScores.first())
+    }
+
+    @Test
+    fun bundledPlayableLevelDescriptionsAreLocalized() {
+        val previousLanguage = Strings.currentLanguage
+
+        try {
+            Strings.currentLanguage = AppLanguage.GERMAN
+            assertEquals("Eine Quelle, ein Ziel", Strings.levelDescription(0, "fallback"))
+            assertEquals("Komplexes Labyrinth", Strings.levelDescription(8, "fallback"))
+            assertEquals("Finales Farbnetz", Strings.levelDescription(9, "fallback"))
+
+            Strings.currentLanguage = AppLanguage.ENGLISH
+            assertEquals("One source, one sink", Strings.levelDescription(0, "fallback"))
+            assertEquals("Complex maze", Strings.levelDescription(8, "fallback"))
+            assertEquals("Final color network", Strings.levelDescription(9, "fallback"))
+        } finally {
+            Strings.currentLanguage = previousLanguage
+        }
+    }
+
     @Test
     fun bundledPlayableLevelLoadsInlineGraph() {
         val level = assertNotNull(LevelJsonStore.bundled("levels/playableLevels.json").loadLevelById(0))
@@ -56,6 +128,86 @@ class LevelJsonStoreTest {
             assertTrue(edge.getStartPoint() in graph.getPoints())
             assertTrue(edge.getEndPoint() in graph.getPoints())
         }
+    }
+
+    @Test
+    fun bundledPlayableLevelEndpointsHaveMatchingGraphBoundaryPoints() {
+        val levels = LevelJsonStore.bundled("levels/playableLevels.json").loadLevels()
+
+        levels.forEach { level ->
+            val graph = assertNotNull(level.getRoadNetwork().getGraph())
+
+            level.getSources().forEach { source ->
+                assertHasMatchingGraphEndpoint(
+                    graph,
+                    level.getId(),
+                    "source",
+                    source.getScreenX(),
+                    source.getScreenY(),
+                    source.getElevation()
+                )
+            }
+
+            level.getSinks().forEach { sink ->
+                assertHasMatchingGraphEndpoint(
+                    graph,
+                    level.getId(),
+                    "sink ${sink.getColor()}",
+                    sink.getScreenX(),
+                    sink.getScreenY(),
+                    sink.getElevation()
+                )
+            }
+        }
+    }
+
+    @Test
+    fun selectedBundledPlayableLevelsQueueOnlyReachableVehicleColorsPerSource() {
+        listOf(4, 7).forEach { levelId ->
+            assertQueuedVehicleColorsAreReachableFromTheirSource(levelId)
+        }
+    }
+
+    @Test
+    fun bundledPlayableLevelSixBottomGreenSinkIsAlignedWithRoadEnd() {
+        val level = assertNotNull(LevelJsonStore.bundled("levels/playableLevels.json").loadLevelById(5))
+        val graph = assertNotNull(level.getRoadNetwork().getGraph())
+        val graphSinks = graphSinksFor(level)
+        val bottomGreenSink = assertNotNull(
+            graphSinks.firstOrNull { sink ->
+                sink.getColor() == "green" && sink.getScreenY() == UI.WINDOW_HEIGHT * UI.SCALE
+            }
+        )
+
+        assertTrue(
+            graph.isEndpointCloseToRoadAndAligned(
+                endpoint = bottomGreenSink,
+                directionDegrees = 90.0,
+                maxDistance = graphDistance(ROAD_VIEW_ENDPOINT_ALIGNMENT_SCREEN_DISTANCE),
+                maxAngleDifferenceDegrees = ROAD_VIEW_ENDPOINT_ALIGNMENT_MAX_ANGLE_DEGREES
+            )
+        )
+    }
+
+    @Test
+    fun bundledPlayableLevelTenBottomYellowTruckBypassesCentralIntersection() {
+        val level = assertNotNull(LevelJsonStore.bundled("levels/playableLevels.json").loadLevelById(9))
+        val graph = assertNotNull(level.getRoadNetwork().getGraph())
+        val graphSources = graphSourcesFor(level)
+        val graphSinks = graphSinksFor(level)
+        val bottomSource = assertNotNull(
+            graphSources.firstOrNull { source -> source.getScreenY() == 504.0 }
+        )
+        val yellowSinks = graphSinks.filter { sink -> sink.getColor() == "yellow" }
+
+        graph.orientEdgesFromSources(graphSources, graphSinks)
+
+        val path = graph.getBestPath(bottomSource, yellowSinks)
+        assertTrue(path.isNotEmpty())
+        assertTrue(
+            path.none { point -> nearlyEqual(point.getX(), 18.0) && nearlyEqual(point.getY(), 25.0) },
+            "Level 9 bottom yellow route should not pass through the central intersection"
+        )
     }
 
     @Test
@@ -359,6 +511,103 @@ class LevelJsonStoreTest {
             }
         )
     }
+
+    private fun isOnScreenEdge(x: Double, y: Double): Boolean {
+        val width = UI.WINDOW_WIDTH * UI.SCALE
+        val height = UI.WINDOW_HEIGHT * UI.SCALE
+        return x == 0.0 || x == width || y == 0.0 || y == height
+    }
+
+    private fun assertHasMatchingGraphEndpoint(
+        graph: Graph,
+        levelId: Int,
+        endpointName: String,
+        screenX: Double,
+        screenY: Double,
+        elevation: Int
+    ) {
+        val expectedX = screenX / (UI.WINDOW_WIDTH * UI.SCALE) * ROAD_DETECTION_TABLE_WIDTH_CM
+        val expectedY = screenY / (UI.WINDOW_HEIGHT * UI.SCALE) * ROAD_DETECTION_TABLE_HEIGHT_CM
+
+        assertTrue(
+            graph.getPoints().any { point ->
+                nearlyEqual(point.getX(), expectedX) &&
+                    nearlyEqual(point.getY(), expectedY) &&
+                    point.getElevation() == elevation
+            },
+            "Level $levelId $endpointName has no matching graph endpoint at ($expectedX, $expectedY, $elevation)"
+        )
+    }
+
+    private fun graphX(screenX: Double): Double =
+        screenX / (UI.WINDOW_WIDTH * UI.SCALE) * ROAD_DETECTION_TABLE_WIDTH_CM
+
+    private fun graphY(screenY: Double): Double =
+        screenY / (UI.WINDOW_HEIGHT * UI.SCALE) * ROAD_DETECTION_TABLE_HEIGHT_CM
+
+    private fun graphDistance(screenDistance: Double): Double =
+        screenDistance / (UI.WINDOW_WIDTH * UI.SCALE) * ROAD_DETECTION_TABLE_WIDTH_CM
+
+    private fun graphSourcesFor(level: Level): List<Source> {
+        return level.getSources().map { source ->
+            Source(
+                x = graphX(source.getScreenX()),
+                y = graphY(source.getScreenY()),
+                elevation = source.getElevation(),
+                graph = Graph(),
+                direction = source.getDirection(),
+                spawnCount = source.getSpawnCount(),
+                vehicleSpawnQueue = source.getVehicleSpawnQueue().toMutableList(),
+                screenX = source.getScreenX(),
+                screenY = source.getScreenY()
+            )
+        }
+    }
+
+    private fun graphSinksFor(level: Level): List<Sink> {
+        return level.getSinks().map { sink ->
+            Sink(
+                x = graphX(sink.getScreenX()),
+                y = graphY(sink.getScreenY()),
+                elevation = sink.getElevation(),
+                color = sink.getColor(),
+                receivedCount = sink.getReceivedCount(),
+                graph = Graph(),
+                screenX = sink.getScreenX(),
+                screenY = sink.getScreenY()
+            )
+        }
+    }
+
+    private fun assertQueuedVehicleColorsAreReachableFromTheirSource(levelId: Int) {
+        val level = assertNotNull(LevelJsonStore.bundled("levels/playableLevels.json").loadLevelById(levelId))
+        val graph = assertNotNull(level.getRoadNetwork().getGraph())
+        val graphSources = graphSourcesFor(level)
+        val graphSinks = graphSinksFor(level)
+
+        graph.orientEdgesFromSources(graphSources, graphSinks)
+
+        graphSources.forEachIndexed { sourceIndex, source ->
+            val queuedColors = source.getVehicleSpawnQueue()
+                .map { vehicleType -> vehicleType.getColor() }
+                .toSet()
+
+            queuedColors.forEach { color ->
+                val matchingSinks = graphSinks.filter { sink -> sink.getColor() == color }
+                assertTrue(
+                    matchingSinks.isNotEmpty(),
+                    "Level ${level.getId()} source $sourceIndex queues $color but no matching sink exists"
+                )
+                assertTrue(
+                    graph.getBestPath(source, matchingSinks).isNotEmpty(),
+                    "Level ${level.getId()} source $sourceIndex cannot reach a $color sink"
+                )
+            }
+        }
+    }
+
+    private fun nearlyEqual(actual: Double, expected: Double): Boolean =
+        abs(actual - expected) < 0.0001
 }
 private fun testType(color: String): VehicleType{
     return VehicleType(
