@@ -11,6 +11,7 @@ import korlibs.image.format.readBitmap
 import korlibs.image.text.TextAlignment
 import korlibs.io.file.std.resourcesVfs
 import korlibs.korge.scene.Scene
+import korlibs.korge.ui.UIButton
 import korlibs.korge.ui.uiButton
 import korlibs.korge.ui.uiContainer
 import korlibs.korge.view.Container
@@ -63,10 +64,8 @@ class RoadViewScene(
 ) : Scene() {
     private var transitionListenerClient: ServerConnectionClient? = null
 
-    private val cameraRoadDetectionService =
-        SharedCameraService.cameraRoadDetectionService         // Service for the Road Detection with a camera
-    private val roadDetectionController =
-        RoadDetectionController(cameraRoadDetectionService)        // Controller for the Road Detection Service
+    private val cameraRoadDetectionService = SharedCameraService.cameraRoadDetectionService         // Service for the Road Detection with a camera
+    private val roadDetectionController = RoadDetectionController(cameraRoadDetectionService)        // Controller for the Road Detection Service
 
     /**
      * stops the controller, when this Scene is destroyed
@@ -111,19 +110,12 @@ class RoadViewScene(
         var activeGraph = graphVals.graph
         var graphSources = graphVals.graphSources
         var sink = graphVals.graphSinks
-        val weatherLayer = graphVals.weatherLayer
-        val simulationLayer = graphVals.simulationLayer
         val transitionLayer = graphVals.transitionLayer
-        val drawContainers = graphVals.conts
-        val warningLayer = graphVals.warningLayer
         val roadNetworkLayer = graphVals.roadNetworkLayer
         val levelSources = level.getSources()
 
         fun visibleTransitionsForConnectedField(): List<Transition> {
-            val fieldId = transitionListenerClient
-                ?.getConnectedFieldId()
-                ?.takeIf { it.isNotBlank() }
-                ?: return level.getTransitions()
+            val fieldId = transitionListenerClient?.getConnectedFieldId()?.takeIf { it.isNotBlank() } ?: return level.getTransitions()
 
             return level.getTransitions().filter { transition ->
                 transition.fromField == fieldId || transition.toField == fieldId
@@ -156,11 +148,7 @@ class RoadViewScene(
 
                 withContext(Dispatchers.Main) {
                     refreshVisibleTransitions()
-                    activeGraph.orientEdgesFromSources(
-                        graphSources,
-                        sink,
-                        level.getTransitions()
-                    )
+                    activeGraph.orientEdgesFromSources(graphSources, sink, level.getTransitions())
                 }
             }
             refreshVisibleTransitions()
@@ -169,12 +157,11 @@ class RoadViewScene(
 
         val xDist = Constants.ROAD_VIEW_EDGE_DISTANCE            // Distance from the edges of the screen on the x-Axis
         val extenderWidth = Constants.ROAD_VIEW_EXTENDER_WIDTH   // Width of the +/- button
-        var simulationController: SimulationController? =
-            null   // Initiate but don't yet start the Simulation Controller
+        var simulationController: SimulationController? = null   // Initiate but don't yet start the Simulation Controller
         var simulationRunning = false
         var simulationStartInProgress = false
         var roadDetectionRunning = false
-        val simulationWeather = SimulationWeather(weatherLayer)
+        val simulationWeather = SimulationWeather(graphVals.weatherLayer)
 
         //var symbol = text("")
 
@@ -248,11 +235,7 @@ class RoadViewScene(
             }
 
             if (detectedGraph.getEdges().isNotEmpty()) {
-                detectedGraph.orientEdgesFromSources(
-                    graphSources,
-                    sink,
-                    level.getTransitions()
-                )
+                detectedGraph.orientEdgesFromSources(graphSources, sink, level.getTransitions())
             }
 
             roadNetworkLayer.removeChildren()
@@ -335,7 +318,7 @@ class RoadViewScene(
                         simulationRunning -> { if (Constants.DEBUG_SIMULATION) println(Strings.simulationAlreadyRunning) }
                         roadDetectionRunning -> { if (Constants.DEBUG_SIMULATION) println(Strings.roadDetectionRunning) }
                         else -> {
-                            warningLayer.removeChildren()
+                            graphVals.warningLayer.removeChildren()
                             warningOverlay?.visible = false
                             warningErrorText?.text = ""
                             warningEntries = emptyList()
@@ -352,10 +335,9 @@ class RoadViewScene(
 
                 uiButton {
                     size = parent?.size!!
-                    if (UI.HIDE_BUTTONS) {
-                        this.alpha = 0.0
-                    }
-                }.clickedByMouseOrProjection(startCameraDetectionAction)
+                }
+                    .applySettings()
+                    .clickedByMouseOrProjection(startCameraDetectionAction)
             }
 
             // Button to start the Simulation
@@ -410,7 +392,7 @@ class RoadViewScene(
                         )
                     }
 
-                    warningLayer.refreshConnectionWarnings(
+                    graphVals.warningLayer.refreshConnectionWarnings(
                         graphSources = graphSources,
                         graphSinks = sink,
                         transitions = visibleTransitions,
@@ -535,28 +517,18 @@ class RoadViewScene(
                                 SourceConfigService.block()
                                 Colorization.simulationRoadColorsActive = true
                                 roadNetworkLayer.removeChildren()
-                                roadNetworkLayer.image(
-                                    drawGraphToBitmap(
-                                        activeGraph,
-                                        UI.WINDOW_WIDTH,
-                                        UI.WINDOW_HEIGHT,
-                                        transform
-                                    )
-                                )
+                                roadNetworkLayer.image(drawGraphToBitmap(activeGraph, UI.WINDOW_WIDTH, UI.WINDOW_HEIGHT, transform))
+
                                 simulationResultText.visible = false
                                 simulationStartNotice(false)
-                                drawContainers.forEach { drawContainer ->
-                                    drawContainer.configWindows.forEach { configWindow ->
-                                        configWindow.visible = false
-                                    }
+                                graphVals.conts.forEach { drawContainer ->
+                                    drawContainer.configWindows.forEach { configWindow -> configWindow.visible = false }
                                 }
 
                                 // simulate vehicle on the simulation layer
                                 fun pathWeight(path: List<Point>): Double {
                                     return path.zipWithNext().sumOf { (a, b) ->
-                                        activeGraph.getEdges()
-                                            .first { it.getStartPoint() === a && it.getEndPoint() === b }
-                                            .getWeight()
+                                        activeGraph.getEdges().first { it.getStartPoint() === a && it.getEndPoint() === b }.getWeight()
                                     }
                                 }
                                 sourcePathsByColor.values.flatMap { it.values }.forEach { path ->
@@ -570,7 +542,7 @@ class RoadViewScene(
                                 simulationController?.stopSimulation()
                                 simulationController = SimulationController(
                                     level = level,
-                                    simulationLayer = simulationLayer,
+                                    simulationLayer = graphVals.simulationLayer,
                                     transform = transform,
                                     visualGraph = activeGraph,
                                     sourcePathsByColor = sourcePathsByColor,
@@ -585,11 +557,7 @@ class RoadViewScene(
 
                                         this@RoadViewScene.launch {
                                             sceneContainer.changeTo {
-                                                ResultScene(
-                                                    result = result,
-                                                    roadGraph = activeGraph,
-                                                    roadLevel = this@RoadViewScene.level
-                                                )
+                                                ResultScene(result = result, roadGraph = activeGraph, roadLevel = this@RoadViewScene.level)
                                             }
                                         }
                                     }
@@ -841,6 +809,10 @@ class RoadViewScene(
     private fun clearTransitionAddedListener() {
         transitionListenerClient?.setTransitionAddedListener(null)
         transitionListenerClient = null
+    }
+
+    private fun UIButton.applySettings() = apply {
+        alpha = if (UI.HIDE_BUTTONS) 0.0 else 1.0
     }
 }
 

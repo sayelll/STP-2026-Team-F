@@ -64,8 +64,7 @@ class LevelJsonStoreTest {
         assertEquals(levels.size, levels.map { it.getDescription() }.distinct().size)
 
         levels.forEach { level ->
-            val endpointLocations = (level.getSources().map { it.getScreenX() to it.getScreenY() } +
-                level.getSinks().map { it.getScreenX() to it.getScreenY() })
+            val endpointLocations = (level.getSources().map { it.getScreenX() to it.getScreenY() } + level.getSinks().map { it.getScreenX() to it.getScreenY() })
             assertEquals(endpointLocations.size, endpointLocations.distinct().size)
             level.getSources().forEach { source ->
                 assertEquals(source.getScreenX(), source.getX())
@@ -83,13 +82,9 @@ class LevelJsonStoreTest {
         }
 
         val challengeScores = levels.map { level ->
-            val sourceColors = level.getSources()
-                .flatMap { source -> source.getVehicleSpawnQueue().map { it.getColor() } }
-                .toSet()
+            val sourceColors = level.getSources().flatMap { source -> source.getVehicleSpawnQueue().map { it.getColor() } }.toSet()
             val sinkColors = level.getSinks().map { it.getColor() }.toSet()
-            level.getSources().size +
-                level.getSinks().size +
-                (sourceColors + sinkColors).size
+            level.getSources().size + level.getSinks().size + (sourceColors + sinkColors).size
         }
 
         assertEquals(challengeScores.sorted(), challengeScores)
