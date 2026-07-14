@@ -71,7 +71,7 @@ class SettingsScene(
                     ServerConnectionService.activeOnlineClient()?.refreshWorldFields()
                     }
                 }.onFailure { cause ->
-                    println("[ServerConnection] Could not refresh matrix: ${cause.message}")
+                    if (Constants.DEBUG_SIMULATION) println("[ServerConnection] Could not refresh matrix: ${cause.message}")
                 }
             }
         }
@@ -465,7 +465,7 @@ class SettingsScene(
                 messageProvider = { Strings.settingsOnlineConnectFailedMessage },
                 primaryButtonProvider = { Strings.retry }
             )
-            println("Failed to establish online connection from settings: ${cause.message}")
+            if (Constants.DEBUG_SIMULATION) println("Failed to establish online connection from settings: ${cause.message}")
         }
     }
 

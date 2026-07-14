@@ -93,7 +93,7 @@ class ServerConnectScreen(
                                     messageProvider = { cause.message ?: Strings.settingsOnlineConnectFailedMessage },
                                     primaryButtonProvider = { Strings.ok }
                                 )
-                                println("Failed to establish online connection: ${cause.message}")
+                                if (Constants.DEBUG_SIMULATION) println("Failed to establish online connection: ${cause.message}")
                             }
                         }
                     }

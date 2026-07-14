@@ -9,7 +9,7 @@ import utils.PerformanceLog
 import java.util.Locale
 
 class CameraRoadDetectionService(
-    private val detector: RoadDetection = RoadDetection(debugEnabled = false),
+    private val detector: RoadDetection = RoadDetection(),
     private val cameraIndex: Int = Constants.ROAD_DETECTION_CAMERA_INDEX
 ) {
     private var capture: VideoCapture? = null
