@@ -1,5 +1,9 @@
 import korlibs.korge.gradle.*
 import org.gradle.api.Project
+import org.gradle.api.file.FileTree
+import org.gradle.api.tasks.Copy
+import org.gradle.api.file.DuplicatesStrategy
+import org.gradle.api.tasks.bundling.Jar
 
 fun Project.patchMacosCameraPermission() {
     val appName = korge.name
@@ -37,6 +41,31 @@ fun Project.patchMacosCameraPermission() {
             }
 
             plistFile.writeText(updatedText)
+        }
+    }
+}
+
+fun Project.bundleTouchDetectionModels() {
+    val touchDetectionModels: FileTree = fileTree("resources/models/hand") {
+        include("*.onnx")
+    }
+
+    tasks.named<Copy>("jvmProcessResources") {
+        from(touchDetectionModels) {
+            into("models/hand")
+        }
+    }
+
+    tasks.named<Copy>("jvmTestProcessResources") {
+        from(touchDetectionModels) {
+            into("models/hand")
+        }
+    }
+
+    tasks.named<Jar>("jvmJar") {
+        duplicatesStrategy = DuplicatesStrategy.EXCLUDE
+        from(touchDetectionModels) {
+            into("models/hand")
         }
     }
 }
@@ -91,3 +120,4 @@ repositories {
 }
 
 patchMacosCameraPermission()
+bundleTouchDetectionModels()

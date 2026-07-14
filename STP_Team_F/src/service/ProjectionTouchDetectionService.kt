@@ -127,10 +127,47 @@ object ProjectionTouchDetectionService {
         }
     }
     private val palmSession: OrtSession by lazy {
-        environment.createSession(Constants.PROJECTION_TOUCH_PALM_MODEL_PATH, sessionOptions)
+        createModelSession("palm", Constants.PROJECTION_TOUCH_PALM_MODEL_PATH)
     }
     private val landmarkSession: OrtSession by lazy {
-        environment.createSession(Constants.PROJECTION_TOUCH_LANDMARK_MODEL_PATH, sessionOptions)
+        createModelSession("landmark", Constants.PROJECTION_TOUCH_LANDMARK_MODEL_PATH)
+    }
+
+    private fun createModelSession(label: String, path: String): OrtSession {
+        return runCatching {
+            environment.createSession(loadModelBytes(path), sessionOptions)
+        }.onSuccess {
+            debugLog("Loaded $label ONNX model session from $path")
+        }.onFailure { error ->
+            debugLog("Failed to load $label ONNX model session from $path: ${error.message ?: error::class.simpleName}")
+        }.getOrThrow()
+    }
+
+    private fun loadModelBytes(path: String): ByteArray {
+        val resourcePath = path.removePrefix("resources/")
+        val classLoader = ProjectionTouchDetectionService::class.java.classLoader
+
+        classLoader.getResourceAsStream(resourcePath)?.use { stream ->
+            val bytes = stream.readBytes()
+            debugLog("Found bundled touch detection model: $resourcePath (${bytes.size} bytes)")
+            return bytes
+        }
+
+        val filePath = Paths.get(path)
+        if (Files.isRegularFile(filePath)) {
+            val bytes = Files.readAllBytes(filePath)
+            debugLog("Found touch detection model on filesystem: ${filePath.toAbsolutePath()} (${bytes.size} bytes)")
+            return bytes
+        }
+
+        debugLog("Missing touch detection model. Tried classpath '$resourcePath' and file '${filePath.toAbsolutePath()}'")
+        error("Missing bundled touch detection model: $resourcePath")
+    }
+
+    private fun debugLog(message: String) {
+        if (Constants.PROJECTION_TOUCH_DEBUG_ENABLED) {
+            println("[ProjectionTouchDetection] $message")
+        }
     }
 
     fun startRun() {

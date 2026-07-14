@@ -101,7 +101,7 @@ object Colorization {
         configButtonText = Colors.BLACK,
         buttonSquareOuter = Colors.RED,
         buttonSquareInner = Colors.BLACK,
-        roadLevel0 = Colors.DIMGREY,
+        roadLevel0 = Colors.WHITE,
         roadLevel1 = Colors.DIMGREY,
         roadLevel2 = Colors.DIMGREY,
         sinkBackground = Colors.LIGHTGRAY,

@@ -289,6 +289,21 @@ class RoadViewScene(
             roadDetectionStatusText.visible = false
         }
 
+        var roadNetworkAlphaBeforeCapture = roadNetworkLayer.alpha
+
+        fun hideProjectedRoadsForCapture() {
+            if (!Constants.ROAD_DETECTION_HIDE_PROJECTED_ROADS_DURING_CAPTURE) return
+
+            roadNetworkAlphaBeforeCapture = roadNetworkLayer.alpha
+            roadNetworkLayer.alpha = Constants.ROAD_DETECTION_PROJECTED_ROAD_CAPTURE_ALPHA
+        }
+
+        fun restoreProjectedRoadsAfterCapture() {
+            if (!Constants.ROAD_DETECTION_HIDE_PROJECTED_ROADS_DURING_CAPTURE) return
+
+            roadNetworkLayer.alpha = roadNetworkAlphaBeforeCapture
+        }
+
         refreshWeatherVisualization()
 
         var warningEntries: List<Pair<RoadViewWarning, Int>> = emptyList()
@@ -341,7 +356,13 @@ class RoadViewScene(
                             this@extensionControls.visible = false
                             this@extensionControls.mouseEnabled = false
 
-                            roadDetectionController.start(roadViewScene) { graph -> reloadRoadNetwork(graph) }
+                            roadDetectionController.start(
+                                scene = roadViewScene,
+                                beforeCapture = ::hideProjectedRoadsForCapture,
+                                afterCapture = ::restoreProjectedRoadsAfterCapture
+                            ) { graph ->
+                                reloadRoadNetwork(graph)
+                            }
                         }
                     }
                 }
