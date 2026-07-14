@@ -206,7 +206,7 @@ class RoadViewScene(
 
         fun reloadRoadNetwork(detectedGraph: Graph) {
             if (simulationRunning) {
-                println(Strings.simulationAlreadyRunning)
+                if (Constants.DEBUG_SIMULATION) println(Strings.simulationAlreadyRunning)
                 return
             }
 
@@ -284,7 +284,7 @@ class RoadViewScene(
                             transform = transform
                         )
                     }.onFailure { cause ->
-                        println("Transition synchronization failed: ${cause.message}")
+                        if (Constants.DEBUG_SIMULATION) println("Transition synchronization failed: ${cause.message}")
                     }
                 }
             }
@@ -332,8 +332,8 @@ class RoadViewScene(
                 // Button logic
                 val startCameraDetectionAction = {
                     when {
-                        simulationRunning -> println(Strings.simulationAlreadyRunning)
-                        roadDetectionRunning -> println(Strings.roadDetectionRunning)
+                        simulationRunning -> { if (Constants.DEBUG_SIMULATION) println(Strings.simulationAlreadyRunning) }
+                        roadDetectionRunning -> { if (Constants.DEBUG_SIMULATION) println(Strings.roadDetectionRunning) }
                         else -> {
                             warningLayer.removeChildren()
                             warningOverlay?.visible = false
@@ -386,14 +386,14 @@ class RoadViewScene(
                 )
                 fun startSimulationAction() {
                     if (simulationRunning || simulationStartInProgress) {
-                        println(Strings.simulationAlreadyRunning)
+                        if (Constants.DEBUG_SIMULATION) println(Strings.simulationAlreadyRunning)
                         return
                     }
                     roadDetectionRunning = false
                     roadDetectionController.stop()
                     val extensionContainer = this.parent
                     if (activeGraph.getEdges().isEmpty()) {
-                        println(Strings.noRoadNetworkLoaded)
+                        if (Constants.DEBUG_SIMULATION) println(Strings.noRoadNetworkLoaded)
                         return
                     }
 
@@ -514,17 +514,17 @@ class RoadViewScene(
                                 if (Constants.onlinePlay) {
                                     val serverConnection = ServerConnectionService.activeOnlineClient()
                                     if (serverConnection == null) {
-                                        println("Server connection has not been initialized or is not active.")
+                                        if (Constants.DEBUG_SIMULATION) println("Server connection has not been initialized or is not active.")
                                         return@launch
                                     }
 
                                     val fieldId = serverConnection.getConnectedFieldId()
                                     if (fieldId.isNullOrBlank()) {
-                                        println("Server connection does not have an assigned field.")
+                                        if (Constants.DEBUG_SIMULATION) println("Server connection does not have an assigned field.")
                                         return@launch
                                     }
 
-                                    println("Registered server field $fieldId")
+                                    if (Constants.DEBUG_SIMULATION) println("Registered server field $fieldId")
                                 }
 
                                 // Retracts the extension until the Simulation is finished
@@ -596,7 +596,7 @@ class RoadViewScene(
                                 )
                                 simulationController.startSimulation()
                             } catch (cause: Throwable) {
-                                println("Failed to start simulation: ${cause.message}")
+                                if (Constants.DEBUG_SIMULATION) println("Failed to start simulation: ${cause.message}")
                                 simulationRunning = false
                                 SourceConfigService.unblock()
                                 extensionContainer?.visible = true

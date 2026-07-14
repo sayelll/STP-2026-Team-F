@@ -918,7 +918,7 @@ class ServerConnectionClient(
 
         when(msg.type){
             "VEHICLE_ARRIVAL" -> {
-                println("Fahrzeug angekommen")
+                debugLog { "Fahrzeug angekommen" }
                 onVehicleSource?.invoke(msg)
             }
             "TRANSITION_ADDED"->{
