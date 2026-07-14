@@ -48,7 +48,7 @@ private data class RoadColorRange(
 )
 
 class RoadDetection(
-    private val debugEnabled: Boolean = true
+    private val debugEnabled: Boolean = false
 ) {
     private var highGuiAvailable = true
     private val debugOutputDir = Paths.get(System.getProperty("user.dir"), "resources/road-detection-debug")
@@ -1169,7 +1169,7 @@ class RoadDetection(
     }
 
     private fun occludedBridgeDebug(message: () -> String) {
-        if (Constants.ROAD_DETECTION_DEBUG_OCCLUDED_BRIDGES) {
+        if (Constants.DEBUG_SIMULATION && Constants.ROAD_DETECTION_DEBUG_OCCLUDED_BRIDGES) {
             println(message())
         }
     }

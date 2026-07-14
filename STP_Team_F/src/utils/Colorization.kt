@@ -81,9 +81,9 @@ object Colorization {
         configButtonText = Colors.WHITE,
         buttonSquareOuter = Colors.RED,
         buttonSquareInner = Colors.BLACK,
-        roadLevel0 = Colors.BLACK,
-        roadLevel1 = Colors["#2e6b4f"],
-        roadLevel2 = Colors["#2e5f8f"],
+        roadLevel0 = Colors["#d63a32"],
+        roadLevel1 = Colors["#2f9d55"],
+        roadLevel2 = Colors["#2d73d9"],
         sinkBackground = Colors.BLACK,
         sourceBackground = Colors.BLACK,
         colorBlindObjective = Colors.WHITE,
@@ -113,9 +113,9 @@ object Colorization {
         configButtonText = Colors.BLACK,
         buttonSquareOuter = Colors.RED,
         buttonSquareInner = Colors.BLACK,
-        roadLevel0 = Colors.DIMGREY,
-        roadLevel1 = Colors.DIMGREY,
-        roadLevel2 = Colors.DIMGREY,
+        roadLevel0 = Colors["#f04b42"],
+        roadLevel1 = Colors["#43c46d"],
+        roadLevel2 = Colors["#4f8df0"],
         sinkBackground = Colors.LIGHTGRAY,
         sourceBackground = Colors.LIGHTGRAY,
         colorBlindObjective = Colors.BLACK,
@@ -230,32 +230,20 @@ object Colorization {
         }
     }
 
-    /**
-     * Selects the visible road color for a graph edge elevation.
-     *
-     * Arguments:
-     * - elevation: Highest elevation of the edge endpoints.
-     *
-     * Returns:
-     * - A subtle road color for the current UI color mode.
-     *
-     * Behavior:
-     * - Keeps elevated roads distinguishable in both colorful and colorblind mode.
-     * - Falls back to the level-0 color for unsupported or unknown elevations.
-     */
-    fun roadColorForElevation(elevation: Int) : RGBA {
-        if (currentColorMode == ColorMode.DARK && simulationRoadColorsActive) {
-            return when (elevation) {
-                1 -> Colors.LIGHTGRAY
-                2 -> Colors.DIMGRAY
-                else -> Colors.WHITE
-            }
+    fun roadCenterColor(): RGBA {
+        return if (simulationRoadColorsActive) {
+            Colors.WHITE
+        } else {
+            Colors["#d8d8d8"]
         }
+    }
+
+    fun roadBorderColorForElevation(elevation: Int): RGBA {
         if (colorBlind) {
             return when (elevation) {
-                1 -> Colors["#666666"]
-                2 -> Colors["#b0b0b0"]
-                else -> Colors["#202020"]
+                1 -> Colors["#767676"]
+                2 -> Colors["#a8a8a8"]
+                else -> Colors["#3a3a3a"]
             }
         }
         return when (elevation) {
@@ -264,4 +252,19 @@ object Colorization {
             else -> roadLevel0
         }
     }
+
+    /**
+     * Selects the visible road color for a graph edge elevation.
+     *
+     * Arguments:
+     * - elevation: Highest elevation of the edge endpoints.
+     *
+     * Returns:
+     * - The side-strip color for the current UI color mode.
+     *
+     * Behavior:
+     * - Keeps elevated roads distinguishable in both colorful and colorblind mode.
+     * - Falls back to the level-0 color for unsupported or unknown elevations.
+     */
+    fun roadColorForElevation(elevation: Int) : RGBA = roadBorderColorForElevation(elevation)
 }
