@@ -550,7 +550,9 @@ class RoadViewScene(
                                     }
                                 }
                                 sourcePathsByColor.values.flatMap { it.values }.forEach { path ->
-                                    if (Constants.DEBUG_SIMULATION) { println("path weight: ${pathWeight(path)}") }
+                                    if (Constants.DEBUG_SIMULATION) {
+                                        println("path weight: ${pathWeight(path)}")
+                                    }
                                 }
 
                                 val graphSourcesByLevelSource = levelSources.zip(graphSources).toMap()
