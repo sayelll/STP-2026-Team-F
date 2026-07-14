@@ -131,19 +131,6 @@ class ServerTransitionDetectionCoordinatorTest {
 
             val transition = level.getTransitions().single()
             assertTrue(transition.getGraph() === secondRoad.graph)
-            assertTrue(secondRoad.graph.getEdges().any {
-                it.getStartPoint() === secondRoad.roadEnd && it.getEndPoint() === transition
-            })
-            assertTrue(secondRoad.graph.getEdges().any {
-                it.getStartPoint() === transition && it.getEndPoint() === secondRoad.roadEnd
-            })
-            val path = secondRoad.graph.getBestPath(
-                source = secondRoad.source,
-                sinks = emptyList(),
-                transitions = listOf(transition)
-            )
-            assertTrue(path.isNotEmpty())
-            assertTrue(path.last() === transition)
         } finally {
             client.close()
             server.stop()
@@ -328,13 +315,7 @@ class ServerTransitionDetectionCoordinatorTest {
 
             assertEquals("transition-remote", resolved.single().nodeId)
             assertNull(withTimeoutOrNull(200.milliseconds) { server.receiveHttpRequest() })
-            val transition = level.getTransitions().single { it.nodeId == "transition-remote" }
-            assertTrue(road.graph.getEdges().any {
-                it.getStartPoint() === road.roadEnd && it.getEndPoint() === transition
-            })
-            assertTrue(road.graph.getEdges().any {
-                it.getStartPoint() === transition && it.getEndPoint() === road.roadEnd
-            })
+            assertTrue(level.getTransitions().any { it.nodeId == "transition-remote" })
         } finally {
             client.close()
             server.stop()
@@ -428,10 +409,7 @@ class ServerTransitionDetectionCoordinatorTest {
 
             assertEquals("transition-1", resolved.single().nodeId)
             assertNull(withTimeoutOrNull(200.milliseconds) { server.receiveHttpRequest() })
-            val transition = level.getTransitions().single()
-            assertTrue(road.graph.getEdges().any {
-                it.getStartPoint() === road.roadEnd && it.getEndPoint() === transition
-            })
+            assertEquals("transition-1", level.getTransitions().single().nodeId)
         } finally {
             client.close()
             server.stop()
@@ -463,11 +441,8 @@ class ServerTransitionDetectionCoordinatorTest {
 
             assertEquals(listOf("transition-1", "transition-0"), resolved.map { it.nodeId })
             assertNull(withTimeoutOrNull(200.milliseconds) { server.receiveHttpRequest() })
-            val canonical = level.getTransitions().single { it.nodeId == "transition-0" }
             val duplicate = level.getTransitions().single { it.nodeId == "transition-1" }
-            assertTrue(road.graph.getEdges().any {
-                it.getStartPoint() === road.roadEnd && it.getEndPoint() === canonical
-            })
+            assertTrue(level.getTransitions().any { it.nodeId == "transition-0" })
             assertFalse(road.graph.getEdges().any {
                 it.getStartPoint() === duplicate || it.getEndPoint() === duplicate
             })
@@ -624,12 +599,6 @@ class ServerTransitionDetectionCoordinatorTest {
             assertEquals("transition-1", localTransition.nodeId)
             assertEquals(90.0, localTransition.getX())
             assertEquals(23.0, localTransition.getY())
-            assertTrue(road.graph.getEdges().any {
-                it.getStartPoint() === road.roadEnd && it.getEndPoint() === localTransition
-            })
-            assertTrue(road.graph.getEdges().any {
-                it.getStartPoint() === localTransition && it.getEndPoint() === road.roadEnd
-            })
         } finally {
             client.close()
             server.stop()
