@@ -161,11 +161,13 @@ class CharucoCalibrationScene(
                 statusText.text = if (result.getOrNull()?.success == true) {
                     Strings.charucoCalibrationReady
                 } else {
+                    val qualityMessage = result.getOrNull()?.qualityMessage
                     val missingIds = result.getOrNull()?.missingCornerIds?.joinToString(", ")
-                    if (missingIds.isNullOrBlank()) {
+                    when {
+                        !qualityMessage.isNullOrBlank() -> "${Strings.charucoCalibrationFailed}: $qualityMessage"
+                        missingIds.isNullOrBlank() ->
                         Strings.charucoCalibrationFailed
-                    } else {
-                        "${Strings.charucoCalibrationFailed}: $missingIds"
+                        else -> "${Strings.charucoCalibrationFailed}: $missingIds"
                     }
                 }
             } finally {

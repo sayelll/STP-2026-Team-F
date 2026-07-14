@@ -46,6 +46,8 @@ class CameraRoadDetectionService(
             debugLog {
                 "[CameraDetection] ChArUco calibration success=${result.success} " +
                     "corners=${result.detectedCorners} used=${result.usedCorners} missing=${result.missingCornerIds} " +
+                    "inliers=${result.inlierCorners} inlierRatio=${String.format(Locale.US, "%.2f", result.inlierRatio)} " +
+                    "quadrants=${result.coveredQuadrants} quality=${result.qualityMessage} " +
                     "took ${formatDurationSince(totalStart)}"
             }
             return result

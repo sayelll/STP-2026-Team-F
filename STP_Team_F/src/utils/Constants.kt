@@ -109,9 +109,14 @@ object Constants {
     const val CHARUCO_BOARD_IMAGE_HEIGHT = 1000
     const val CHARUCO_BOARD_IMAGE_MARGIN = 80
     const val CHARUCO_BOARD_IMAGE_BORDER_BITS = 1
+    const val CHARUCO_CALIBRATION_MIN_CORNERS = 8
+    const val CHARUCO_CALIBRATION_MIN_INLIERS = 8
+    const val CHARUCO_CALIBRATION_MIN_INLIER_RATIO = 0.70
+    const val CHARUCO_CALIBRATION_MIN_COVERED_QUADRANTS = 3
+    const val CHARUCO_CALIBRATION_RANSAC_REPROJECTION_THRESHOLD = 5.0
 
     // Projection control with a printed ArUco marker on the table.
-    val PROJECTION_INPUT_MODE = ProjectionInputMode.FINGER_TOUCH
+    val PROJECTION_INPUT_MODE = ProjectionInputMode.ARUCO
 
     // -1 accepts any marker from DICT_4X4_50; set a concrete id to restrict input to one marker.
     const val PROJECTION_CONTROL_MARKER_ID = -1
