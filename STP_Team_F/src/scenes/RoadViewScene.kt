@@ -19,6 +19,7 @@ import korlibs.korge.view.roundRect
 import korlibs.korge.view.image
 import korlibs.korge.view.position
 import korlibs.korge.view.Text
+import korlibs.korge.view.circle
 import korlibs.korge.view.text
 import korlibs.math.geom.*
 import kotlinx.coroutines.Dispatchers
@@ -70,6 +71,8 @@ class RoadViewScene(
     private val roadDetectionController =
         RoadDetectionController(cameraRoadDetectionService)        // Controller for the Road Detection Service
 
+    private var roadDetectionOverlay: Container? = null
+
     /**
      * stops the controller, when this Scene is destroyed
      */
@@ -120,6 +123,11 @@ class RoadViewScene(
         val warningLayer = graphVals.warningLayer
         val roadNetworkLayer = graphVals.roadNetworkLayer
         val levelSources = level.getSources()
+
+        roadDetectionOverlay = uiContainer {
+            circle(10.0, Colorization.roadDetectionOverlay).position(1040, 30)
+        }
+        roadDetectionOverlay?.visible = false
 
         fun visibleTransitionsForConnectedField(): List<Transition> {
             val fieldId = transitionListenerClient
@@ -186,7 +194,7 @@ class RoadViewScene(
             visible = false
         }
         val roadDetectionStatusText = text("", color = Colors.WHITE) {
-            position(40.0, 170.0)
+            position(860.0, 32.0)
             textSize = 20.0
             visible = false
         }
@@ -375,6 +383,7 @@ class RoadViewScene(
                             this@extensionControls.visible = false
                             this@extensionControls.mouseEnabled = false
                             setExtensionToggleSymbol(expanded = false)
+                            roadDetectionOverlay?.visible = true
 
                             roadDetectionController.start(
                                 scene = roadViewScene,
@@ -429,6 +438,7 @@ class RoadViewScene(
                     }
                     roadDetectionRunning = false
                     roadDetectionController.stop()
+                    roadDetectionOverlay?.visible = false
                     val extensionContainer = this.parent
                     if (activeGraph.getEdges().isEmpty()) {
                         println(Strings.noRoadNetworkLoaded)
@@ -809,6 +819,7 @@ class RoadViewScene(
                     if (roadDetectionRunning) {
                         roadDetectionController.stop()
                         roadDetectionRunning = false
+                        roadDetectionOverlay?.visible = false
                         showRoadDetectionStatus(null)
                     }
                     extension.visible = true
@@ -853,6 +864,7 @@ class RoadViewScene(
                 if (roadDetectionRunning) {
                     roadDetectionController.stop()
                     roadDetectionRunning = false
+                    roadDetectionOverlay?.visible = false
                     showRoadDetectionStatus(null)
                 }
                 if (simulationRunning || simulationStartInProgress) {
