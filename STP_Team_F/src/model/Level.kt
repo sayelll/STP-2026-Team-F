@@ -76,6 +76,22 @@ class Level(
         transitions.removeAll { it.nodeId == nodeId }
     }
 
+    fun retainTransitionsByNodeIds(nodeIds: Set<String>) {
+        transitions
+            .filterNot { it.nodeId in nodeIds }
+            .map { it.nodeId }
+            .distinct()
+            .forEach(::removeTransitionByNodeId)
+    }
+
+    fun removeTransitionsNotBelongingToField(fieldId: String) {
+        transitions
+            .filterNot { it.fromField == fieldId || it.toField == fieldId }
+            .map { it.nodeId }
+            .distinct()
+            .forEach(::removeTransitionByNodeId)
+    }
+
     fun getSource(): Source = sources.first()
 
     fun getRoadNetwork(): RoadNetwork = roadNetwork
