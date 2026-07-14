@@ -18,6 +18,13 @@ This README is available in English below.
 
 Nach dem Start öffnet sich zuerst die Kalibrierungsansicht. Anschließend kann zwischen dem Offline- und Online-Modus gewählt werden.
 
+## Beamer einrichten
+
+1. Den Beamer leicht wackeln, sodass sich die Projektionseinstellungen öffnen.
+2. Sobald der Beamer den Fokus eingestellt hat, die mittlere Taste der Fernbedienung drücken.
+3. Das Projektionsfenster so ausrichten, dass die schwarze Fläche nicht angestrahlt wird.
+4. Falls der Fokus nicht scharf genug ist, einmal mit moderater Stärke auf den Tisch schlagen, damit sich der Fokus neu einstellt.
+
 ## Kamera einrichten
 
 Die Kamera muss so über der Spielfläche angebracht sein, dass die gesamte projizierte Tischfläche sichtbar ist.
@@ -140,6 +147,13 @@ Das Projekt ist in mehrere logische Pakete unter `STP_Team_F/src` unterteilt:
 4. Start the application using the green play button next to the `main` function.
 
 After starting, the calibration view will open first. You can then choose between offline and online mode.
+
+## Beamer Setup
+
+1. Gently shake the projector until the projection settings appear.
+2. Once the projector has finished adjusting the focus, press the center button on the remote control.
+3. Adjust the projected image so that the black area is not illuminated.
+4. If the focus is still not sharp enough, tap the table with moderate force once to trigger the projector to readjust its focus.
 
 ## Camera Setup
 
