@@ -47,7 +47,9 @@ private data class RoadColorRange(
     val upper: Scalar
 )
 
-class RoadDetection {
+class RoadDetection(
+    private val debugEnabled: Boolean = false
+) {
     private var highGuiAvailable = true
     private val debugOutputDir = Paths.get(System.getProperty("user.dir"), "resources/road-detection-debug")
 
@@ -79,7 +81,7 @@ class RoadDetection {
      * - Falls back to saving the image as a PNG in road-detection-debug/ and logs the absolute path.
      */
     private fun showProcessingStep(windowName: String, image: Mat) {
-        if (!Constants.DEBUG_SIMULATION) return
+        if (!debugEnabled) return
 
         val threadName = Thread.currentThread().name
         val isKorgeRenderThread = threadName.contains("Java2D") || threadName.contains("AWT")
@@ -1167,7 +1169,7 @@ class RoadDetection {
     }
 
     private fun occludedBridgeDebug(message: () -> String) {
-        if (Constants.ROAD_DETECTION_DEBUG_OCCLUDED_BRIDGES) {
+        if (Constants.DEBUG_SIMULATION && Constants.ROAD_DETECTION_DEBUG_OCCLUDED_BRIDGES) {
             println(message())
         }
     }
