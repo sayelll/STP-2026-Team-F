@@ -50,6 +50,7 @@ import utils.Colorization.currentColorMode
 import utils.clickedByMouseOrProjection
 import utils.UI.DARK_MODE_BUTTON_BORDER
 import utils.UI.SQUARE_OFFSET
+import utils.ProjectionInputMode
 import kotlin.collections.zipWithNext
 
 private fun Graph.hasRoads(): Boolean {
@@ -780,9 +781,11 @@ class RoadViewScene(
                 }
             }
 
-            extensionToggleSymbol = text("+", 40, Colorization.buttonText, alignment = TextAlignment.MIDDLE_CENTER) {
-                x = extenderWidth / 2.0
-                y = UI.BUTTON_HEIGHT / 2.0 + 5
+            if (Constants.PROJECTION_INPUT_MODE == ProjectionInputMode.FINGER_TOUCH) {
+                extensionToggleSymbol = text("+", 40, Colorization.buttonText, alignment = TextAlignment.MIDDLE_CENTER) {
+                    x = extenderWidth / 2.0
+                    y = UI.BUTTON_HEIGHT / 2.0 + 5
+                }
             }
 
             // Button logic
