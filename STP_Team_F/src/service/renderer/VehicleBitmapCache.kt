@@ -7,6 +7,7 @@ import kotlinx.coroutines.DelicateCoroutinesApi
 import kotlinx.coroutines.GlobalScope
 import kotlinx.coroutines.async
 import service.VehicleBitmaps
+import utils.PerformanceLog
 
 /**
  * Caches vehicle bitmaps so scenes can reuse already loaded PNG assets.
@@ -34,20 +35,23 @@ object VehicleBitmapCache {
      * and stores them for later scene changes.
      */
     suspend fun load(): VehicleBitmaps {
-        cachedBitmaps?.let { return it }
+        return PerformanceLog.measureSuspend("VehicleBitmapCache.load") {
+        cachedBitmaps?.let { return@measureSuspend it }
 
         loadingJob?.let { job ->
-            return job.await().also { cachedBitmaps = it }
+            return@measureSuspend job.await().also { cachedBitmaps = it }
         }
 
-        return loadBitmaps().also { cachedBitmaps = it }
+        loadBitmaps().also { cachedBitmaps = it }
+        }
     }
 
     /**
      * Reads all vehicle PNG resources and bundles them into a VehicleBitmaps instance.
      */
     private suspend fun loadBitmaps(): VehicleBitmaps {
-        return VehicleBitmaps(
+        return PerformanceLog.measureSuspend("VehicleBitmapCache.loadBitmaps") {
+        VehicleBitmaps(
             blueCarBitmap = resourcesVfs["vehicles/blue_car.png"].readBitmap(),
             redCarBitmap = resourcesVfs["vehicles/red_car.png"].readBitmap(),
             yellowCarBitmap = resourcesVfs["vehicles/yellow_car.png"].readBitmap(),
@@ -66,5 +70,6 @@ object VehicleBitmapCache {
             greenTruckBitmap = resourcesVfs["vehicles/green_truck.png"].readBitmap(),
             whiteTruckBitmap = resourcesVfs["vehicles/white_truck.png"].readBitmap()
         )
+        }
     }
 }

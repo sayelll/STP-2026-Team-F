@@ -18,7 +18,7 @@ import kotlin.time.DurationUnit
 
 private const val RAIN_DROP_COUNT = 60
 private const val SNOW_FLAKE_COUNT = 55
-private const val WEATHER_UPDATE_INTERVAL_SECONDS = 1.0 / 30.0
+private const val WEATHER_UPDATE_INTERVAL_SECONDS = 1.0 / 60.0
 private const val MAX_WEATHER_STEP_SECONDS = 0.08
 
 private val RAIN_COLOR = Colors["#5fa8ff"].withAd(0.82)

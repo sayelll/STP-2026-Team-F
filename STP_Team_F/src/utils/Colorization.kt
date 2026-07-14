@@ -56,6 +56,12 @@ object Colorization {
         val sourceBackground: RGBA,
         val colorBlindObjective: RGBA,
         val warning: RGBA,
+        val serverFieldConnected: RGBA,
+        val serverFieldSelected: RGBA,
+        val serverFieldOccupied: RGBA,
+        val colorBlindServerFieldConnected: RGBA,
+        val colorBlindServerFieldSelected: RGBA,
+        val colorBlindServerFieldOccupied: RGBA,
         val fallbackCarRoof: RGBA,
         val fallbackBikeSeat: RGBA,
         val fallbackTruckCab: RGBA,
@@ -82,6 +88,12 @@ object Colorization {
         sourceBackground = Colors.BLACK,
         colorBlindObjective = Colors.WHITE,
         warning = Colors.RED,
+        serverFieldConnected = Colors.YELLOW,
+        serverFieldSelected = Colors.GREEN,
+        serverFieldOccupied = Colors.RED,
+        colorBlindServerFieldConnected = Colors["#7a7a7a"],
+        colorBlindServerFieldSelected = Colors["#c8c8c8"],
+        colorBlindServerFieldOccupied = Colors.WHITE,
         fallbackCarRoof = Colors.BLACK.withAd(0.5),
         fallbackBikeSeat = Colors.DARKSLATEGRAY,
         fallbackTruckCab = Colors.DIMGRAY,
@@ -101,13 +113,19 @@ object Colorization {
         configButtonText = Colors.BLACK,
         buttonSquareOuter = Colors.RED,
         buttonSquareInner = Colors.BLACK,
-        roadLevel0 = Colors.DIMGREY,
+        roadLevel0 = Colors.WHITE,
         roadLevel1 = Colors.DIMGREY,
         roadLevel2 = Colors.DIMGREY,
         sinkBackground = Colors.LIGHTGRAY,
         sourceBackground = Colors.LIGHTGRAY,
         colorBlindObjective = Colors.BLACK,
         warning = Colors.RED,
+        serverFieldConnected = Colors.YELLOW,
+        serverFieldSelected = Colors.GREEN,
+        serverFieldOccupied = Colors.RED,
+        colorBlindServerFieldConnected = Colors["#7a7a7a"],
+        colorBlindServerFieldSelected = Colors["#c8c8c8"],
+        colorBlindServerFieldOccupied = Colors.BLACK,
         fallbackCarRoof = Colors.BLACK.withAd(0.5),
         fallbackBikeSeat = Colors.DARKSLATEGRAY,
         fallbackTruckCab = Colors.DIMGRAY,
@@ -138,7 +156,15 @@ object Colorization {
     val sinkBackground: RGBA get() = current.sinkBackground
     val sourceBackground: RGBA get() = current.sourceBackground
     val colorBlindObjective: RGBA get() = current.colorBlindObjective
+    val colorBlindSourceSinkText: RGBA get() = Colors.BLACK
     val warning: RGBA get() = current.warning
+    val serverFieldConnected: RGBA
+        get() = if (colorBlind) current.colorBlindServerFieldConnected else current.serverFieldConnected
+    val serverFieldSelected: RGBA
+        get() = if (colorBlind) current.colorBlindServerFieldSelected else current.serverFieldSelected
+    val serverFieldOccupied: RGBA
+        get() = if (colorBlind) current.colorBlindServerFieldOccupied else current.serverFieldOccupied
+    val serverFieldOccupiedHatch: RGBA get() = current.menuBorder
     val fallbackCarRoof: RGBA get() = current.fallbackCarRoof
     val fallbackBikeSeat: RGBA get() = current.fallbackBikeSeat
     val fallbackTruckCab: RGBA get() = current.fallbackTruckCab

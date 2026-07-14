@@ -9,11 +9,11 @@ enum class ProjectionInputMode {
 }
 
 object Constants {
-    var soundEffectsEnabled = true
+    var soundEffectsEnabled = false
 
     // routing penalties and deadlock detection
     const val OCCUPIED_EDGE_WEIGHT = 9999.0
-    const val DEADLOCK_THRESHOLD_SECONDS = 5.0
+    const val DEADLOCK_THRESHOLD_SECONDS = 10.0
     const val MIN_PROGRESS_PER_SECOND = 0.5
 
     // Default VehicleType values
@@ -85,6 +85,12 @@ object Constants {
     const val ROAD_DETECTION_CAMERA_WIDTH = 640.0
     const val ROAD_DETECTION_CAMERA_HEIGHT = 480.0
 
+    // Temporarily dims or hides projected roads while a camera snapshot is captured.
+    // This prevents the projector feedback from confusing the next road-detection pass.
+    const val ROAD_DETECTION_HIDE_PROJECTED_ROADS_DURING_CAPTURE = true
+    const val ROAD_DETECTION_PROJECTED_ROAD_CAPTURE_ALPHA = 0.1
+    const val ROAD_DETECTION_PROJECTED_ROAD_CAPTURE_DELAY_MS = 150L
+
     // real table size in centimeters; used to convert detected pixels into graph coordinates
     const val ROAD_DETECTION_TABLE_WIDTH_CM = 90.0
     const val ROAD_DETECTION_TABLE_HEIGHT_CM = 50.0
@@ -105,6 +111,11 @@ object Constants {
     const val CHARUCO_BOARD_IMAGE_HEIGHT = 1000
     const val CHARUCO_BOARD_IMAGE_MARGIN = 80
     const val CHARUCO_BOARD_IMAGE_BORDER_BITS = 1
+    const val CHARUCO_CALIBRATION_MIN_CORNERS = 8
+    const val CHARUCO_CALIBRATION_MIN_INLIERS = 8
+    const val CHARUCO_CALIBRATION_MIN_INLIER_RATIO = 0.70
+    const val CHARUCO_CALIBRATION_MIN_COVERED_QUADRANTS = 3
+    const val CHARUCO_CALIBRATION_RANSAC_REPROJECTION_THRESHOLD = 5.0
 
     // Projection control with a printed ArUco marker on the table.
     val PROJECTION_INPUT_MODE = ProjectionInputMode.ARUCO
@@ -124,7 +135,7 @@ object Constants {
     const val PROJECTION_TOUCH_DEBUG_ENABLED = false
     const val PROJECTION_TOUCH_DEBUG_MAX_FRAMES = 100
     const val PROJECTION_TOUCH_PROTOTYPE_MAX_FRAMES = 100
-    const val PROJECTION_TOUCH_MIN_CONFIDENCE = 0.65
+    const val PROJECTION_TOUCH_MIN_CONFIDENCE = 0.5
     const val PROJECTION_TOUCH_MAX_PALM_CANDIDATES = 1
     const val PROJECTION_TOUCH_SMOOTHING_FRAMES = 2
     const val PROJECTION_TOUCH_MAX_FRAME_JUMP_PX = 80.0
@@ -193,7 +204,7 @@ object Constants {
     const val ROAD_DETECTION_RESOLUTION_FACTOR = 1.0
 
     // road rendering sizes in screen pixels
-    const val ROAD_RENDERER_STROKE_WIDTH = 7.0
+    const val ROAD_RENDERER_STROKE_WIDTH = 16.0
     const val ROAD_RENDERER_ENDPOINT_LENGTH = 40.0
     const val ROAD_RENDERER_NEAREST_ROAD_SEARCH_RADIUS = 30.0
     const val ROAD_RENDERER_ENDPOINT_TRIM = 4.0
