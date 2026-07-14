@@ -4,9 +4,6 @@ This README is available in English below.
 
 ---
 
-## Demo/Trailer
-[Demo Video ansehen](STP_Team_F/resources/trailer/First%20Trailer%20Draft.mov)
-
 ## Anwendung starten
 
 ### Start über IntelliJ IDEA
@@ -133,9 +130,6 @@ Das Projekt ist in mehrere logische Pakete unter `STP_Team_F/src` unterteilt:
 ---
 
 # Verkehrsinfarkt (English)
-
-## Demo/Trailer
-[Watch the Demo Video](STP_Team_F/resources/trailer/First%20Trailer%20Draft.mov)
 
 ## Starting the Application
 
