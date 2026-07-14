@@ -319,24 +319,37 @@ class RoadViewScene(
         }
 
         val roadViewScene = this
+        var extensionToggleSymbol: Text? = null
+
+        fun setExtensionToggleSymbol(expanded: Boolean) {
+            extensionToggleSymbol?.let { symbol ->
+                symbol.text = if (expanded) "-" else "+"
+                symbol.textSize = if (expanded) 52.0 else 40.0
+            }
+        }
 
         // Extendable buttons via logic below
         val extension = uiContainer extensionControls@{
             this.visible = false
             this.mouseEnabled = false
             this.scale = UI.SCALE
-            val buttonDist = Constants.ROAD_VIEW_BUTTON_DISTANCE
-            val detectionButtonGap = 12.0
-            val simulationButtonY = UI.Y_POS
-            val cameraDetectionButtonY = simulationButtonY - UI.BUTTON_HEIGHT - detectionButtonGap
+            val buttonDist = 10.0
+            val roadViewButtonWidth =
+                (UI.WINDOW_WIDTH - 2 * xDist - extenderWidth - 4 * buttonDist) / 4.0
+            val roadViewButtonSize = Size(roadViewButtonWidth, UI.BUTTON_HEIGHT)
+
+            fun buttonX(index: Int): Double {
+                return xDist + index * (roadViewButtonWidth + buttonDist)
+            }
 
             // Button to reload the RoadNetwork from one camera snapshot
             uiContainer {
-                size = UI.DEFAULT_BUTTON_SIZE
-                position(xDist, cameraDetectionButtonY)
+                size = roadViewButtonSize
+                position(buttonX(0), UI.Y_POS)
 
                 // Button visuals
                 renderButton(
+                    width = roadViewButtonWidth,
                     textProvider = { Strings.startCameraDetection },
                     alphaVal = if (currentColorMode == ColorMode.DARK) 1.0 else UI.BUTTON_ALPHA
                 )
@@ -355,6 +368,7 @@ class RoadViewScene(
                             roadDetectionRunning = true
                             this@extensionControls.visible = false
                             this@extensionControls.mouseEnabled = false
+                            setExtensionToggleSymbol(expanded = false)
 
                             roadDetectionController.start(
                                 scene = roadViewScene,
@@ -377,8 +391,8 @@ class RoadViewScene(
 
             // Button to start the Simulation
             uiContainer {
-                size = UI.DEFAULT_BUTTON_SIZE
-                position(xDist, UI.Y_POS)
+                size = roadViewButtonSize
+                position(buttonX(1), UI.Y_POS)
 
                 // Error message that shows up when the sim button is pressed but getBestPath doesn't find a path
                 val notice = localizedText(
@@ -398,6 +412,7 @@ class RoadViewScene(
 
                 // Button visuals
                 renderButton(
+                    width = roadViewButtonWidth,
                     textProvider = { Strings.startSimulation },
                     alphaVal = if (currentColorMode == ColorMode.DARK) 1.0 else UI.BUTTON_ALPHA
                 )
@@ -546,6 +561,7 @@ class RoadViewScene(
                                 // Retracts the extension until the Simulation is finished
                                 extensionContainer?.visible = false
                                 extensionContainer?.mouseEnabled = false
+                                setExtensionToggleSymbol(expanded = false)
 
                                 simulationRunning = true
                                 Colorization.simulationRoadColorsActive = true
@@ -614,6 +630,7 @@ class RoadViewScene(
                                 simulationRunning = false
                                 extensionContainer?.visible = true
                                 extensionContainer?.mouseEnabled = true
+                                setExtensionToggleSymbol(expanded = true)
                                 simulationResultText.visible = false
                             } finally {
                                 simulationStartInProgress = false
@@ -634,11 +651,12 @@ class RoadViewScene(
 
             // Button to go to the level overview
             uiContainer {
-                size = UI.DEFAULT_BUTTON_SIZE
-                position(xDist + UI.BUTTON_WIDTH + buttonDist, UI.Y_POS)
+                size = roadViewButtonSize
+                position(buttonX(2), UI.Y_POS)
 
                 // Button visuals
                 renderButton(
+                    width = roadViewButtonWidth,
                     textProvider = { Strings.backToOverview },
                     alphaVal = if (currentColorMode == ColorMode.DARK) 1.0 else UI.BUTTON_ALPHA
                 )
@@ -659,11 +677,12 @@ class RoadViewScene(
 
             // Button to save the current gamestate and switch to the save notice
             uiContainer {
-                size = UI.DEFAULT_BUTTON_SIZE
-                position(xDist + 2 * UI.BUTTON_WIDTH + 2 * buttonDist, UI.Y_POS)
+                size = roadViewButtonSize
+                position(buttonX(3), UI.Y_POS)
 
                 // Button visuals
                 renderButton(
+                    width = roadViewButtonWidth,
                     textProvider = { Strings.save },
                     alphaVal = if (currentColorMode == ColorMode.DARK) 1.0 else UI.BUTTON_ALPHA
                 )
@@ -761,13 +780,10 @@ class RoadViewScene(
                 }
             }
 
-            /*
-            symbol = text("+", 45, Colorization.buttonText, alignment = TextAlignment.MIDDLE_CENTER) {
+            extensionToggleSymbol = text("+", 40, Colorization.buttonText, alignment = TextAlignment.MIDDLE_CENTER) {
                 x = extenderWidth / 2.0
                 y = UI.BUTTON_HEIGHT / 2.0 + 5
             }
-
-             */
 
             // Button logic
             val toggleExtensionAction = {
@@ -775,12 +791,8 @@ class RoadViewScene(
                     Unit
                 } else if (extension.visible) {
                     extension.visible = false
-                    /*
                     extension.mouseEnabled = false
-                    symbol.text = "+"
-                    symbol.textSize = 40.0
-
-                     */
+                    setExtensionToggleSymbol(expanded = false)
                 } else {
                     if (roadDetectionRunning) {
                         roadDetectionController.stop()
@@ -788,12 +800,8 @@ class RoadViewScene(
                         showRoadDetectionStatus(null)
                     }
                     extension.visible = true
-                    /*
                     extension.mouseEnabled = true
-                    symbol.text = "-"
-                    symbol.textSize = 52.0
-
-                     */
+                    setExtensionToggleSymbol(expanded = true)
                 }
             }
 
@@ -844,6 +852,7 @@ class RoadViewScene(
                     roadNetworkLayer.image(drawGraphToBitmap(activeGraph, UI.WINDOW_WIDTH, UI.WINDOW_HEIGHT, transform))
                     extension.visible = true
                     extension.mouseEnabled = true
+                    setExtensionToggleSymbol(expanded = true)
                 }
             },
             onNewConnectionReady = {
