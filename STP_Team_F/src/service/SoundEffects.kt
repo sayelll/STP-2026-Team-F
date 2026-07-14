@@ -35,7 +35,7 @@ object SoundEffects {
             }.onSuccess { sound ->
                 sounds[effect] = sound
             }.onFailure { cause ->
-                println("[SoundEffects] Could not load ${effect.path}: ${cause.message}")
+                if (Constants.DEBUG_SIMULATION) println("[SoundEffects] Could not load ${effect.path}: ${cause.message}")
             }
         }
     }
