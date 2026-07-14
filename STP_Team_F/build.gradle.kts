@@ -74,6 +74,7 @@ dependencies {
     add("jvmMainImplementation", "org.jgrapht:jgrapht-core:1.5.2")
     add("jvmMainImplementation","org.json:json:20231013")
     add("jvmMainImplementation", "org.bytedeco:opencv-platform:4.9.0-1.5.10")
+    add("jvmMainImplementation", "org.jetbrains.kotlinx:kotlinx-coroutines-swing:1.9.0-RC.2")
     add("jvmMainImplementation", platform("io.ktor:ktor-bom:2.3.12"))
     add("jvmMainImplementation", "io.ktor:ktor-client-cio")
     add("jvmMainImplementation", "io.ktor:ktor-client-content-negotiation")
