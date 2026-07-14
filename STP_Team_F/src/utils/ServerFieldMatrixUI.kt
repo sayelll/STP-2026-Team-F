@@ -5,10 +5,12 @@ import korlibs.image.text.TextAlignment
 import korlibs.korge.ui.uiButton
 import korlibs.korge.ui.uiContainer
 import korlibs.korge.view.Container
+import korlibs.korge.view.graphics
 import korlibs.korge.view.position
 import korlibs.korge.view.roundRect
 import korlibs.math.geom.RectCorners
 import korlibs.math.geom.Size
+import korlibs.math.geom.vector.StrokeInfo
 import service.server.ServerConnectionClient
 import service.server.ServerField
 import service.server.WorldDimensions
@@ -19,11 +21,19 @@ fun serverFieldMatrixCellColor(
     selectedFieldId: String?,
     connectedFieldId: String?
 ) = when {
-    field.fieldId == connectedFieldId -> Colors.YELLOW
-    field.fieldId == selectedFieldId -> Colors.GREEN
-    field.active -> Colors.RED
+    field.fieldId == connectedFieldId -> Colorization.serverFieldConnected
+    field.fieldId == selectedFieldId -> Colorization.serverFieldSelected
+    field.active -> Colorization.serverFieldOccupied
     else -> Colorization.menuButton
 }
+
+fun serverFieldMatrixCellIsOccupied(
+    field: ServerField,
+    selectedFieldId: String?,
+    connectedFieldId: String?
+) = field.active &&
+    field.fieldId != connectedFieldId &&
+    field.fieldId != selectedFieldId
 
 fun Container.renderServerFieldMatrix(
     serverClient: ServerConnectionClient,
@@ -86,6 +96,7 @@ fun Container.renderServerFieldMatrix(
                 val field = fieldsByCoordinate[column to row] ?: continue
                 val isSelected = field.fieldId == selectedFieldId
                 val isConnected = field.fieldId == connectedFieldId
+                val isOccupied = serverFieldMatrixCellIsOccupied(field, selectedFieldId, connectedFieldId)
                 val cellColor = serverFieldMatrixCellColor(field, selectedFieldId, connectedFieldId)
                 val cellTextColor = if ((isSelected || isConnected) && Colorization.currentColorMode == ColorMode.LIGHT) {
                     Colors.BLACK
@@ -104,6 +115,9 @@ fun Container.renderServerFieldMatrix(
                     roundRect(Size(cellWidth - 4, cellHeight - 4), RectCorners(6), cellColor) {
                         position(2, 2)
                     }
+                    if (isOccupied) {
+                        drawServerFieldMatrixHatch(cellWidth - 4, cellHeight - 4)
+                    }
                     localizedText({ "$column,$row" }, textSize, cellTextColor, alignment = TextAlignment.MIDDLE_CENTER) {
                         position(cellWidth / 2, cellHeight / 2 + textSize * 0.3)
                     }
@@ -117,6 +131,28 @@ fun Container.renderServerFieldMatrix(
                         }
                     }
                 }
+            }
+        }
+    }
+}
+
+private fun Container.drawServerFieldMatrixHatch(width: Double, height: Double) {
+    val inset = 2.0
+    val spacing = 7.0
+
+    graphics {
+        stroke(Colorization.serverFieldOccupiedHatch, StrokeInfo(thickness = 2.0)) {
+            var offset = -height
+            while (offset <= width) {
+                val startY = maxOf(0.0, -offset)
+                val endY = minOf(height, width - offset)
+
+                if (endY >= startY) {
+                    moveTo(inset + offset + startY, inset + startY)
+                    lineTo(inset + offset + endY, inset + endY)
+                }
+
+                offset += spacing
             }
         }
     }

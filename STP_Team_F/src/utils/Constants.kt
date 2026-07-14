@@ -13,7 +13,7 @@ object Constants {
 
     // routing penalties and deadlock detection
     const val OCCUPIED_EDGE_WEIGHT = 9999.0
-    const val DEADLOCK_THRESHOLD_SECONDS = 5.0
+    const val DEADLOCK_THRESHOLD_SECONDS = 10.0
     const val MIN_PROGRESS_PER_SECOND = 0.5
 
     // Default VehicleType values

@@ -184,7 +184,10 @@ class Graph {
      */
     fun hasInvalidTransitionConnection(
         transitions: List<Transition>
-    ): Boolean {
+    ): Boolean = getInvalidTransitions(transitions).isNotEmpty()
+
+    fun getInvalidTransitions(transitions: List<Transition>): List<Transition> {
+        val result = mutableSetOf<Transition>()
         val transitionPoints = transitions.mapNotNull { transition ->
             val graphPoint = if (points.contains(transition)) {
                 transition
@@ -202,19 +205,17 @@ class Graph {
                 val (secondTransition, secondPoint) =
                     transitionPoints[secondIndex]
 
-                val sameDirection =
-                    firstTransition.isSending == secondTransition.isSending
-
                 if (
-                    sameDirection &&
+                    firstTransition.isSending == secondTransition.isSending &&
                     areConnectedBeforeIntersection(firstPoint, secondPoint)
                 ) {
-                    return true
+                    result.add(firstTransition)
+                    result.add(secondTransition)
                 }
             }
         }
 
-        return false
+        return result.toList()
     }
 
     private fun areConnectedBeforeIntersection(

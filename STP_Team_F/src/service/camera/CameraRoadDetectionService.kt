@@ -5,6 +5,7 @@ import org.bytedeco.opencv.global.opencv_videoio
 import org.bytedeco.opencv.opencv_core.Mat
 import org.bytedeco.opencv.opencv_videoio.VideoCapture
 import utils.Constants
+import utils.PerformanceLog
 import java.util.Locale
 
 class CameraRoadDetectionService(
@@ -174,12 +175,19 @@ class CameraRoadDetectionService(
     }
 
     @Synchronized
-    fun close() {
+    private fun closeLocked(startNanos: Long) {
         val activeCapture = capture ?: return
-        val releaseStart = System.nanoTime()
-        activeCapture.release()
-        capture = null
-        debugLog { "[CameraDetection] camera release took ${formatDurationSince(releaseStart)}" }
+        try {
+            activeCapture.release()
+            capture = null
+            debugLog { "[CameraDetection] camera release took ${formatDurationSince(startNanos)}" }
+        } finally {
+            PerformanceLog.logIfSlow("CameraRoadDetectionService.close", startNanos)
+        }
+    }
+
+    fun close() {
+        closeLocked(System.nanoTime())
     }
 
     private fun debugLog(message: () -> String) {

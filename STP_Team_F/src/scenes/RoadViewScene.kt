@@ -42,6 +42,7 @@ import service.renderer.extendRoadDeadEndsToLevelEndpoints
 import utils.Constants
 import service.renderer.startLevel
 import service.renderer.sinkDirectionDegrees
+import service.renderer.SourceConfigService
 import service.renderer.refreshConnectionWarnings
 import service.renderer.refreshTransitionPoints
 import utils.ColorMode
@@ -141,6 +142,9 @@ class RoadViewScene(
         val serverTransitionCoordinator = ServerConnectionService.activeOnlineClient()?.let { client ->
             client.setLevel(level)
             transitionListenerClient = client
+            client.getConnectedFieldId()
+                ?.takeIf { it.isNotBlank() }
+                ?.let(level::removeTransitionsNotBelongingToField)
             client.setTransitionAddedListener { serverTransition ->
                 val connectedFieldId = client.getConnectedFieldId()
                     ?.takeIf { it.isNotBlank() }
@@ -367,6 +371,7 @@ class RoadViewScene(
                             warningEntries = emptyList()
                             showRoadDetectionStatus("${Strings.startCameraDetection} ...")
                             roadDetectionRunning = true
+                            SourceConfigService.closeAll()
                             this@extensionControls.visible = false
                             this@extensionControls.mouseEnabled = false
                             setExtensionToggleSymbol(expanded = false)
@@ -432,10 +437,11 @@ class RoadViewScene(
 
                     val errors = mutableListOf<RoadViewWarning>()
 
+                    val visibleTransitions = visibleTransitionsForConnectedField()
+
                     if (
-                        activeGraph.hasInvalidTransitionConnection(
-                            level.getTransitions()
-                        )
+                        activeGraph.hasUnattachedTransition(visibleTransitions) ||
+                        activeGraph.hasInvalidTransitionConnection(visibleTransitions)
                     ) {
                         errors.add(
                             RoadViewWarning.INVALID_TRANSITION_CONNECTION
@@ -445,7 +451,7 @@ class RoadViewScene(
                     warningLayer.refreshConnectionWarnings(
                         graphSources = graphSources,
                         graphSinks = sink,
-                        transitions = level.getTransitions(),
+                        transitions = visibleTransitions,
                         graph = activeGraph,
                         transform = transform
                     )
@@ -455,7 +461,7 @@ class RoadViewScene(
                     val (unconnectedSources, unreachableSinks) = activeGraph.getUnconnectedEndpoints(
                         sources = graphSources,
                         sinks = sink,
-                        transitions = level.getTransitions()
+                        transitions = visibleTransitions
                     )
                     unconnectedSources.forEach { _ ->
                         errors.add(RoadViewWarning.UNCONNECTED_SOURCE)
@@ -529,7 +535,7 @@ class RoadViewScene(
                                     activeGraph.getBestPath(
                                         source = graphSource,
                                         sinks = sinksByColor[color].orEmpty(),
-                                        transitions = level.getTransitions()
+                                        transitions = visibleTransitions
                                     )
                                 }
                             levelSource to pathsByColor
@@ -565,6 +571,7 @@ class RoadViewScene(
                                 setExtensionToggleSymbol(expanded = false)
 
                                 simulationRunning = true
+                                SourceConfigService.block()
                                 Colorization.simulationRoadColorsActive = true
                                 roadNetworkLayer.removeChildren()
                                 roadNetworkLayer.image(
@@ -613,6 +620,7 @@ class RoadViewScene(
 
                                     onSimulationFinished = { result ->
                                         simulationRunning = false
+                                        SourceConfigService.unblock()
 
                                         this@RoadViewScene.launch {
                                             sceneContainer.changeTo {
@@ -629,6 +637,7 @@ class RoadViewScene(
                             } catch (cause: Throwable) {
                                 println("Failed to start simulation: ${cause.message}")
                                 simulationRunning = false
+                                SourceConfigService.unblock()
                                 extensionContainer?.visible = true
                                 extensionContainer?.mouseEnabled = true
                                 setExtensionToggleSymbol(expanded = true)
@@ -850,6 +859,7 @@ class RoadViewScene(
                     simulationController?.stopSimulation(showResultScreen = false)
                     simulationRunning = false
                     simulationStartInProgress = false
+                    SourceConfigService.unblock()
                     Colorization.simulationRoadColorsActive = false
                     roadNetworkLayer.removeChildren()
                     roadNetworkLayer.image(drawGraphToBitmap(activeGraph, UI.WINDOW_WIDTH, UI.WINDOW_HEIGHT, transform))
@@ -878,6 +888,15 @@ private enum class RoadViewWarning {
     INVALID_SOURCE_POSITION,
     INVALID_SINK_POSITION,
     INVALID_TRANSITION_CONNECTION
+}
+
+private fun Graph.hasUnattachedTransition(transitions: List<Transition>): Boolean {
+    return transitions.any { transition ->
+        transition.getGraph() !== this ||
+            getEdges().none { edge ->
+                edge.getStartPoint() === transition || edge.getEndPoint() === transition
+            }
+    }
 }
 
 private fun RoadViewWarning.localizedLabel(): String {

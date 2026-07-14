@@ -194,4 +194,107 @@ class TransitionEdgeOrientationTest {
             )
         )
     }
+
+    @Test
+    fun emptyTransitionListIsValid() {
+        val graph = Graph()
+
+        assertFalse(
+            graph.hasInvalidTransitionConnection(emptyList())
+        )
+    }
+
+    @Test
+    fun singleTransitionIsValid() {
+        val graph = Graph()
+
+        val transition = Transition(
+            x = 0.0,
+            y = 0.0,
+            graph = graph,
+            isSending = true,
+            fromField = "field-a",
+            toField = "field-b",
+            nodeId = "single"
+        )
+
+        val road = Point(10.0, 0.0, 0, graph)
+        graph.addEdge(Edge(transition, road, 10.0, graph))
+
+        assertFalse(
+            graph.hasInvalidTransitionConnection(listOf(transition))
+        )
+    }
+
+    @Test
+    fun twoSendingTransitionsNotConnectedAreValid() {
+        val graph = Graph()
+
+        val left = Transition(
+            x = 0.0,
+            y = 0.0,
+            graph = graph,
+            isSending = true,
+            fromField = "field-a",
+            toField = "field-b",
+            nodeId = "left"
+        )
+
+        val right = Transition(
+            x = 20.0,
+            y = 0.0,
+            graph = graph,
+            isSending = true,
+            fromField = "field-a",
+            toField = "field-c",
+            nodeId = "right"
+        )
+
+        // Each transition connects to its own isolated road — no path between them
+        graph.addEdge(Edge(left, Point(5.0, 0.0, 0, graph), 5.0, graph))
+        graph.addEdge(Edge(right, Point(25.0, 0.0, 0, graph), 5.0, graph))
+
+        assertFalse(
+            graph.hasInvalidTransitionConnection(listOf(left, right))
+        )
+    }
+
+    @Test
+    fun twoSendingTransitionsConnectedThroughIntersectionAreValid() {
+        val graph = Graph()
+
+        val left = Transition(
+            x = 0.0,
+            y = 0.0,
+            graph = graph,
+            isSending = true,
+            fromField = "field-a",
+            toField = "field-b",
+            nodeId = "left"
+        )
+
+        val intersection = Point(10.0, 0.0, 0, graph)
+
+        val right = Transition(
+            x = 20.0,
+            y = 0.0,
+            graph = graph,
+            isSending = true,
+            fromField = "field-a",
+            toField = "field-c",
+            nodeId = "right"
+        )
+
+        // Third arm gives the middle point 3 edges → qualifies as intersection
+        val sideRoad = Point(10.0, 10.0, 0, graph)
+
+        graph.addEdge(Edge(left, intersection, 10.0, graph))
+        graph.addEdge(Edge(intersection, right, 10.0, graph))
+        graph.addEdge(Edge(intersection, sideRoad, 10.0, graph))
+
+        // BFS stops at the intersection and never reaches right
+        assertFalse(
+            graph.hasInvalidTransitionConnection(listOf(left, right))
+        )
+    }
 }

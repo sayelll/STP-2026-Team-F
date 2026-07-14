@@ -12,10 +12,12 @@ import korlibs.math.geom.RectCorners
 import korlibs.math.geom.Size
 import kotlinx.coroutines.launch
 import model.Level
+import service.LevelLoading
 import utils.ColorMode
 import utils.Colorization
 import utils.Colorization.currentColorMode
 import utils.Constants
+import utils.PerformanceLog
 import utils.Strings
 import utils.UI
 import utils.localizedText
@@ -32,6 +34,7 @@ import utils.UI.SQUARE_OFFSET
 // This screen serves both as the level selector as well as the list of all saved constructions
 class LevelOverviewScene (val levelList : List<Level>, val isLevelView : Boolean = true) : Scene() {
     override suspend fun SContainer.sceneMain() {
+        val sceneStart = System.nanoTime()
         ProjectionButtonRegistry.clear()
         ProjectionInputController.start(this)
 
@@ -66,6 +69,7 @@ class LevelOverviewScene (val levelList : List<Level>, val isLevelView : Boolean
 
         // Refreshes the list after changing pages
         fun updateList() {
+            val updateStart = System.nanoTime()
             listContainer.removeChildren()
             val currentResults = levelList.drop(currentPage * maxElements).take(maxElements)
 
@@ -122,13 +126,13 @@ class LevelOverviewScene (val levelList : List<Level>, val isLevelView : Boolean
                             launch {
                                 // Decide which view to switch to, depending on which one we are on right now
                                 val level = if (isLevelView) {
-                                    Constants.playableLevels.loadLevelById(level.getId())
+                                    LevelLoading.playableLevelById(level.getId())
                                 } else {
                                     val saveStateId = level.getSaveStateId()
                                     if (saveStateId != null) {
-                                        Constants.savedLevels.loadLevelBySaveStateId(saveStateId)
+                                        LevelLoading.savedLevelBySaveStateId(saveStateId)
                                     } else {
-                                        Constants.savedLevels.loadLevelById(level.getId())
+                                        LevelLoading.savedLevelById(level.getId())
                                     }
                                 }
                                 if(level != null){
@@ -159,6 +163,7 @@ class LevelOverviewScene (val levelList : List<Level>, val isLevelView : Boolean
                     }
                 }
             }
+            PerformanceLog.logIfSlow("LevelOverviewScene.updateList items=${levelList.size}", updateStart)
         }
 
         updateList()
@@ -236,7 +241,8 @@ class LevelOverviewScene (val levelList : List<Level>, val isLevelView : Boolean
                     val savedLevelsAction = {
                         launch {
                             currentPage = 0
-                            sceneContainer.changeTo { LevelOverviewScene(Constants.savedLevels.loadLevels(), false) }
+                            val savedLevels = LevelLoading.savedLevels()
+                            sceneContainer.changeTo { LevelOverviewScene(savedLevels, false) }
                         }
                     }
 
@@ -258,7 +264,8 @@ class LevelOverviewScene (val levelList : List<Level>, val isLevelView : Boolean
                     val backToOverviewAction = {
                         launch {
                             currentPage = 0
-                            sceneContainer.changeTo { LevelOverviewScene(Constants.playableLevels.loadLevels(), true) }
+                            val playableLevels = LevelLoading.playableLevels()
+                            sceneContainer.changeTo { LevelOverviewScene(playableLevels, true) }
                         }
                     }
 
@@ -273,8 +280,10 @@ class LevelOverviewScene (val levelList : List<Level>, val isLevelView : Boolean
         installConnectionLossOverlay(
             launchAction = { action -> launch { action() } },
             onNewConnectionReady = {
-                sceneContainer.changeTo { LevelOverviewScene(Constants.playableLevels.loadLevels(), true) }
+                val playableLevels = LevelLoading.playableLevels()
+                sceneContainer.changeTo { LevelOverviewScene(playableLevels, true) }
             }
         )
+        PerformanceLog.logIfSlow("LevelOverviewScene.sceneMain total items=${levelList.size}", sceneStart)
     }
 }

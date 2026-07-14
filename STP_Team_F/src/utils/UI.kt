@@ -269,7 +269,7 @@ private fun Container.renderSymbol(
         }
     // Letter to replace color as an indicator (colorblind mode)
     } else {
-        text(color.toLetter(), 20, Colorization.buttonText, alignment = TextAlignment.MIDDLE_CENTER) {
+        text(color.toLetter(), 20, Colorization.colorBlindSourceSinkText, alignment = TextAlignment.MIDDLE_CENTER) {
             rotation = Angle.fromDegrees(-directionDeg)
             y = 2.0
         }

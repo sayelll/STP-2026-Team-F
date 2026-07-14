@@ -93,6 +93,21 @@ class RoadDetectionController(
 
             elapsed = 0.0
             isProcessing = true
+
+            scope.launch {
+                try {
+                    val graph = withContext(Dispatchers.IO) {
+                        service.createGraphFromCameraSnapshot()
+                    }
+                    withContext(Dispatchers.Main) {
+                        onGraph(graph)
+                    }
+                } catch (e: Exception) {
+                    println("Detection error: ${e.message}")
+                } finally {
+                    isProcessing = false
+                }
+            }
             beforeCapture()
             captureDelaySeconds = Constants.ROAD_DETECTION_PROJECTED_ROAD_CAPTURE_DELAY_MS / 1000.0
             waitingForCapture = true

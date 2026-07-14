@@ -22,6 +22,7 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import model.Graph
 import model.Level
+import service.LevelLoading
 import service.camera.CharucoCalibrationService
 import service.camera.ProjectionButtonRegistry
 import service.camera.SharedCameraService
@@ -50,12 +51,10 @@ class CharucoCalibrationScene(
 
     override suspend fun sceneAfterDestroy() {
         boardRenderJob?.cancel()
-        cameraRoadDetectionService.close()
     }
 
     override suspend fun sceneBeforeLeaving() {
         boardRenderJob?.cancel()
-        cameraRoadDetectionService.close()
     }
 
     override suspend fun SContainer.sceneMain() {
@@ -134,10 +133,11 @@ class CharucoCalibrationScene(
         installConnectionLossOverlay(
             launchAction = { action -> launch { action() } },
             onConnectionLossVisible = {
-                cameraRoadDetectionService.close()
+                boardRenderJob?.cancel()
             },
             onNewConnectionReady = {
-                sceneContainer.changeTo { LevelOverviewScene(Constants.playableLevels.loadLevels(), true) }
+                val playableLevels = LevelLoading.playableLevels()
+                sceneContainer.changeTo { LevelOverviewScene(playableLevels, true) }
             }
         )
     }
