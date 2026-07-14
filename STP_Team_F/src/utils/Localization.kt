@@ -40,6 +40,9 @@ object Strings {
         val onlineCreatedWorldPrefix: String,
         val onlineWorldsLoadFailedTitle: String,
         val onlineServerErrorFallback: String,
+        val onlineWorldSearchLabel: String,
+        val onlineWorldSearchButton: String,
+        val onlineWorldNotFoundPattern: String,
         val onlineWorldLabel: String,
         val onlineNoWorld: String,
         val onlineNoWorldsAvailable: String,
@@ -178,6 +181,9 @@ object Strings {
         onlineCreatedWorldPrefix = "Neue Welt: ",
         onlineWorldsLoadFailedTitle = "Welten konnten nicht geladen werden",
         onlineServerErrorFallback = "Serverfehler",
+        onlineWorldSearchLabel = "Welt-ID suchen",
+        onlineWorldSearchButton = "Suchen",
+        onlineWorldNotFoundPattern = "Keine Welt mit ID '%s' gefunden",
         onlineWorldLabel = "Welt",
         onlineNoWorld = "Keine Welt",
         onlineNoWorldsAvailable = "Keine Welten verfuegbar",
@@ -327,6 +333,9 @@ object Strings {
         onlineCreatedWorldPrefix = "New world: ",
         onlineWorldsLoadFailedTitle = "Worlds could not be loaded",
         onlineServerErrorFallback = "Server error",
+        onlineWorldSearchLabel = "Search world ID",
+        onlineWorldSearchButton = "Search",
+        onlineWorldNotFoundPattern = "No world with ID '%s' found",
         onlineWorldLabel = "World",
         onlineNoWorld = "No world",
         onlineNoWorldsAvailable = "No worlds available",
@@ -513,6 +522,8 @@ object Strings {
     val onlineCreateFailedMessage: String get() = current.onlineCreateFailedMessage
     val onlineWorldsLoadFailedTitle: String get() = current.onlineWorldsLoadFailedTitle
     val onlineServerErrorFallback: String get() = current.onlineServerErrorFallback
+    val onlineWorldSearchLabel: String get() = current.onlineWorldSearchLabel
+    val onlineWorldSearchButton: String get() = current.onlineWorldSearchButton
     val onlineWorldLabel: String get() = current.onlineWorldLabel
     val onlineNoWorld: String get() = current.onlineNoWorld
     val onlineNoWorldsAvailable: String get() = current.onlineNoWorldsAvailable
@@ -618,6 +629,10 @@ object Strings {
 
     fun onlineCreatedWorldTitle(worldId: String): String {
         return "${current.onlineCreatedWorldPrefix}$worldId"
+    }
+
+    fun onlineWorldNotFound(worldId: String): String {
+        return current.onlineWorldNotFoundPattern.format(worldId)
     }
 
     fun levelLabel(levelId: Int): String {
