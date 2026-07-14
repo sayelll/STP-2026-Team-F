@@ -25,6 +25,7 @@ import model.Source
 import model.Transition
 import service.VehicleBitmaps
 import utils.Colorization
+import utils.Colorization.roadCenterColor
 import utils.Colorization.roadColorForElevation
 import utils.Constants
 import utils.PerformanceLog
@@ -413,7 +414,8 @@ private fun Container.drawNearestRoad(
     y = posY
     rotation = Angle.fromDegrees(directionDeg)
 
-    val streetWidth = Constants.ROAD_RENDERER_STROKE_WIDTH
+    val roadCenterWidth = Constants.ROAD_RENDERER_CENTER_STROKE_WIDTH
+    val roadTotalWidth = Constants.ROAD_RENDERER_TOTAL_STROKE_WIDTH
     val linkPos = Constants.ROAD_RENDERER_ENDPOINT_LENGTH / 2.0
     val directionRad = directionDeg * PI / 180.0
 
@@ -442,10 +444,17 @@ private fun Container.drawNearestRoad(
         val c1x = if (point is Source) linkPos + tension else -linkPos - tension
         val c2x = if (point is Source) localX - tension else localX + tension
 
-        val roadColor = roadColorForElevation(maxOf(point.getElevation(), nearestPoint.getElevation()))
+        val roadBorderColor = roadColorForElevation(roadElevationForConnection(point, nearestPoint))
+        val roadCenter = roadCenterColor()
 
         graphics {
-            stroke(roadColor, StrokeInfo(thickness = streetWidth)) {
+            stroke(roadBorderColor, StrokeInfo(thickness = roadTotalWidth)) {
+                moveTo(moveX, 0.0)
+                cubicTo(
+                    c1x, 0.0, c2x, localY, localX, localY
+                )
+            }
+            stroke(roadCenter, StrokeInfo(thickness = roadCenterWidth)) {
                 moveTo(moveX, 0.0)
                 cubicTo(
                     c1x, 0.0, c2x, localY, localX, localY
@@ -541,22 +550,29 @@ fun drawGraphToBitmap(
     // Open a separate drawing context in order to use vector graphics.
     bitmapImg.context2d {
         // Set the style of the lines that represent the streets.
-        lineWidth = Constants.ROAD_RENDERER_STROKE_WIDTH
         lineCap = LineCap.ROUND
         lineJoin = LineJoin.ROUND
 
-        // For every edge in the graph
-        for (edge in graph.getEdges()) {
-            // get the coordinates of the start- and endpoint
+        fun drawEdge(edge: Edge) {
             val startPoint = edge.getStartPoint()
             val target = edge.getEndPoint()
-            strokeStyle = roadColorForElevation(maxOf(startPoint.getElevation(), target.getElevation()))
 
-            // and add a line between them to the path.
             beginPath()
             moveTo(graphTransform.screenX(startPoint.getX()), graphTransform.screenY(startPoint.getY()))
             lineTo(graphTransform.screenX(target.getX()), graphTransform.screenY(target.getY()))
             stroke()
+        }
+
+        lineWidth = Constants.ROAD_RENDERER_TOTAL_STROKE_WIDTH
+        for (edge in graph.getEdges()) {
+            strokeStyle = roadBorderColorForEdge(edge)
+            drawEdge(edge)
+        }
+
+        lineWidth = Constants.ROAD_RENDERER_CENTER_STROKE_WIDTH
+        strokeStyle = roadCenterColor()
+        for (edge in graph.getEdges()) {
+            drawEdge(edge)
         }
     }
     return bitmapImg
@@ -567,6 +583,18 @@ fun drawGraphToBitmap(
         )
     }
 }
+
+fun roadElevationForConnection(firstPoint: Point, secondPoint: Point): Int {
+    return maxOf(firstPoint.getElevation(), secondPoint.getElevation())
+}
+
+fun roadBorderColorForEdge(edge: Edge) =
+    roadColorForElevation(
+        roadElevationForConnection(
+            edge.getStartPoint(),
+            edge.getEndPoint()
+        )
+    )
 
 private fun prepareGraphForLevel(level: Level, detectedGraph: Graph? = null): Graph {
     val levelGraph = level.getRoadNetwork().getGraph()

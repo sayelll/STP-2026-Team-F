@@ -73,7 +73,7 @@ class CharucoCalibrationScene(
                 }
             }.onFailure { cause ->
                 if (cause is CancellationException) throw cause
-                println("Failed to render ChArUco calibration board: ${cause.message}")
+                if (Constants.DEBUG_SIMULATION) println("Failed to render ChArUco calibration board: ${cause.message}")
             }
         }
 

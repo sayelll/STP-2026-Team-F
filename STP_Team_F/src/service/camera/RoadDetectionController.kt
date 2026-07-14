@@ -103,7 +103,7 @@ class RoadDetectionController(
                         onGraph(graph)
                     }
                 } catch (e: Exception) {
-                    println("Detection error: ${e.message}")
+                    if (Constants.DEBUG_SIMULATION) println("Detection error: ${e.message}")
                 } finally {
                     isProcessing = false
                 }

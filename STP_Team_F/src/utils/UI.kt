@@ -179,7 +179,7 @@ fun Container.renderSource(
     // Draw Rectangle
     solidRect(
         Constants.ROAD_RENDERER_ENDPOINT_LENGTH / 1.5,
-        Constants.ROAD_RENDERER_STROKE_WIDTH * 3.5,
+        Constants.ROAD_RENDERER_TOTAL_STROKE_WIDTH,
         Colorization.sourceBackground
     ) {
         centered
