@@ -55,6 +55,7 @@ object Colorization {
         val sinkBackground: RGBA,
         val sourceBackground: RGBA,
         val colorBlindObjective: RGBA,
+        val roadDetectionOverlay: RGBA,
         val warning: RGBA,
         val serverFieldConnected: RGBA,
         val serverFieldSelected: RGBA,
@@ -87,6 +88,7 @@ object Colorization {
         sinkBackground = Colors.BLACK,
         sourceBackground = Colors.BLACK,
         colorBlindObjective = Colors.WHITE,
+        roadDetectionOverlay = Colors["#bd5656"],
         warning = Colors.RED,
         serverFieldConnected = Colors.YELLOW,
         serverFieldSelected = Colors.GREEN,
@@ -119,6 +121,7 @@ object Colorization {
         sinkBackground = Colors.LIGHTGRAY,
         sourceBackground = Colors.LIGHTGRAY,
         colorBlindObjective = Colors.BLACK,
+        roadDetectionOverlay = Colors.DARKRED,
         warning = Colors.RED,
         serverFieldConnected = Colors.YELLOW,
         serverFieldSelected = Colors.GREEN,
@@ -157,6 +160,7 @@ object Colorization {
     val sourceBackground: RGBA get() = current.sourceBackground
     val colorBlindObjective: RGBA get() = current.colorBlindObjective
     val colorBlindSourceSinkText: RGBA get() = Colors.BLACK
+    val roadDetectionOverlay: RGBA get() = current.roadDetectionOverlay
     val warning: RGBA get() = current.warning
     val serverFieldConnected: RGBA
         get() = if (colorBlind) current.colorBlindServerFieldConnected else current.serverFieldConnected
