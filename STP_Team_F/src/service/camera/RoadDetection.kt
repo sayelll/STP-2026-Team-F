@@ -46,9 +46,20 @@ private data class RoadColorRange(
     val lower: Scalar,
     val upper: Scalar
 )
+private data class EdgeCorrectionAnchor(
+    val originalEndpoint: RoadPoint,
+    val correctedEndpoint: RoadPoint,
+    val edge: RoadTableEdge
+)
+private enum class RoadTableEdge {
+    LEFT,
+    RIGHT,
+    TOP,
+    BOTTOM
+}
 
 class RoadDetection(
-    private val debugEnabled: Boolean = true
+    private val debugEnabled: Boolean = false
 ) {
     private var highGuiAvailable = true
     private val debugOutputDir = Paths.get(System.getProperty("user.dir"), "resources/road-detection-debug")
@@ -156,19 +167,24 @@ class RoadDetection(
     fun draw_polyline_for_visualization(srcImage: Mat, polyline: Mat) {
         val polylineImage = srcImage.clone()
         val polyVec = MatVector(1)
-        polyVec.put(0, polyline)
+        try {
+            polyVec.put(0, polyline)
 
-        polylines(
-            polylineImage,
-            polyVec,
-            true,
-            Scalar(0.0, 0.0, 255.0, 0.0),
-            Constants.ROAD_DETECTION_DEBUG_LINE_THICKNESS,
-            Constants.ROAD_DETECTION_DEBUG_LINE_TYPE,
-            0
-        )
+            polylines(
+                polylineImage,
+                polyVec,
+                true,
+                Scalar(0.0, 0.0, 255.0, 0.0),
+                Constants.ROAD_DETECTION_DEBUG_LINE_THICKNESS,
+                Constants.ROAD_DETECTION_DEBUG_LINE_TYPE,
+                0
+            )
 
-        showProcessingStep("10 Polyline Result", polylineImage)
+            showProcessingStep("10 Polyline Result", polylineImage)
+        } finally {
+            polyVec.close()
+            polylineImage.release()
+        }
     }
 
     /**
@@ -190,29 +206,32 @@ class RoadDetection(
      */
     private fun drawSegmentsForVisualization(srcImage: Mat, segments: List<List<RoadPoint>>, scaleX: Double, scaleY: Double) {
         val segmentImage = srcImage.clone()
-
-        // The graph is built from these exact segment-to-segment connections, so this image is the best
-        // visual reference when checking whether graph edges match the detected road network.
-        for (segment in segments) {
-            segment.zipWithNext { startPoint, endPoint ->
-                val color = when (startPoint.elevation) {
-                    1 -> Scalar(0.0, 255.0, 0.0, 0.0)
-                    2 -> Scalar(255.0, 0.0, 0.0, 0.0)
-                    else -> Scalar(0.0, 0.0, 255.0, 0.0)
+        try {
+            // The graph is built from these exact segment-to-segment connections, so this image is the best
+            // visual reference when checking whether graph edges match the detected road network.
+            for (segment in segments) {
+                segment.zipWithNext { startPoint, endPoint ->
+                    val color = when (startPoint.elevation) {
+                        1 -> Scalar(0.0, 255.0, 0.0, 0.0)
+                        2 -> Scalar(255.0, 0.0, 0.0, 0.0)
+                        else -> Scalar(0.0, 0.0, 255.0, 0.0)
+                    }
+                    line(
+                        segmentImage,
+                        Point((startPoint.x / scaleX).toInt(), (startPoint.y / scaleY).toInt()),
+                        Point((endPoint.x / scaleX).toInt(), (endPoint.y / scaleY).toInt()),
+                        color,
+                        Constants.ROAD_DETECTION_DEBUG_LINE_THICKNESS,
+                        Constants.ROAD_DETECTION_DEBUG_LINE_TYPE,
+                        0
+                    )
                 }
-                line(
-                    segmentImage,
-                    Point((startPoint.x / scaleX).toInt(), (startPoint.y / scaleY).toInt()),
-                    Point((endPoint.x / scaleX).toInt(), (endPoint.y / scaleY).toInt()),
-                    color,
-                    Constants.ROAD_DETECTION_DEBUG_LINE_THICKNESS,
-                    Constants.ROAD_DETECTION_DEBUG_LINE_TYPE,
-                    0
-                )
             }
-        }
 
-        showProcessingStep("10 Graph Segment Result", segmentImage)
+            showProcessingStep("10 Graph Segment Result", segmentImage)
+        } finally {
+            segmentImage.release()
+        }
     }
 
     /**
@@ -304,37 +323,55 @@ class RoadDetection(
         }
 
         val roadMask = Mat(hsvImage.rows(), hsvImage.cols(), CV_8UC1, Scalar(0.0, 0.0, 0.0, 0.0))
-        for (range in colorRanges) {
-            val lowerRange = Mat(hsvImage.size(), hsvImage.type(), range.lower)
-            val upperRange = Mat(hsvImage.size(), hsvImage.type(), range.upper)
-            val currentMask = Mat()
-            inRange(hsvImage, lowerRange, upperRange, currentMask)
-            add(roadMask, currentMask, roadMask)
-        }
+        try {
+            for (range in colorRanges) {
+                val lowerRange = Mat(hsvImage.size(), hsvImage.type(), range.lower)
+                val upperRange = Mat(hsvImage.size(), hsvImage.type(), range.upper)
+                val currentMask = Mat()
+                try {
+                    inRange(hsvImage, lowerRange, upperRange, currentMask)
+                    add(roadMask, currentMask, roadMask)
+                } finally {
+                    currentMask.release()
+                    upperRange.release()
+                    lowerRange.release()
+                }
+            }
 
-        if (elevation == Constants.ROAD_DETECTION_BLUE_ELEVATION) {
-            val noiseKernel = getStructuringElement(
-                MORPH_ELLIPSE,
-                Size(Constants.ROAD_DETECTION_BLUE_NOISE_KERNEL_SIZE, Constants.ROAD_DETECTION_BLUE_NOISE_KERNEL_SIZE)
+            if (elevation == Constants.ROAD_DETECTION_BLUE_ELEVATION) {
+                val noiseKernel = getStructuringElement(
+                    MORPH_ELLIPSE,
+                    Size(Constants.ROAD_DETECTION_BLUE_NOISE_KERNEL_SIZE, Constants.ROAD_DETECTION_BLUE_NOISE_KERNEL_SIZE)
+                )
+                try {
+                    morphologyEx(roadMask, roadMask, MORPH_OPEN, noiseKernel)
+                } finally {
+                    noiseKernel.release()
+                }
+            }
+
+            // Used to bridge gaps caused by highlights, shadows, and white chain links in real camera images.
+            val scaledKernelSize = (Constants.ROAD_DETECTION_MASK_CLOSE_BASE_KERNEL_SIZE * resolutionFactor)
+                .toInt()
+                .coerceAtLeast(Constants.ROAD_DETECTION_TABLE_CLOSE_KERNEL_SIZE)
+            val kernelSize = if (scaledKernelSize % 2 == 0) scaledKernelSize + 1 else scaledKernelSize
+            val roadKernel = getStructuringElement(MORPH_RECT, Size(kernelSize, kernelSize))
+            try {
+                morphologyEx(roadMask, roadMask, MORPH_CLOSE, roadKernel)
+            } finally {
+                roadKernel.release()
+            }
+
+            val cleanedMask = removeSmallMaskComponents(
+                roadMask,
+                minArea = minimumRoadComponentArea(elevation, resolutionFactor)
             )
-            morphologyEx(roadMask, roadMask, MORPH_OPEN, noiseKernel)
+            showProcessingStep("08 Level $elevation Road Mask", cleanedMask)
+
+            return cleanedMask
+        } finally {
+            roadMask.release()
         }
-
-        // Used to bridge gaps caused by highlights, shadows, and white chain links in real camera images.
-        val scaledKernelSize = (Constants.ROAD_DETECTION_MASK_CLOSE_BASE_KERNEL_SIZE * resolutionFactor)
-            .toInt()
-            .coerceAtLeast(Constants.ROAD_DETECTION_TABLE_CLOSE_KERNEL_SIZE)
-        val kernelSize = if (scaledKernelSize % 2 == 0) scaledKernelSize + 1 else scaledKernelSize
-        val roadKernel = getStructuringElement(MORPH_RECT, Size(kernelSize, kernelSize))
-        morphologyEx(roadMask, roadMask, MORPH_CLOSE, roadKernel)
-
-        val cleanedMask = removeSmallMaskComponents(
-            roadMask,
-            minArea = minimumRoadComponentArea(elevation, resolutionFactor)
-        )
-        showProcessingStep("08 Level $elevation Road Mask", cleanedMask)
-
-        return cleanedMask
     }
 
 
@@ -381,26 +418,43 @@ class RoadDetection(
      */
     private fun removeSmallMaskComponents(mask: Mat, minArea: Double): Mat {
         val contours = MatVector()
-        findContours(mask.clone(), contours, RETR_EXTERNAL, CHAIN_APPROX_SIMPLE)
+        val maskForContours = mask.clone()
 
         val cleanedMask = Mat(mask.rows(), mask.cols(), CV_8UC1, Scalar(0.0, 0.0, 0.0, 0.0))
-        for (i in 0 until contours.size().toInt()) {
-            val contour = contours[i.toLong()]
-            if (contourArea(contour) < minArea) continue
+        try {
+            findContours(maskForContours, contours, RETR_EXTERNAL, CHAIN_APPROX_SIMPLE)
 
-            val acceptedContour = MatVector(1)
-            acceptedContour.put(0, contour)
-            drawContours(
-                cleanedMask,
-                acceptedContour,
-                -1,
-                Scalar(255.0, 255.0, 255.0, 0.0),
-                FILLED,
-                LINE_8,
-                Mat(),
-                Int.MAX_VALUE,
-                Point(0, 0)
-            )
+            for (i in 0 until contours.size().toInt()) {
+                val contour = contours[i.toLong()]
+                try {
+                    if (contourArea(contour) < minArea) continue
+
+                    val acceptedContour = MatVector(1)
+                    val hierarchy = Mat()
+                    try {
+                        acceptedContour.put(0, contour)
+                        drawContours(
+                            cleanedMask,
+                            acceptedContour,
+                            -1,
+                            Scalar(255.0, 255.0, 255.0, 0.0),
+                            FILLED,
+                            LINE_8,
+                            hierarchy,
+                            Int.MAX_VALUE,
+                            Point(0, 0)
+                        )
+                    } finally {
+                        hierarchy.release()
+                        acceptedContour.close()
+                    }
+                } finally {
+                    contour.release()
+                }
+            }
+        } finally {
+            maskForContours.release()
+            contours.close()
         }
 
         return cleanedMask
@@ -413,29 +467,39 @@ class RoadDetection(
         // 8.Road contour
         // Find contours of the red line
         val contours = MatVector()
-        findContours(skel.clone(), contours, RETR_EXTERNAL, CHAIN_APPROX_NONE)
+        val skelForContours = skel.clone()
 
         // Filter: keep meaningful contour fragments. Real camera images can split a road into several shorter
         // contours, so the threshold must not be fixed to only very long synthetic lines.
         val roadContours = MatVector()
+        try {
+            findContours(skelForContours, contours, RETR_EXTERNAL, CHAIN_APPROX_NONE)
 
-        for (i in 0 until contours.size().toInt()) {
-            val c = contours[i.toLong()]
-
-            if (c.rows() > Constants.ROAD_DETECTION_MIN_CONTOUR_ROWS) {
-                roadContours.push_back(c)
+            for (i in 0 until contours.size().toInt()) {
+                val c = contours[i.toLong()]
+                try {
+                    if (c.rows() > Constants.ROAD_DETECTION_MIN_CONTOUR_ROWS) {
+                        roadContours.push_back(c)
+                    }
+                } finally {
+                    c.release()
+                }
             }
-        }
 
-        // If nothing passed the filter → stop
-        if (roadContours.size() == 0L) {
-            throw IllegalStateException("No road contour found")
-        }
+            // If nothing passed the filter → stop
+            if (roadContours.size() == 0L) {
+                throw IllegalStateException("No road contour found")
+            }
 
-        // Merge all remaining road contours
-        val merged = Mat()
-        vconcat(roadContours, merged)
-        return merged
+            // Merge all remaining road contours
+            val merged = Mat()
+            vconcat(roadContours, merged)
+            return merged
+        } finally {
+            roadContours.close()
+            skelForContours.release()
+            contours.close()
+        }
     }
 
     // Reduces the road shape to a one‑pixel‑wide centerline using the
@@ -777,69 +841,84 @@ class RoadDetection(
     ): List<List<RoadPoint>> {
         val resolutionFactor = 1.0
         val roadMask = extractRoadMaskFromHsv(highResHsvTable, elevation, resolutionFactor)
-        if (countNonZero(roadMask) == 0) return emptyList()
+        try {
+            if (countNonZero(roadMask) == 0) return emptyList()
 
-        val skelImage = skeletonize(roadMask)
-        val nodes = mutableSetOf<SkeletonPixel>()
-        val visitedEdges = mutableSetOf<Long>()
+            val skelImage = skeletonize(roadMask)
+            try {
+                val nodes = mutableSetOf<SkeletonPixel>()
+                val visitedEdges = mutableSetOf<Long>()
 
-        // A normal centerline pixel has exactly two neighbors. Anything else is structurally important:
-        // a dead end, a crossing, or a branch point that must become a graph node.
-        for (y in 0 until skelImage.rows()) {
-            for (x in 0 until skelImage.cols()) {
-                if (!isRoadPixel(skelImage, x, y)) continue
-                val pixel = SkeletonPixel(x, y)
-                val degree = roadNeighbors(skelImage, pixel).size
-                if (degree != 2) {
-                    nodes.add(pixel)
-                }
-            }
-        }
-
-        // Closed loops have no endpoints or branches, therefore every pixel has degree 2.
-        // In that rare case, the older polyline extraction is used as a fallback.
-        if (nodes.isEmpty()) {
-            val mergedAllRoad = mergeRoadContours(skelImage)
-            val polyline = Mat()
-            approxPolyDP(mergedAllRoad, polyline, Constants.ROAD_DETECTION_LOOP_APPROX_EPSILON, false)
-            draw_polyline_for_visualization(highResTable, polyline)
-            return listOf(convertToWorld(polyline, highResScaleX, highResScaleY).map { it.copy(elevation = elevation) })
-        }
-
-        val segments = mutableListOf<List<RoadPoint>>()
-
-        // Start at each graph node and follow every unvisited outgoing pixel edge until another graph node
-        // is reached. The collected pixel path is one logical road segment.
-        for (node in nodes) {
-            for (neighbor in roadNeighbors(skelImage, node)) {
-                val firstEdgeKey = roadEdgeKey(node, neighbor, skelImage.cols())
-                if (!visitedEdges.add(firstEdgeKey)) continue
-
-                val pixelPath = mutableListOf(node, neighbor)
-                var previous = node
-                var current = neighbor
-
-                while (current !in nodes) {
-                    val next = roadNeighbors(skelImage, current).firstOrNull { it != previous } ?: break
-                    visitedEdges.add(roadEdgeKey(current, next, skelImage.cols()))
-                    pixelPath.add(next)
-                    previous = current
-                    current = next
-                }
-
-                // Convert from image pixels into centimeters before simplification, because the Graph model
-                // works in world/table coordinates rather than raw image coordinates.
-                if (pixelPath.size >= 2) {
-                    val worldPath = pixelPath.map {
-                        RoadPoint(it.x * highResScaleX, it.y * highResScaleY, elevation)
+                // A normal centerline pixel has exactly two neighbors. Anything else is structurally important:
+                // a dead end, a crossing, or a branch point that must become a graph node.
+                for (y in 0 until skelImage.rows()) {
+                    for (x in 0 until skelImage.cols()) {
+                        if (!isRoadPixel(skelImage, x, y)) continue
+                        val pixel = SkeletonPixel(x, y)
+                        val degree = roadNeighbors(skelImage, pixel).size
+                        if (degree != 2) {
+                            nodes.add(pixel)
+                        }
                     }
-                    val simplified = simplifyRoadSegment(worldPath)
-                    segments.add(simplified)
                 }
-            }
-        }
 
-        return segments
+                // Closed loops have no endpoints or branches, therefore every pixel has degree 2.
+                // In that rare case, the older polyline extraction is used as a fallback.
+                if (nodes.isEmpty()) {
+                    val mergedAllRoad = mergeRoadContours(skelImage)
+                    val polyline = Mat()
+                    try {
+                        approxPolyDP(mergedAllRoad, polyline, Constants.ROAD_DETECTION_LOOP_APPROX_EPSILON, false)
+                        draw_polyline_for_visualization(highResTable, polyline)
+                        return listOf(
+                            convertToWorld(polyline, highResScaleX, highResScaleY).map { it.copy(elevation = elevation) }
+                        )
+                    } finally {
+                        polyline.release()
+                        mergedAllRoad.release()
+                    }
+                }
+
+                val segments = mutableListOf<List<RoadPoint>>()
+
+                // Start at each graph node and follow every unvisited outgoing pixel edge until another graph node
+                // is reached. The collected pixel path is one logical road segment.
+                for (node in nodes) {
+                    for (neighbor in roadNeighbors(skelImage, node)) {
+                        val firstEdgeKey = roadEdgeKey(node, neighbor, skelImage.cols())
+                        if (!visitedEdges.add(firstEdgeKey)) continue
+
+                        val pixelPath = mutableListOf(node, neighbor)
+                        var previous = node
+                        var current = neighbor
+
+                        while (current !in nodes) {
+                            val next = roadNeighbors(skelImage, current).firstOrNull { it != previous } ?: break
+                            visitedEdges.add(roadEdgeKey(current, next, skelImage.cols()))
+                            pixelPath.add(next)
+                            previous = current
+                            current = next
+                        }
+
+                        // Convert from image pixels into centimeters before simplification, because the Graph model
+                        // works in world/table coordinates rather than raw image coordinates.
+                        if (pixelPath.size >= 2) {
+                            val worldPath = pixelPath.map {
+                                RoadPoint(it.x * highResScaleX, it.y * highResScaleY, elevation)
+                            }
+                            val simplified = simplifyRoadSegment(worldPath)
+                            segments.add(simplified)
+                        }
+                    }
+                }
+
+                return segments
+            } finally {
+                skelImage.release()
+            }
+        } finally {
+            roadMask.release()
+        }
     }
 
     /**
@@ -1169,7 +1248,7 @@ class RoadDetection(
     }
 
     private fun occludedBridgeDebug(message: () -> String) {
-        if (Constants.ROAD_DETECTION_DEBUG_OCCLUDED_BRIDGES) {
+        if (Constants.DEBUG_SIMULATION && Constants.ROAD_DETECTION_DEBUG_OCCLUDED_BRIDGES) {
             println(message())
         }
     }
@@ -1295,6 +1374,292 @@ class RoadDetection(
         return sqrt(dx * dx + dy * dy)
     }
 
+    private fun stabilizeLevelZeroSegmentsAtTableEdges(
+        segments: List<List<RoadPoint>>
+    ): List<List<RoadPoint>> {
+        if (Constants.ROAD_DETECTION_EDGE_CORRECTION_PADDING_CM <= 0.0) return segments
+
+        val correctionAnchors = mutableListOf<EdgeCorrectionAnchor>()
+        val stabilizedSegments = segments.mapIndexed { segmentIndex, segment ->
+            if (segment.size < 2 || segment.any { it.elevation != 0 }) {
+                segment
+            } else {
+                stabilizeLevelZeroSegmentAtTableEdges(segmentIndex, segment, correctionAnchors)
+            }
+        }
+
+        return removeAttachedParallelEdgeArtifacts(stabilizedSegments, correctionAnchors)
+    }
+
+    private fun stabilizeLevelZeroSegmentAtTableEdges(
+        segmentIndex: Int,
+        segment: List<RoadPoint>,
+        correctionAnchors: MutableList<EdgeCorrectionAnchor>
+    ): List<RoadPoint> {
+        val startCorrected = stabilizeLevelZeroSegmentEndpointAtTableEdge(
+            segmentIndex = segmentIndex,
+            segment = segment,
+            fromStart = true,
+            correctionAnchors = correctionAnchors
+        )
+        return stabilizeLevelZeroSegmentEndpointAtTableEdge(
+            segmentIndex = segmentIndex,
+            segment = startCorrected,
+            fromStart = false,
+            correctionAnchors = correctionAnchors
+        )
+    }
+
+    private fun stabilizeLevelZeroSegmentEndpointAtTableEdge(
+        segmentIndex: Int,
+        segment: List<RoadPoint>,
+        fromStart: Boolean,
+        correctionAnchors: MutableList<EdgeCorrectionAnchor>
+    ): List<RoadPoint> {
+        val endpointIndex = if (fromStart) 0 else segment.lastIndex
+        val endpoint = segment[endpointIndex]
+        val edge = nearestTableEdge(endpoint)
+        if (!isInEdgeCorrectionBand(endpoint, edge)) return segment
+
+        val sampleIndex = edgeDirectionSampleIndex(segment, fromStart, edge)
+        if (sampleIndex == endpointIndex) return segment
+
+        val samplePoint = segment[sampleIndex]
+        val direction = normalizedDirection(samplePoint, endpoint)
+        if (direction == null) {
+            edgeCorrectionDebug(segmentIndex, fromStart, edge) {
+                "skipped zero local direction at (${endpoint.x.formatNumber()},${endpoint.y.formatNumber()})"
+            }
+            return segment
+        }
+
+        if (!isDirectionOrthogonalToEdge(direction, edge)) {
+            edgeCorrectionDebug(segmentIndex, fromStart, edge) {
+                "skipped angle outside cone at (${endpoint.x.formatNumber()},${endpoint.y.formatNumber()})"
+            }
+            return segment
+        }
+
+        val correctionIndices = edgeCorrectionIndices(segment, fromStart, edge)
+        if (correctionIndices.isEmpty()) return segment
+
+        val stableX = samplePoint.x.coerceIn(0.0, Constants.ROAD_DETECTION_TABLE_WIDTH_CM)
+        val stableY = samplePoint.y.coerceIn(0.0, Constants.ROAD_DETECTION_TABLE_HEIGHT_CM)
+        val corrected = segment.toMutableList()
+        for (index in correctionIndices) {
+            val point = corrected[index]
+            corrected[index] = when (edge) {
+                RoadTableEdge.LEFT -> point.copy(
+                    x = if (index == endpointIndex) 0.0 else point.x.coerceIn(0.0, Constants.ROAD_DETECTION_TABLE_WIDTH_CM),
+                    y = stableY
+                )
+
+                RoadTableEdge.RIGHT -> point.copy(
+                    x = if (index == endpointIndex) {
+                        Constants.ROAD_DETECTION_TABLE_WIDTH_CM
+                    } else {
+                        point.x.coerceIn(0.0, Constants.ROAD_DETECTION_TABLE_WIDTH_CM)
+                    },
+                    y = stableY
+                )
+
+                RoadTableEdge.TOP -> point.copy(
+                    x = stableX,
+                    y = if (index == endpointIndex) 0.0 else point.y.coerceIn(0.0, Constants.ROAD_DETECTION_TABLE_HEIGHT_CM)
+                )
+
+                RoadTableEdge.BOTTOM -> point.copy(
+                    x = stableX,
+                    y = if (index == endpointIndex) {
+                        Constants.ROAD_DETECTION_TABLE_HEIGHT_CM
+                    } else {
+                        point.y.coerceIn(0.0, Constants.ROAD_DETECTION_TABLE_HEIGHT_CM)
+                    }
+                )
+            }
+        }
+
+        correctionAnchors.add(
+            EdgeCorrectionAnchor(
+                originalEndpoint = endpoint,
+                correctedEndpoint = corrected[endpointIndex],
+                edge = edge
+            )
+        )
+        edgeCorrectionDebug(segmentIndex, fromStart, edge) {
+            "corrected ${correctionIndices.size} point(s) at " +
+                "(${endpoint.x.formatNumber()},${endpoint.y.formatNumber()})"
+        }
+        return corrected
+    }
+
+    private fun removeAttachedParallelEdgeArtifacts(
+        segments: List<List<RoadPoint>>,
+        correctionAnchors: List<EdgeCorrectionAnchor>
+    ): List<List<RoadPoint>> {
+        if (correctionAnchors.isEmpty()) return segments
+
+        val maxArtifactLength = Constants.ROAD_DETECTION_EDGE_CORRECTION_PADDING_CM * 2.0
+        return segments.filterIndexed { segmentIndex, segment ->
+            val artifactAnchor = attachedParallelEdgeArtifactAnchor(
+                segment = segment,
+                correctionAnchors = correctionAnchors,
+                maxArtifactLength = maxArtifactLength
+            )
+            if (artifactAnchor != null) {
+                debugLog {
+                    "[RoadDetection] edgeCorrection removed parallel edge artifact " +
+                        "segment=$segmentIndex edge=${artifactAnchor.edge.name.lowercase(Locale.US)} " +
+                        "length=${segmentLength(segment).formatCm()}"
+                }
+                false
+            } else {
+                true
+            }
+        }
+    }
+
+    private fun attachedParallelEdgeArtifactAnchor(
+        segment: List<RoadPoint>,
+        correctionAnchors: List<EdgeCorrectionAnchor>,
+        maxArtifactLength: Double
+    ): EdgeCorrectionAnchor? {
+        if (segment.size < 2 || segment.any { it.elevation != 0 }) return null
+        if (segmentLength(segment) > maxArtifactLength) return null
+
+        val direction = normalizedDirection(segment.first(), segment.last()) ?: return null
+        return correctionAnchors.firstOrNull { anchor ->
+            segment.any { point -> point.isNearCorrectionAnchor(anchor) } &&
+                segment.all { point -> isInEdgeCorrectionBand(point, anchor.edge) } &&
+                isDirectionParallelToEdge(direction, anchor.edge)
+        }
+    }
+
+    private fun RoadPoint.isNearCorrectionAnchor(anchor: EdgeCorrectionAnchor): Boolean {
+        val tolerance = Constants.ROAD_DETECTION_GRAPH_POINT_MERGE_TOLERANCE_CM
+        return distanceTo(anchor.originalEndpoint) <= tolerance ||
+            distanceTo(anchor.correctedEndpoint) <= tolerance
+    }
+
+    private fun segmentLength(segment: List<RoadPoint>): Double {
+        return segment.zipWithNext().sumOf { (start, end) -> start.distanceTo(end) }
+    }
+
+    private fun nearestTableEdge(point: RoadPoint): RoadTableEdge {
+        val distances = listOf(
+            RoadTableEdge.LEFT to abs(point.x),
+            RoadTableEdge.RIGHT to abs(Constants.ROAD_DETECTION_TABLE_WIDTH_CM - point.x),
+            RoadTableEdge.TOP to abs(point.y),
+            RoadTableEdge.BOTTOM to abs(Constants.ROAD_DETECTION_TABLE_HEIGHT_CM - point.y)
+        )
+        return distances.minBy { it.second }.first
+    }
+
+    private fun isInEdgeCorrectionBand(point: RoadPoint, edge: RoadTableEdge): Boolean {
+        val padding = Constants.ROAD_DETECTION_EDGE_CORRECTION_PADDING_CM
+        return when (edge) {
+            RoadTableEdge.LEFT -> point.x <= padding
+            RoadTableEdge.RIGHT -> point.x >= Constants.ROAD_DETECTION_TABLE_WIDTH_CM - padding
+            RoadTableEdge.TOP -> point.y <= padding
+            RoadTableEdge.BOTTOM -> point.y >= Constants.ROAD_DETECTION_TABLE_HEIGHT_CM - padding
+        }
+    }
+
+    private fun edgeDirectionSampleIndex(
+        segment: List<RoadPoint>,
+        fromStart: Boolean,
+        edge: RoadTableEdge
+    ): Int {
+        val indices = if (fromStart) {
+            1..segment.lastIndex
+        } else {
+            segment.lastIndex - 1 downTo 0
+        }
+        var fallbackIndex = if (fromStart) 1 else segment.lastIndex - 1
+        var fallbackDepth = signedDistanceInsideTable(segment[fallbackIndex], edge)
+
+        for (index in indices) {
+            val point = segment[index]
+            if (!isInEdgeCorrectionBand(point, edge)) return index
+
+            val depth = signedDistanceInsideTable(point, edge)
+            if (depth > fallbackDepth) {
+                fallbackIndex = index
+                fallbackDepth = depth
+            }
+        }
+
+        return fallbackIndex
+    }
+
+    private fun edgeCorrectionIndices(
+        segment: List<RoadPoint>,
+        fromStart: Boolean,
+        edge: RoadTableEdge
+    ): List<Int> {
+        val indices = if (fromStart) {
+            0..segment.lastIndex
+        } else {
+            segment.lastIndex downTo 0
+        }
+        val correctionIndices = mutableListOf<Int>()
+
+        for (index in indices) {
+            if (!isInEdgeCorrectionBand(segment[index], edge)) break
+            correctionIndices.add(index)
+        }
+
+        return correctionIndices
+    }
+
+    private fun signedDistanceInsideTable(point: RoadPoint, edge: RoadTableEdge): Double {
+        return when (edge) {
+            RoadTableEdge.LEFT -> point.x
+            RoadTableEdge.RIGHT -> Constants.ROAD_DETECTION_TABLE_WIDTH_CM - point.x
+            RoadTableEdge.TOP -> point.y
+            RoadTableEdge.BOTTOM -> Constants.ROAD_DETECTION_TABLE_HEIGHT_CM - point.y
+        }
+    }
+
+    private fun isDirectionOrthogonalToEdge(direction: Pair<Double, Double>, edge: RoadTableEdge): Boolean {
+        val halfConeRadians = (Constants.ROAD_DETECTION_EDGE_ORTHOGONAL_CONE_DEGREES / 2.0).toRadians()
+        val minAxisDot = cos(halfConeRadians)
+        val axisDot = when (edge) {
+            RoadTableEdge.LEFT,
+            RoadTableEdge.RIGHT -> abs(direction.first)
+
+            RoadTableEdge.TOP,
+            RoadTableEdge.BOTTOM -> abs(direction.second)
+        }
+        return axisDot >= minAxisDot
+    }
+
+    private fun isDirectionParallelToEdge(direction: Pair<Double, Double>, edge: RoadTableEdge): Boolean {
+        val halfConeRadians = (Constants.ROAD_DETECTION_EDGE_ORTHOGONAL_CONE_DEGREES / 2.0).toRadians()
+        val minAxisDot = cos(halfConeRadians)
+        val axisDot = when (edge) {
+            RoadTableEdge.LEFT,
+            RoadTableEdge.RIGHT -> abs(direction.second)
+
+            RoadTableEdge.TOP,
+            RoadTableEdge.BOTTOM -> abs(direction.first)
+        }
+        return axisDot >= minAxisDot
+    }
+
+    private fun edgeCorrectionDebug(
+        segmentIndex: Int,
+        fromStart: Boolean,
+        edge: RoadTableEdge,
+        details: () -> String
+    ) {
+        debugLog {
+            val side = if (fromStart) "start" else "end"
+            "[RoadDetection] edgeCorrection segment=$segmentIndex side=$side edge=${edge.name.lowercase(Locale.US)} " +
+                details()
+        }
+    }
+
     /**
      * Detects a multi-level road network and returns graph-ready road segments.
      *
@@ -1321,78 +1686,92 @@ class RoadDetection(
 
         val extractStart = System.nanoTime()
         val (table, scaleX, scaleY) = extractTable(image)
-        debugLog {
-            "[RoadDetection] extractTable took ${formatDurationSince(extractStart)} " +
-                "table=${table.cols()}x${table.rows()} scaleX=$scaleX scaleY=$scaleY"
-        }
-
-        val resolutionFactor = Constants.ROAD_DETECTION_RESOLUTION_FACTOR
         val highResTable = Mat()
-        val resizeStart = System.nanoTime()
-        resize(
-            table,
-            highResTable,
-            Size(0, 0),
-            resolutionFactor,
-            resolutionFactor,
-            INTER_CUBIC
-        )
-        debugLog {
-            "[RoadDetection] resize took ${formatDurationSince(resizeStart)} " +
-                "highResTable=${highResTable.cols()}x${highResTable.rows()} factor=$resolutionFactor"
-        }
+        var highResHsvTable: Mat? = null
+        try {
+            debugLog {
+                "[RoadDetection] extractTable took ${formatDurationSince(extractStart)} " +
+                    "table=${table.cols()}x${table.rows()} scaleX=$scaleX scaleY=$scaleY"
+            }
 
-        val highResScaleX = scaleX / resolutionFactor
-        val highResScaleY = scaleY / resolutionFactor
-        val hsvStart = System.nanoTime()
-        val highResHsvTable = convertToHsv(highResTable)
-        debugLog { "[RoadDetection] convertToHsv took ${formatDurationSince(hsvStart)}" }
-
-        val segments = (0..2).flatMap { elevation ->
-            val elevationStart = System.nanoTime()
-            val elevationSegments = detectRoadSegmentsForElevation(
-                highResTable = highResTable,
-                highResHsvTable = highResHsvTable,
-                highResScaleX = highResScaleX,
-                highResScaleY = highResScaleY,
-                elevation = elevation
+            val resolutionFactor = Constants.ROAD_DETECTION_RESOLUTION_FACTOR
+            val resizeStart = System.nanoTime()
+            resize(
+                table,
+                highResTable,
+                Size(0, 0),
+                resolutionFactor,
+                resolutionFactor,
+                INTER_CUBIC
             )
             debugLog {
-                "[RoadDetection] elevation=$elevation segments=${elevationSegments.size} " +
-                    "points=${elevationSegments.sumOf { it.size }} took ${formatDurationSince(elevationStart)}"
+                "[RoadDetection] resize took ${formatDurationSince(resizeStart)} " +
+                    "highResTable=${highResTable.cols()}x${highResTable.rows()} factor=$resolutionFactor"
             }
-            elevationSegments
-        }
 
-        val occlusionStart = System.nanoTime()
-        val segmentsWithOcclusionBridges = connectSameElevationGapsAcrossOccluders(segments)
-        debugLog {
-            "[RoadDetection] connectSameElevationGapsAcrossOccluders took ${formatDurationSince(occlusionStart)} " +
-                "segmentsBefore=${segments.size} segmentsAfter=${segmentsWithOcclusionBridges.size}"
-        }
+            val highResScaleX = scaleX / resolutionFactor
+            val highResScaleY = scaleY / resolutionFactor
+            val hsvStart = System.nanoTime()
+            highResHsvTable = convertToHsv(highResTable)
+            debugLog { "[RoadDetection] convertToHsv took ${formatDurationSince(hsvStart)}" }
 
-        val transitionStart = System.nanoTime()
-        val segmentsWithTransitions = connectElevationTransitions(segmentsWithOcclusionBridges)
-        debugLog {
-            "[RoadDetection] connectElevationTransitions took ${formatDurationSince(transitionStart)} " +
-                "segmentsBefore=${segmentsWithOcclusionBridges.size} segmentsAfter=${segmentsWithTransitions.size}"
-        }
+            val segments = (0..2).flatMap { elevation ->
+                val elevationStart = System.nanoTime()
+                val elevationSegments = detectRoadSegmentsForElevation(
+                    highResTable = highResTable,
+                    highResHsvTable = highResHsvTable!!,
+                    highResScaleX = highResScaleX,
+                    highResScaleY = highResScaleY,
+                    elevation = elevation
+                )
+                debugLog {
+                    "[RoadDetection] elevation=$elevation segments=${elevationSegments.size} " +
+                        "points=${elevationSegments.sumOf { it.size }} took ${formatDurationSince(elevationStart)}"
+                }
+                elevationSegments
+            }
 
-        val sameElevationGapStart = System.nanoTime()
-        val patchedSegments = bridgeSegmentGaps(segmentsWithTransitions)
-        debugLog {
-            "[RoadDetection] bridgeSegmentGaps took ${formatDurationSince(sameElevationGapStart)} " +
-                "segmentsBefore=${segmentsWithTransitions.size} segmentsAfter=${patchedSegments.size}"
-        }
+            val edgeCorrectionStart = System.nanoTime()
+            val edgeStableSegments = stabilizeLevelZeroSegmentsAtTableEdges(segments)
+            debugLog {
+                "[RoadDetection] stabilizeLevelZeroSegmentsAtTableEdges took ${formatDurationSince(edgeCorrectionStart)} " +
+                    "segments=${edgeStableSegments.size} points=${edgeStableSegments.sumOf { it.size }}"
+            }
 
-        val visualizationStart = System.nanoTime()
-        drawSegmentsForVisualization(highResTable, patchedSegments, highResScaleX, highResScaleY)
-        debugLog { "[RoadDetection] drawSegmentsForVisualization took ${formatDurationSince(visualizationStart)}" }
-        debugLog {
-            "[RoadDetection] detectRoadSegments total took ${formatDurationSince(totalStart)} " +
-                "segments=${patchedSegments.size} points=${patchedSegments.sumOf { it.size }}"
+            val occlusionStart = System.nanoTime()
+            val segmentsWithOcclusionBridges = connectSameElevationGapsAcrossOccluders(edgeStableSegments)
+            debugLog {
+                "[RoadDetection] connectSameElevationGapsAcrossOccluders took ${formatDurationSince(occlusionStart)} " +
+                    "segmentsBefore=${edgeStableSegments.size} segmentsAfter=${segmentsWithOcclusionBridges.size}"
+            }
+
+            val transitionStart = System.nanoTime()
+            val segmentsWithTransitions = connectElevationTransitions(segmentsWithOcclusionBridges)
+            debugLog {
+                "[RoadDetection] connectElevationTransitions took ${formatDurationSince(transitionStart)} " +
+                    "segmentsBefore=${segmentsWithOcclusionBridges.size} segmentsAfter=${segmentsWithTransitions.size}"
+            }
+
+            val sameElevationGapStart = System.nanoTime()
+            val patchedSegments = bridgeSegmentGaps(segmentsWithTransitions)
+            debugLog {
+                "[RoadDetection] bridgeSegmentGaps took ${formatDurationSince(sameElevationGapStart)} " +
+                    "segmentsBefore=${segmentsWithTransitions.size} segmentsAfter=${patchedSegments.size}"
+            }
+
+            val visualizationStart = System.nanoTime()
+            drawSegmentsForVisualization(highResTable, patchedSegments, highResScaleX, highResScaleY)
+            debugLog { "[RoadDetection] drawSegmentsForVisualization took ${formatDurationSince(visualizationStart)}" }
+            debugLog {
+                "[RoadDetection] detectRoadSegments total took ${formatDurationSince(totalStart)} " +
+                    "segments=${patchedSegments.size} points=${patchedSegments.sumOf { it.size }}"
+            }
+            return patchedSegments
+        } finally {
+            highResHsvTable?.release()
+            highResTable.release()
+            table.release()
         }
-        return patchedSegments
     }
 
 
@@ -1530,11 +1909,15 @@ class RoadDetection(
     fun createRoadDetectionLevelFromImage(imagePath: String = Constants.ROAD_DETECTION_DEFAULT_IMAGE_PATH): Graph {
         val readStart = System.nanoTime()
         val image = loadRoadImage(imagePath)
-        debugLog {
-            "[RoadDetection] image path=$imagePath empty=${image.empty()} " +
-                "size=${image.cols()}x${image.rows()} took ${formatDurationSince(readStart)}"
+        try {
+            debugLog {
+                "[RoadDetection] image path=$imagePath empty=${image.empty()} " +
+                    "size=${image.cols()}x${image.rows()} took ${formatDurationSince(readStart)}"
+            }
+            return createRoadDetectionLevelFromMat(image)
+        } finally {
+            image.release()
         }
-        return createRoadDetectionLevelFromMat(image)
     }
 
     private fun loadRoadImage(imagePath: String): Mat {
@@ -1568,10 +1951,15 @@ class RoadDetection(
             if (bytes.isEmpty()) continue
 
             val encodedImage = Mat(bytes, false)
-            val decodedImage = imdecode(encodedImage, IMREAD_COLOR)
-            if (!decodedImage.empty()) {
-                debugLog { "[RoadDetection] loaded bundled resource $resourcePath for $imagePath" }
-                return decodedImage
+            try {
+                val decodedImage = imdecode(encodedImage, IMREAD_COLOR)
+                if (!decodedImage.empty()) {
+                    debugLog { "[RoadDetection] loaded bundled resource $resourcePath for $imagePath" }
+                    return decodedImage
+                }
+                decodedImage.release()
+            } finally {
+                encodedImage.release()
             }
         }
 

@@ -55,7 +55,14 @@ object Colorization {
         val sinkBackground: RGBA,
         val sourceBackground: RGBA,
         val colorBlindObjective: RGBA,
+        val roadDetectionOverlay: RGBA,
         val warning: RGBA,
+        val serverFieldConnected: RGBA,
+        val serverFieldSelected: RGBA,
+        val serverFieldOccupied: RGBA,
+        val colorBlindServerFieldConnected: RGBA,
+        val colorBlindServerFieldSelected: RGBA,
+        val colorBlindServerFieldOccupied: RGBA,
         val fallbackCarRoof: RGBA,
         val fallbackBikeSeat: RGBA,
         val fallbackTruckCab: RGBA,
@@ -75,13 +82,20 @@ object Colorization {
         configButtonText = Colors.WHITE,
         buttonSquareOuter = Colors.RED,
         buttonSquareInner = Colors.BLACK,
-        roadLevel0 = Colors.BLACK,
-        roadLevel1 = Colors["#2e6b4f"],
-        roadLevel2 = Colors["#2e5f8f"],
+        roadLevel0 = Colors["#d63a32"],
+        roadLevel1 = Colors["#2f9d55"],
+        roadLevel2 = Colors["#2d73d9"],
         sinkBackground = Colors.BLACK,
         sourceBackground = Colors.BLACK,
         colorBlindObjective = Colors.WHITE,
+        roadDetectionOverlay = Colors["#bd5656"],
         warning = Colors.RED,
+        serverFieldConnected = Colors.YELLOW,
+        serverFieldSelected = Colors.GREEN,
+        serverFieldOccupied = Colors.RED,
+        colorBlindServerFieldConnected = Colors["#7a7a7a"],
+        colorBlindServerFieldSelected = Colors["#c8c8c8"],
+        colorBlindServerFieldOccupied = Colors.WHITE,
         fallbackCarRoof = Colors.BLACK.withAd(0.5),
         fallbackBikeSeat = Colors.DARKSLATEGRAY,
         fallbackTruckCab = Colors.DIMGRAY,
@@ -93,21 +107,28 @@ object Colorization {
         popUpBackground = Colors.DARKGRAY,
         popUpBackgroundAlpha = 0.9,
         popUpButtonAlpha = 0.9,
-        menuBorder = Colors.WHITE,
+        menuBorder = Colors.LIGHTGRAY,
         menuButton = Colors.BLACK,
-        text = Colors.WHITE,
-        buttonBackground = Colors.WHITE,
-        buttonText = Colors.WHITE,
+        text = Colors.LIGHTGRAY,
+        buttonBackground = Colors.LIGHTGRAY,
+        buttonText = Colors.LIGHTGRAY,
         configButtonText = Colors.BLACK,
         buttonSquareOuter = Colors.RED,
         buttonSquareInner = Colors.BLACK,
-        roadLevel0 = Colors.DIMGREY,
-        roadLevel1 = Colors.DIMGREY,
-        roadLevel2 = Colors.DIMGREY,
+        roadLevel0 = Colors["#f04b42"],
+        roadLevel1 = Colors["#43c46d"],
+        roadLevel2 = Colors["#4f8df0"],
         sinkBackground = Colors.LIGHTGRAY,
         sourceBackground = Colors.LIGHTGRAY,
         colorBlindObjective = Colors.BLACK,
+        roadDetectionOverlay = Colors.DARKRED,
         warning = Colors.RED,
+        serverFieldConnected = Colors.YELLOW,
+        serverFieldSelected = Colors.GREEN,
+        serverFieldOccupied = Colors.RED,
+        colorBlindServerFieldConnected = Colors["#7a7a7a"],
+        colorBlindServerFieldSelected = Colors["#c8c8c8"],
+        colorBlindServerFieldOccupied = Colors.BLACK,
         fallbackCarRoof = Colors.BLACK.withAd(0.5),
         fallbackBikeSeat = Colors.DARKSLATEGRAY,
         fallbackTruckCab = Colors.DIMGRAY,
@@ -138,7 +159,16 @@ object Colorization {
     val sinkBackground: RGBA get() = current.sinkBackground
     val sourceBackground: RGBA get() = current.sourceBackground
     val colorBlindObjective: RGBA get() = current.colorBlindObjective
+    val colorBlindSourceSinkText: RGBA get() = Colors.BLACK
+    val roadDetectionOverlay: RGBA get() = current.roadDetectionOverlay
     val warning: RGBA get() = current.warning
+    val serverFieldConnected: RGBA
+        get() = if (colorBlind) current.colorBlindServerFieldConnected else current.serverFieldConnected
+    val serverFieldSelected: RGBA
+        get() = if (colorBlind) current.colorBlindServerFieldSelected else current.serverFieldSelected
+    val serverFieldOccupied: RGBA
+        get() = if (colorBlind) current.colorBlindServerFieldOccupied else current.serverFieldOccupied
+    val serverFieldOccupiedHatch: RGBA get() = current.menuBorder
     val fallbackCarRoof: RGBA get() = current.fallbackCarRoof
     val fallbackBikeSeat: RGBA get() = current.fallbackBikeSeat
     val fallbackTruckCab: RGBA get() = current.fallbackTruckCab
@@ -204,32 +234,20 @@ object Colorization {
         }
     }
 
-    /**
-     * Selects the visible road color for a graph edge elevation.
-     *
-     * Arguments:
-     * - elevation: Highest elevation of the edge endpoints.
-     *
-     * Returns:
-     * - A subtle road color for the current UI color mode.
-     *
-     * Behavior:
-     * - Keeps elevated roads distinguishable in both colorful and colorblind mode.
-     * - Falls back to the level-0 color for unsupported or unknown elevations.
-     */
-    fun roadColorForElevation(elevation: Int) : RGBA {
-        if (currentColorMode == ColorMode.DARK && simulationRoadColorsActive) {
-            return when (elevation) {
-                1 -> Colors.LIGHTGRAY
-                2 -> Colors.DIMGRAY
-                else -> Colors.WHITE
-            }
+    fun roadCenterColor(): RGBA {
+        return if (simulationRoadColorsActive) {
+            Colors.WHITE
+        } else {
+            Colors["#d8d8d8"]
         }
+    }
+
+    fun roadBorderColorForElevation(elevation: Int): RGBA {
         if (colorBlind) {
             return when (elevation) {
-                1 -> Colors["#666666"]
-                2 -> Colors["#b0b0b0"]
-                else -> Colors["#202020"]
+                1 -> Colors["#767676"]
+                2 -> Colors["#a8a8a8"]
+                else -> Colors["#3a3a3a"]
             }
         }
         return when (elevation) {
@@ -238,4 +256,19 @@ object Colorization {
             else -> roadLevel0
         }
     }
+
+    /**
+     * Selects the visible road color for a graph edge elevation.
+     *
+     * Arguments:
+     * - elevation: Highest elevation of the edge endpoints.
+     *
+     * Returns:
+     * - The side-strip color for the current UI color mode.
+     *
+     * Behavior:
+     * - Keeps elevated roads distinguishable in both colorful and colorblind mode.
+     * - Falls back to the level-0 color for unsupported or unknown elevations.
+     */
+    fun roadColorForElevation(elevation: Int) : RGBA = roadBorderColorForElevation(elevation)
 }

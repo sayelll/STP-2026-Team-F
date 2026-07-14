@@ -9,20 +9,25 @@ import korlibs.korge.view.GraphicsRenderer
 import korlibs.korge.view.addUpdater
 import korlibs.korge.view.graphics
 import korlibs.math.geom.vector.StrokeInfo
+import utils.ColorMode
+import utils.Colorization
 import utils.Constants
 import utils.UI
 import kotlin.random.Random
 import kotlin.time.DurationUnit
 
-private const val RAIN_DROP_COUNT = 60
-private const val SNOW_FLAKE_COUNT = 55
-private const val WEATHER_UPDATE_INTERVAL_SECONDS = 1.0 / 30.0
+private const val RAIN_DROP_COUNT = 40
+private const val SNOW_FLAKE_COUNT = 35
+private const val WEATHER_UPDATE_INTERVAL_SECONDS = 1.0 / 60.0
 private const val MAX_WEATHER_STEP_SECONDS = 0.08
 
 private val RAIN_COLOR = Colors["#5fa8ff"].withAd(0.82)
+private val COLOR_BLIND_RAIN_LIGHT_COLOR = Colors["#4f4f4f"].withAd(0.88)
+private val COLOR_BLIND_RAIN_DARK_COLOR = Colors["#d8d8d8"].withAd(0.9)
 private val SNOW_COLOR = Colors.WHITE.withAd(0.95)
-private val RAIN_STROKE = StrokeInfo(thickness = 2.4)
-private val SNOW_STROKE = StrokeInfo(thickness = 2.6)
+private val RAIN_STROKE = StrokeInfo(thickness = 10)
+private val COLOR_BLIND_RAIN_STROKE = StrokeInfo(thickness = 10)
+private val SNOW_STROKE = StrokeInfo(thickness = 5)
 
 private data class WeatherParticle(
     var x: Double,
@@ -61,6 +66,7 @@ class SimulationWeather(
                 y = random.nextDouble(-UI.WINDOW_HEIGHT.toDouble(), UI.WINDOW_HEIGHT.toDouble())
             )
         }
+
         val rainGraphics = weatherLayer.graphics(renderer = GraphicsRenderer.GPU) { _ -> }
         rainGraphics.mouseEnabled = false
         drawRain(rainGraphics, drops)
@@ -128,11 +134,32 @@ class SimulationWeather(
     }
 
     private fun drawRain(rainGraphics: Graphics, drops: List<WeatherParticle>) {
+        if (Colorization.colorBlind) {
+            drawColorBlindRain(rainGraphics, drops)
+            return
+        }
+
         rainGraphics.updateShape {
             stroke(RAIN_COLOR, RAIN_STROKE) {
                 drops.forEach { drop ->
                     moveTo(drop.x, drop.y)
                     lineTo(drop.x - 10.0, drop.y + 30.0)
+                }
+            }
+        }
+    }
+
+    private fun drawColorBlindRain(rainGraphics: Graphics, drops: List<WeatherParticle>) {
+        val rainColor = when (Colorization.currentColorMode) {
+            ColorMode.LIGHT -> COLOR_BLIND_RAIN_LIGHT_COLOR
+            ColorMode.DARK -> COLOR_BLIND_RAIN_DARK_COLOR
+        }
+
+        rainGraphics.updateShape {
+            stroke(rainColor, COLOR_BLIND_RAIN_STROKE) {
+                drops.forEach { drop ->
+                    moveTo(drop.x, drop.y)
+                    lineTo(drop.x - 8.0, drop.y + 24.0)
                 }
             }
         }

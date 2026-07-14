@@ -166,7 +166,7 @@ private fun SContainer.showConnectionLossOverlay(
                 } catch (cause: CancellationException) {
                     throw cause
                 } catch (cause: Throwable) {
-                    println("[ServerConnection] Reconnect failed: ${cause.message}")
+                    if (Constants.DEBUG_SIMULATION) println("[ServerConnection] Reconnect failed: ${cause.message}")
                     message = ConnectionLossOverlayMessage.RECONNECT_FAILED
                 }
             }
@@ -195,7 +195,7 @@ private fun SContainer.showConnectionLossOverlay(
                         throw cause
                     } catch (cause: Throwable) {
                         runCatching { newClient.close() }
-                        println("[ServerConnection] New connection failed: ${cause.message}")
+                        if (Constants.DEBUG_SIMULATION) println("[ServerConnection] New connection failed: ${cause.message}")
                         message = ConnectionLossOverlayMessage.NEW_CONNECTION_FAILED
                     }
                 }

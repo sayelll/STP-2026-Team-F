@@ -15,6 +15,8 @@ import service.camera.CharucoCalibrationService
 import service.camera.RoadDetection
 import service.camera.RoadPoint
 import utils.Constants
+import java.nio.file.Files
+import java.nio.file.Paths
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotEquals
@@ -380,31 +382,37 @@ class RoadDetectionTest {
 
     @Test
     fun detectRoadSegmentsReturnsSegmentsForMultipleElevations() {
-        val detector = RoadDetection()
-        val image = createCharucoRoadImage()
-        line(image, Point(120, 160), Point(780, 160), Scalar(0.0, 0.0, 255.0, 0.0), 12, LINE_8, 0)
-        line(image, Point(120, 250), Point(780, 250), Scalar(0.0, 255.0, 0.0, 0.0), 12, LINE_8, 0)
-        line(image, Point(120, 340), Point(780, 340), Scalar(255.0, 0.0, 0.0, 0.0), 12, LINE_8, 0)
-        CharucoCalibrationService.calibrateFromCameraImage(image)
+        withPreservedDefaultCalibration {
+            val detector = RoadDetection()
+            val image = createCharucoRoadImage()
+            val calibration = CharucoCalibrationService.calibrateFromCameraImage(image)
+            assertTrue(calibration.success, calibration.qualityMessage ?: "ChArUco test calibration failed")
 
-        val segments = detector.detectRoadSegments(image)
-        val elevations = segments.flatten().map { it.elevation }.toSet()
+            line(image, Point(120, 160), Point(780, 160), Scalar(0.0, 0.0, 255.0, 0.0), 12, LINE_8, 0)
+            line(image, Point(120, 250), Point(780, 250), Scalar(0.0, 255.0, 0.0, 0.0), 12, LINE_8, 0)
+            line(image, Point(120, 340), Point(780, 340), Scalar(255.0, 0.0, 0.0, 0.0), 12, LINE_8, 0)
 
-        assertTrue(segments.isNotEmpty())
-        assertTrue(0 in elevations)
-        assertTrue(1 in elevations)
-        assertTrue(2 in elevations)
+            val segments = detector.detectRoadSegments(image)
+            val elevations = segments.flatten().map { it.elevation }.toSet()
+
+            assertTrue(segments.isNotEmpty())
+            assertTrue(0 in elevations)
+            assertTrue(1 in elevations)
+            assertTrue(2 in elevations)
+        }
     }
 
     @Test
     fun extractTableRequiresCharucoBoard() {
-        CharucoCalibrationService.clearCalibration()
-        val detector = RoadDetection(debugEnabled = false)
-        val result = runCatching {
-            detector.createRoadDetectionLevelFromImage("roadExamples/road_with_curves.png")
-        }
+        withPreservedDefaultCalibration {
+            CharucoCalibrationService.clearCalibration()
+            val detector = RoadDetection(debugEnabled = false)
+            val result = runCatching {
+                detector.createRoadDetectionLevelFromImage("roadExamples/road_with_curves.png")
+            }
 
-        assertTrue(result.isFailure)
+            assertTrue(result.isFailure)
+        }
     }
 
     private fun createCharucoRoadImage(): Mat {
@@ -412,7 +420,7 @@ class RoadDetectionTest {
         CharucoCalibrationService.createBoard().generateImage(
             Size(Constants.CHARUCO_RECTIFIED_WIDTH_PX, Constants.CHARUCO_RECTIFIED_HEIGHT_PX),
             grayBoard,
-            0,
+            Constants.CHARUCO_BOARD_IMAGE_MARGIN,
             Constants.CHARUCO_BOARD_IMAGE_BORDER_BITS
         )
         val colorBoard = Mat()
@@ -422,5 +430,22 @@ class RoadDetectionTest {
 
     private fun maskValueAt(mask: Mat): Int {
         return mask.ptr(20).get(20).toInt() and 0xFF
+    }
+
+    private fun withPreservedDefaultCalibration(block: () -> Unit) {
+        val path = Paths.get(System.getProperty("user.dir"), "resources/charuco/default-calibration-transform.txt")
+        val originalBytes = if (Files.isRegularFile(path)) Files.readAllBytes(path) else null
+
+        try {
+            block()
+        } finally {
+            CharucoCalibrationService.clearCalibration()
+            if (originalBytes == null) {
+                Files.deleteIfExists(path)
+            } else {
+                Files.createDirectories(path.parent)
+                Files.write(path, originalBytes)
+            }
+        }
     }
 }

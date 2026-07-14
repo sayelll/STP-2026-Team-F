@@ -2,6 +2,7 @@ package service.camera
 
 import korlibs.korge.view.View
 import utils.Constants
+import utils.ProjectionInputMode
 
 data class ProjectionButton(
     val id: Int,
@@ -25,12 +26,19 @@ object ProjectionButtonRegistry {
     fun buttonAt(x: Double, y: Double): ProjectionButton? {
         return buttons.asReversed().firstOrNull { button ->
             button.view.isVisibleInTree() && button.view.getGlobalBounds().let { bounds ->
-                val buffer = Constants.PROJECTION_BUTTON_HIT_BUFFER_PX
+                val buffer = hitBuffer()
                 x >= bounds.x - buffer &&
                     x <= bounds.x + bounds.width + buffer &&
                     y >= bounds.y - buffer &&
                     y <= bounds.y + bounds.height + buffer
             }
+        }
+    }
+
+    private fun hitBuffer(): Double {
+        return when (Constants.PROJECTION_INPUT_MODE) {
+            ProjectionInputMode.ARUCO -> Constants.PROJECTION_BUTTON_HIT_BUFFER_PX
+            ProjectionInputMode.FINGER_TOUCH -> Constants.PROJECTION_TOUCH_BUTTON_HIT_BUFFER_PX
         }
     }
 

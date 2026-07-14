@@ -11,7 +11,10 @@ import korlibs.korge.view.roundRect
 import korlibs.math.geom.RectCorners
 import korlibs.math.geom.Size
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import service.LevelLoading
 import service.server.ServerConnectionClient
 import service.server.ServerConnectionService
 import utils.ColorMode
@@ -73,7 +76,9 @@ class ServerConnectScreen(
 
                             try {
                                 ServerConnectionService.clearConnectionLoss()
-                                serverConnectionClient.checkHttpConnection()
+                                withContext(Dispatchers.IO) {
+                                    serverConnectionClient.checkHttpConnection()
+                                }
                                 sceneContainer.changeTo { OnlineConnectionModeScene() }
                             } catch (cause: Throwable) {
                                 if (cause is CancellationException) {
@@ -88,7 +93,7 @@ class ServerConnectScreen(
                                     messageProvider = { cause.message ?: Strings.settingsOnlineConnectFailedMessage },
                                     primaryButtonProvider = { Strings.ok }
                                 )
-                                println("Failed to establish online connection: ${cause.message}")
+                                if (Constants.DEBUG_SIMULATION) println("Failed to establish online connection: ${cause.message}")
                             }
                         }
                     }
@@ -115,7 +120,8 @@ class ServerConnectScreen(
                     val offlinePlayAction = {
                         launch {
                             onlinePlay = false
-                            sceneContainer.changeTo { LevelOverviewScene(Constants.playableLevels.loadLevels(), true) }
+                            val playableLevels = LevelLoading.playableLevels()
+                            sceneContainer.changeTo { LevelOverviewScene(playableLevels, true) }
                         }
                     }
 
@@ -128,7 +134,8 @@ class ServerConnectScreen(
             this@sceneMain.installConnectionLossOverlay(
                 launchAction = { action -> launch { action() } },
                 onNewConnectionReady = {
-                    sceneContainer.changeTo { LevelOverviewScene(Constants.playableLevels.loadLevels(), true) }
+                    val playableLevels = LevelLoading.playableLevels()
+                    sceneContainer.changeTo { LevelOverviewScene(playableLevels, true) }
                 }
             )
         }

@@ -3,12 +3,17 @@ package utils
 import service.LevelJsonStore
 import org.bytedeco.opencv.opencv_core.Scalar
 
+enum class ProjectionInputMode {
+    ARUCO,
+    FINGER_TOUCH
+}
+
 object Constants {
-    var soundEffectsEnabled = true
+    var soundEffectsEnabled = false
 
     // routing penalties and deadlock detection
     const val OCCUPIED_EDGE_WEIGHT = 9999.0
-    const val DEADLOCK_THRESHOLD_SECONDS = 5.0
+    const val DEADLOCK_THRESHOLD_SECONDS = 10.0
     const val MIN_PROGRESS_PER_SECOND = 0.5
 
     // Default VehicleType values
@@ -47,6 +52,9 @@ object Constants {
     // debug option
     const val DEBUG_SIMULATION = false
 
+    // Set to false on macOS if the custom undecorated fullscreen window blocks app startup.
+    const val ENABLE_CUSTOM_FULLSCREEN_WINDOW = false
+
     // simulation timing
     const val MIN_SIMULATION_SPEED = 1
     const val MAX_SIMULATION_SPEED = 10
@@ -77,9 +85,17 @@ object Constants {
     const val ROAD_DETECTION_CAMERA_WIDTH = 640.0
     const val ROAD_DETECTION_CAMERA_HEIGHT = 480.0
 
+    // Temporarily dims or hides projected roads while a camera snapshot is captured.
+    // This prevents the projector feedback from confusing the next road-detection pass.
+    const val ROAD_DETECTION_HIDE_PROJECTED_ROADS_DURING_CAPTURE = true
+    const val ROAD_DETECTION_PROJECTED_ROAD_CAPTURE_ALPHA = 0.1
+    const val ROAD_DETECTION_PROJECTED_ROAD_CAPTURE_DELAY_MS = 200L
+
     // real table size in centimeters; used to convert detected pixels into graph coordinates
     const val ROAD_DETECTION_TABLE_WIDTH_CM = 90.0
     const val ROAD_DETECTION_TABLE_HEIGHT_CM = 50.0
+    const val ROAD_DETECTION_EDGE_CORRECTION_PADDING_CM = 3.0
+    const val ROAD_DETECTION_EDGE_ORTHOGONAL_CONE_DEGREES = 50.0
 
     // ChArUco table calibration. The square grid aspect ratio matches the physical table size.
     const val CHARUCO_SQUARES_X = 9
@@ -91,14 +107,42 @@ object Constants {
     const val CHARUCO_PROJECTION_WIDTH = UI.WINDOW_WIDTH
     const val CHARUCO_PROJECTION_HEIGHT = UI.WINDOW_HEIGHT
     const val CHARUCO_PROJECTION_MARGIN = 80
+    const val CHARUCO_BOARD_IMAGE_WIDTH = 1800
+    const val CHARUCO_BOARD_IMAGE_HEIGHT = 1000
+    const val CHARUCO_BOARD_IMAGE_MARGIN = 80
     const val CHARUCO_BOARD_IMAGE_BORDER_BITS = 1
+    const val CHARUCO_CALIBRATION_MIN_CORNERS = 8
+    const val CHARUCO_CALIBRATION_MIN_INLIERS = 8
+    const val CHARUCO_CALIBRATION_MIN_INLIER_RATIO = 0.70
+    const val CHARUCO_CALIBRATION_MIN_COVERED_QUADRANTS = 3
+    const val CHARUCO_CALIBRATION_RANSAC_REPROJECTION_THRESHOLD = 5.0
 
     // Projection control with a printed ArUco marker on the table.
-    const val PROJECTION_CONTROL_DETECTION_INTERVAL_SECONDS = 0.15
+    val PROJECTION_INPUT_MODE = ProjectionInputMode.FINGER_TOUCH
+
+    // -1 accepts any marker from DICT_4X4_50; set a concrete id to restrict input to one marker.
+    const val PROJECTION_CONTROL_MARKER_ID = -1
+    const val PROJECTION_CONTROL_DETECTION_INTERVAL_SECONDS = 0.3
+    const val PROJECTION_CONTROL_ROAD_BUILD_DETECTION_INTERVAL_SECONDS = 2.0
     const val PROJECTION_CONTROL_MARKER_STALE_SECONDS = 0.5
-    const val PROJECTION_CONTROL_HOLD_SECONDS = 1.0
-    const val PROJECTION_CONTROL_AFTER_PRESS_COOLDOWN_SECONDS = 5.0
+    const val PROJECTION_CONTROL_HOLD_SECONDS = 0.5
+    const val PROJECTION_CONTROL_AFTER_PRESS_COOLDOWN_SECONDS = 2.0
     const val PROJECTION_BUTTON_HIT_BUFFER_PX = 24.0
+
+    // Projection control with finger touch detection.
+    const val PROJECTION_TOUCH_PALM_MODEL_PATH = "resources/models/hand/palm_detection_full_inf_post_192x192.onnx"
+    const val PROJECTION_TOUCH_LANDMARK_MODEL_PATH = "resources/models/hand/hand_landmark_sparse_Nx3x224x224.onnx"
+    const val PROJECTION_TOUCH_DEBUG_ENABLED = false
+    const val PROJECTION_TOUCH_DEBUG_MAX_FRAMES = 100
+    const val PROJECTION_TOUCH_PROTOTYPE_MAX_FRAMES = 100
+    const val PROJECTION_TOUCH_MIN_CONFIDENCE = 0.5
+    const val PROJECTION_TOUCH_MAX_PALM_CANDIDATES = 1
+    const val PROJECTION_TOUCH_SMOOTHING_FRAMES = 2
+    const val PROJECTION_TOUCH_MAX_FRAME_JUMP_PX = 80.0
+    const val PROJECTION_TOUCH_BUTTON_HIT_BUFFER_PX = 48.0
+    const val PROJECTION_TOUCH_SCREEN_MARGIN_PX = 80.0
+    const val PROJECTION_TOUCH_SURFACE_WIDTH_CM = 90.0
+    const val PROJECTION_TOUCH_SURFACE_HEIGHT_CM = 50.0
 
     // table extraction thresholds; ratios are relative to the source image size
     const val ROAD_DETECTION_TABLE_CLOSE_KERNEL_SIZE = 3
@@ -155,12 +199,18 @@ object Constants {
     const val SERVER_TRANSITION_EDGE_TOLERANCE_CM = 2.0
     const val SERVER_TRANSITION_ENDPOINT_EXCLUSION_DISTANCE_CM = 3.0
     const val SERVER_TRANSITION_MATCH_DISTANCE_CM = 3.0
+    const val SERVER_TRANSITION_STUB_LENGTH_CM = 4.0
+    const val SERVER_TRANSITION_EDGE_CLEANUP_HALF_WIDTH_CM = 7.0
+    const val SERVER_TRANSITION_INNER_CONNECT_MAX_DISTANCE_CM = 14.0
 
     // current road-detection resolution multiplier
     const val ROAD_DETECTION_RESOLUTION_FACTOR = 1.0
 
     // road rendering sizes in screen pixels
-    const val ROAD_RENDERER_STROKE_WIDTH = 7.0
+    const val ROAD_RENDERER_CENTER_STROKE_WIDTH = 18.0
+    const val ROAD_RENDERER_SIDE_STRIP_WIDTH = 5.0
+    const val ROAD_RENDERER_TOTAL_STROKE_WIDTH =
+        ROAD_RENDERER_CENTER_STROKE_WIDTH + 2 * ROAD_RENDERER_SIDE_STRIP_WIDTH
     const val ROAD_RENDERER_ENDPOINT_LENGTH = 40.0
     const val ROAD_RENDERER_NEAREST_ROAD_SEARCH_RADIUS = 30.0
     const val ROAD_RENDERER_ENDPOINT_TRIM = 4.0
@@ -174,6 +224,7 @@ object Constants {
     const val ROAD_VIEW_SETTINGS_ICON_INSET = 30
     const val ROAD_VIEW_ENDPOINT_ALIGNMENT_SCREEN_DISTANCE = 20.0
     const val ROAD_VIEW_ENDPOINT_ALIGNMENT_MAX_ANGLE_DEGREES = 45.0
+    const val ROAD_VIEW_ENDPOINT_VALIDATION_DISTANCE_MULTIPLIER = 3.0
     const val ROAD_VIEW_SIMULATION_PIXELS_PER_METER = 6.79
     const val SIMULATION_GRAPH_UNITS_PER_METER = 0.4
 

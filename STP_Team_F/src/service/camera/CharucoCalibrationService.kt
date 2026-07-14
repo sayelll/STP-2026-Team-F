@@ -1,11 +1,14 @@
 package service.camera
 
-import org.bytedeco.opencv.global.opencv_imgproc.getPerspectiveTransform
 import org.bytedeco.opencv.global.opencv_imgproc.warpPerspective
 import org.bytedeco.opencv.global.opencv_imgcodecs.imwrite
 import org.bytedeco.opencv.global.opencv_objdetect.DICT_4X4_50
 import org.bytedeco.opencv.global.opencv_objdetect.getPredefinedDictionary
+import org.bytedeco.opencv.global.opencv_calib3d.RANSAC
+import org.bytedeco.opencv.global.opencv_calib3d.findHomography
+import org.bytedeco.opencv.global.opencv_core.CV_32FC2
 import org.bytedeco.opencv.global.opencv_core.CV_64FC1
+import org.bytedeco.opencv.global.opencv_core.countNonZero
 import org.bytedeco.opencv.opencv_core.Mat
 import org.bytedeco.opencv.opencv_core.Point2f
 import org.bytedeco.opencv.opencv_core.Size
@@ -18,12 +21,23 @@ import java.nio.file.Paths
 
 data class CharucoCalibrationResult(
     val detectedCorners: Int,
-    val missingCornerIds: List<Int>
-) {
-    val success: Boolean get() = missingCornerIds.isEmpty()
-}
+    val missingCornerIds: List<Int>,
+    val usedCorners: Int = detectedCorners,
+    val success: Boolean = missingCornerIds.isEmpty(),
+    val inlierCorners: Int = 0,
+    val inlierRatio: Double = 0.0,
+    val coveredQuadrants: Int = 0,
+    val qualityMessage: String? = null
+)
 
 private data class CharucoImagePoint(val id: Int, val x: Float, val y: Float)
+
+private data class CharucoHomographyEstimate(
+    val transform: Mat,
+    val inlierCorners: Int,
+    val inlierRatio: Double,
+    val coveredQuadrants: Int
+)
 
 object CharucoCalibrationService {
     private val dictionary = getPredefinedDictionary(DICT_4X4_50)
@@ -80,13 +94,53 @@ object CharucoCalibrationService {
         val pointsById = readCharucoImagePoints(charucoCorners, charucoIds).associateBy { it.id }
         val requiredIds = requiredOuterCornerIds()
         val missingIds = requiredIds.filter { it !in pointsById }
-        if (missingIds.isNotEmpty()) {
-            return CharucoCalibrationResult(pointsById.size, missingIds)
+        if (pointsById.size < Constants.CHARUCO_CALIBRATION_MIN_CORNERS) {
+            return CharucoCalibrationResult(
+                detectedCorners = pointsById.size,
+                missingCornerIds = missingIds,
+                usedCorners = 0,
+                success = false,
+                qualityMessage = "Need at least ${Constants.CHARUCO_CALIBRATION_MIN_CORNERS} ChArUco corners."
+            )
         }
 
-        calibrationTransform = createPerspectiveTransform(pointsById)
-        saveDefaultCalibration(calibrationTransform!!)
-        return CharucoCalibrationResult(pointsById.size, emptyList())
+        val estimate = runCatching {
+            createRobustPerspectiveTransform(pointsById)
+        }.getOrElse { error ->
+            return CharucoCalibrationResult(
+                detectedCorners = pointsById.size,
+                missingCornerIds = missingIds,
+                usedCorners = 0,
+                success = false,
+                qualityMessage = error.message ?: "Homography could not be estimated."
+            )
+        }
+
+        val qualityFailure = calibrationQualityFailure(estimate)
+        if (qualityFailure != null) {
+            return CharucoCalibrationResult(
+                detectedCorners = pointsById.size,
+                missingCornerIds = missingIds,
+                usedCorners = estimate.inlierCorners,
+                success = false,
+                inlierCorners = estimate.inlierCorners,
+                inlierRatio = estimate.inlierRatio,
+                coveredQuadrants = estimate.coveredQuadrants,
+                qualityMessage = qualityFailure
+            )
+        }
+
+        calibrationTransform = estimate.transform
+        saveDefaultCalibration(estimate.transform)
+        return CharucoCalibrationResult(
+            detectedCorners = pointsById.size,
+            missingCornerIds = missingIds,
+            usedCorners = estimate.inlierCorners,
+            success = true,
+            inlierCorners = estimate.inlierCorners,
+            inlierRatio = estimate.inlierRatio,
+            coveredQuadrants = estimate.coveredQuadrants
+        )
     }
 
     fun rectifyTable(image: Mat): Mat {
@@ -103,54 +157,93 @@ object CharucoCalibrationService {
         return tableImage
     }
 
-    private fun createPerspectiveTransform(pointsById: Map<Int, CharucoImagePoint>): Mat {
-        val innerCornersX = Constants.CHARUCO_SQUARES_X - 1
-        val innerCornersY = Constants.CHARUCO_SQUARES_Y - 1
-        val topLeftId = 0
-        val topRightId = innerCornersX - 1
-        val bottomLeftId = (innerCornersY - 1) * innerCornersX
-        val bottomRightId = bottomLeftId + innerCornersX - 1
+    fun transformCameraPointToRectifiedTable(x: Double, y: Double): Pair<Double, Double> {
+        val transform = calibrationTransform
+            ?: loadDefaultCalibration()
+            ?: throw IllegalStateException("ChArUco calibration missing. Run calibration from settings first.")
 
-        val sourcePoints = Point2f(4)
-        putPoint(sourcePoints, 0, pointsById.getValue(topLeftId))
-        putPoint(sourcePoints, 1, pointsById.getValue(topRightId))
-        putPoint(sourcePoints, 2, pointsById.getValue(bottomLeftId))
-        putPoint(sourcePoints, 3, pointsById.getValue(bottomRightId))
+        return applyPerspectiveTransform(transform, x, y)
+    }
 
-        val innerBoardPoints = Point2f(4)
-        putPoint(innerBoardPoints, 0, 1.0f, 1.0f)
-        putPoint(innerBoardPoints, 1, (Constants.CHARUCO_SQUARES_X - 1).toFloat(), 1.0f)
-        putPoint(innerBoardPoints, 2, 1.0f, (Constants.CHARUCO_SQUARES_Y - 1).toFloat())
-        putPoint(
-            innerBoardPoints,
-            3,
-            (Constants.CHARUCO_SQUARES_X - 1).toFloat(),
-            (Constants.CHARUCO_SQUARES_Y - 1).toFloat()
+    fun transformCameraPointToScreen(x: Double, y: Double): Pair<Double, Double> {
+        val rectifiedPoint = transformCameraPointToRectifiedTable(x, y)
+        return Pair(
+            rectifiedPoint.first * Constants.CHARUCO_PROJECTION_WIDTH / Constants.CHARUCO_RECTIFIED_WIDTH_PX,
+            rectifiedPoint.second * Constants.CHARUCO_PROJECTION_HEIGHT / Constants.CHARUCO_RECTIFIED_HEIGHT_PX
         )
+    }
 
-        val boardToImage = getPerspectiveTransform(innerBoardPoints.position(0), sourcePoints.position(0))
+    private fun createRobustPerspectiveTransform(pointsById: Map<Int, CharucoImagePoint>): CharucoHomographyEstimate {
+        val sourcePoints = Mat(pointsById.size, 1, CV_32FC2)
+        val destinationPoints = Mat(pointsById.size, 1, CV_32FC2)
         val projectionBounds = projectionBoundsInBoardUnits()
-        val outerSourcePoints = Point2f(4)
-        putPoint(outerSourcePoints, 0, projectBoardPoint(boardToImage, projectionBounds.left, projectionBounds.top))
-        putPoint(outerSourcePoints, 1, projectBoardPoint(boardToImage, projectionBounds.right, projectionBounds.top))
-        putPoint(outerSourcePoints, 2, projectBoardPoint(boardToImage, projectionBounds.left, projectionBounds.bottom))
-        putPoint(
-            outerSourcePoints,
-            3,
-            projectBoardPoint(
-                boardToImage,
-                projectionBounds.right,
-                projectionBounds.bottom
+
+        pointsById.values.sortedBy { it.id }.forEachIndexed { index, imagePoint ->
+            putPoint(sourcePoints, index, imagePoint.x, imagePoint.y)
+
+            val boardPoint = boardPointForCornerId(imagePoint.id)
+            putPoint(
+                destinationPoints,
+                index,
+                rectifiedXForBoardX(boardPoint.first, projectionBounds).toFloat(),
+                rectifiedYForBoardY(boardPoint.second, projectionBounds).toFloat()
             )
+        }
+
+        val inlierMask = Mat()
+        val transform = findHomography(
+            sourcePoints,
+            destinationPoints,
+            RANSAC,
+            Constants.CHARUCO_CALIBRATION_RANSAC_REPROJECTION_THRESHOLD,
+            inlierMask,
+            2000,
+            0.995
         )
+        if (transform.empty()) {
+            throw IllegalStateException("ChArUco calibration failed: homography could not be estimated")
+        }
 
-        val destinationPoints = Point2f(4)
-        putPoint(destinationPoints, 0, 0.0f, 0.0f)
-        putPoint(destinationPoints, 1, Constants.CHARUCO_RECTIFIED_WIDTH_PX.toFloat(), 0.0f)
-        putPoint(destinationPoints, 2, 0.0f, Constants.CHARUCO_RECTIFIED_HEIGHT_PX.toFloat())
-        putPoint(destinationPoints, 3, Constants.CHARUCO_RECTIFIED_WIDTH_PX.toFloat(), Constants.CHARUCO_RECTIFIED_HEIGHT_PX.toFloat())
+        val inlierCorners = countNonZero(inlierMask)
+        return CharucoHomographyEstimate(
+            transform = transform,
+            inlierCorners = inlierCorners,
+            inlierRatio = inlierCorners.toDouble() / pointsById.size,
+            coveredQuadrants = countCoveredBoardQuadrants(pointsById)
+        )
+    }
 
-        return getPerspectiveTransform(outerSourcePoints.position(0), destinationPoints.position(0))
+    private fun calibrationQualityFailure(estimate: CharucoHomographyEstimate): String? {
+        return when {
+            estimate.inlierCorners < Constants.CHARUCO_CALIBRATION_MIN_INLIERS ->
+                "Need at least ${Constants.CHARUCO_CALIBRATION_MIN_INLIERS} RANSAC inlier corners."
+
+            estimate.inlierRatio < Constants.CHARUCO_CALIBRATION_MIN_INLIER_RATIO ->
+                "RANSAC inlier ratio is too low: ${formatRatio(estimate.inlierRatio)}."
+
+            estimate.coveredQuadrants < Constants.CHARUCO_CALIBRATION_MIN_COVERED_QUADRANTS ->
+                "Detected corners cover only ${estimate.coveredQuadrants} board quadrants."
+
+            else -> null
+        }
+    }
+
+    private fun countCoveredBoardQuadrants(pointsById: Map<Int, CharucoImagePoint>): Int {
+        val centerX = Constants.CHARUCO_SQUARES_X / 2.0
+        val centerY = Constants.CHARUCO_SQUARES_Y / 2.0
+        return pointsById.keys
+            .map { id ->
+                val boardPoint = boardPointForCornerId(id)
+                val quadrantX = if (boardPoint.first < centerX) 0 else 1
+                val quadrantY = if (boardPoint.second < centerY) 0 else 1
+                quadrantY * 2 + quadrantX
+            }
+            .toSet()
+            .size
+    }
+
+    private fun formatRatio(value: Double): String {
+        return String.format(java.util.Locale.US, "%.2f", value)
     }
 
     private fun defaultCalibrationPath(): Path {
@@ -221,7 +314,22 @@ object CharucoCalibrationService {
         )
     }
 
-    private fun projectBoardPoint(transform: Mat, x: Double, y: Double): Pair<Float, Float> {
+    private fun boardPointForCornerId(id: Int): Pair<Double, Double> {
+        val innerCornersX = Constants.CHARUCO_SQUARES_X - 1
+        val x = id % innerCornersX + 1.0
+        val y = id / innerCornersX + 1.0
+        return Pair(x, y)
+    }
+
+    private fun rectifiedXForBoardX(boardX: Double, bounds: BoardBounds): Double {
+        return (boardX - bounds.left) / (bounds.right - bounds.left) * Constants.CHARUCO_RECTIFIED_WIDTH_PX
+    }
+
+    private fun rectifiedYForBoardY(boardY: Double, bounds: BoardBounds): Double {
+        return (boardY - bounds.top) / (bounds.bottom - bounds.top) * Constants.CHARUCO_RECTIFIED_HEIGHT_PX
+    }
+
+    private fun applyPerspectiveTransform(transform: Mat, x: Double, y: Double): Pair<Double, Double> {
         val h00 = transform.ptr(0).getDouble(0)
         val h01 = transform.ptr(0).getDouble(8)
         val h02 = transform.ptr(0).getDouble(16)
@@ -235,7 +343,7 @@ object CharucoCalibrationService {
         val denominator = h20 * x + h21 * y + h22
         val projectedX = (h00 * x + h01 * y + h02) / denominator
         val projectedY = (h10 * x + h11 * y + h12) / denominator
-        return Pair(projectedX.toFloat(), projectedY.toFloat())
+        return Pair(projectedX, projectedY)
     }
 
     private fun requiredOuterCornerIds(): List<Int> {
@@ -260,16 +368,9 @@ object CharucoCalibrationService {
         return points
     }
 
-    private fun putPoint(points: Point2f, index: Int, point: CharucoImagePoint) {
-        putPoint(points, index, point.x, point.y)
-    }
-
-    private fun putPoint(points: Point2f, index: Int, point: Pair<Float, Float>) {
-        putPoint(points, index, point.first, point.second)
-    }
-
-    private fun putPoint(points: Point2f, index: Int, x: Float, y: Float) {
-        points.position(index.toLong()).x(x).y(y)
-        points.position(0)
+    private fun putPoint(points: Mat, row: Int, x: Float, y: Float) {
+        val ptr = points.ptr(row)
+        ptr.putFloat(0, x)
+        ptr.putFloat(java.lang.Float.BYTES.toLong(), y)
     }
 }

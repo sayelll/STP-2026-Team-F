@@ -5,10 +5,11 @@ import org.bytedeco.opencv.global.opencv_videoio
 import org.bytedeco.opencv.opencv_core.Mat
 import org.bytedeco.opencv.opencv_videoio.VideoCapture
 import utils.Constants
+import utils.PerformanceLog
 import java.util.Locale
 
 class CameraRoadDetectionService(
-    private val detector: RoadDetection = RoadDetection(debugEnabled = false),
+    private val detector: RoadDetection = RoadDetection(),
     private val cameraIndex: Int = Constants.ROAD_DETECTION_CAMERA_INDEX
 ) {
     private var capture: VideoCapture? = null
@@ -18,18 +19,22 @@ class CameraRoadDetectionService(
         debugLog { "[CameraDetection] start cameraIndex=$cameraIndex" }
 
         val frame = captureFrame()
-        debugLog {
-            "[CameraDetection] snapshot ready size=${frame.cols()}x${frame.rows()} channels=${frame.channels()}"
-        }
+        try {
+            debugLog {
+                "[CameraDetection] snapshot ready size=${frame.cols()}x${frame.rows()} channels=${frame.channels()}"
+            }
 
-        val graphStart = System.nanoTime()
-        val graph = detector.createRoadDetectionLevelFromMat(frame)
-        debugLog {
-            "[CameraDetection] graph detection took ${formatDurationSince(graphStart)} " +
-                "points=${graph.getPoints().size} edges=${graph.getEdges().size}"
+            val graphStart = System.nanoTime()
+            val graph = detector.createRoadDetectionLevelFromMat(frame)
+            debugLog {
+                "[CameraDetection] graph detection took ${formatDurationSince(graphStart)} " +
+                    "points=${graph.getPoints().size} edges=${graph.getEdges().size}"
+            }
+            debugLog { "[CameraDetection] total took ${formatDurationSince(totalStart)}" }
+            return graph
+        } finally {
+            frame.release()
         }
-        debugLog { "[CameraDetection] total took ${formatDurationSince(totalStart)}" }
-        return graph
     }
 
     fun createCalibrationFromCameraSnapshot(): CharucoCalibrationResult {
@@ -37,13 +42,19 @@ class CameraRoadDetectionService(
         debugLog { "[CameraDetection] start ChArUco calibration cameraIndex=$cameraIndex" }
 
         val frame = captureFrame()
-        val result = CharucoCalibrationService.calibrateFromCameraImage(frame)
-        debugLog {
-            "[CameraDetection] ChArUco calibration success=${result.success} " +
-                "corners=${result.detectedCorners} missing=${result.missingCornerIds} " +
-                "took ${formatDurationSince(totalStart)}"
+        try {
+            val result = CharucoCalibrationService.calibrateFromCameraImage(frame)
+            debugLog {
+                "[CameraDetection] ChArUco calibration success=${result.success} " +
+                    "corners=${result.detectedCorners} used=${result.usedCorners} missing=${result.missingCornerIds} " +
+                    "inliers=${result.inlierCorners} inlierRatio=${String.format(Locale.US, "%.2f", result.inlierRatio)} " +
+                    "quadrants=${result.coveredQuadrants} quality=${result.qualityMessage} " +
+                    "took ${formatDurationSince(totalStart)}"
+            }
+            return result
+        } finally {
+            frame.release()
         }
-        return result
     }
 
     fun captureCameraFrame(): Mat = captureFrame()
@@ -55,16 +66,22 @@ class CameraRoadDetectionService(
         val readStart = System.nanoTime()
         repeat(3) { attempt ->
             val frame = Mat()
-            val frameRead = capture.read(frame)
-            debugLog {
-                "[CameraDetection] frame read attempt=${attempt + 1} read=$frameRead empty=${frame.empty()} " +
-                    "size=${frame.cols()}x${frame.rows()} took ${formatDurationSince(readStart)}"
-            }
-            if (frameRead && !frame.empty()) {
-                val cloneStart = System.nanoTime()
-                val clonedFrame = frame.clone()
-                debugLog { "[CameraDetection] frame clone took ${formatDurationSince(cloneStart)}" }
-                return clonedFrame
+            try {
+                val frameRead = capture.read(frame)
+                /*debugLog {
+                    "[CameraDetection] frame read attempt=${attempt + 1} read=$frameRead empty=${frame.empty()} " +
+                        "size=${frame.cols()}x${frame.rows()} took ${formatDurationSince(readStart)}"
+                }
+
+                 */
+                if (frameRead && !frame.empty()) {
+                    val cloneStart = System.nanoTime()
+                    val clonedFrame = frame.clone()
+                    debugLog { "[CameraDetection] frame clone took ${formatDurationSince(cloneStart)}" }
+                    return clonedFrame
+                }
+            } finally {
+                frame.release()
             }
         }
 
@@ -122,16 +139,20 @@ class CameraRoadDetectionService(
 
     private fun warmUpCapture(capture: VideoCapture) {
         val warmupFrame = Mat()
-        val warmupStart = System.nanoTime()
-        var successfulWarmupReads = 0
-        repeat(Constants.ROAD_DETECTION_CAMERA_WARMUP_FRAMES) {
-            if (capture.read(warmupFrame) && !warmupFrame.empty()) {
-                successfulWarmupReads++
+        try {
+            val warmupStart = System.nanoTime()
+            var successfulWarmupReads = 0
+            repeat(Constants.ROAD_DETECTION_CAMERA_WARMUP_FRAMES) {
+                if (capture.read(warmupFrame) && !warmupFrame.empty()) {
+                    successfulWarmupReads++
+                }
             }
-        }
-        debugLog {
-            "[CameraDetection] warmup frames requested=${Constants.ROAD_DETECTION_CAMERA_WARMUP_FRAMES} " +
-                "successful=$successfulWarmupReads took ${formatDurationSince(warmupStart)}"
+            debugLog {
+                "[CameraDetection] warmup frames requested=${Constants.ROAD_DETECTION_CAMERA_WARMUP_FRAMES} " +
+                    "successful=$successfulWarmupReads took ${formatDurationSince(warmupStart)}"
+            }
+        } finally {
+            warmupFrame.release()
         }
     }
 
@@ -156,12 +177,19 @@ class CameraRoadDetectionService(
     }
 
     @Synchronized
-    fun close() {
+    private fun closeLocked(startNanos: Long) {
         val activeCapture = capture ?: return
-        val releaseStart = System.nanoTime()
-        activeCapture.release()
-        capture = null
-        debugLog { "[CameraDetection] camera release took ${formatDurationSince(releaseStart)}" }
+        try {
+            activeCapture.release()
+            capture = null
+            debugLog { "[CameraDetection] camera release took ${formatDurationSince(startNanos)}" }
+        } finally {
+            PerformanceLog.logIfSlow("CameraRoadDetectionService.close", startNanos)
+        }
+    }
+
+    fun close() {
+        closeLocked(System.nanoTime())
     }
 
     private fun debugLog(message: () -> String) {

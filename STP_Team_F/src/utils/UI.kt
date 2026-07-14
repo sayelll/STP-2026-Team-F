@@ -40,6 +40,10 @@ object UI {
     const val Y_POS = 530.0                                         // Position of all buttons on the y-Axis
 }
 
+fun shouldRenderProjectionInteractSquare(): Boolean {
+    return Constants.PROJECTION_INPUT_MODE == ProjectionInputMode.ARUCO
+}
+
 /**
  * Renders a button overlay, to replace uiButton appearance
  *
@@ -87,7 +91,7 @@ fun Container.renderButton(
             y = height / 2.0 + 2
         }
 
-        if(interactable){
+        if(interactable && shouldRenderProjectionInteractSquare()){
             // Interact square
             uiContainer {
                 x = width - (height + SQUARE_OFFSET)
@@ -175,7 +179,7 @@ fun Container.renderSource(
     // Draw Rectangle
     solidRect(
         Constants.ROAD_RENDERER_ENDPOINT_LENGTH / 1.5,
-        Constants.ROAD_RENDERER_STROKE_WIDTH * 3.5,
+        Constants.ROAD_RENDERER_TOTAL_STROKE_WIDTH,
         Colorization.sourceBackground
     ) {
         centered
@@ -265,7 +269,7 @@ private fun Container.renderSymbol(
         }
     // Letter to replace color as an indicator (colorblind mode)
     } else {
-        text(color.toLetter(), 20, Colorization.buttonText, alignment = TextAlignment.MIDDLE_CENTER) {
+        text(color.toLetter(), 20, Colorization.colorBlindSourceSinkText, alignment = TextAlignment.MIDDLE_CENTER) {
             rotation = Angle.fromDegrees(-directionDeg)
             y = 2.0
         }

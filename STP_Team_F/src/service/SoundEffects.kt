@@ -11,6 +11,8 @@ import kotlinx.coroutines.SupervisorJob
 import utils.Constants
 
 object SoundEffects {
+    private const val CLICK_SOUND_COOLDOWN_MS = 120L
+
     private enum class Effect(val path: String) {
         CONGESTION_WARNING("sounds/horn.wav"),
         DEADLOCK("sounds/deadlock.wav"),
@@ -21,6 +23,7 @@ object SoundEffects {
     private val sounds = mutableMapOf<Effect, Sound>()
     private var loaded = false
     private var congestionWarningChannel: SoundChannel? = null
+    private var lastClickSoundAtMillis = 0L
 
     suspend fun load() {
         if (loaded) return
@@ -32,12 +35,17 @@ object SoundEffects {
             }.onSuccess { sound ->
                 sounds[effect] = sound
             }.onFailure { cause ->
-                println("[SoundEffects] Could not load ${effect.path}: ${cause.message}")
+                if (Constants.DEBUG_SIMULATION) println("[SoundEffects] Could not load ${effect.path}: ${cause.message}")
             }
         }
     }
 
-    fun playClick() = playOneShot(Effect.CLICK)
+    fun playClick() {
+        val now = System.currentTimeMillis()
+        if (now - lastClickSoundAtMillis < CLICK_SOUND_COOLDOWN_MS) return
+        lastClickSoundAtMillis = now
+        playOneShot(Effect.CLICK)
+    }
 
     fun playDeadlock() = playOneShot(Effect.DEADLOCK)
 
