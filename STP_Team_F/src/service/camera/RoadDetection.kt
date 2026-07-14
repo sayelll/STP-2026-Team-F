@@ -46,6 +46,17 @@ private data class RoadColorRange(
     val lower: Scalar,
     val upper: Scalar
 )
+private data class EdgeCorrectionAnchor(
+    val originalEndpoint: RoadPoint,
+    val correctedEndpoint: RoadPoint,
+    val edge: RoadTableEdge
+)
+private enum class RoadTableEdge {
+    LEFT,
+    RIGHT,
+    TOP,
+    BOTTOM
+}
 
 class RoadDetection(
     private val debugEnabled: Boolean = true
@@ -1363,6 +1374,292 @@ class RoadDetection(
         return sqrt(dx * dx + dy * dy)
     }
 
+    private fun stabilizeLevelZeroSegmentsAtTableEdges(
+        segments: List<List<RoadPoint>>
+    ): List<List<RoadPoint>> {
+        if (Constants.ROAD_DETECTION_EDGE_CORRECTION_PADDING_CM <= 0.0) return segments
+
+        val correctionAnchors = mutableListOf<EdgeCorrectionAnchor>()
+        val stabilizedSegments = segments.mapIndexed { segmentIndex, segment ->
+            if (segment.size < 2 || segment.any { it.elevation != 0 }) {
+                segment
+            } else {
+                stabilizeLevelZeroSegmentAtTableEdges(segmentIndex, segment, correctionAnchors)
+            }
+        }
+
+        return removeAttachedParallelEdgeArtifacts(stabilizedSegments, correctionAnchors)
+    }
+
+    private fun stabilizeLevelZeroSegmentAtTableEdges(
+        segmentIndex: Int,
+        segment: List<RoadPoint>,
+        correctionAnchors: MutableList<EdgeCorrectionAnchor>
+    ): List<RoadPoint> {
+        val startCorrected = stabilizeLevelZeroSegmentEndpointAtTableEdge(
+            segmentIndex = segmentIndex,
+            segment = segment,
+            fromStart = true,
+            correctionAnchors = correctionAnchors
+        )
+        return stabilizeLevelZeroSegmentEndpointAtTableEdge(
+            segmentIndex = segmentIndex,
+            segment = startCorrected,
+            fromStart = false,
+            correctionAnchors = correctionAnchors
+        )
+    }
+
+    private fun stabilizeLevelZeroSegmentEndpointAtTableEdge(
+        segmentIndex: Int,
+        segment: List<RoadPoint>,
+        fromStart: Boolean,
+        correctionAnchors: MutableList<EdgeCorrectionAnchor>
+    ): List<RoadPoint> {
+        val endpointIndex = if (fromStart) 0 else segment.lastIndex
+        val endpoint = segment[endpointIndex]
+        val edge = nearestTableEdge(endpoint)
+        if (!isInEdgeCorrectionBand(endpoint, edge)) return segment
+
+        val sampleIndex = edgeDirectionSampleIndex(segment, fromStart, edge)
+        if (sampleIndex == endpointIndex) return segment
+
+        val samplePoint = segment[sampleIndex]
+        val direction = normalizedDirection(samplePoint, endpoint)
+        if (direction == null) {
+            edgeCorrectionDebug(segmentIndex, fromStart, edge) {
+                "skipped zero local direction at (${endpoint.x.formatNumber()},${endpoint.y.formatNumber()})"
+            }
+            return segment
+        }
+
+        if (!isDirectionOrthogonalToEdge(direction, edge)) {
+            edgeCorrectionDebug(segmentIndex, fromStart, edge) {
+                "skipped angle outside cone at (${endpoint.x.formatNumber()},${endpoint.y.formatNumber()})"
+            }
+            return segment
+        }
+
+        val correctionIndices = edgeCorrectionIndices(segment, fromStart, edge)
+        if (correctionIndices.isEmpty()) return segment
+
+        val stableX = samplePoint.x.coerceIn(0.0, Constants.ROAD_DETECTION_TABLE_WIDTH_CM)
+        val stableY = samplePoint.y.coerceIn(0.0, Constants.ROAD_DETECTION_TABLE_HEIGHT_CM)
+        val corrected = segment.toMutableList()
+        for (index in correctionIndices) {
+            val point = corrected[index]
+            corrected[index] = when (edge) {
+                RoadTableEdge.LEFT -> point.copy(
+                    x = if (index == endpointIndex) 0.0 else point.x.coerceIn(0.0, Constants.ROAD_DETECTION_TABLE_WIDTH_CM),
+                    y = stableY
+                )
+
+                RoadTableEdge.RIGHT -> point.copy(
+                    x = if (index == endpointIndex) {
+                        Constants.ROAD_DETECTION_TABLE_WIDTH_CM
+                    } else {
+                        point.x.coerceIn(0.0, Constants.ROAD_DETECTION_TABLE_WIDTH_CM)
+                    },
+                    y = stableY
+                )
+
+                RoadTableEdge.TOP -> point.copy(
+                    x = stableX,
+                    y = if (index == endpointIndex) 0.0 else point.y.coerceIn(0.0, Constants.ROAD_DETECTION_TABLE_HEIGHT_CM)
+                )
+
+                RoadTableEdge.BOTTOM -> point.copy(
+                    x = stableX,
+                    y = if (index == endpointIndex) {
+                        Constants.ROAD_DETECTION_TABLE_HEIGHT_CM
+                    } else {
+                        point.y.coerceIn(0.0, Constants.ROAD_DETECTION_TABLE_HEIGHT_CM)
+                    }
+                )
+            }
+        }
+
+        correctionAnchors.add(
+            EdgeCorrectionAnchor(
+                originalEndpoint = endpoint,
+                correctedEndpoint = corrected[endpointIndex],
+                edge = edge
+            )
+        )
+        edgeCorrectionDebug(segmentIndex, fromStart, edge) {
+            "corrected ${correctionIndices.size} point(s) at " +
+                "(${endpoint.x.formatNumber()},${endpoint.y.formatNumber()})"
+        }
+        return corrected
+    }
+
+    private fun removeAttachedParallelEdgeArtifacts(
+        segments: List<List<RoadPoint>>,
+        correctionAnchors: List<EdgeCorrectionAnchor>
+    ): List<List<RoadPoint>> {
+        if (correctionAnchors.isEmpty()) return segments
+
+        val maxArtifactLength = Constants.ROAD_DETECTION_EDGE_CORRECTION_PADDING_CM * 2.0
+        return segments.filterIndexed { segmentIndex, segment ->
+            val artifactAnchor = attachedParallelEdgeArtifactAnchor(
+                segment = segment,
+                correctionAnchors = correctionAnchors,
+                maxArtifactLength = maxArtifactLength
+            )
+            if (artifactAnchor != null) {
+                debugLog {
+                    "[RoadDetection] edgeCorrection removed parallel edge artifact " +
+                        "segment=$segmentIndex edge=${artifactAnchor.edge.name.lowercase(Locale.US)} " +
+                        "length=${segmentLength(segment).formatCm()}"
+                }
+                false
+            } else {
+                true
+            }
+        }
+    }
+
+    private fun attachedParallelEdgeArtifactAnchor(
+        segment: List<RoadPoint>,
+        correctionAnchors: List<EdgeCorrectionAnchor>,
+        maxArtifactLength: Double
+    ): EdgeCorrectionAnchor? {
+        if (segment.size < 2 || segment.any { it.elevation != 0 }) return null
+        if (segmentLength(segment) > maxArtifactLength) return null
+
+        val direction = normalizedDirection(segment.first(), segment.last()) ?: return null
+        return correctionAnchors.firstOrNull { anchor ->
+            segment.any { point -> point.isNearCorrectionAnchor(anchor) } &&
+                segment.all { point -> isInEdgeCorrectionBand(point, anchor.edge) } &&
+                isDirectionParallelToEdge(direction, anchor.edge)
+        }
+    }
+
+    private fun RoadPoint.isNearCorrectionAnchor(anchor: EdgeCorrectionAnchor): Boolean {
+        val tolerance = Constants.ROAD_DETECTION_GRAPH_POINT_MERGE_TOLERANCE_CM
+        return distanceTo(anchor.originalEndpoint) <= tolerance ||
+            distanceTo(anchor.correctedEndpoint) <= tolerance
+    }
+
+    private fun segmentLength(segment: List<RoadPoint>): Double {
+        return segment.zipWithNext().sumOf { (start, end) -> start.distanceTo(end) }
+    }
+
+    private fun nearestTableEdge(point: RoadPoint): RoadTableEdge {
+        val distances = listOf(
+            RoadTableEdge.LEFT to abs(point.x),
+            RoadTableEdge.RIGHT to abs(Constants.ROAD_DETECTION_TABLE_WIDTH_CM - point.x),
+            RoadTableEdge.TOP to abs(point.y),
+            RoadTableEdge.BOTTOM to abs(Constants.ROAD_DETECTION_TABLE_HEIGHT_CM - point.y)
+        )
+        return distances.minBy { it.second }.first
+    }
+
+    private fun isInEdgeCorrectionBand(point: RoadPoint, edge: RoadTableEdge): Boolean {
+        val padding = Constants.ROAD_DETECTION_EDGE_CORRECTION_PADDING_CM
+        return when (edge) {
+            RoadTableEdge.LEFT -> point.x <= padding
+            RoadTableEdge.RIGHT -> point.x >= Constants.ROAD_DETECTION_TABLE_WIDTH_CM - padding
+            RoadTableEdge.TOP -> point.y <= padding
+            RoadTableEdge.BOTTOM -> point.y >= Constants.ROAD_DETECTION_TABLE_HEIGHT_CM - padding
+        }
+    }
+
+    private fun edgeDirectionSampleIndex(
+        segment: List<RoadPoint>,
+        fromStart: Boolean,
+        edge: RoadTableEdge
+    ): Int {
+        val indices = if (fromStart) {
+            1..segment.lastIndex
+        } else {
+            segment.lastIndex - 1 downTo 0
+        }
+        var fallbackIndex = if (fromStart) 1 else segment.lastIndex - 1
+        var fallbackDepth = signedDistanceInsideTable(segment[fallbackIndex], edge)
+
+        for (index in indices) {
+            val point = segment[index]
+            if (!isInEdgeCorrectionBand(point, edge)) return index
+
+            val depth = signedDistanceInsideTable(point, edge)
+            if (depth > fallbackDepth) {
+                fallbackIndex = index
+                fallbackDepth = depth
+            }
+        }
+
+        return fallbackIndex
+    }
+
+    private fun edgeCorrectionIndices(
+        segment: List<RoadPoint>,
+        fromStart: Boolean,
+        edge: RoadTableEdge
+    ): List<Int> {
+        val indices = if (fromStart) {
+            0..segment.lastIndex
+        } else {
+            segment.lastIndex downTo 0
+        }
+        val correctionIndices = mutableListOf<Int>()
+
+        for (index in indices) {
+            if (!isInEdgeCorrectionBand(segment[index], edge)) break
+            correctionIndices.add(index)
+        }
+
+        return correctionIndices
+    }
+
+    private fun signedDistanceInsideTable(point: RoadPoint, edge: RoadTableEdge): Double {
+        return when (edge) {
+            RoadTableEdge.LEFT -> point.x
+            RoadTableEdge.RIGHT -> Constants.ROAD_DETECTION_TABLE_WIDTH_CM - point.x
+            RoadTableEdge.TOP -> point.y
+            RoadTableEdge.BOTTOM -> Constants.ROAD_DETECTION_TABLE_HEIGHT_CM - point.y
+        }
+    }
+
+    private fun isDirectionOrthogonalToEdge(direction: Pair<Double, Double>, edge: RoadTableEdge): Boolean {
+        val halfConeRadians = (Constants.ROAD_DETECTION_EDGE_ORTHOGONAL_CONE_DEGREES / 2.0).toRadians()
+        val minAxisDot = cos(halfConeRadians)
+        val axisDot = when (edge) {
+            RoadTableEdge.LEFT,
+            RoadTableEdge.RIGHT -> abs(direction.first)
+
+            RoadTableEdge.TOP,
+            RoadTableEdge.BOTTOM -> abs(direction.second)
+        }
+        return axisDot >= minAxisDot
+    }
+
+    private fun isDirectionParallelToEdge(direction: Pair<Double, Double>, edge: RoadTableEdge): Boolean {
+        val halfConeRadians = (Constants.ROAD_DETECTION_EDGE_ORTHOGONAL_CONE_DEGREES / 2.0).toRadians()
+        val minAxisDot = cos(halfConeRadians)
+        val axisDot = when (edge) {
+            RoadTableEdge.LEFT,
+            RoadTableEdge.RIGHT -> abs(direction.second)
+
+            RoadTableEdge.TOP,
+            RoadTableEdge.BOTTOM -> abs(direction.first)
+        }
+        return axisDot >= minAxisDot
+    }
+
+    private fun edgeCorrectionDebug(
+        segmentIndex: Int,
+        fromStart: Boolean,
+        edge: RoadTableEdge,
+        details: () -> String
+    ) {
+        debugLog {
+            val side = if (fromStart) "start" else "end"
+            "[RoadDetection] edgeCorrection segment=$segmentIndex side=$side edge=${edge.name.lowercase(Locale.US)} " +
+                details()
+        }
+    }
+
     /**
      * Detects a multi-level road network and returns graph-ready road segments.
      *
@@ -1434,11 +1731,18 @@ class RoadDetection(
                 elevationSegments
             }
 
+            val edgeCorrectionStart = System.nanoTime()
+            val edgeStableSegments = stabilizeLevelZeroSegmentsAtTableEdges(segments)
+            debugLog {
+                "[RoadDetection] stabilizeLevelZeroSegmentsAtTableEdges took ${formatDurationSince(edgeCorrectionStart)} " +
+                    "segments=${edgeStableSegments.size} points=${edgeStableSegments.sumOf { it.size }}"
+            }
+
             val occlusionStart = System.nanoTime()
-            val segmentsWithOcclusionBridges = connectSameElevationGapsAcrossOccluders(segments)
+            val segmentsWithOcclusionBridges = connectSameElevationGapsAcrossOccluders(edgeStableSegments)
             debugLog {
                 "[RoadDetection] connectSameElevationGapsAcrossOccluders took ${formatDurationSince(occlusionStart)} " +
-                    "segmentsBefore=${segments.size} segmentsAfter=${segmentsWithOcclusionBridges.size}"
+                    "segmentsBefore=${edgeStableSegments.size} segmentsAfter=${segmentsWithOcclusionBridges.size}"
             }
 
             val transitionStart = System.nanoTime()

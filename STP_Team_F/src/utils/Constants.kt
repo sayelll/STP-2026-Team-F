@@ -88,6 +88,8 @@ object Constants {
     // real table size in centimeters; used to convert detected pixels into graph coordinates
     const val ROAD_DETECTION_TABLE_WIDTH_CM = 90.0
     const val ROAD_DETECTION_TABLE_HEIGHT_CM = 50.0
+    const val ROAD_DETECTION_EDGE_CORRECTION_PADDING_CM = 3.0
+    const val ROAD_DETECTION_EDGE_ORTHOGONAL_CONE_DEGREES = 50.0
 
     // ChArUco table calibration. The square grid aspect ratio matches the physical table size.
     const val CHARUCO_SQUARES_X = 9
@@ -105,7 +107,7 @@ object Constants {
     const val CHARUCO_BOARD_IMAGE_BORDER_BITS = 1
 
     // Projection control with a printed ArUco marker on the table.
-    val PROJECTION_INPUT_MODE = ProjectionInputMode.FINGER_TOUCH
+    val PROJECTION_INPUT_MODE = ProjectionInputMode.ARUCO
 
     // -1 accepts any marker from DICT_4X4_50; set a concrete id to restrict input to one marker.
     const val PROJECTION_CONTROL_MARKER_ID = -1
