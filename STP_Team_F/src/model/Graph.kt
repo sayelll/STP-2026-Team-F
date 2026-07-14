@@ -906,6 +906,16 @@ class Graph {
         ) <= maxAngleDifferenceDegrees
     }
 
+    fun isEndpointCloseToRoad(
+        endpoint: Point,
+        maxDistance: Double
+    ): Boolean {
+        val segmentDistance = findNearestRoadSegment(endpoint)?.distance
+        val pointDistance = distanceToNearestRoadPoint(endpoint)
+        val nearestDistance = listOfNotNull(segmentDistance, pointDistance).minOrNull()
+        return nearestDistance != null && nearestDistance <= maxDistance
+    }
+
     /**
      * Measures the distance from a reference point to the nearest road graph point.
      *

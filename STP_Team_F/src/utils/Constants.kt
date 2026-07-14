@@ -50,7 +50,7 @@ object Constants {
     const val INTERSECTION_BRAKING_BUFFER_IN_METERS = 20.0
 
     // debug option
-    const val DEBUG_SIMULATION = true
+    const val DEBUG_SIMULATION = false
 
     // Set to false on macOS if the custom undecorated fullscreen window blocks app startup.
     const val ENABLE_CUSTOM_FULLSCREEN_WINDOW = false
@@ -221,6 +221,7 @@ object Constants {
     const val ROAD_VIEW_SETTINGS_ICON_INSET = 30
     const val ROAD_VIEW_ENDPOINT_ALIGNMENT_SCREEN_DISTANCE = 20.0
     const val ROAD_VIEW_ENDPOINT_ALIGNMENT_MAX_ANGLE_DEGREES = 45.0
+    const val ROAD_VIEW_ENDPOINT_VALIDATION_DISTANCE_MULTIPLIER = 3.0
     const val ROAD_VIEW_SIMULATION_PIXELS_PER_METER = 6.79
     const val SIMULATION_GRAPH_UNITS_PER_METER = 0.4
 

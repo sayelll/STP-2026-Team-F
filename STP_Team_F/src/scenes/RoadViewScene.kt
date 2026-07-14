@@ -492,25 +492,22 @@ class RoadViewScene(
 
                     /* Error warning: invalid Source / Sink */
 
-                    val maxEndpointAngleDifference = Constants.ROAD_VIEW_ENDPOINT_ALIGNMENT_MAX_ANGLE_DEGREES
+                    val maxLooseEndpointDistance =
+                        maxEndpointDistance * Constants.ROAD_VIEW_ENDPOINT_VALIDATION_DISTANCE_MULTIPLIER
 
                     graphSources.forEach { source ->
-                        if (!activeGraph.isEndpointCloseToRoadAndAligned(
+                        if (!activeGraph.isEndpointCloseToRoad(
                                 endpoint = source,
-                                directionDegrees = source.getDirection(),
-                                maxDistance = maxEndpointDistance,
-                                maxAngleDifferenceDegrees = maxEndpointAngleDifference
+                                maxDistance = maxLooseEndpointDistance
                             )
                         ) {
                             errors.add(RoadViewWarning.INVALID_SOURCE_POSITION)
                         }
                     }
                     sink.forEach { graphSink ->
-                        if (!activeGraph.isEndpointCloseToRoadAndAligned(
+                        if (!activeGraph.isEndpointCloseToRoad(
                                 endpoint = graphSink,
-                                directionDegrees = sinkDirectionDegrees(graphSink),
-                                maxDistance = maxEndpointDistance,
-                                maxAngleDifferenceDegrees = maxEndpointAngleDifference
+                                maxDistance = maxLooseEndpointDistance
                             )
                         ) {
                             errors.add(RoadViewWarning.INVALID_SINK_POSITION)

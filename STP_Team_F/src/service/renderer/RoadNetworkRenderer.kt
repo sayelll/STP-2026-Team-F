@@ -244,21 +244,18 @@ fun Container.refreshConnectionWarnings(
     }
 
     // Generate warning sign for invalid sinks / sources
-    val maxEndpointAngleDifference = Constants.ROAD_VIEW_ENDPOINT_ALIGNMENT_MAX_ANGLE_DEGREES
+    val maxLooseEndpointDistance =
+        maxEndpointDistance * Constants.ROAD_VIEW_ENDPOINT_VALIDATION_DISTANCE_MULTIPLIER
     graphSources.forEach { source ->
-        if (!graph.isEndpointCloseToRoadAndAligned(
+        if (!graph.isEndpointCloseToRoad(
             endpoint = source,
-            directionDegrees = source.getDirection(),
-            maxDistance = maxEndpointDistance,
-            maxAngleDifferenceDegrees = maxEndpointAngleDifference
+            maxDistance = maxLooseEndpointDistance
         )) drawWarningSign(source.getScreenX(), source.getScreenY())
     }
     graphSinks.forEach { graphSink ->
-        if (!graph.isEndpointCloseToRoadAndAligned(
+        if (!graph.isEndpointCloseToRoad(
             endpoint = graphSink,
-            directionDegrees = sinkDirectionDegrees(graphSink),
-            maxDistance = maxEndpointDistance,
-            maxAngleDifferenceDegrees = maxEndpointAngleDifference
+            maxDistance = maxLooseEndpointDistance
         )) drawWarningSign(graphSink.getScreenX(), graphSink.getScreenY())
     }
 

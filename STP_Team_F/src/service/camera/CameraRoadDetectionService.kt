@@ -68,10 +68,12 @@ class CameraRoadDetectionService(
             val frame = Mat()
             try {
                 val frameRead = capture.read(frame)
-                debugLog {
+                /*debugLog {
                     "[CameraDetection] frame read attempt=${attempt + 1} read=$frameRead empty=${frame.empty()} " +
                         "size=${frame.cols()}x${frame.rows()} took ${formatDurationSince(readStart)}"
                 }
+
+                 */
                 if (frameRead && !frame.empty()) {
                     val cloneStart = System.nanoTime()
                     val clonedFrame = frame.clone()
